@@ -56,6 +56,8 @@ type ItemsBlock struct {
 	Give  *struct {
 		Ref   string `json:"ref"`
 		Loose string `json:"loose"`
+		// Clears are the codex item fields a GIVE unsets (issue #228).
+		Clears []string `json:"clears,omitempty"`
 	} `json:"give"`
 	Acquire *ItemAcquire `json:"acquire"`
 }
@@ -195,7 +197,8 @@ var acquireSchema = schema.Object(
 
 var itemsSchema = schema.Object(
 	schema.Req("kinds", schema.Array(itemKindSchema).Min(1).Max(MaxItemKinds)),
-	schema.Opt("give", schema.Object(schema.Req("ref", idSchema), schema.Req("loose", idSchema))),
+	schema.Opt("give", schema.Object(schema.Req("ref", idSchema), schema.Req("loose", idSchema),
+		schema.Opt("clears", schema.Array(idSchema).Min(1).Max(MaxCodexFields)))),
 	schema.Opt("acquire", acquireSchema),
 )
 
@@ -280,6 +283,15 @@ func (p *problems) items(r *Ruleset, needCite func(*string, string)) {
 			p.add("items.give.loose", `unknown item kind "%s"`, g.Loose)
 		case loose.Counted():
 			p.add("items.give.loose", "a counted kind is not given")
+		}
+		for i, id := range g.Clears {
+			has := false
+			if r.Codex != nil {
+				_, has = r.Codex.Kinds["item"].Fields[id]
+			}
+			if !has {
+				p.add(fmt.Sprintf("items.give.clears[%d]", i), `the item entry has no field "%s"`, id)
+			}
 		}
 	}
 	if b.Acquire != nil {

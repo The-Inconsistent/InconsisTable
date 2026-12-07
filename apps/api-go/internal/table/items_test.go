@@ -133,6 +133,39 @@ func TestAGiveHandsOverTheCodexItemAndTakeBackLoosensWhatWasFitted(t *testing.T)
 	})
 }
 
+// Issue #228: the ledger fixture's GIVE clears where the codex item lies; Undo puts it back, Redo clears it again.
+func TestAGiveClearsTheCodexItemsDeclaredFieldsAndUndoRestoresThem(t *testing.T) {
+	db := dbtest.Open(t)
+	lib := importLedger(t, db)
+	dbtest.Tx(t, db, func(tx pgx.Tx) {
+		r := newItemRoom(t, tx, lib)
+		staff := r.send(r.gm, map[string]any{"type": "codex.save", "kind": "item", "title": "The old staff",
+			"fields": map[string]any{"of": "wargear.lantern-staff", "place": "Under the mill"}}).ID
+		place := func() any {
+			return r.storedFields(staff)["place"]
+		}
+		r.send(r.gm, map[string]any{"type": "item.give", "entryId": staff, "actorId": r.hero})
+		given := r.newest()
+		if got := place(); got != nil {
+			t.Fatalf("after GIVE the place is %v", got)
+		}
+		if got := r.storedFields(staff)["of"]; got != "wargear.lantern-staff" {
+			t.Fatalf("GIVE cleared the ref: %v", got)
+		}
+		undoAs(r.play, r.gm)
+		if got := place(); got != "Under the mill" || r.line(r.hero) != "" {
+			t.Fatalf("after Undo the place is %v, the hero holds %q", got, r.line(r.hero))
+		}
+		r.send(r.gm, redoLine(given))
+		if got := place(); got != nil || r.line(r.hero) != "Lantern Staff" {
+			t.Fatalf("after Redo the place is %v, the hero holds %q", got, r.line(r.hero))
+		}
+		// Set again since: Undo is refused, naming the field.
+		r.send(r.gm, map[string]any{"type": "codex.save", "id": staff, "kind": "item", "fields": map[string]any{"place": "On the hero"}})
+		r.refusedWith(r.gm, undo, "undoChanged")
+	})
+}
+
 func TestFittingHoldsToTheKindsLimitsAndItsEffectCountsOnlyWhileFitted(t *testing.T) {
 	db := dbtest.Open(t)
 	lib := importLedger(t, db)

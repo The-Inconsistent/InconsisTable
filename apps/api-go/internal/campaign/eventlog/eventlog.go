@@ -85,6 +85,10 @@ func DescribeTarget(t engine.DeltaTarget) string {
 	switch {
 	case t.Item != "":
 		return "that item"
+	case t.Build != "":
+		return "that character's build"
+	case t.Codex != "":
+		return `field "` + t.Field + `" of that codex entry`
 	case t.Clock != "":
 		return "that clock"
 	case t.Resource != "":
@@ -162,6 +166,9 @@ func Invert(logged Written, current any) (*engine.Delta, *cs.Error) {
 		return &engine.Delta{Target: t, Kind: "add", Value: was - now}, nil
 	}
 	if !SameValue(current, logged.After) {
+		if t.Build != "" { // the documents run to 64 KiB: not quoted in a refusal
+			return nil, cs.Fail("undoBuildChanged")
+		}
 		return nil, cs.Fail("undoChanged", cs.Params{"target": DescribeTarget(t), "now": Text(current), "left": Text(logged.After)})
 	}
 	return &engine.Delta{Target: t, Kind: "set", Value: logged.Before}, nil

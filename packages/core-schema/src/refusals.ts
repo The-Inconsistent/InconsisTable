@@ -285,6 +285,7 @@ export const REFUSALS = {
   undoGone: "Can't undo: {target} is gone.",
   undoChanged:
     "Can't undo: {target} changed after this step (now {now}, the step left {left}). Undo the later steps first.",
+  undoBuildChanged: "Can't undo: that character's build changed after this step. Undo the later steps first.",
   alreadyUndone: "That step is already undone.",
   undoLaterFirst: "Can't undo: a later step changed {target}. Undo that step first.",
   nothingToRedo: "Nothing to redo: that step is not undone.",

@@ -349,7 +349,7 @@ export const SAMPLE_LEDGER_RULESET_0_1_6: RulesetInput = {
  * reads; the ledger build stays the path a new hero takes first. A build over a hand-made sheet keeps the better armour
  * and merges the keywords, a copy kept, besides the wealth it kept before.
  */
-export const SAMPLE_LEDGER_RULESET: RulesetInput = {
+export const SAMPLE_LEDGER_RULESET_0_1_7: RulesetInput = {
   ...SAMPLE_LEDGER_RULESET_0_1_6,
   version: "0.1.7",
   creation: [
@@ -366,5 +366,28 @@ export const SAMPLE_LEDGER_RULESET: RulesetInput = {
     ...SAMPLE_LEDGER_RULESET_0_1_6.build!,
     first: "build",
     keep: { fields: [], resources: ["wealth"], greater: ["armourRating"], merge: ["keywords"] },
+  },
+};
+
+/**
+ * 0.1.8 (issue #228): a codex item says where it lies, and a GIVE clears that, as the item is in a hero's hands now.
+ */
+export const SAMPLE_LEDGER_RULESET: RulesetInput = {
+  ...SAMPLE_LEDGER_RULESET_0_1_7,
+  version: "0.1.8",
+  codex: {
+    kinds: {
+      item: {
+        fields: {
+          ...SAMPLE_LEDGER_RULESET_0_1_7.codex?.kinds.item?.fields,
+          place: { type: "text", label: "Where it lies", visibility: "gm" },
+        },
+      },
+    },
+  },
+  items: {
+    ...SAMPLE_LEDGER_ITEMS,
+    ...SAMPLE_LEDGER_RULESET_0_1_7.items,
+    give: { ...SAMPLE_LEDGER_ITEMS.give, clears: ["place"] },
   },
 };

@@ -411,9 +411,21 @@ func takeBack(ctx context.Context, tx core.Conn, c cs.Ctx, rules *engine.Compile
 	for _, logged := range writes {
 		at = logged
 		t := logged.Target
-		if t.Item != "" {
-			// An item row is set whole (house decision #95), undone only while it holds what the step left.
-			current, err := actor.ItemValue(ctx, tx, cid, t.Item)
+		if t.Item != "" || t.Build != "" {
+			// An item row (house decision #95) and a saved build's documents (#63) are set whole, undone only while they
+			// hold what the step left. A deleted actor's build is passed over, as its fields are.
+			if t.Build != "" {
+				var here bool
+				if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM actor WHERE id = $1 AND campaign_id = $2)`,
+					t.Build, cid).Scan(&here); err != nil {
+					return nil, nil, err
+				}
+				if !here {
+					passed = append(passed, skipped{ActorID: t.Build, Reason: "deleted"})
+					continue
+				}
+			}
+			current, err := actor.ReadTarget(ctx, tx, cid, t, "")
 			if err != nil {
 				return nil, nil, err
 			}
@@ -422,6 +434,29 @@ func takeBack(ctx context.Context, tx core.Conn, c cs.Ctx, rules *engine.Compile
 				return nil, nil, refused
 			}
 			w, err := actor.WriteDelta(ctx, tx, actor.Write{CampaignID: cid, Delta: *inverse})
+			if err != nil {
+				return nil, nil, err
+			}
+			written = append(written, w)
+			continue
+		}
+		if t.Codex != "" {
+			// A codex field a GIVE cleared (issue #228): set back through codex.save while it holds what the step left;
+			// a deleted entry is passed over.
+			current, err := codex.FieldValue(ctx, tx, cid, t.Codex, t.Field)
+			var refusal *cs.Error
+			if errors.As(err, &refusal) && refusal.Code == "entryNotFound" {
+				passed = append(passed, skipped{EntryID: t.Codex, Reason: "deleted"})
+				continue
+			}
+			if err != nil {
+				return nil, nil, err
+			}
+			inverse, refused := eventlog.Invert(logged, current)
+			if refused != nil {
+				return nil, nil, refused
+			}
+			w, err := codex.SetField(ctx, tx, c, t.Codex, t.Field, inverse.Value)
 			if err != nil {
 				return nil, nil, err
 			}

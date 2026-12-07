@@ -57,6 +57,11 @@ test("an items block names real kinds, slots and a give field, and a counted kin
     "items.give.ref: not a ref to an item kind's entry type",
     "items.give.loose: a counted kind is not given",
   ]);
+  // Issue #228: what a GIVE clears is a field of the codex item.
+  assert.deepEqual(
+    problems({ kinds: SAMPLE_LEDGER_ITEMS.kinds, give: { ref: "of", loose: "kit", clears: ["of", "nope"] } }),
+    ['items.give.clears[1]: the item entry has no field "nope"'],
+  );
 });
 
 test("a fitting's slot per host kind, host filter and copies name fields of the right type (house decision #176)", () => {

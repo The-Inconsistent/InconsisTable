@@ -164,3 +164,11 @@ test("a transcript handout keeps its stamps; another layout has no lines", () =>
   });
   assert.deepEqual(handoutPage({ entry: { ...h, layout: null }, entries: [] }).lines, []);
 });
+
+test("a tent card carries its actor's picture id, and none without one", () => {
+  assert.deepEqual(tentCard({ ruleset, actor: { ...ash, imageId: "pic1" }, t }), {
+    ...tentCard({ ruleset, actor: ash, t }),
+    imageId: "pic1",
+  });
+  assert.ok(!("imageId" in tentCard({ ruleset, actor: ash, t })));
+});

@@ -1,5 +1,4 @@
 import { pictureUrl } from "@/lib/entry-picture/entry-picture";
-import type { HandoutPage } from "@/lib/print/cards";
 
 const MAX_PX = 1200; // sharp on a 70 mm tall picture, and the PDF stays small
 
@@ -23,7 +22,7 @@ export async function picturesOf({
   pages,
 }: {
   campaignId: string;
-  pages: readonly HandoutPage[];
+  pages: readonly { id: string; imageId: string | null }[];
 }): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   for (const p of pages) {

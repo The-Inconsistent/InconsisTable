@@ -1,11 +1,17 @@
-import { Document, Page, pdf, Text, View } from "@react-pdf/renderer";
+import { Document, Image as PdfImage, Page, pdf, Text, View } from "@react-pdf/renderer";
 
 import type { CardStat, PrintCard } from "@/lib/print/cards";
 import { CARD_COLS, CARD_H_MM, CARD_ROWS, CARD_W_MM, INK, PAPER_MM, PT, type Paper } from "@/lib/print/constants";
 
 import { s } from "../styles";
 
-type CardSheetProps = { pages: PrintCard[][]; paper: Paper; title: string };
+type CardSheetProps = {
+  pages: PrintCard[][];
+  paper: Paper;
+  title: string;
+  /** A tent card's picture as a PNG data URL, by image id. */
+  pictures?: ReadonlyMap<string, string>;
+};
 
 // A long name steps down so it stays on the face the table reads across it.
 const nameSize = (name: string) => (name.length <= 14 ? PT.tent : name.length <= 24 ? 15 : 12);
@@ -25,17 +31,25 @@ function Stats({ stats, columns }: { stats: CardStat[]; columns: number }) {
 
 // Folded across the middle, it stands behind the miniature. The top half prints upside down so it reads the right way
 // up once folded: the players' side, the name. The GM's side faces back with the numbers.
-// ponytail: no portrait until characters carry a picture (#238); draw it above the name then.
-function Tent({ card }: { card: Extract<PrintCard, { kind: "tent" }> }) {
+// A picture, when this seat holds one, sits above the name on the players' side and beside it on the GM's.
+function Tent({ card, picture }: { card: Extract<PrintCard, { kind: "tent" }>; picture: string | undefined }) {
   const half = { height: `${CARD_H_MM / 2}mm`, padding: "3mm", alignItems: "center" } as const;
   return (
     <>
       <View style={{ ...half, justifyContent: "center", transform: "rotate(180deg)" }}>
+        {picture && (
+          <PdfImage src={picture} style={{ width: "22mm", height: "22mm", objectFit: "cover", marginBottom: "2mm" }} />
+        )}
         <Text style={{ fontSize: nameSize(card.name), fontWeight: 700, textAlign: "center" }}>{card.name}</Text>
       </View>
       <View style={{ borderTopWidth: 0.6, borderTopColor: INK.faint, borderStyle: "dashed" }} />
       <View style={half}>
-        <Text style={{ ...s.bold, marginBottom: "2mm", textAlign: "center" }}>{card.name}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", marginBottom: "2mm" }}>
+          {picture && (
+            <PdfImage src={picture} style={{ width: "10mm", height: "10mm", objectFit: "cover", marginRight: "2mm" }} />
+          )}
+          <Text style={{ ...s.bold, textAlign: "center" }}>{card.name}</Text>
+        </View>
         <Stats stats={card.stats} columns={3} />
       </View>
     </>
@@ -58,7 +72,7 @@ function Face({ card }: { card: Exclude<PrintCard, { kind: "tent" }> }) {
 
 // Poker cards at true size on a centred 3 × 3 grid. Each card sits at absolute mm, so only the printer's own scaling
 // can move it: the dialog says to print at 100 %. Grey edges are the cut lines.
-export function CardSheet({ pages, paper, title }: CardSheetProps) {
+export function CardSheet({ pages, paper, title, pictures }: CardSheetProps) {
   const sheet = PAPER_MM[paper];
   const left = (sheet.w - CARD_COLS * CARD_W_MM) / 2;
   const top = (sheet.h - CARD_ROWS * CARD_H_MM) / 2;
@@ -81,7 +95,11 @@ export function CardSheet({ pages, paper, title }: CardSheetProps) {
                 overflow: "hidden",
               }}
             >
-              {card.kind === "tent" ? <Tent card={card} /> : <Face card={card} />}
+              {card.kind === "tent" ? (
+                <Tent card={card} picture={card.imageId ? pictures?.get(card.imageId) : undefined} />
+              ) : (
+                <Face card={card} />
+              )}
             </View>
           ))}
         </Page>

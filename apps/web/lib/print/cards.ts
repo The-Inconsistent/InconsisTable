@@ -16,7 +16,7 @@ import type { PrintWords } from "./sheet.ts";
 
 export type CardStat = { label: string; value: string };
 export type PrintCard =
-  | { kind: "tent"; name: string; stats: CardStat[] }
+  | { kind: "tent"; name: string; stats: CardStat[]; /** The picture's id when this seat holds it. */ imageId?: string }
   | { kind: "creature"; name: string; tags: string[]; stats: CardStat[]; cite: string | null }
   | { kind: "item"; name: string; stats: CardStat[]; text: string; cite: string | null };
 
@@ -53,7 +53,7 @@ export function tentCard({
   maxOf = () => null,
 }: {
   ruleset: Ruleset;
-  actor: SheetActor & { name: string };
+  actor: SheetActor & { name: string; imageId?: string | undefined };
   t: PrintWords;
   maxOf?: (resource: string) => number | null;
 }): PrintCard {
@@ -72,6 +72,7 @@ export function tentCard({
     kind: "tent",
     name: actor.name,
     stats: rows.slice(0, CARD_STATS).map((r) => ({ label: r.label, value: valueOf(r) })),
+    ...(actor.imageId ? { imageId: actor.imageId } : {}),
   };
 }
 

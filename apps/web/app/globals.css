@@ -472,6 +472,16 @@ fieldset {
   border-bottom: 0;
   border-top: 2px solid var(--brass-lo);
 }
+/* The bottom tabs sit at the screen's foot, in thumb reach, even when the page above is short. */
+.surface-table:has(> .tabs-bottom) {
+  display: flex;
+  flex-direction: column;
+}
+.surface-table:has(> .tabs-bottom) > .page {
+  flex: 1 0 auto;
+  width: 100%;
+  align-content: start;
+}
 .safe-bottom {
   padding-bottom: max(8px, env(safe-area-inset-bottom));
 }
@@ -642,6 +652,12 @@ fieldset {
   min-height: 32px;
   padding: 0 10px;
   font-size: var(--fs-small);
+}
+/* A finger needs 44px whatever the density; the compact 32px is for a mouse. */
+@media (pointer: coarse) {
+  .btn.sm {
+    min-height: 44px;
+  }
 }
 .btn.step {
   min-width: 48px;
@@ -3774,6 +3790,9 @@ fieldset:disabled select {
   --line: var(--brass-lo);
   --focus: var(--brass-hi);
   --focus-halo: var(--halo-dark);
+  /* the root's light-dark() plate resolves light on a light system; a plate on the rail is wood */
+  --plate: linear-gradient(180deg, var(--wood-3), var(--wood-2));
+  --plate-line: var(--line);
 }
 .ws-brand,
 .ws-nav,

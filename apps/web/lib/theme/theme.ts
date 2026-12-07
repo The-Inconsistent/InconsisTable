@@ -1,15 +1,16 @@
-export const THEMES = ["lantern", "felt"] as const;
+export const THEMES = ["tome", "lantern", "felt"] as const;
 export type AppTheme = (typeof THEMES)[number];
 
 /** The cookie that holds a device's Theme. Not httpOnly: the switch writes it from the browser. */
 export const THEME_COOKIE = "INCONSISTABLE_THEME";
 const THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
-/** A device's Theme from its cookie; lantern, the base Theme, for anything else. */
-export const resolveTheme = (cookie: string | undefined): AppTheme => (cookie === "felt" ? "felt" : "lantern");
+/** A device's Theme from its cookie; tome, the default, for anything else. */
+export const resolveTheme = (cookie: string | undefined): AppTheme =>
+  cookie === "felt" || cookie === "lantern" ? cookie : "tome";
 
-/** The root class a Theme needs: the base Theme is the default tokens, felt re-maps them under `.theme-felt`. */
-export const themeClass = (theme: AppTheme) => (theme === "felt" ? "theme-felt" : "");
+/** The root class a Theme needs: lantern is the base tokens, tome and felt re-map them under `.theme-<name>`. */
+export const themeClass = (theme: AppTheme) => (theme === "lantern" ? "" : `theme-${theme}`);
 
 /** Remembers a device's Theme for a year (browser only). */
 export function rememberTheme(theme: AppTheme): void {

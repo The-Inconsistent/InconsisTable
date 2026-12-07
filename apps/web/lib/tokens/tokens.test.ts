@@ -9,6 +9,7 @@ import { TOKEN_NAMES, TOKENS } from "./tokens.ts";
 
 const lantern = rulesOf(read("app/theme/lantern.css"));
 const felt = rulesOf(read("app/theme/felt.css"));
+const tome = rulesOf(read("app/theme/tome.css"));
 const globals = rulesOf(read("app/globals.css"));
 const motion = rulesOf(read("app/theme/motion.css"));
 const world = rulesOf(read("app/theme/world.css"));
@@ -16,8 +17,12 @@ const lanternRoot = lantern.find((r) => r.selector === ":root");
 // felt steps aside on a page that wears a World (theme/world.css)
 const FELT_ROOT = ":root.theme-felt:not(:has([data-world]))";
 const feltRoot = felt.find((r) => r.selector === FELT_ROOT);
+const tomeRoot = tome.find((r) => r.selector === ":root.theme-tome:not(:has([data-world]))");
 const cardScope = lantern.find((r) => r.selector.split(",").some((s) => s.trim() === ".parchment"));
-assert.ok(lanternRoot && feltRoot && cardScope, "lantern :root, felt's root and the .parchment scope exist");
+assert.ok(
+  lanternRoot && feltRoot && tomeRoot && cardScope,
+  "lantern :root, the felt and tome roots and the .parchment scope exist",
+);
 
 // Properties next/font injects on <html>; they are not the Theme's to declare.
 const FONT_VARS = new Set([
@@ -53,13 +58,16 @@ test("every var(--x) the app uses is declared by the base Theme", () => {
   assert.deepEqual(missing, []);
 });
 
-test("felt re-maps every token the base Theme declares", () => {
+test("felt and tome re-map every token the base Theme declares", () => {
   const base = customProps([lanternRoot!]);
-  const remapped = customProps([feltRoot!]);
-  assert.deepEqual(
-    [...base].filter((t) => !remapped.has(t)),
-    [],
-  );
+  for (const root of [feltRoot!, tomeRoot!]) {
+    const remapped = customProps([root]);
+    assert.deepEqual(
+      [...base].filter((t) => !remapped.has(t)),
+      [],
+      root.selector,
+    );
+  }
   assert.ok(base.size > 40, "the base Theme declares its tokens on :root");
 });
 
@@ -91,7 +99,7 @@ test("motion.css declares the duration and easing tokens; felt and the TV re-map
 
 test("rules read durations and easings from the tokens: no literal time or cubic-bezier outside a keyframe", () => {
   const literal = /(?<![\w.-])\d*\.?\d+m?s\b|cubic-bezier/;
-  const found = [...lantern, ...felt, ...globals, ...motion, ...world].flatMap((r) =>
+  const found = [...lantern, ...felt, ...tome, ...globals, ...motion, ...world].flatMap((r) =>
     [...r.decls]
       .filter(([prop, value]) => !prop.startsWith("--") && literal.test(value))
       .map(([prop, value]) => `${r.selector} { ${prop}: ${value} }`),
@@ -125,6 +133,7 @@ const FOCUS_PAIRS: [string, string][] = [
 for (const [theme, rules] of [
   ["lantern", [lanternRoot!]],
   ["felt", [lanternRoot!, feltRoot!]],
+  ["tome", [lanternRoot!, tomeRoot!]],
 ] as const) {
   const root = merge(...rules);
   const contexts = [
@@ -438,6 +447,7 @@ test("a plate on a light app page carries the page's ink (the admin console's bu
   for (const [theme, rules] of [
     ["lantern", [lanternRoot!]],
     ["felt", [lanternRoot!, feltRoot!]],
+    ["tome", [lanternRoot!, tomeRoot!]],
   ] as const) {
     const decls = merge(...rules);
     const ink = resolve({ value: "var(--ink)", decls, mode: "light" });

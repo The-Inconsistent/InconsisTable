@@ -3,12 +3,14 @@ import { test } from "node:test";
 
 import { resolveScheme, resolveTheme, schemeAttribute, themeClass } from "./theme.ts";
 
-test("a device's Theme comes from its cookie, lantern for anything else", () => {
+test("a device's Theme comes from its cookie, tome for anything else", () => {
   assert.equal(resolveTheme("felt"), "felt");
   assert.equal(resolveTheme("lantern"), "lantern");
-  assert.equal(resolveTheme(undefined), "lantern");
-  assert.equal(resolveTheme("neon"), "lantern");
+  assert.equal(resolveTheme("tome"), "tome");
+  assert.equal(resolveTheme(undefined), "tome");
+  assert.equal(resolveTheme("neon"), "tome");
   assert.equal(themeClass("felt"), "theme-felt");
+  assert.equal(themeClass("tome"), "theme-tome");
   assert.equal(themeClass("lantern"), "");
 });
 

@@ -38,6 +38,8 @@ type SceneProps = {
   onNav: (patch: { layer?: SceneLayer; preview?: string }) => void;
   /** A name opens the entry in Codex. */
   onOpenCodex: (entryId: string) => void;
+  /** Opens PREP, where scenes are added; absent when the seat cannot open it. */
+  onOpenPrep?: () => void;
 };
 
 // SCENE: the GM's first tab (issue #216). The scene being played as a page, run with the actions the Prep run view
@@ -54,6 +56,7 @@ export function Scene({
   address,
   onNav,
   onOpenCodex,
+  onOpenPrep,
 }: SceneProps) {
   const t = useTranslations("scene");
   const canFight = canInCampaign({ ctx: me, perm: "encounter:run" });
@@ -125,6 +128,7 @@ export function Scene({
           busy={beginning}
           onBegin={(scene) => handleBegin(scene.id)}
           onFight={() => setLayer("fight")}
+          onOpenPrep={onOpenPrep}
         />
       )}
     </div>

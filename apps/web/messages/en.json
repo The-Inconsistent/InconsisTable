@@ -96,6 +96,7 @@
   "themeSwitch": {
     "label": "Theme",
     "name": {
+      "tome": "Tome",
       "lantern": "Lantern",
       "felt": "Felt"
     }
@@ -1180,7 +1181,8 @@
       "next": "Next in {adventure}",
       "running": "Running",
       "empty": "No [scene] is waiting to begin. Add [scene*] to an adventure in Prep.",
-      "fight": "Start a [fight] without a [scene]"
+      "fight": "Start a [fight] without a [scene]",
+      "openPrep": "Open Prep"
     },
     "missions": {
       "title": "[Mission*]",

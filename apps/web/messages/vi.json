@@ -796,7 +796,7 @@
     "count": "còn {count}",
     "times": "×{count}",
     "stacked": "{label} ({count})",
-    "held": "{label}: {item}"
+    "sustained": "{label}: {item}"
   },
   "marker": {
     "label": "Dấu màu",
@@ -829,16 +829,16 @@
     "tag": "{label}: xem ghi chú",
     "note": "{label}: {note}"
   },
-  "heldList": {
+  "sustainedList": {
     "listFor": "{label} của {name}",
-    "none": "Không giữ gì",
+    "none": "Không duy trì gì",
     "end": "Dừng",
     "endAria": "Dừng {item} cho {name}",
     "endAll": "Dừng hết",
     "endAllAria": "Dừng hết {label} cho {name}",
     "add": "Thêm",
     "addAria": "Thêm vào {label} cho {name}",
-    "item": "Thứ {name} đang giữ",
+    "item": "Thứ {name} duy trì",
     "picks": "Chọn nhanh",
     "pickAria": "Thêm {item} vào {label} cho {name}",
     "noPicks": "Các pack đã gắn không có lựa chọn nhanh nào.",
@@ -3479,7 +3479,7 @@
   },
   "phoneStrip": {
     "label": "{name} tóm tắt",
-    "chips": "Trạng thái và những gì đang giữ"
+    "chips": "Trạng thái và những gì đang duy trì"
   },
   "panel": {
     "options": "Lựa chọn",

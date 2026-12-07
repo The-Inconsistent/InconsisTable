@@ -15,7 +15,7 @@ import { compileRuleset, type Ruleset } from "@inconsistable/rules-engine";
 
 import { Creatures } from "@/components/gm/creatures/creatures";
 import { SpendButtons } from "@/components/gm/spend-buttons/spend-buttons";
-import { HeldListEditor } from "@/components/ui/held-list/held-list";
+import { SustainedListEditor } from "@/components/ui/sustained-list/sustained-list";
 import { StrikeGuide } from "@/components/ui/strike-guide/strike-guide";
 import { AddCombatants } from "@/components/gm/track/components/add-combatants/add-combatants";
 import { CommandLine } from "@/components/gm/track/components/command-line/command-line";
@@ -41,7 +41,7 @@ import type { RequestPage, Send } from "@/hooks/use-table/use-table";
 import { harmPadOf } from "@/lib/harm/harm";
 import { afterAnswer, afterSelect, refusalAt, type Refusal } from "@/lib/refusal/refusal";
 import { gmSideOf } from "@/lib/ledger/table";
-import { heldChips } from "@/lib/held/held";
+import { sustainedChips } from "@/lib/sustained/sustained";
 import { rangeOf } from "@/lib/sheet/sheet";
 import { currentOf } from "@/lib/track/track";
 import { lookupFor, trackTables } from "@/lib/track-tables/track-tables";
@@ -105,8 +105,8 @@ export function Track({ me, state, send, sheet, entries }: TrackProps) {
     if (opened?.panel) setOpened(null);
   };
 
-  // What each combatant holds up, for its row (house decision #91).
-  const heldOf = (actorId: string) => heldChips({ ruleset: rules, actor: actors.get(actorId) });
+  // What each combatant sustains, for its row (house decision #91).
+  const sustainedOf = (actorId: string) => sustainedChips({ ruleset: rules, actor: actors.get(actorId) });
   // Its tag and steppers, beside its row (house decision #92).
   const shortcutsOf = (actorId: string) => <RowShortcuts ruleset={rules} actor={actors.get(actorId)} run={run} />;
 
@@ -203,7 +203,7 @@ export function Track({ me, state, send, sheet, entries }: TrackProps) {
                   actors={actors}
                   selectedId={selected?.id}
                   onSelect={handleSelect}
-                  heldOf={heldOf}
+                  sustainedOf={sustainedOf}
                   shortcutsOf={shortcutsOf}
                   campaignId={state.campaign.id}
                 />
@@ -214,7 +214,7 @@ export function Track({ me, state, send, sheet, entries }: TrackProps) {
                   selectedId={selected?.id}
                   onSelect={handleSelect}
                   run={run}
-                  heldOf={heldOf}
+                  sustainedOf={sustainedOf}
                   shortcutsOf={shortcutsOf}
                   campaignId={state.campaign.id}
                 />
@@ -290,10 +290,10 @@ export function Track({ me, state, send, sheet, entries }: TrackProps) {
                     />
                   )
                 }
-                held={
+                sustained={
                   sheet.ruleset &&
                   selectedActor && (
-                    <HeldListEditor
+                    <SustainedListEditor
                       ruleset={sheet.ruleset}
                       actor={selectedActor}
                       campaignId={state.campaign.id}

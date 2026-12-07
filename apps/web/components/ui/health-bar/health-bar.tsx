@@ -10,15 +10,15 @@ type HealthBarProps = {
   combatant: Pick<Combatant, "name" | "bar" | "hp" | "states" | "members" | "conditions" | "marker">;
   /** The ruleset's conditions, for their labels. Given, the conditions the seat was sent are drawn too (#67). */
   conditions?: readonly { id: string; label: string; summary?: string; cite?: string }[];
-  /** What the actor holds up (house decision #91), drawn beside its conditions. */
-  held?: readonly { label: string; item: string }[];
+  /** What the actor sustains (house decision #91), drawn beside its conditions. */
+  sustained?: readonly { label: string; item: string }[];
   /** Given, a condition that says what it means opens its card on a tap (house decision #126). */
   terms?: TermEnv;
 };
 
 // A combatant's health: a bar from its fraction, the numbers only where the seat was sent them, then a mob's count, the
 // ruleset's states that hold and the conditions it carries as chips. Nothing when the seat was sent none of it.
-export function HealthBar({ combatant: c, conditions: defs, held = [], terms }: HealthBarProps) {
+export function HealthBar({ combatant: c, conditions: defs, sustained = [], terms }: HealthBarProps) {
   const t = useTranslations("healthBar");
   const { percent, numbers, states, count } = drawnOf(c);
   const conditions = defs
@@ -55,7 +55,7 @@ export function HealthBar({ combatant: c, conditions: defs, held = [], terms }: 
           )}
         </span>
       )}
-      {(states.length > 0 || count !== null || conditions.length > 0 || held.length > 0 || c.marker) && (
+      {(states.length > 0 || count !== null || conditions.length > 0 || sustained.length > 0 || c.marker) && (
         <span className="row small health-states">
           {c.marker && <MarkerSwatch marker={c.marker} />}
           {count !== null && (
@@ -71,9 +71,9 @@ export function HealthBar({ combatant: c, conditions: defs, held = [], terms }: 
           {conditions.map((k) => (
             <Term key={k.id} term={k} env={terms} className="chip" data-condition={k.id} />
           ))}
-          {held.map((h) => (
-            <span key={`${h.label}-${h.item}`} className="chip" data-held="true">
-              {t("held", h)}
+          {sustained.map((h) => (
+            <span key={`${h.label}-${h.item}`} className="chip" data-sustained="true">
+              {t("sustained", h)}
             </span>
           ))}
         </span>

@@ -6,7 +6,7 @@ import type { Actor, PoolState } from "@inconsistable/core-schema";
 import type { LayoutRow, Ruleset } from "@inconsistable/rules-engine";
 
 import { ValueCells } from "@/components/ui/value-cells/value-cells";
-import { heldChips } from "@/lib/held/held";
+import { sustainedChips } from "@/lib/sustained/sustained";
 import { stripCellsOf, stripPools } from "@/lib/phone-strip/phone-strip";
 
 type PhoneStripProps = {
@@ -20,7 +20,7 @@ type PhoneStripProps = {
 };
 
 // The strip under the phone's header on every tab (house decision #115): the character's name and the short values its
-// ruleset names, with its conditions and what it holds up. It sticks to the top and, once the page scrolls, folds to one
+// ruleset names, with its conditions and what it sustains. It sticks to the top and, once the page scrolls, folds to one
 // line of the name and the values, so the tab below keeps the screen.
 export function PhoneStrip({ ruleset, actor, rows, maxOf, pools }: PhoneStripProps) {
   const t = useTranslations("phoneStrip");
@@ -39,7 +39,7 @@ export function PhoneStrip({ ruleset, actor, rows, maxOf, pools }: PhoneStripPro
   const cells = stripCellsOf({ ruleset, actor, rows });
   const shared = stripPools({ rows, pools });
   const conditions = actor.conditions.flatMap((id) => ruleset.conditions.find((c) => c.id === id)?.label ?? []);
-  const held = heldChips({ ruleset, actor });
+  const sustained = sustainedChips({ ruleset, actor });
   return (
     <>
       <div ref={mark} className="phone-strip-mark" aria-hidden="true" />
@@ -59,15 +59,15 @@ export function PhoneStrip({ ruleset, actor, rows, maxOf, pools }: PhoneStripPro
             ))}
           </dl>
         )}
-        {(conditions.length > 0 || held.length > 0) && (
+        {(conditions.length > 0 || sustained.length > 0) && (
           <ul className="row phone-strip-chips" aria-label={t("chips")}>
             {conditions.map((label) => (
               <li key={`c-${label}`} className="chip">
                 {label}
               </li>
             ))}
-            {held.map((h) => (
-              <li key={`h-${h.label}-${h.item}`} className="chip" data-held="true">
+            {sustained.map((h) => (
+              <li key={`h-${h.label}-${h.item}`} className="chip" data-sustained="true">
                 {h.item}
               </li>
             ))}

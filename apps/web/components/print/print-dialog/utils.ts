@@ -4,9 +4,28 @@ import type { Paper } from "@/lib/print/constants";
 // The builds the PRINT buttons share. Each loads its sheet (and with it the renderer) on the first build only.
 
 /** Cards on sheets of nine at true size. */
-export async function cardsBlob({ cards, paper, title }: { cards: PrintCard[]; paper: Paper; title: string }) {
-  const { cardsPdf } = await import("@/components/print/card-sheet/card-sheet");
-  const blob = await cardsPdf({ pages: layoutCards(cards), paper, title });
+export async function cardsBlob({
+  cards,
+  paper,
+  title,
+  campaignId,
+}: {
+  cards: PrintCard[];
+  paper: Paper;
+  title: string;
+  /** Needed for tent cards, whose pictures are fetched from the room. */
+  campaignId?: string;
+}) {
+  const [{ cardsPdf }, { picturesOf }] = await Promise.all([
+    import("@/components/print/card-sheet/card-sheet"),
+    import("@/components/print/handout-sheet/utils"),
+  ]);
+  // A tent card's picture is keyed by its image id.
+  const ids = cards.flatMap((c) =>
+    campaignId && c.kind === "tent" && c.imageId ? [{ id: c.imageId, imageId: c.imageId }] : [],
+  );
+  const pictures = await picturesOf({ campaignId: campaignId ?? "", pages: ids });
+  const blob = await cardsPdf({ pages: layoutCards(cards), paper, title, pictures });
   return blob;
 }
 

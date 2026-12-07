@@ -36,7 +36,7 @@ export function PrintParty({ state, ruleset }: PrintPartyProps) {
             : null,
       }),
     );
-    const blob = await cardsBlob({ cards, paper, title: t("tents.title") });
+    const blob = await cardsBlob({ cards, paper, title: t("tents.title"), campaignId: state.campaign.id });
     return blob;
   };
 

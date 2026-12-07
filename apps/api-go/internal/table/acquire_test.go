@@ -210,6 +210,9 @@ func TestWithoutAGMAnAcquisitionIsAppliedOnlyWhereTheOfferIsShown(t *testing.T) 
 		dbtest.Exec(t, tx, `UPDATE test_call SET hide_target = true WHERE id = $1`, callID)
 		r.ana.TableMode, r.bo.TableMode = "gmless", "gmless"
 		grant := map[string]any{"type": "test.applyOffer", "callId": callID, "actorId": r.hero, "offerId": "acquire"}
+		if got := r.offers(callID); got != "" {
+			t.Fatalf("a hidden number shows no grant: %s", got)
+		}
 		for _, c := range []cs.Ctx{r.ana, r.bo} {
 			r.refusedWith(c, grant, "offerNotOffered")
 		}
@@ -218,6 +221,9 @@ func TestWithoutAGMAnAcquisitionIsAppliedOnlyWhereTheOfferIsShown(t *testing.T) 
 		}
 		// Shown, any seat that may call Tests applies it as the table.
 		dbtest.Exec(t, tx, `UPDATE test_call SET hide_target = false WHERE id = $1`, callID)
+		if got := r.offers(callID); got != "acquire" {
+			t.Fatalf("a shown number shows the grant: %s", got)
+		}
 		r.send(r.bo, grant)
 		if got := r.items(r.ana, r.hero); len(got) != 1 || got[0].Name != "Hunting Bow" {
 			t.Fatalf("granted without a GM: %+v", got)

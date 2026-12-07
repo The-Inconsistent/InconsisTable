@@ -27,6 +27,11 @@ export function RoomControls({ campaign: c, users, onChanged }: RoomControlsProp
   const tUsers = useTranslations("admin.users");
   // A user as the console names them: a device with its tag, since devices share a name (house decision #185).
   const label = (u: AdminUser) => (u.account ? u.name : `${u.name} ${tUsers("tag", { tag: deviceTag(u.id) })}`);
+  // A GM as the list names them: an account by its name, a device with its tag.
+  const gmLabel = (g: { userId: string; name: string }) =>
+    users?.find((u) => u.id === g.userId)?.account
+      ? g.name
+      : `${g.name} ${tUsers("tag", { tag: deviceTag(g.userId) })}`;
   const refusal = useRefusal();
   const locale = useLocale();
   const pickId = useId();
@@ -114,7 +119,7 @@ export function RoomControls({ campaign: c, users, onChanged }: RoomControlsProp
 
   return (
     <div className="stack">
-      <p className="small dim">{t("gms", { names: c.gms.map((g) => g.name).join(", ") || t("none") })}</p>
+      <p className="small dim">{t("gms", { names: c.gms.map(gmLabel).join(", ") || t("none") })}</p>
       {c.gms.length > 0 && (
         <div className="row" style={{ flexWrap: "wrap" }}>
           {c.gms.map((g) => (
@@ -124,7 +129,7 @@ export function RoomControls({ campaign: c, users, onChanged }: RoomControlsProp
               disabled={busy}
               onClick={() => act({ type: "member.remove", userId: g.userId }, t("removed", { name: g.name }))}
             >
-              {t("removeGm", { name: g.name })}
+              {t("removeGm", { name: gmLabel(g) })}
             </button>
           ))}
         </div>

@@ -510,6 +510,7 @@
     "pictures": "{count, plural, other {# hình}}",
     "sessions": "{count, plural, other {# [session]}}",
     "clocks": "{count, plural, other {# đồng hồ}}",
+    "buildsDropped": "Không có gói nào ở đây cấp danh mục của {names}: bản dựng bị bỏ, bảng nhân vật được giữ. Nhập gói cấp danh mục đó để dựng lại.",
     "confirm": "Nhập thành phòng mới",
     "importing": "Đang nhập…",
     "at": "Tại {path}",
@@ -1501,6 +1502,7 @@
     "packsLeft": "Đã bỏ {count} gói mà phòng không còn được cấp.",
     "itemsTurned": "{count} vật phẩm từ những gói đó được ghi thành dòng viết tay.",
     "sourcesLeft": "Đã bỏ {count} liên kết tới mục của những gói đó.",
+    "buildsTurned": "{count} [character] dựng từ những gói đó được ghi thành bảng nhân vật viết tay.",
     "failed": "Xuất không thành công. Thử lại."
   },
   "rulesPanel": {

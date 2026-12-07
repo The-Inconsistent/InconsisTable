@@ -227,6 +227,7 @@ export const RoomExportReport = z.object({
   packs: z.number(),
   items: z.number(),
   sources: z.number(),
+  builds: z.number(),
 });
 export type RoomExportReport = z.infer<typeof RoomExportReport>;
 
@@ -250,6 +251,7 @@ export const RoomImportReply = z.object({
   name: z.string(),
   expects: z.array(RoomImportExpect),
   counts: RoomImportCounts,
+  builds: z.array(z.string()), // characters whose ledger build was dropped, no catalogue pack serving it (#183)
 });
 export type RoomImportReply = z.infer<typeof RoomImportReply>;
 // What it answers when it refuses (422): the refusal, the document path of what caused it, and, once the document has

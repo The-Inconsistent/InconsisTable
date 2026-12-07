@@ -60,7 +60,7 @@ import { breakdownOf } from "../../../packages/rules-engine/src/breakdown.ts";
 import { compileRuleset } from "../../../packages/rules-engine/src/compile.ts";
 import { FIXTURE_RULESET } from "./fixture.ts";
 import { FREEFORM } from "../../web/lib/freeform/freeform.ts";
-import { d20Document, IDS, LEDGER_BUILD, ROOM_D20 } from "../../api-go/vectors/room-documents.ts";
+import { d20Document, IDS, LEDGER_BUILD, ledgerDocument, ROOM_D20 } from "../../api-go/vectors/room-documents.ts";
 import { roomDocument, type WizardDraft } from "../../web/lib/games/room-document.ts";
 import { adventuresIn, planAdventures } from "../../web/lib/adventure-import/adventure-import.ts";
 
@@ -6983,6 +6983,7 @@ test("room document: exported by its owner, imported back as the same room, and 
     packs: 0,
     items: 0,
     sources: 0,
+    builds: 0,
   });
   const exported = (await res.json()) as RoomDocumentInput;
   assert.equal(exported.images?.length, 3, "the entry's picture and two characters' (house decision #156)");
@@ -7097,6 +7098,20 @@ test("room document: exported by its owner, imported back as the same room, and 
 
 // A room imported from its document deletes its scenes as a room made by hand does: the active one with every prep
 // line and link, and one another scene's exit points at (the exit stays, unlinked).
+// House decision #183: a ledger build whose catalogue pack the room is not served is dropped, the sheet kept, and the
+// answer names the character.
+test("room document: a ledger build without its catalogue pack is dropped, the character comes in with her sheet", async () => {
+  const me = caller(await device("roomorphan-owner"));
+  assert.equal((await me.post<RulesetReply>("/rulesets", SAMPLE_LEDGER_RULESET)).status, 201);
+  const doc = ledgerDocument();
+  delete doc.expects!.packs;
+  delete doc.actors![0]!.items;
+  delete doc.codex;
+  const made = await me.post<RoomImportReply>("/campaigns/import", doc);
+  assert.equal(made.status, 201);
+  assert.deepEqual(made.body.builds, ["Wren"]);
+});
+
 test("room document: an imported room's scenes can be deleted", async () => {
   const ownerDevice = await device("roomdoc-scenes");
   const me = caller(ownerDevice);

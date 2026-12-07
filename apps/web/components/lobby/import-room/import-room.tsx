@@ -123,6 +123,7 @@ export function ImportRoom() {
             )}
             <span className="chip">{t("pictures", { count: reply.counts.pictures })}</span>
           </div>
+          {reply.builds.length > 0 && <p className="small">{t("buildsDropped", { names: reply.builds.join(", ") })}</p>}
           <div className="row">
             <button type="button" className="btn primary" onClick={handleConfirm} disabled={busy} aria-busy={busy}>
               {busy ? t("importing") : t("confirm")}

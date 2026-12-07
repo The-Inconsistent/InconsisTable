@@ -41,12 +41,14 @@ type picture struct {
 
 // Report is what an export says of itself (#232, the `X-Room-Export` header; RoomExportReport in core-schema): the
 // pictures it carries, the packs the room is no longer served that it leaves out of `expects`, the items of such packs
-// it writes as hand-written lines, and the entries whose pack entry (`source`) it leaves out.
+// it writes as hand-written lines, the entries whose pack entry (`source`) it leaves out, and the ledger builds it
+// writes as hand-made sheets, the room being served no catalogue for them (#183).
 type Report struct {
 	Pictures int `json:"pictures"`
 	Packs    int `json:"packs"`
 	Items    int `json:"items"`
 	Sources  int `json:"sources"`
+	Builds   int `json:"builds"`
 }
 
 // prepared is a document read and known to fit, its pictures still to be written.
@@ -359,11 +361,23 @@ func (ex *exporter) actorList() ([]any, error) {
 	if ex.rules != nil && ex.rules.Ruleset.Build != nil {
 		writes = actor.BuildWrites(ex.rules.Ruleset.Build)
 	}
+	// A room served no catalogue for the build writes it as a sheet by hand (#183), as the import would drop it.
+	gone := false
+	if writes != nil && len(builds) > 0 {
+		if gone, err = catalogueGone(ex.ctx, ex.conn, ex.id, ex.rules); err != nil {
+			return nil, err
+		}
+	}
 	out := []any{}
 	for _, r := range rows {
 		b := built[r.Actor.ID]
 		a := map[string]any{"id": r.Actor.ID, "kind": r.Actor.Kind, "name": r.Actor.Name}
 		build, isBuilt := builds[r.Actor.ID]
+		wasBuilt := isBuilt
+		if isBuilt && gone {
+			isBuilt = false
+			ex.report.Builds++
+		}
 		switch {
 		case isBuilt:
 			a["build"] = build
@@ -405,6 +419,11 @@ func (ex *exporter) actorList() ([]any, error) {
 			a["xpAtAscension"], a["packageWaived"] = b.xp, b.waived
 		}
 		if items := ex.items(r.Items); len(items) > 0 {
+			if wasBuilt && !isBuilt {
+				for _, x := range items {
+					delete(x.(map[string]any), "fittedLine") // a line of a build the document does not carry
+				}
+			}
 			a["items"] = items
 		}
 		if ex.pictures && r.Actor.ImageID != nil { // house decision #155

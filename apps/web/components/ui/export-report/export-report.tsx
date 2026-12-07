@@ -15,6 +15,7 @@ export function ExportReport({ name, report }: ExportReportProps) {
       {report && report.packs > 0 && <p className="small">{t("packsLeft", { count: report.packs })}</p>}
       {report && report.items > 0 && <p className="small">{t("itemsTurned", { count: report.items })}</p>}
       {report && report.sources > 0 && <p className="small">{t("sourcesLeft", { count: report.sources })}</p>}
+      {report && report.builds > 0 && <p className="small">{t("buildsTurned", { count: report.builds })}</p>}
     </div>
   );
 }

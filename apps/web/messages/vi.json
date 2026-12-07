@@ -583,7 +583,8 @@
     "worlds": "World",
     "worldsHint": "World là diện mạo của một phòng: màu, kiểu chữ và hình dáng. Nhập dưới dạng JSON, rồi khoác nó từ thẻ Luật của phòng.",
     "modules": "Game module",
-    "modulesHint": "Một game module gom một bộ luật, các pack của nó và một World thành một trò chơi. Nhập tệp của nó (tệp có thể mang luôn các phần đó), rồi chọn nó ở Chọn trò chơi khi tạo phòng."
+    "modulesHint": "Một game module gom một bộ luật, các pack của nó và một World thành một trò chơi. Tạo nó ngay tại đây từ những gì bạn đã nhập, hoặc nhập tệp của nó (tệp có thể mang luôn các phần đó), rồi chọn nó ở Chọn trò chơi khi tạo phòng.",
+    "makeGame": "Tạo trò chơi"
   },
   "importPanel": {
     "template": "Bắt đầu từ một mẫu",
@@ -652,7 +653,7 @@
   "moduleList": {
     "exportFailed": "Không xuất được game module này.",
     "deleteFailed": "Không xóa được game module này.",
-    "empty": "Chưa có game module nào. Hãy nhập một game module ở trên.",
+    "empty": "Chưa có game module nào. Tạo một cái tại đây, hoặc nhập ở trên.",
     "emptyCreatorsOnly": "Chưa có game module nào.",
     "parts": "{ruleset} · {packs, plural, other {# pack}}{world, select, none {} other { · World {world}}}",
     "export": "Xuất",
@@ -3531,5 +3532,24 @@
     "again": "{action}: chạm lần nữa",
     "againLabel": "{action}: xác nhận",
     "cancel": "Huỷ"
+  },
+  "makeGame": {
+    "title": "Tạo trò chơi",
+    "close": "Đóng",
+    "lede": "Gộp bộ luật của bạn, các pack viết cho nó và một World thành một trò chơi. Trò chơi sẽ hiện ở Chọn trò chơi khi bạn tạo phòng.",
+    "name": "Tên",
+    "rules": "Bộ luật",
+    "packs": "Pack",
+    "noPacks": "Chưa có pack nào cho bộ luật này.",
+    "private": "Riêng tư",
+    "look": "Giao diện",
+    "baseLook": "Giao diện gốc",
+    "savedAs": "Lưu với tên {slug}, phiên bản {version}.",
+    "make": "Tạo trò chơi",
+    "making": "Đang tạo…",
+    "made": "Đã tạo {name}. Chọn nó ở Chọn trò chơi khi bạn tạo phòng.",
+    "needName": "Đặt cho trò chơi một cái tên có ít nhất một chữ cái hoặc chữ số.",
+    "refused": "Chưa tạo được trò chơi. Máy chủ báo:",
+    "failed": "Không tạo được trò chơi. Kiểm tra kết nối rồi thử lại."
   }
 }

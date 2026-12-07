@@ -17,6 +17,7 @@ import {
 import { newPack, newRuleset, stripNulls, type Doc, type FormKind } from "@/lib/manifest-form/manifest-form";
 
 import { ImportPanel } from "./components/import-panel/import-panel";
+import { MakeGame } from "./components/make-game/make-game";
 import { ManifestForm } from "./components/manifest-form/manifest-form";
 import { ModuleList } from "./components/module-list/module-list";
 import { PackList } from "./components/pack-list/pack-list";
@@ -46,6 +47,7 @@ export function LibraryView({ rulesets, packs, worlds, modules, canImport }: Lib
   const [toggled, setToggled] = useState(false);
   const [form, setForm] = useState<OpenForm | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [making, setMaking] = useState(false);
   const tr = useRefusal();
   const rulesetIds = rulesets.map((r) => r.slug);
   const ownRulesets = rulesets.map((r) => ({ id: r.id, slug: r.slug }));
@@ -191,6 +193,23 @@ export function LibraryView({ rulesets, packs, worlds, modules, canImport }: Lib
           {t("modules")} <span className="ws-tally">{modules.length}</span>
         </h2>
         <p className="small dim">{t("modulesHint")}</p>
+        {canImport && rulesets.length > 0 && !making && (
+          <div className="row">
+            <button type="button" className="btn primary" onClick={() => setMaking(true)}>
+              {t("makeGame")}
+            </button>
+          </div>
+        )}
+        {making && (
+          <MakeGame
+            rulesets={rulesets}
+            packs={packs.packs}
+            worlds={worlds}
+            modules={modules}
+            onClose={() => setMaking(false)}
+            onSaved={handleChanged}
+          />
+        )}
         <ModuleList modules={modules} canImport={canImport} onChanged={handleChanged} />
       </section>
     </main>

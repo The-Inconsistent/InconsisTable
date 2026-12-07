@@ -195,6 +195,36 @@ func TestAMissIsToppedUpWithCoinUpToTheBound(t *testing.T) {
 	})
 }
 
+// Without a GM the seat that applies an acquisition's offer applies it as the table, and only where it is shown the
+// offer, as a regular offer is (house decision #170): a call that hides its number to beat offers nobody the grant.
+func TestWithoutAGMAnAcquisitionIsAppliedOnlyWhereTheOfferIsShown(t *testing.T) {
+	db := dbtest.Open(t)
+	lib := importLedger(t, db)
+	dbtest.Tx(t, db, func(tx pgx.Tx) {
+		r := newAcquireRoom(t, tx, lib)
+		callID := r.send(r.gm, map[string]any{"type": "request.approve",
+			"id": r.send(r.ana, acquire(r.hero, "wargear.hunting-bow", map[string]any{"push": 1.0})).ID}).ID
+		r.report(callID, 15)
+		// The table went without a GM after the GM called it with the number hidden.
+		dbtest.Exec(t, tx, `UPDATE campaign SET table_mode = 'gmless' WHERE id = $1`, r.room.ID)
+		dbtest.Exec(t, tx, `UPDATE test_call SET hide_target = true WHERE id = $1`, callID)
+		r.ana.TableMode, r.bo.TableMode = "gmless", "gmless"
+		grant := map[string]any{"type": "test.applyOffer", "callId": callID, "actorId": r.hero, "offerId": "acquire"}
+		for _, c := range []cs.Ctx{r.ana, r.bo} {
+			r.refusedWith(c, grant, "offerNotOffered")
+		}
+		if got := r.items(r.ana, r.hero); len(got) != 0 {
+			t.Fatalf("a refused apply granted: %+v", got)
+		}
+		// Shown, any seat that may call Tests applies it as the table.
+		dbtest.Exec(t, tx, `UPDATE test_call SET hide_target = false WHERE id = $1`, callID)
+		r.send(r.bo, grant)
+		if got := r.items(r.ana, r.hero); len(got) != 1 || got[0].Name != "Hunting Bow" {
+			t.Fatalf("granted without a GM: %+v", got)
+		}
+	})
+}
+
 func TestAFittingGoesOnALineTheBuildGivesAndARebuildThatDropsTheLineTakesIt(t *testing.T) {
 	db := dbtest.Open(t)
 	lib := importLedger(t, db)

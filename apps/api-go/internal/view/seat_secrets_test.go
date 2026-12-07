@@ -123,7 +123,7 @@ var visibilityOf = map[string]string{
 // The actors: a character the seat may hold, one it never does, a companion, an NPC the GM shows in full in the
 // encounter, and a hidden creature.
 func secretsSnapshot(mode string) Snapshot {
-	other := otherUser
+	other, pic := otherUser, "img-1"
 	actor := func(id, kind string) cs.Actor {
 		return cs.Actor{
 			ID: id, Kind: kind, Name: id, Status: "active", OwnerUserID: &other, Entity: "being",
@@ -133,6 +133,7 @@ func secretsSnapshot(mode string) Snapshot {
 			Items:        []cs.ActorItem{{ID: "item-" + id, Kind: "gear"}},
 			Ledger:       &cs.ActorLedger{Build: json.RawMessage(`{}`)},
 			SpawnOptions: []string{"elite"},
+			ImageID:      &pic, ImageRevealed: id == "companion",
 		}
 	}
 	return Snapshot{State: cs.LiveState{
@@ -211,6 +212,14 @@ func TestEverySeatReceivesOnlyItsActorValues(t *testing.T) {
 					if a.Ledger != nil || len(a.Items) > 0 || len(a.SpawnOptions) > 0 || a.OwnerUserID != nil {
 						fail("private: %s received %s's ledger, items, spawn options or owner", who, a.ID)
 					}
+				}
+				// Its picture (house decision #155): the GM side, the holder, or once shown to the table.
+				revealed := a.ID == "companion"
+				if !gmSide && !holds && !revealed && a.ImageID != nil {
+					fail("private: %s received %s's picture before it was shown", who, a.ID)
+				}
+				if (gmSide || holds || revealed) && a.ImageID == nil {
+					fail("served: %s should see %s's picture and did not", who, a.ID)
 				}
 				if gmSide && (!values["fGm"] || !values["rGm"] || !values["loose"]) {
 					fail("served: %s is on the GM side of %s but did not receive its hidden values", who, a.ID)

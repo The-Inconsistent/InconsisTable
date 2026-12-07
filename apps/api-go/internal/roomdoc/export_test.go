@@ -602,7 +602,7 @@ func TestAnExportLeavesUnservedPacksOut(t *testing.T) {
 	var pack string
 	_ = db.QueryRow(ctx, `SELECT pack_version_id::text FROM campaign_pack WHERE campaign_id = $1`, ledger).Scan(&pack)
 	act(t, db, owner, ledger, map[string]any{"type": "campaign.detachPack", "packVersionId": pack})
-	if r := report(ledger); r != (Report{Items: 5, Sources: 1}) {
+	if r := report(ledger); r != (Report{Items: 5, Sources: 1, Builds: 1}) {
 		t.Errorf("detached: %+v", r)
 	}
 	detached := exported(t, db, ledger, true)
@@ -612,14 +612,16 @@ func TestAnExportLeavesUnservedPacksOut(t *testing.T) {
 			t.Errorf("an item of a detached pack: %v", item)
 		}
 	}
-	// Its items no longer stop the import. Her build still does, as it stops the room's own builder without its catalogue,
-	// so here she is a hero by hand, without the fitting on her build's line.
+	// Her build is written as the sheet it made, a hero by hand, without the fitting on her build's line (#183).
 	wren := doc(detached).list("actors")[0]
-	delete(wren, "build")
-	delete(wren, "fields")
-	delete(wren, "resources")
-	wren["entityType"] = "hero"
-	wren["items"] = slices.DeleteFunc(wren["items"].([]any), func(x any) bool { return x.(map[string]any)["fittedLine"] != nil })
+	if _, has := wren["build"]; has || wren["entityType"] == nil || wren["fields"] == nil {
+		t.Errorf("a build of a detached pack: %v", wren)
+	}
+	for _, x := range wren["items"].([]any) {
+		if _, has := x.(map[string]any)["fittedLine"]; has {
+			t.Errorf("a fitting on a build's line: %v", x)
+		}
+	}
 	if _, err := Import(ctx, db, owner, detached, Options{DryRun: true}); err != nil {
 		t.Errorf("the detached room's document: %v", err)
 	}
@@ -666,5 +668,38 @@ func TestAnExportLeavesUnservedPacksOut(t *testing.T) {
 		if _, has := x["source"]; has {
 			t.Errorf("%v keeps a source", x["title"])
 		}
+	}
+}
+
+// A document whose character has a ledger build, for a room served no pack of its catalogue, imports (#183): the build
+// is dropped and counted by name, the character comes in typed with her sheet and can be rebuilt by no one yet.
+func TestADocumentWhoseBuildHasNoCatalogueImports(t *testing.T) {
+	db := dbtest.Open(t)
+	v := load(t)
+	owner := library(t, db, v)
+	ctx := context.Background()
+	d := v.document(t, "ledger")
+	delete(d["expects"].(map[string]any), "packs")
+	doc(d).list("actors")[0]["items"] = []any{} // the staff and the rest are the pack's entries
+	for _, e := range doc(d).list("codex") {
+		delete(e, "fields") // a field naming a pack entry
+	}
+	answer, err := Import(ctx, db, owner, d, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(answer.Builds, []string{"Wren"}) {
+		t.Errorf("builds dropped: %v", answer.Builds)
+	}
+	var entity string
+	var builds int
+	_ = db.QueryRow(ctx, `SELECT a.entity_type, (SELECT count(*) FROM actor_build WHERE actor_id = a.id AND build IS NOT NULL)
+		FROM actor a WHERE a.campaign_id = $1 AND a.name = 'Wren'`, *answer.CampaignID).Scan(&entity, &builds)
+	if entity == "" || builds != 0 {
+		t.Errorf("her sheet stays without the build: %q %d", entity, builds)
+	}
+	// With the pack the document names, the build is kept as before.
+	if full, err := Import(ctx, db, owner, v.document(t, "ledger"), Options{DryRun: true}); err != nil || len(full.Builds) != 0 {
+		t.Errorf("with its catalogue: %v %v", full.Builds, err)
 	}
 }

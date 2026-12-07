@@ -8,6 +8,7 @@ const REPLY = {
   name: "Harbour Watch",
   expects: [{ what: "ruleset", slug: "sample-d20", version: "0.1.3", imported: true }],
   counts: { actors: { pc: 1 }, entries: { scene: 2 }, pictures: 1, sessions: 2, clocks: 1 },
+  builds: [],
 };
 
 test("a dry run's reply, a refusal with its path, and anything else", () => {

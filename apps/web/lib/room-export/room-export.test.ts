@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { exportName, exportReport, pictureCount } from "./room-export";
 
 test("the export's report, and nothing when it is missing or not one", () => {
-  const report = { pictures: 2, packs: 1, items: 3, sources: 0 };
+  const report = { pictures: 2, packs: 1, items: 3, sources: 0, builds: 1 };
   assert.deepEqual(exportReport(JSON.stringify(report)), report);
   assert.equal(exportReport(null), null);
   assert.equal(exportReport("not json"), null);

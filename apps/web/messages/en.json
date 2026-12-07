@@ -510,6 +510,7 @@
     "pictures": "{count, plural, one {# picture} other {# pictures}}",
     "sessions": "{count, plural, one {# [session]} other {# [session*]}}",
     "clocks": "{count, plural, one {# clock} other {# clocks}}",
+    "buildsDropped": "No pack here serves the catalogue of {names}: the build is dropped and the sheet kept. Import a pack that serves it to rebuild.",
     "confirm": "Import as a new room",
     "importing": "Importing…",
     "at": "At {path}",
@@ -1501,6 +1502,7 @@
     "packsLeft": "{count, plural, one {# pack the room is no longer served was} other {# packs the room is no longer served were}} left out.",
     "itemsTurned": "{count, plural, one {# item from such a pack is} other {# items from such packs are}} written as a hand-written line.",
     "sourcesLeft": "{count, plural, one {# link to such a pack's entry was} other {# links to such packs' entries were}} left out.",
+    "buildsTurned": "{count, plural, one {# [character] built from such a pack is} other {# [character*] built from such packs are}} written as a hand-made sheet.",
     "failed": "The export did not go through. Try again."
   },
   "rulesPanel": {

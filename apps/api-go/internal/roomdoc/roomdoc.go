@@ -19,9 +19,11 @@ import (
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/actor"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/campaign"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/codex"
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core"
 	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/module"
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/pack"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/ruleset"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/ruleset/compiled"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/schema"
@@ -65,6 +67,9 @@ type Answer struct {
 	Name       string   `json:"name"`
 	Expects    []Expect `json:"expects"`
 	Counts     Counts   `json:"counts"`
+	// Builds names the characters whose ledger build was dropped, the room being served no catalogue for it (house
+	// decision #183): they come in with their sheet and cannot be rebuilt until a pack serving it returns.
+	Builds []string `json:"builds"`
 }
 
 // Options are the importer's choices: a dry run, how the table sits ("" is with a GM), and a fresh start.
@@ -82,7 +87,7 @@ type Options struct {
 // still carries what was read of the document (its name, what it expects), for the refusal to show.
 func Import(ctx context.Context, db *pgxpool.Pool, owner campaign.Owner, body any, opts Options) (Answer, error) {
 	doc, err := read(body) // a document whose ids dangle was still read: its name goes with the refusal
-	answer := Answer{Name: doc.str("room", "name")}
+	answer := Answer{Name: doc.str("room", "name"), Builds: []string{}}
 	if err != nil {
 		return answer, err
 	}
@@ -100,7 +105,7 @@ func Import(ctx context.Context, db *pgxpool.Pool, owner campaign.Owner, body an
 	if err != nil {
 		return answer, err
 	}
-	id, err := apply(ctx, tx, owner, doc, versions, opts)
+	id, err := apply(ctx, tx, owner, doc, versions, opts, &answer.Builds)
 	if err != nil || opts.DryRun {
 		return answer, err
 	}
@@ -342,6 +347,8 @@ type importer struct {
 	// The document's ids to the rows made for them, and the sessions made, in order.
 	actors, entries, images map[string]string
 	sessionIDs              []string
+	// dropped is the names of the characters whose build was dropped (Answer.Builds).
+	dropped *[]string
 }
 
 // run applies one action through the table's own path; a refusal is the document's, at path.
@@ -363,7 +370,7 @@ func (im *importer) run(action map[string]any, path ...any) (string, error) {
 // sit without a GM is made so with its ruleset, as POST /api/campaigns makes one, since a game played only that way
 // cannot be pinned to a room with a GM; one from a game module is made by the module (house decision #143). Either
 // way the import goes on as the room's GM, as it always has.
-func apply(ctx context.Context, tx pgx.Tx, owner campaign.Owner, d doc, v versions, opts Options) (string, error) {
+func apply(ctx context.Context, tx pgx.Tx, owner campaign.Owner, d doc, v versions, opts Options, dropped *[]string) (string, error) {
 	name, mode := d.str("room", "name"), opts.TableMode
 	sits := mode != "" && mode != cs.TableModeGM
 	pinned := true // the ruleset, as the room is made
@@ -393,7 +400,7 @@ func apply(ctx context.Context, tx pgx.Tx, owner campaign.Owner, d doc, v versio
 	if pinned {
 		v.ruleset = ""
 	}
-	im := &importer{ctx: ctx, tx: tx, d: d, actors: map[string]string{}, entries: map[string]string{}, images: map[string]string{},
+	im := &importer{dropped: dropped, ctx: ctx, tx: tx, d: d, actors: map[string]string{}, entries: map[string]string{}, images: map[string]string{},
 		gm: cs.Ctx{CampaignID: id, UserID: &owner.UserID, CampaignOwnerID: &owner.UserID, TableMode: cs.TableModeGM,
 			Seat: cs.Seat{Kind: cs.SeatMember, Role: "gm"}}}
 	// Pools come after the actors: a pool's limits may count the party, and before any character exists such a pool
@@ -612,15 +619,27 @@ func (im *importer) actorRows() error {
 	}
 	for i, a := range actors {
 		id := im.actors[doc(a).str("id")]
+		_, typed := a["entityType"]
 		if build, built := a["build"]; built {
-			if _, err := im.run(map[string]any{"type": "build.save", "actorId": id, "build": build}, "actors", i, "build"); err != nil {
+			gone, err := im.dropBuild(id)
+			if err != nil {
+				return err
+			}
+			if gone {
+				// The sheet comes in as the document gives it, a hand-made one: no build to rebuild from (#183).
+				*im.dropped = append(*im.dropped, doc(a).str("name"))
+				typed = true
+				for _, x := range doc(a).list("items") {
+					delete(x, "fittedLine") // a line of the build that is not kept
+				}
+			} else if _, err := im.run(map[string]any{"type": "build.save", "actorId": id, "build": build}, "actors", i, "build"); err != nil {
 				return err
 			}
 		}
 		fields, _ := a["fields"].(map[string]any)
 		// A typed actor's fields come with its start; a built one's, the values its build does not write, through
 		// field.set one by one after the build, as the GM sets them at the table.
-		if _, typed := a["entityType"]; typed {
+		if typed {
 			if err := im.start(id, a); err != nil {
 				return refusedAt(err, "actors", i, "fields")
 			}
@@ -648,6 +667,37 @@ func (im *importer) actorRows() error {
 		}
 	}
 	return nil
+}
+
+// dropBuild says whether the room is served no catalogue for the ruleset's ledger build (a document whose catalogue pack
+// the importer does not hold, house decision #183) and, if so, types the actor as the build would, so that its sheet
+// comes in without the build. A room whose ruleset has no ledger build is left to build.save to refuse.
+func (im *importer) dropBuild(id string) (bool, error) {
+	rules, err := compiled.Load(im.ctx, im.tx, im.gm.CampaignID)
+	if err != nil || rules == nil || rules.Build == nil {
+		return false, err
+	}
+	if gone, err := catalogueGone(im.ctx, im.tx, im.gm.CampaignID, rules); err != nil || !gone {
+		return false, err
+	}
+	_, err = im.tx.Exec(im.ctx, `UPDATE actor SET entity_type = $1,
+		ruleset_version_id = (SELECT ruleset_version_id FROM campaign WHERE id = $3) WHERE id = $2`,
+		rules.Build.Actor, id, im.gm.CampaignID)
+	return true, err
+}
+
+// catalogueGone is whether the packs the room is served hold no record of the ruleset's ledger catalogue.
+func catalogueGone(ctx context.Context, conn core.Conn, campaignID string, rules *engine.CompiledRuleset) (bool, error) {
+	c, err := pack.LoadCatalogue(ctx, conn, campaignID, rules.Build)
+	if err != nil {
+		return false, err
+	}
+	for _, records := range c.Kinds {
+		if len(records) > 0 {
+			return false, nil
+		}
+	}
+	return len(c.Wargear) == 0, nil
 }
 
 // conditions applies each of an actor's conditions through condition.add, once for each of its stacks (#232), as the

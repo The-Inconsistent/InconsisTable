@@ -4733,6 +4733,66 @@ test("a ledger ruleset imports, and its pack's records reach every seat through 
   owner.socket.close();
 });
 
+test("acquiring: without a GM no seat applies an acquisition's offer it is not shown (house decision #170)", async () => {
+  const ownerDevice = await device("owner-AcquireNoGm");
+  const me = caller(ownerDevice);
+  const ruleset = {
+    ...structuredClone(SAMPLE_LEDGER_RULESET),
+    game: { title: "Sample Table", players: { min: 1, max: 4 }, modes: ["gm", "gmless"], cite: "Sample p.1" },
+  };
+  const rs = await me.post<RulesetReply>("/rulesets", ruleset);
+  const pk = await me.post<PackReply>("/packs", SAMPLE_LEDGER_PACK);
+  assert.deepEqual([rs.status, pk.status], [201, 201]);
+  const { campaignId } = (
+    await me.post<{ campaignId: string }>("/campaigns", { name: "AcquireNoGm", rulesetVersionId: rs.body.versionId })
+  ).body;
+  const owner = connect({ auth: { campaignId, cookie: ownerDevice } });
+  await owner.until(() => true);
+  ok(await owner.send({ type: "campaign.attachPack", packVersionId: pk.body.versionId }));
+  const cookie = await seatPlayer(owner, "ana-acquire-nogm");
+  const joined = await owner.until((x) => x.access.members.some((m) => m.userId === uid("ana-acquire-nogm")));
+  const held = joined.access.members.find((m) => m.userId === uid("ana-acquire-nogm"))!.characterIds[0]!;
+  const ana = connect({ auth: { campaignId, cookie } });
+  await ana.until((x) => x.actors.some((a) => a.id === held));
+  const build = {
+    skills: { Lore: 3, Brawl: 1 },
+    tier: 1,
+    archetypeId: "lamplighter",
+    fills: { "[GUILD]": { id: "ironhand" } },
+    background: {
+      tableId: "warden-roots",
+      roots: "Lowland",
+      deed: "Held the Gate",
+      dream: "A Quiet Hearth",
+      bonus: "dream",
+    },
+    languages: { picks: ["trade-tongue"] },
+    wealth: 1,
+  };
+  ok(await ana.send({ type: "build.save", actorId: held, build: JSON.stringify(build) }));
+  ok(await owner.send({ type: "session.start" }));
+  const ask = ok(
+    await ana.send({
+      type: "request.send",
+      actorId: held,
+      acquire: { type: "wargear", entry: "wargear.hunting-bow" },
+      inputs: { push: 1 },
+    }),
+  ).id!;
+  const callId = ok(await owner.send({ type: "request.approve", id: ask })).id!;
+  ok(await ana.send({ type: "test.report", callId, actorId: held, roll: { kind: "faces", faces: [15] } }));
+  const grant = { type: "test.applyOffer", callId, actorId: held, offerId: "acquire" } as const;
+  // The GM called it with the number hidden; the table then went without a GM.
+  await query("UPDATE test_call SET hide_target = true WHERE id = $1", [callId]);
+  ok(await owner.send({ type: "session.end" }));
+  ok(await owner.send({ type: "campaign.setTableMode", mode: "gmless" }));
+  ok(await ana.send({ type: "session.start" }));
+  refused(await ana.send(grant), "offerNotOffered");
+  await query("UPDATE test_call SET hide_target = false WHERE id = $1", [callId]);
+  ok(await ana.send(grant));
+  for (const c of [owner, ana]) c.socket.close();
+});
+
 // House decision #63: the server resolves a ledger build against the room's catalogue, saves the ready one, writes its
 // numbers as fields, and sends the build and the sheet to the GM side and the character's seat.
 test("build.save: a player reads the catalogue and saves a ledger build, which only the GM and that player receive", async () => {

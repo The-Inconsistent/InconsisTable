@@ -322,11 +322,12 @@ func Load(ctx context.Context, conn core.Conn, campaignID string, sessionID *str
 				}
 			}
 			mine[i].Offers = offersOf(compiled, test, built[mine[i].ActorID], inputs, mine[i], applied[c.id+"/"+mine[i].ActorID])
-			if noGM && !offersShown(test, c.hideTarget, actorIDs, mine[i].ActorID, built) {
-				mine[i].Offers = nil
-			}
 			if acq := acquired[c.id]; acq != nil && acq.ActorID == mine[i].ActorID {
 				mine[i].Offers = append(mine[i].Offers, acquireOffers(compiled, acq, built[mine[i].ActorID], mine[i], applied[c.id+"/"+mine[i].ActorID])...)
+			}
+			// Without a GM a seat sees only the offers it may apply, acquisition ones too (applyOffer refuses the rest).
+			if noGM && !offersShown(test, c.hideTarget, actorIDs, mine[i].ActorID, built) {
+				mine[i].Offers = nil
 			}
 		}
 		var callAcquire *cs.CallAcquire

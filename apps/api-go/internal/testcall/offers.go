@@ -141,16 +141,7 @@ func appliedOffers(ctx context.Context, conn core.Conn, callIDs []string) (map[s
 // (house decision #79).
 func applyOffer(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
 	cid, callID, actorID, offerID := c.CampaignID, a.Str("callId"), a.Str("actorId"), a.Str("offerId")
-	if offerID == engine.AcquireGrantOffer || offerID == engine.AcquireTopUpOffer {
-		var here bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM test_call WHERE id = $1 AND campaign_id = $2)`, callID, cid).Scan(&here); err != nil {
-			return cs.Result{}, err
-		}
-		if !here {
-			return cs.Result{}, cs.Fail("testNotHere")
-		}
-		return applyAcquire(ctx, tx, c, callID, actorID, offerID)
-	}
+	acquire := offerID == engine.AcquireGrantOffer || offerID == engine.AcquireTopUpOffer
 	var testID string
 	var rawInputs []byte
 	var hideTarget bool
@@ -173,24 +164,28 @@ func applyOffer(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Re
 	if err != nil {
 		return cs.Result{}, err
 	}
-	i := slices.IndexFunc(test.Offers, func(o engine.CompiledOffer) bool { return o.Def.ID == offerID })
-	if i < 0 {
-		return cs.Result{}, cs.Fail("noSuchOffer", cs.Params{"offer": offerID})
-	}
-	offer := &test.Offers[i]
+	var offer *engine.CompiledOffer
 	var target int32
-	if err := tx.QueryRow(ctx, `SELECT target FROM test_call_target WHERE call_id = $1 AND actor_id = $2`, callID, actorID).
-		Scan(&target); errors.Is(err, pgx.ErrNoRows) {
-		return cs.Result{}, cs.Fail("notCalled")
-	} else if err != nil {
-		return cs.Result{}, err
+	if !acquire {
+		i := slices.IndexFunc(test.Offers, func(o engine.CompiledOffer) bool { return o.Def.ID == offerID })
+		if i < 0 {
+			return cs.Result{}, cs.Fail("noSuchOffer", cs.Params{"offer": offerID})
+		}
+		offer = &test.Offers[i]
+		if err := tx.QueryRow(ctx, `SELECT target FROM test_call_target WHERE call_id = $1 AND actor_id = $2`, callID, actorID).
+			Scan(&target); errors.Is(err, pgx.ErrNoRows) {
+			return cs.Result{}, cs.Fail("notCalled")
+		} else if err != nil {
+			return cs.Result{}, err
+		}
 	}
 	// Without a GM the seat that applies an offer applies it as the table (house decision #170), as a spend ask is done.
 	noGM := !c.HasGM()
+	seat := c
 	if noGM {
-		c.Seat = cs.Seat{Kind: cs.SeatAdmin}
+		seat.Seat = cs.Seat{Kind: cs.SeatAdmin}
 	}
-	rc, err := ruleset.Open(ctx, tx, c)
+	rc, err := ruleset.Open(ctx, tx, seat)
 	if err != nil {
 		return cs.Result{}, err
 	}
@@ -198,11 +193,15 @@ func applyOffer(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Re
 	switch {
 	case b == nil:
 		return cs.Result{}, cs.Fail("characterNotFound")
-	case b.Scope == nil:
+	case !acquire && b.Scope == nil:
 		return cs.Result{}, cs.Fail("incomplete", cs.Params{"name": b.Row.Name, "detail": b.Problem})
-	// Only an offer the seat is shown: its changes would tell a number the table may not see.
+	// Only an offer the seat is shown, a regular one or an acquisition's: its changes would tell a number the table may
+	// not see.
 	case noGM && !offersShown(test, hideTarget, called, actorID, rc.Built):
 		return cs.Result{}, cs.Fail("offerNotOffered")
+	}
+	if acquire {
+		return applyAcquire(ctx, tx, c, callID, actorID, offerID)
 	}
 	report, err := reportOf(ctx, tx, callID, actorID)
 	if err != nil {

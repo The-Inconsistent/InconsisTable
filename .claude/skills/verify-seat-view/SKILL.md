@@ -34,7 +34,7 @@ Four properties, named in the failure messages:
 | --- | --- |
 | `hidden` | a `gm` value, or a value the manifest never declares, reaches a seat only on the GM side of that actor's kind |
 | `owner` | an `owner` value reaches a seat only on that GM side or holding the actor |
-| `private` | the ledger, items, spawn options and owner id reach a seat only on that GM side or holding the actor |
+| `private` | the ledger, items, spawn options, owner id and picture (`imageId`, unless `imageRevealed`) reach a seat only on that GM side or holding the actor |
 | `served` | the GM side of a kind does receive that kind's hidden values (the filter is not simply dropping everything) |
 
 **The GM side** is the oracle `gmSideOf` in the test. It is written from house decision #31 and

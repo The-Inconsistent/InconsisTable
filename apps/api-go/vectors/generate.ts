@@ -3127,6 +3127,15 @@ function itemCrafted(): object[] {
     give({ ref: "of", loose: "shot" }),
     give({ ref: "of", loose: "nope" }),
     give({ ref: "of" }),
+    // Issue #228 Q4: the codex item fields a GIVE clears, each one of them.
+    ...[["at", "of"], ["nope"], [], ["Bad"], Array.from({ length: 21 }, (_, i) => `f${i}`)].map((clears) => ({
+      ...give({ ref: "of", loose: "kit", clears }),
+      codex: {
+        kinds: {
+          item: { fields: { of: ITEMS_MANIFEST.codex.kinds.item.fields.of, at: { label: "At", type: "text" } } },
+        },
+      },
+    })),
     {
       ...give({ ref: "of", loose: "kit" }),
       codex: { kinds: { item: { fields: { of: { label: "O", type: "int" } } } } },

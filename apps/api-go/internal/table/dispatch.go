@@ -57,6 +57,8 @@ func TouchesOf(a cs.Action) Touches {
 		return Touches{State: true, Codex: true} // logged for Undo, which deletes the entries it made (house decision #97)
 	case t == "codex.reveal" || t == "spotlight.show":
 		return Touches{State: true, Codex: true} // a seat whose entry is sealed loses the spotlight at once
+	case t == "item.give":
+		return Touches{State: true, Codex: true} // it clears the codex item's `give.clears` fields (issue #228)
 	case t == "spotlight.clear":
 		return Touches{State: true}
 	case strings.HasPrefix(t, "codex.") || strings.HasPrefix(t, "scene."):

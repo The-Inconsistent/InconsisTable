@@ -440,6 +440,29 @@ func takeBack(ctx context.Context, tx core.Conn, c cs.Ctx, rules *engine.Compile
 			written = append(written, w)
 			continue
 		}
+		if t.Codex != "" {
+			// A codex field a GIVE cleared (issue #228): set back through codex.save while it holds what the step left;
+			// a deleted entry is passed over.
+			current, err := codex.FieldValue(ctx, tx, cid, t.Codex, t.Field)
+			var refusal *cs.Error
+			if errors.As(err, &refusal) && refusal.Code == "entryNotFound" {
+				passed = append(passed, skipped{EntryID: t.Codex, Reason: "deleted"})
+				continue
+			}
+			if err != nil {
+				return nil, nil, err
+			}
+			inverse, refused := eventlog.Invert(logged, current)
+			if refused != nil {
+				return nil, nil, refused
+			}
+			w, err := codex.SetField(ctx, tx, c, t.Codex, t.Field, inverse.Value)
+			if err != nil {
+				return nil, nil, err
+			}
+			written = append(written, w)
+			continue
+		}
 		if t.Clock != "" {
 			w, skip, err := undoClock(ctx, tx, cid, logged)
 			if err != nil {

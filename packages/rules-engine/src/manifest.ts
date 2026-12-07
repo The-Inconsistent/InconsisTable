@@ -907,7 +907,8 @@ export type ItemAcquire = Localized<z.infer<typeof ItemAcquire>>;
 
 export const ItemsBlock = z.object({
   kinds: z.array(ItemKind).min(1).max(MAX_ITEM_KINDS),
-  give: z.object({ ref: Id, loose: Id }).optional(),
+  /** `clears`: the codex `item` fields a GIVE unsets (its place, its holder), as codex.save clears a field. */
+  give: z.object({ ref: Id, loose: Id, clears: z.array(Id).min(1).max(MAX_CODEX_FIELDS).optional() }).optional(),
   acquire: ItemAcquire.optional(),
 });
 export type ItemsBlock = Localized<z.infer<typeof ItemsBlock>>;
@@ -2337,6 +2338,10 @@ function itemProblems({
     const loose = items.kinds.find((k) => k.id === items.give?.loose);
     if (loose === undefined) out.push({ path: "items.give.loose", message: `unknown item kind "${items.give.loose}"` });
     else if (loose.stacks) out.push({ path: "items.give.loose", message: "a counted kind is not given" });
+    items.give.clears?.forEach((id, i) => {
+      if (own(r.codex?.kinds.item?.fields ?? {}, id) === undefined)
+        out.push({ path: `items.give.clears[${i}]`, message: `the item entry has no field "${id}"` });
+    });
   }
   if (items.acquire) acquireProblems({ r, items, acquire: items.acquire, needCite, out });
 }

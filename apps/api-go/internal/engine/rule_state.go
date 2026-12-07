@@ -143,6 +143,9 @@ type DeltaTarget struct {
 	// Build is an actor whose saved ledger documents (actor_build's build, sheet and xp_spent) a build.save sets whole
 	// (house decision #63), so Undo and Redo put them back exactly; written by internal/actor, no TypeScript twin.
 	Build string `json:"build,omitempty"`
+	// Codex is a codex entry whose declared field Field a GIVE clears (`items.give.clears`, issue #228), set through
+	// codex.save; no TypeScript twin.
+	Codex string `json:"codex,omitempty"`
 }
 
 // Delta is one proposed change. Value is a float64, string, bool, []string or nil.

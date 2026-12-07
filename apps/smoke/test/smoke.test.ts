@@ -4974,6 +4974,19 @@ test("build.save: a player reads the catalogue and saves a ledger build, which o
   assert.deepEqual(itemsOf(await ben.c.until((x) => actorIn(x, ana.held) !== undefined)), []);
   refused(await owner.send({ type: "item.give", entryId: staff, actorId: ben.held }), "itemGiven");
 
+  // Issue #228 Q4: the ruleset's GIVE clears where the codex item lies; Undo puts it back, Redo clears it again.
+  const lamp = ok(
+    await owner.send({ type: "codex.save", kind: "item", title: "A lamp", fields: { place: "In the mill" } }),
+  ).id!;
+  const placeOf = () => owner.codex()?.entries.find((e) => e.id === lamp)?.fields?.place;
+  const lit = ok(await owner.send({ type: "item.give", entryId: lamp, actorId: ana.held })).id!;
+  await eventually(() => placeOf() === undefined, "GIVE clears the place");
+  ok(await owner.send({ type: "event.undo" }));
+  await eventually(() => placeOf() === "In the mill", "Undo puts the place back");
+  ok(await owner.send({ type: "event.redo", actionId: lit }));
+  await eventually(() => placeOf() === undefined, "Redo clears it again");
+  ok(await owner.send({ type: "event.undo" }));
+
   // Two fittings on the staff, one per slot; a third is over the limit; the Twin Mount is the GM's to fit.
   for (const entry of ["wargear.sight-lens", "wargear.twin-mount"])
     ok(await owner.send({ type: "item.add", actorId: ana.held, kind: "fittings", entry }));

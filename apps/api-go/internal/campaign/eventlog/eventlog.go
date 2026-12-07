@@ -87,6 +87,8 @@ func DescribeTarget(t engine.DeltaTarget) string {
 		return "that item"
 	case t.Build != "":
 		return "that character's build"
+	case t.Codex != "":
+		return `field "` + t.Field + `" of that codex entry`
 	case t.Clock != "":
 		return "that clock"
 	case t.Resource != "":

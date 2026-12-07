@@ -14,6 +14,7 @@ import (
 
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/actor"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/campaign/eventlog"
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/codex"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core"
 	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine"
@@ -32,6 +33,8 @@ type room struct {
 	rc     *ruleset.Context
 	items  *engine.ItemsBlock
 	deltas []engine.Delta
+	// logged are writes made outside the deltas and logged with them (a GIVE's clears, written through codex.save).
+	logged []eventlog.Written
 }
 
 func open(ctx context.Context, tx core.Conn, c cs.Ctx) (*room, error) {
@@ -177,6 +180,7 @@ func (r *room) write() (cs.Result, error) {
 		}
 		written = append(written, w)
 	}
+	written = append(written, r.logged...)
 	id := core.NewUUID()
 	logged, err := eventlog.Record(r.ctx, r.tx, r.c, id, written)
 	if err != nil || !logged {
@@ -290,6 +294,18 @@ func Give(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, 
 	}
 	fields["kind"] = kind.ID
 	r.add(b, fields)
+	// The codex item's fields the ruleset says a GIVE unsets (its place, its holder), logged with the item so Undo puts
+	// them back and Redo clears them again.
+	for _, f := range g.Clears {
+		if e.Fields[f] == nil {
+			continue
+		}
+		w, err := codex.SetField(ctx, tx, c, a.Str("entryId"), f, nil)
+		if err != nil {
+			return cs.Result{}, err
+		}
+		r.logged = append(r.logged, w)
+	}
 	return r.write()
 }
 

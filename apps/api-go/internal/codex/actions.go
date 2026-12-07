@@ -13,6 +13,7 @@ import (
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/campaign/eventlog"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core"
 	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/image"
 )
 
@@ -171,6 +172,35 @@ func Save(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, 
 		return cs.Done(id), err
 	}
 	return cs.Done(id), setPicture(ctx, tx, c, id, picture)
+}
+
+// FieldValue is one declared field of an entry of this campaign now, as decoded JSON (nil when unset); entryNotFound
+// for an entry it does not hold.
+func FieldValue(ctx context.Context, tx core.Conn, campaignID, entryID, field string) (any, error) {
+	var raw []byte
+	err := tx.QueryRow(ctx, `SELECT fields->($3::text) FROM codex_entry WHERE id = $1 AND campaign_id = $2`, entryID, campaignID, field).
+		Scan(&raw)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, cs.Fail("entryNotFound")
+	}
+	if err != nil || raw == nil {
+		return nil, err
+	}
+	var v any
+	return v, json.Unmarshal(raw, &v)
+}
+
+// SetField sets one declared field of an entry through codex.save (nil clears it) and says what it changed, as the
+// log keeps it: a GIVE's clears (issue #228), and their Undo and Redo.
+func SetField(ctx context.Context, tx core.Conn, c cs.Ctx, entryID, field string, value any) (eventlog.Written, error) {
+	before, err := FieldValue(ctx, tx, c.CampaignID, entryID, field)
+	if err != nil {
+		return eventlog.Written{}, err
+	}
+	if _, err := Save(ctx, tx, c, cs.Action{"type": "codex.save", "id": entryID, "fields": map[string]any{field: value}}); err != nil {
+		return eventlog.Written{}, err
+	}
+	return eventlog.Written{Target: engine.DeltaTarget{Codex: entryID, Field: field}, Kind: "set", Before: before, After: value}, nil
 }
 
 // linkable are the kinds a scene may link (docs/p2-plan.md, group A).

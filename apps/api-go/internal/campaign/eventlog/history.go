@@ -80,6 +80,9 @@ func History(ctx context.Context, conn core.Conn, campaignID string, sessionID *
 		if err := json.Unmarshal(payload, &w); err != nil {
 			return nil, err
 		}
+		if _, rebuild := w.Target["build"]; rebuild {
+			w.Before, w.After = nil, nil // a rebuild's two documents (up to 64 KiB each) word nothing in HISTORY; Undo reads the log
+		}
 		line.Undone = line.Undone || undone
 		line.Writes = append(line.Writes, w)
 	}

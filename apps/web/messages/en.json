@@ -583,7 +583,8 @@
     "worlds": "Worlds",
     "worldsHint": "A World is a room's look: its colours, typefaces and shapes. Import one as JSON, then wear it from a room's Rules tab.",
     "modules": "Game modules",
-    "modulesHint": "A game module makes one game of a ruleset, its packs and a World. Import its file (it may carry those parts too), then choose it under Choose game when you start a room."
+    "modulesHint": "A game module makes one game of a ruleset, its packs and a World. Make one here from what you imported, or import its file (it may carry those parts too), then choose it under Choose game when you start a room.",
+    "makeGame": "Make a game"
   },
   "importPanel": {
     "template": "Start from a template",
@@ -652,7 +653,7 @@
   "moduleList": {
     "exportFailed": "Couldn't export that game module.",
     "deleteFailed": "Couldn't delete that game module.",
-    "empty": "No game modules yet. Import one above.",
+    "empty": "No game modules yet. Make one here, or import one above.",
     "emptyCreatorsOnly": "No game modules.",
     "parts": "{ruleset} · {packs, plural, one {# pack} other {# packs}}{world, select, none {} other { · World {world}}}",
     "export": "Export",
@@ -3531,5 +3532,24 @@
     "again": "{action}: tap again",
     "againLabel": "{action}: confirm",
     "cancel": "Cancel"
+  },
+  "makeGame": {
+    "title": "Make a game",
+    "close": "Close",
+    "lede": "Put your rules, the packs written for them and a World together as one game. It then shows under Choose game when you start a room.",
+    "name": "Name",
+    "rules": "Rules",
+    "packs": "Packs",
+    "noPacks": "No packs for these rules yet.",
+    "private": "Private",
+    "look": "Look",
+    "baseLook": "The base look",
+    "savedAs": "Saved as {slug}, version {version}.",
+    "make": "Make the game",
+    "making": "Making…",
+    "made": "Made {name}. Choose it under Choose game when you start a room.",
+    "needName": "Give the game a name with at least one letter or number.",
+    "refused": "The game wasn't made. The server found:",
+    "failed": "Couldn't make the game. Check the connection and try again."
   }
 }

@@ -20,7 +20,7 @@ import { SpotlightCard } from "@/components/ui/spotlight-card/spotlight-card";
 import { XCardOverlay } from "@/components/ui/xcard/xcard-overlay";
 import { useTable } from "@/hooks/use-table/use-table";
 import { useWorldRefresh } from "@/hooks/use-world-refresh/use-world-refresh";
-import { heldChips } from "@/lib/held/held";
+import { sustainedChips } from "@/lib/sustained/sustained";
 import type { RulesView } from "@/lib/rules-reader/rules-reader";
 import { rangeOf } from "@/lib/sheet/sheet";
 import { spotlitEntry, xcardUp } from "@/lib/spotlight/spotlight";
@@ -112,7 +112,9 @@ export function TableScreen({ campaignId, view }: TableScreenProps) {
             encounter={state.encounter}
             sides={view?.ruleset?.initiative?.strategy === "sides" ? view.ruleset.initiative : undefined}
             conditions={view?.ruleset?.conditions}
-            heldOf={(id) => heldChips({ ruleset: view?.ruleset, actor: state.actors.find((a) => a.id === id) })}
+            sustainedOf={(id) =>
+              sustainedChips({ ruleset: view?.ruleset, actor: state.actors.find((a) => a.id === id) })
+            }
             party={state.actors.filter((a) => a.kind === "pc").map((a) => a.id)}
           />
         )}

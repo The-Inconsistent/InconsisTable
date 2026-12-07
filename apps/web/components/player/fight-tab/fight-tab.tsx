@@ -13,7 +13,7 @@ import { StatBlock } from "@/components/ui/stat-block/stat-block";
 import { StrikeGuide } from "@/components/ui/strike-guide/strike-guide";
 import { ValueCells } from "@/components/ui/value-cells/value-cells";
 import type { RequestPage, Send } from "@/hooks/use-table/use-table";
-import { heldChips } from "@/lib/held/held";
+import { sustainedChips } from "@/lib/sustained/sustained";
 import { layoutRows, panelNow, panelOfRow } from "@/lib/panels/panels";
 import { stripCellsOf } from "@/lib/phone-strip/phone-strip";
 import { resourceLabels } from "@/lib/spend-request/spend-request";
@@ -131,7 +131,7 @@ export function FightTab(props: FightTabProps) {
         encounter={e}
         sides={sides}
         conditions={ruleset?.conditions}
-        heldOf={(id) => heldChips({ ruleset, actor: state.actors.find((a) => a.id === id) })}
+        sustainedOf={(id) => sustainedChips({ ruleset, actor: state.actors.find((a) => a.id === id) })}
         you={held}
         foes={{ open: foe, onToggle: handleFoe, card }}
         terms={ruleset ? { ruleset, books, requestPage } : undefined}

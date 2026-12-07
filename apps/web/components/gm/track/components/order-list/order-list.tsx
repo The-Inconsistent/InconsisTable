@@ -7,7 +7,7 @@ import type { Actor, Combatant, Encounter } from "@inconsistable/core-schema";
 import type { Run } from "@/components/gm/track/constants";
 import { ActorPicture } from "@/components/ui/actor-picture/actor-picture";
 import { HealthBar } from "@/components/ui/health-bar/health-bar";
-import type { HeldOf } from "@/lib/held/held";
+import type { SustainedOf } from "@/lib/sustained/sustained";
 import { stateKey } from "@/lib/track/track";
 
 type OrderListProps = {
@@ -16,8 +16,8 @@ type OrderListProps = {
   selectedId: string | undefined;
   onSelect: (id: string) => void;
   run: Run;
-  /** What each combatant holds up (house decision #91), as chips on its row. */
-  heldOf?: HeldOf;
+  /** What each combatant sustains (house decision #91), as chips on its row. */
+  sustainedOf?: SustainedOf;
   /** A row's shortcuts beside its button: its tag and steppers (house decision #92). */
   shortcutsOf?: (actorId: string) => ReactNode;
   /** The room, for each character's thumbnail (house decision #155). */
@@ -32,7 +32,7 @@ export function OrderList({
   selectedId,
   onSelect,
   run,
-  heldOf,
+  sustainedOf,
   shortcutsOf,
   campaignId,
 }: OrderListProps) {
@@ -84,7 +84,7 @@ export function OrderList({
                   </span>
                 )}
               </span>
-              <HealthBar combatant={c} conditions={encounter.conditionDefs} held={heldOf?.(c.actorId)} />
+              <HealthBar combatant={c} conditions={encounter.conditionDefs} sustained={sustainedOf?.(c.actorId)} />
             </button>
             {shortcutsOf?.(c.actorId)}
             <span className="row" style={{ flexWrap: "nowrap" }}>

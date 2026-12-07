@@ -9,7 +9,7 @@ import { TurnMark } from "@/components/ui/order-view/components/turn-mark/turn-m
 import { EndNotice } from "@/components/ui/end-notice/end-notice";
 import { HealthBar } from "@/components/ui/health-bar/health-bar";
 import type { TermEnv } from "@/components/ui/term-card/term-card";
-import type { HeldOf } from "@/lib/held/held";
+import type { SustainedOf } from "@/lib/sustained/sustained";
 import { groupBySide, markOf } from "@/lib/sides/sides";
 import { phaseOf, stateKey } from "@/lib/track/track";
 
@@ -21,8 +21,8 @@ type OrderViewProps = {
   encounter: Encounter;
   sides?: SidesInitiative;
   conditions?: readonly { id: string; label: string; summary?: string; cite?: string }[];
-  /** What each combatant holds up (house decision #91), as chips beside its conditions. */
-  heldOf?: HeldOf;
+  /** What each combatant sustains (house decision #91), as chips beside its conditions. */
+  sustainedOf?: SustainedOf;
   /** A phone's own characters (actor ids), each row marked YOU (house decision #117). */
   you?: readonly string[];
   /** A phone's foe rows open a card under them (house decision #117): which is open, the toggle, and the card. */
@@ -36,7 +36,16 @@ type OrderViewProps = {
 // The turn order as a seat that doesn't run the fight sees it (the table screen, a phone): who acts, in order, with the
 // health the seat was sent. The acting row is marked by an edge and by the word ACTING, not by colour alone.
 // A sides fight (its snapshot carries `begun`) is grouped by side, each row marked with its turn.
-export function OrderView({ encounter, sides, conditions = [], heldOf, you = [], foes, terms, party }: OrderViewProps) {
+export function OrderView({
+  encounter,
+  sides,
+  conditions = [],
+  sustainedOf,
+  you = [],
+  foes,
+  terms,
+  party,
+}: OrderViewProps) {
   const t = useTranslations("orderView");
   const tState = useTranslations("combatState");
   const phase = phaseOf(encounter);
@@ -115,7 +124,15 @@ export function OrderView({ encounter, sides, conditions = [], heldOf, you = [],
                   data-you={you.includes(c.actorId) || undefined}
                   data-side={sideOf(c)}
                 >
-                  {who(c, <HealthBar combatant={c} conditions={conditions} held={heldOf?.(c.actorId)} terms={terms} />)}
+                  {who(
+                    c,
+                    <HealthBar
+                      combatant={c}
+                      conditions={conditions}
+                      sustained={sustainedOf?.(c.actorId)}
+                      terms={terms}
+                    />,
+                  )}
                   <TurnMark mark={markOf({ encounter, combatant: c, sides })} />
                 </li>,
                 card(c),
@@ -146,7 +163,12 @@ export function OrderView({ encounter, sides, conditions = [], heldOf, you = [],
                         {t("first")}
                       </span>
                     )}
-                    <HealthBar combatant={c} conditions={conditions} held={heldOf?.(c.actorId)} terms={terms} />
+                    <HealthBar
+                      combatant={c}
+                      conditions={conditions}
+                      sustained={sustainedOf?.(c.actorId)}
+                      terms={terms}
+                    />
                   </>,
                 )}
                 {done && <span className="chip">{t("done")}</span>}

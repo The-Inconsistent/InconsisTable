@@ -47,8 +47,8 @@ type CombatantPanelProps = {
   refusal?: string | null;
   /** The ruleset's one-tap spends for this combatant's actor (house decision #84). */
   spends?: ReactNode;
-  /** What the actor holds up, with its quick picks, end one and end all (house decision #91). */
-  held?: ReactNode;
+  /** What the actor sustains, with its quick picks, end one and end all (house decision #91). */
+  sustained?: ReactNode;
   /** The strike guide for this combatant as the attacker (house decision #99); absent where it has no strike. */
   strike?: ReactNode;
   /** The lookups for this combatant (house decision #225): the ruleset's lookup tables, applied to it. */
@@ -77,7 +77,7 @@ export function CombatantPanel({
   harm,
   refusal = null,
   spends,
-  held,
+  sustained,
   strike,
   lookups,
   terms,
@@ -173,7 +173,7 @@ export function CombatantPanel({
       {sides && <SideActions encounter={encounter} combatant={c} sides={sides} pools={pools} run={run} />}
       {strike}
       {spends}
-      {held}
+      {sustained}
 
       {harm && actor ? (
         <HarmPad combatant={c} actor={actor} pad={harm.pad} maxOf={harm.maxOf} run={run} />

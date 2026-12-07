@@ -21,10 +21,10 @@ import { ActorPicture } from "@/components/ui/actor-picture/actor-picture";
 import { ActorPictureField } from "@/components/ui/actor-picture-field/actor-picture-field";
 import { Cite } from "@/components/ui/cite/cite";
 import { Term, type TermEnv } from "@/components/ui/term-card/term-card";
-import { HeldListEditor } from "@/components/ui/held-list/held-list";
+import { SustainedListEditor } from "@/components/ui/sustained-list/sustained-list";
 import { ResourceRow } from "@/components/ui/resource-row/resource-row";
 import type { RequestPage, Send } from "@/hooks/use-table/use-table";
-import { heldLists } from "@/lib/held/held";
+import { sustainedLists } from "@/lib/sustained/sustained";
 import { boxKinds, itemEntries } from "@/lib/items/items";
 import { rankOf } from "@/lib/ledger/play";
 import { xpEarnedOf } from "@/lib/ledger/table";
@@ -338,9 +338,9 @@ export function SheetView({
         />
       )}
       {!gm && table && <AcquireBox {...{ ruleset, compiled, actor, table, characters, requests, send }} />}
-      {!gm && table && heldLists({ ruleset, actor }).some((l) => l.owner) && (
+      {!gm && table && sustainedLists({ ruleset, actor }).some((l) => l.owner) && (
         <section className="stack sheet-card">
-          <HeldListEditor ruleset={ruleset} actor={actor} campaignId={table.campaign.id} gm={false} send={send} />
+          <SustainedListEditor ruleset={ruleset} actor={actor} campaignId={table.campaign.id} gm={false} send={send} />
         </section>
       )}
       <LedgerLines

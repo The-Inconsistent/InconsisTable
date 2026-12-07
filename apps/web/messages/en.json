@@ -796,7 +796,7 @@
     "count": "{count} standing",
     "times": "×{count}",
     "stacked": "{label} ({count})",
-    "held": "{label}: {item}"
+    "sustained": "{label}: {item}"
   },
   "marker": {
     "label": "Marker",
@@ -829,16 +829,16 @@
     "tag": "{label}: show its note",
     "note": "{label}: {note}"
   },
-  "heldList": {
+  "sustainedList": {
     "listFor": "{label} of {name}",
-    "none": "Nothing held",
+    "none": "Nothing sustained",
     "end": "End",
     "endAria": "End {item} for {name}",
     "endAll": "End all",
     "endAllAria": "End all {label} for {name}",
     "add": "Add",
     "addAria": "Add to {label} for {name}",
-    "item": "What {name} holds up",
+    "item": "What {name} sustains",
     "picks": "Quick picks",
     "pickAria": "Add {item} to {label} for {name}",
     "noPicks": "No quick picks in the attached packs.",
@@ -3479,7 +3479,7 @@
   },
   "phoneStrip": {
     "label": "{name} at a glance",
-    "chips": "Conditions and what is held up"
+    "chips": "Conditions and what is sustained"
   },
   "panel": {
     "options": "Options",

@@ -6,10 +6,10 @@ import type { Actor } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
 import type { Send } from "@/hooks/use-table/use-table";
-import { heldLists, ownPicks, withItem, withoutItem, type HeldList } from "@/lib/held/held";
+import { sustainedLists, ownPicks, withItem, withoutItem, type SustainedList } from "@/lib/sustained/sustained";
 import { RulesReply } from "@/lib/library/library";
 
-type HeldListProps = {
+type SustainedListProps = {
   ruleset: Ruleset;
   actor: Actor;
   campaignId: string;
@@ -20,32 +20,32 @@ type HeldListProps = {
 
 const PICKS = 50;
 
-// HOLDING (house decision #91): each list the ruleset shows as chips, what the actor holds in it, ended one by one or
+// SUSTAINED (house decision #91): each list the ruleset shows as chips, what the actor holds in it, ended one by one or
 // all at once, added by name or from quick picks (pack entries of the declared type, read when asked for). Every change
 // is field.set with the whole list, so the server checks who may change it and Undo takes it back.
-export function HeldListEditor({ ruleset, actor, campaignId, gm, send }: HeldListProps) {
-  const t = useTranslations("heldList");
+export function SustainedListEditor({ ruleset, actor, campaignId, gm, send }: SustainedListProps) {
+  const t = useTranslations("sustainedList");
   const [text, setText] = useState<Record<string, string>>({});
   const [picks, setPicks] = useState<Record<string, string[]>>({});
   const [error, setError] = useState<string | null>(null);
-  const lists = heldLists({ ruleset, actor });
+  const lists = sustainedLists({ ruleset, actor });
   if (lists.length === 0) return null;
 
   // SET: sends one list whole; a refusal shows under the lists.
-  const handleSet = async (list: HeldList, value: string[]) => {
+  const handleSet = async (list: SustainedList, value: string[]) => {
     const r = await send({ type: "field.set", actorId: actor.id, field: list.field, value });
     setError(r.ok ? null : r.error);
     return r.ok;
   };
   // ADD: the typed name, when it is new.
-  const handleAdd = (list: HeldList) => async (e: FormEvent) => {
+  const handleAdd = (list: SustainedList) => async (e: FormEvent) => {
     e.preventDefault();
     const next = withItem({ list, item: text[list.field] ?? "" });
     if (next !== null && (await handleSet(list, next))) setText((x) => ({ ...x, [list.field]: "" }));
   };
   // QUICK PICKS: the names of the character's own sheet lines, or of the attached packs' entries of the list's type,
   // read once per list.
-  const handlePicks = async (list: HeldList) => {
+  const handlePicks = async (list: SustainedList) => {
     if (list.picks === null) return;
     const own = ownPicks({ list, actor });
     if (own !== null) {
@@ -66,7 +66,7 @@ export function HeldListEditor({ ruleset, actor, campaignId, gm, send }: HeldLis
   };
 
   return (
-    <div className="stack held-list">
+    <div className="stack sustained-list">
       {lists.map((list) => {
         const name = actor.name;
         const offered = (picks[list.field] ?? []).filter((p) => !list.items.includes(p));
@@ -79,7 +79,7 @@ export function HeldListEditor({ ruleset, actor, campaignId, gm, send }: HeldLis
             ) : (
               <span className="row">
                 {list.items.map((item) => (
-                  <span key={item} className="chip held-chip" data-held={list.field}>
+                  <span key={item} className="chip sustained-chip" data-sustained={list.field}>
                     {item}
                     <button
                       className="btn sm"

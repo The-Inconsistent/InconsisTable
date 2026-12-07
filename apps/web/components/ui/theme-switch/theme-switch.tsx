@@ -12,7 +12,8 @@ const subscribe = (onChange: () => void) => {
   observer.observe(document.documentElement, { attributeFilter: ["class"] });
   return () => observer.disconnect();
 };
-const renderedTheme = (): AppTheme => (document.documentElement.classList.contains("theme-felt") ? "felt" : "lantern");
+const renderedTheme = (): AppTheme =>
+  THEMES.find((theme) => document.documentElement.classList.contains(`theme-${theme}`)) ?? "lantern";
 
 // The colour sets of the World the page wears ("light dark", "light" or "dark"), or null on a page without one.
 const subscribeWorld = (onChange: () => void) => {
@@ -22,7 +23,7 @@ const subscribeWorld = (onChange: () => void) => {
 };
 const worldSchemes = () => document.querySelector("[data-world]")?.getAttribute("data-schemes") ?? null;
 
-// LANTERN | FELT: the device's Theme. Like the language, it lives in a cookie the server reads; the root class flips at
+// TOME | LANTERN | FELT: the device's Theme. Like the language, it lives in a cookie the server reads; the root class flips at
 // once and the refresh keeps the server render in step. In a room that wears a World the World is the look, so the
 // switch gives its place to the World's colour sets (nothing, when the World brings one).
 export function ThemeSwitch() {
@@ -33,7 +34,7 @@ export function ThemeSwitch() {
 
   const handlePick = (theme: AppTheme) => {
     rememberTheme(theme);
-    document.documentElement.classList.toggle("theme-felt", theme === "felt");
+    for (const other of THEMES) document.documentElement.classList.toggle(`theme-${other}`, other === theme);
     router.refresh();
   };
 

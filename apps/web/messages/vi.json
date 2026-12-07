@@ -96,6 +96,7 @@
   "themeSwitch": {
     "label": "Giao diện",
     "name": {
+      "tome": "Sách phiêu lưu",
       "lantern": "Đèn lồng",
       "felt": "Nỉ xanh"
     }
@@ -1180,7 +1181,8 @@
       "next": "Kế tiếp trong {adventure}",
       "running": "Đang chạy",
       "empty": "Không có [scene] nào chờ bắt đầu. Thêm [scene] vào cuộc phiêu lưu ở Chuẩn bị.",
-      "fight": "Mở [fight] không cần [scene]"
+      "fight": "Mở [fight] không cần [scene]",
+      "openPrep": "Mở Chuẩn bị"
     },
     "missions": {
       "title": "[Mission]",

@@ -19,6 +19,7 @@ import "./theme/lantern.css";
 import "./theme/motion.css";
 import "./globals.css";
 import "./theme/felt.css";
+import "./theme/tome.css";
 import "./theme/world.css";
 
 // Be Vietnam Pro: one body face for both languages, with a Vietnamese subset. (Atkinson Hyperlegible Next, which reads
@@ -85,6 +86,8 @@ const MOTION_SCRIPT = `requestAnimationFrame(() => document.documentElement.clas
 if (window.navigation) {
   const back = (to, from) => !!from && to.index < from.index;
   addEventListener("pagereveal", (e) => {
+    // a skipped page change rejects ready; that is no error, the page simply shows
+    e.viewTransition?.ready.catch(() => {});
     const a = navigation.activation;
     if (e.viewTransition && a?.navigationType === "traverse" && back(a.entry, a.from)) e.viewTransition.types.add("back");
   });
@@ -98,7 +101,7 @@ type RootLayoutProps = { children: React.ReactNode };
 
 export default async function RootLayout({ children }: RootLayoutProps) {
   const locale = await getLocale();
-  // Each device picks its Theme (the switch beside the language one); felt proves a World can re-map the tokens.
+  // Each device picks its Theme (the switch beside the language one); tome is the default, tome and felt re-map lantern.
   // Inside a room whose World is on the page, the World's look replaces it (theme/world.css, lib/world, RoomWorld).
   const jar = await cookies();
   const theme = themeClass(resolveTheme(jar.get(THEME_COOKIE)?.value));

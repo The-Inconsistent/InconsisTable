@@ -287,6 +287,7 @@ export function GmApp({ me, rules, view, spawnable, quick = false }: GmAppProps)
               address={address}
               onNav={go}
               onOpenCodex={handleOpenCodex}
+              onOpenPrep={tabs.includes("prep") ? () => openTab("prep") : undefined}
             />
           ) : tab === "standings" ? (
             <Standings games={state.games} />

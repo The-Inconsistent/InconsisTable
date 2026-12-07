@@ -12,16 +12,30 @@ type NoSceneProps = {
   busy: boolean;
   onBegin: (scene: CodexEntry) => void;
   onFight: () => void;
+  /** Opens PREP; absent when the seat cannot open it. */
+  onOpenPrep?: () => void;
 };
 
 // With no scene being played: each adventure's next scene to BEGIN (running adventures first), or a fight with no scene.
-export function NoScene({ offers, canFight, busy, onBegin, onFight }: NoSceneProps) {
+// With none to begin, the way to PREP, where scenes are added, is the main action.
+export function NoScene({ offers, canFight, busy, onBegin, onFight, onOpenPrep }: NoSceneProps) {
   const t = useTranslations("scene.none");
   return (
     <section className="stack" aria-label={t("title")}>
       <h2 className="title">{t("title")}</h2>
       <p className="dim">{t("intro")}</p>
-      {offers.length === 0 && <p className="dim">{t("empty")}</p>}
+      {offers.length === 0 && (
+        <div className="stack">
+          <p className="dim">{t("empty")}</p>
+          {onOpenPrep && (
+            <div>
+              <button className="btn primary" onClick={onOpenPrep}>
+                {t("openPrep")}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       <div className="grid">
         {offers.map(({ adventure, scene, running }) => (
           <article key={scene.id} className="card stack" aria-label={scene.title}>

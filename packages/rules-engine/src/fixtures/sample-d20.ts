@@ -1,3 +1,4 @@
+import { SAMPLE_PARAMS_INPUT } from "../build/fixtures/sample-ledger.ts";
 import type { RulesetInput } from "../manifest.ts";
 
 /**
@@ -1029,3 +1030,96 @@ export const SAMPLE_D20_0_1_18: RulesetInput = {
 };
 
 export const SAMPLE_D20 = SAMPLE_D20_0_1_18;
+
+/** The ledger builder's catalogue, one stub entity type per kind; the game's records are the pack's, not the fixture's. */
+const HAND_KINDS = {
+  keywords: "catKeyword",
+  factions: "catFaction",
+  "sub-factions": "catSubFaction",
+  species: "catSpecies",
+  backgrounds: "catBackground",
+  "option-groups": "catOptionGroup",
+  archetypes: "catArchetype",
+  talents: "catTalent",
+  packages: "catPackage",
+  disciplines: "catDiscipline",
+  powers: "catPower",
+  languages: "catLanguage",
+  wargear: "catWargear",
+} as const;
+
+/**
+ * A second shape for the by-hand path (issue #241, house decision #199), on the d20 sample: the character has a gear list
+ * by name (merged, a copy kept) and a Guard kept at the greater of the build and the sheet. The invented ledger game is
+ * one Might attribute, one Brawl skill and the two mods the builder insists on; the rest are the sample's own fields.
+ * The d20 sample itself stays as it was. Invented.
+ */
+export const SAMPLE_D20_HAND: RulesetInput = {
+  ...SAMPLE_D20,
+  id: "sample-d20-hand",
+  version: "0.1.0",
+  entities: [
+    ...SAMPLE_D20.entities.map((e) =>
+      e.id === "character"
+        ? {
+            ...e,
+            fields: {
+              ...e.fields,
+              "skill.brawl": { type: "int", label: "Brawl", visibility: "party" } as const,
+              "mod.influence": { type: "int", label: "Influence", visibility: "party" } as const,
+              "mod.speed": { type: "int", label: "Pace mod", visibility: "party" } as const,
+              powered: { type: "int", label: "Powered", visibility: "party" } as const,
+              speed: { type: "int", label: "Pace", visibility: "party" } as const,
+              species: { type: "text", label: "Species", visibility: "party" } as const,
+              archetype: { type: "text", label: "Archetype", visibility: "party" } as const,
+              gear: { type: "list", label: "Gear", maxItems: 12, visibility: "party" } as const,
+              xp: { type: "int", label: "XP", min: 0, visibility: "party" } as const,
+            },
+          }
+        : e,
+    ),
+    ...Object.values(HAND_KINDS).map((id) => ({ id, label: id, base: "ability" as const, fields: {} })),
+  ],
+  creation: [
+    {
+      id: "byHand",
+      actor: "character",
+      kind: "fields",
+      label: "By hand",
+      fields: ["species", "level", "attr.str", "attr.dex", "attr.con", "guard", "gear"],
+      cite: "Sample p.30",
+    },
+  ],
+  build: {
+    strategy: "ledger",
+    actor: "character",
+    params: {
+      ...SAMPLE_PARAMS_INPUT,
+      vocabulary: {
+        ...SAMPLE_PARAMS_INPUT.vocabulary,
+        attributes: [{ id: "MGT", name: "Might" }],
+        skills: [{ name: "Brawl", attribute: "MGT" }],
+        mods: [{ key: "influence" }, { key: "speed" }],
+      },
+      links: { influence: "MGT", poweredArmour: "MGT" },
+      tiers: { min: 1, max: 5 },
+    },
+    kinds: HAND_KINDS,
+    sheet: {
+      attributes: { MGT: "attr.str" },
+      skills: { Brawl: "skill.brawl" },
+      mods: { influence: "mod.influence", speed: "mod.speed" },
+      armourRating: "guard",
+      powered: "powered",
+      speed: "speed",
+      species: "species",
+      archetype: "archetype",
+      keywords: "gear",
+    },
+    tier: "season",
+    xp: "xp",
+    keep: { fields: [], resources: [], greater: ["guard"], merge: ["gear"] },
+    first: "build",
+    cite: "Sample p.30",
+  },
+};

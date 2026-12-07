@@ -20,7 +20,7 @@ import {
 import type { ExprScope, ExprType } from "../../../packages/rules-engine/src/expr/expr.ast.ts";
 import { typeName } from "../../../packages/rules-engine/src/expr/expr.check.ts";
 import { compileExpr, type CompiledExpr } from "../../../packages/rules-engine/src/expr/expr.ts";
-import { SAMPLE_D20 } from "../../../packages/rules-engine/src/fixtures/sample-d20.ts";
+import { SAMPLE_D20, SAMPLE_D20_HAND } from "../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 import { SAMPLE_DUEL } from "../../../packages/rules-engine/src/fixtures/sample-duel.ts";
 import {
   SAMPLE_HARM,
@@ -1345,6 +1345,18 @@ function keptVectors() {
     const x = { how: one(["greater", "merge"] as const), hand: one(values), built: one(values), max: 1 + r(5) };
     cases.push({ ...x, result: keptValue(x) });
   }
+  // The second shape (issue #241, SAMPLE_D20_HAND): a Guard number and a gear list by name, a copy kept.
+  const gear = [["Lantern", "Rope", "Lantern"], ["Lantern", "Bedroll"], ["Rope", "Flask"], [], null];
+  for (const hand of [14, 9, null, ...gear])
+    for (const built of [11, null, ...gear]) {
+      const x = {
+        how: typeof hand === "number" || typeof built === "number" ? ("greater" as const) : ("merge" as const),
+        hand,
+        built,
+        max: 3,
+      };
+      cases.push({ ...x, result: keptValue(x) });
+    }
   return { cases };
 }
 
@@ -1507,6 +1519,7 @@ const MANIFESTS: unknown[] = [
   SAMPLE_SCOPED,
   SAMPLE_TIERED,
   SAMPLE_SKIRMISH,
+  SAMPLE_D20_HAND,
 ];
 
 function allStrings(value: unknown, out: string[]): string[] {
@@ -4455,6 +4468,18 @@ function manifestVectors() {
   // the cases above and every generator after this one stay as they were.
   for (const change of LEDGER_CHANGES) {
     const m = structuredClone(SAMPLE_LEDGER_RULESET) as Mutable;
+    change(m);
+    one(m);
+  }
+  // The same keep rules on the d20 hand-made shape (issue #241).
+  for (const change of [
+    (m: Mutable) => (m.build.keep = { fields: ["guard"], greater: ["guard", "species"], merge: ["gear", "xp"] }),
+    (m: Mutable) => (m.build.keep = { greater: ["guard"], merge: ["guard", "gear", "gear"] }),
+    (m: Mutable) => (m.build.keep = { greater: ["gear"], merge: ["species"] }),
+    (m: Mutable) => (m.build.first = "steps"),
+    (m: Mutable) => (m.creation = []),
+  ]) {
+    const m = structuredClone(SAMPLE_D20_HAND) as Mutable;
     change(m);
     one(m);
   }

@@ -17,6 +17,7 @@ import {
   SAMPLE_D20_0_1_16,
   SAMPLE_D20_0_1_17,
   SAMPLE_D20_BEFORE_WIDGETS,
+  SAMPLE_D20_HAND,
 } from "./sample-d20.ts";
 import {
   SAMPLE_LEDGER_RULESET,
@@ -25,7 +26,7 @@ import {
   SAMPLE_LEDGER_RULESET_0_1_5,
   SAMPLE_LEDGER_RULESET_0_1_6,
 } from "./sample-ledger-ruleset.ts";
-import type { RulesetInput } from "../manifest.ts";
+import { keptValue, type RulesetInput } from "../manifest.ts";
 import { SAMPLE_DUEL, SAMPLE_DUEL_BEFORE_LISTS, SAMPLE_DUEL_BEFORE_PANELS } from "./sample-duel.ts";
 import {
   SAMPLE_HARM,
@@ -477,4 +478,36 @@ test("a ruleset without a strike its owner sends hashes as it did before one (ho
     sha256Hex(canonicalJson(result.compiled.ruleset)),
     "c7e19354792885f3b496d296d0ab4725987b0e440733083c796be6113e66a561",
   );
+});
+
+test("the d20 hand-made shape keeps the greater Guard and merges the gear list by name (#241, #199)", () => {
+  const result = compileRuleset(SAMPLE_D20_HAND);
+  assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
+  assert.deepEqual(result.compiled.ruleset.build?.keep?.greater, ["guard"]);
+  assert.deepEqual(result.compiled.ruleset.build?.keep?.merge, ["gear"]);
+  const max = 12;
+  // Guard: the better of the sheet and the build; one missing is the other.
+  assert.equal(keptValue({ how: "greater", hand: 14, built: 11, max }), 14);
+  assert.equal(keptValue({ how: "greater", hand: 9, built: 11, max }), 11);
+  assert.equal(keptValue({ how: "greater", hand: null, built: 11, max }), 11);
+  assert.equal(keptValue({ how: "greater", hand: 9, built: null, max }), 9);
+  // Gear: the build's names, then each hand-made one past the copies the build has; a second Lantern is kept.
+  assert.deepEqual(
+    keptValue({ how: "merge", hand: ["Lantern", "Rope", "Lantern"], built: ["Lantern", "Bedroll"], max }),
+    ["Lantern", "Bedroll", "Rope", "Lantern"],
+  );
+  assert.deepEqual(keptValue({ how: "merge", hand: ["Rope"], built: undefined, max }), ["Rope"]);
+  assert.deepEqual(keptValue({ how: "merge", hand: ["Rope", "Flask"], built: ["Lantern"], max: 2 }), [
+    "Lantern",
+    "Rope",
+  ]);
+  // A keep that names a field of the wrong type, or one kept already, is refused on this shape too.
+  const bad = structuredClone(SAMPLE_D20_HAND) as { build: { keep: object } };
+  bad.build.keep = { fields: ["guard"], resources: [], greater: ["guard", "species"], merge: ["guard"] };
+  const r = compileRuleset(bad);
+  assert.ok(!r.ok);
+  const messages = r.problems.map((p) => p.message).join("\n");
+  assert.match(messages, /"guard" is kept already/);
+  assert.match(messages, /character has no int field "species"/);
+  assert.match(messages, /character has no list field "guard"/);
 });

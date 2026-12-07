@@ -373,6 +373,8 @@ func WriteDelta(ctx context.Context, tx core.Conn, w Write) (eventlog.Written, e
 	switch {
 	case t.Item != "":
 		return writeItem(ctx, tx, w)
+	case t.Build != "":
+		return writeBuild(ctx, tx, w)
 	case t.Pool != "":
 		if w.Bounds == nil || w.PoolScope == "" {
 			return eventlog.Written{}, cs.Fail("noBounds", cs.Params{"resource": t.Pool})
@@ -405,6 +407,8 @@ func ReadTarget(ctx context.Context, tx core.Conn, campaignID string, t engine.D
 	switch {
 	case t.Item != "":
 		return ItemValue(ctx, tx, campaignID, t.Item)
+	case t.Build != "":
+		return BuildValue(ctx, tx, campaignID, t.Build)
 	case t.Condition != "":
 		var c conditionScan
 		err := tx.QueryRow(ctx, `SELECT c.condition_id, c.stacks, c.source, c.expires_on, c.expires_after

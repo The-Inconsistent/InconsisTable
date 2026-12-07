@@ -241,18 +241,17 @@ func SaveBuild(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action, catalog
 	if target.Extra, err = droppedFittings(ctx, tx, actorID, LinesOf(sheetText)); err != nil {
 		return cs.Result{}, err
 	}
+	// The documents are set whole as a delta of the same step, so Undo puts the ones before back and Redo these.
+	// ponytail: nothing gained in play lives on the sheet document yet, so it is replaced whole, upgrade: keep what play
+	// added (Auspex keepPlay) when requisition and upgrades are ported
+	target.Extra = append(target.Extra, engine.Delta{Target: engine.DeltaTarget{Build: actorID}, Kind: "set",
+		Value: map[string]any{"build": string(buildText), "sheet": string(sheetText), "xpSpent": float64(xpSpent)}})
 	id, err := WriteStart(ctx, tx, c, rules, []StartTarget{target})
 	if err != nil {
 		return cs.Result{}, err
 	}
-	// ponytail: like actor_choice the documents are outside the delta log, so Undo takes the field rows back but not
-	// the build, upgrade: the build document in the event log
-	// ponytail: nothing gained in play lives on the sheet document yet, so it is replaced whole, upgrade: keep what play
-	// added (Auspex keepPlay) when requisition and upgrades are ported
-	_, err = tx.Exec(ctx, `INSERT INTO actor_build (actor_id, build, sheet, xp_spent) VALUES ($1, $2, $3, $4)
-		ON CONFLICT (actor_id) DO UPDATE SET build = EXCLUDED.build, sheet = EXCLUDED.sheet, xp_spent = EXCLUDED.xp_spent,
-			draft = NULL, updated_at = now()`,
-		actorID, string(buildText), string(sheetText), xpSpent)
+	// A ready save ends the draft; the draft is kept on every change and is never a step, so Undo leaves it.
+	_, err = tx.Exec(ctx, `UPDATE actor_build SET draft = NULL WHERE actor_id = $1`, actorID)
 	return cs.Done(id), err
 }
 

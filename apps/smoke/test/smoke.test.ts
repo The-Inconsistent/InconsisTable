@@ -4903,6 +4903,18 @@ test("build.save: a player reads the catalogue and saves a ledger build, which o
   // The waived package lets the next purchase through at the new Tier.
   ok(await ana.c.send(save(ana.held, { ...bought, advancement: { skills: { Brawl: 3 } } })));
 
+  // Issue #228 Q3 (house decision #63): a rebuild's Undo puts the build document back as it was, Redo the new one.
+  ok(await owner.send({ type: "session.start" }));
+  const buildText = (s: LiveState) => JSON.stringify(actorIn(s, ana.held)?.ledger?.build);
+  const was = buildText(await owner.until((x) => actorIn(x, ana.held)?.fields["skill.brawl"] === 3));
+  const { wealth, ...rest } = { ...bought, advancement: { skills: { Brawl: 3 } } };
+  const rebuilt = ok(await owner.send(save(ana.held, { wealth, ...rest }))).id!;
+  const now = buildText(await owner.until((x) => buildText(x) !== was));
+  ok(await owner.send({ type: "event.undo" }));
+  await owner.until((x) => buildText(x) === was);
+  ok(await owner.send({ type: "event.redo", actionId: rebuilt }));
+  await owner.until((x) => buildText(x) === now);
+
   // House decision #96: the GM's override of the Guard reaches the phone, and clearing it brings the number back.
   const guardOf = (s: LiveState) => actorIn(s, ana.held)?.derived.guard;
   const worked = guardOf(await ana.c.until((x) => guardOf(x) !== undefined));

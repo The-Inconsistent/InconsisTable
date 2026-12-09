@@ -272,6 +272,10 @@ func references(d doc) error {
 				return problem("roomNoSuchEntry", nil, "actors", i, "items", j, "entryId")
 			}
 		}
+		// The entry it was fielded from (house decision #231).
+		if e, has := a["codexEntryId"].(string); has && !entries[e] {
+			return problem("roomNoSuchEntry", nil, "actors", i, "codexEntryId")
+		}
 	}
 	for i, c := range d.list("clocks") {
 		if e, has := c["entryId"].(string); has && !entries[e] {
@@ -1029,6 +1033,14 @@ func (im *importer) codexWhole() error {
 		// document came from had the declaration and the character's kind.
 		if a, has := e["follows"].(string); has {
 			if _, err := im.tx.Exec(im.ctx, `UPDATE codex_entry SET follows_actor_id = $2 WHERE id = $1`, id, im.actors[a]); err != nil {
+				return err
+			}
+		}
+	}
+	// The entry an actor was fielded from (house decision #231), once both rows exist.
+	for _, a := range im.d.list("actors") {
+		if e, has := a["codexEntryId"].(string); has {
+			if _, err := im.tx.Exec(im.ctx, `UPDATE actor SET codex_entry_id = $2 WHERE id = $1`, im.actors[doc(a).str("id")], im.entries[e]); err != nil {
 				return err
 			}
 		}

@@ -5067,6 +5067,31 @@ test("build.save: a player reads the catalogue and saves a ledger build, which o
   s = await ana.c.until((x) => named(x, "Twin Mount")?.fittedTo != null);
   assert.equal(named(s, "Twin Mount")?.fittedTo, named(s, "Lantern Staff")?.id);
 
+  // House decision #229: a sealed lore entry given to Ana's hero as a follower reaches both phones, without the GM's
+  // notes; it is not given twice; taken back it is the GM's again; with no session running it is not given.
+  const oath = ok(
+    await owner.send({ type: "codex.save", kind: "lore", title: "The sworn blade", gmNotes: "Sold to the guild" }),
+  ).id!;
+  const follower = (c: { codex: () => Codex | null }) => c.codex()?.entries.find((e) => e.id === oath);
+  refused(await ana.c.send({ type: "codex.follow", id: oath, actorId: ana.held }), "noPermission");
+  refused(await owner.send({ type: "codex.follow", id: staff, actorId: ana.held }), "followNotDeclared");
+  ok(await owner.send({ type: "codex.follow", id: oath, actorId: ana.held }));
+  await eventually(
+    () => follower(ana.c)?.followsId === ana.held && follower(ben.c)?.followsId === ana.held,
+    "both phones receive the follower",
+  );
+  assert.equal(follower(ben.c)?.gmNotes, "", "never the GM notes");
+  refused(await owner.send({ type: "codex.follow", id: oath, actorId: ben.held }), "entryFollows");
+  ok(await owner.send({ type: "codex.unfollow", id: oath }));
+  await eventually(
+    () => follower(ana.c) === undefined && follower(owner)?.followsId === null,
+    "taken back, it is the GM's again",
+  );
+  refused(await owner.send({ type: "codex.unfollow", id: oath }), "entryNotFollowing");
+  ok(await owner.send({ type: "session.end" }));
+  refused(await owner.send({ type: "codex.follow", id: oath, actorId: ana.held }), "noSessionRunning");
+  ok(await owner.send({ type: "session.start" }));
+
   // Stores: the GM adds two, the phone spends them to nothing and cannot add one back.
   ok(await owner.send({ type: "item.add", actorId: ana.held, kind: "stores", entry: "supply.pellets", quantity: 2 }));
   s = await ana.c.until((x) => named(x, "Pellets")?.quantity === 2);

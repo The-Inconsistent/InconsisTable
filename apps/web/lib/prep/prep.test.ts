@@ -35,6 +35,7 @@ const entry = (over: Partial<CodexEntry>): CodexEntry => ({
   header: null,
   prep: null,
   source: null,
+  followsId: null,
   ...over,
 });
 

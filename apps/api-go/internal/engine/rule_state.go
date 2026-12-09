@@ -146,6 +146,9 @@ type DeltaTarget struct {
 	// Codex is a codex entry whose declared field Field a GIVE clears (`items.give.clears`, issue #228), set through
 	// codex.save; no TypeScript twin.
 	Codex string `json:"codex,omitempty"`
+	// Follow is a codex entry whose follow (house decision #229) codex.follow or codex.unfollow set, before and after an
+	// actor id or nil; written by internal/codex, no TypeScript twin.
+	Follow string `json:"follow,omitempty"`
 }
 
 // Delta is one proposed change. Value is a float64, string, bool, []string or nil.

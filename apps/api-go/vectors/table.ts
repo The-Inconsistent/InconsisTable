@@ -886,6 +886,7 @@ const entry = (
   header: (over.kind ?? "handout") === "handout" ? "Read aloud" : null,
   prep: null as unknown,
   source: null as unknown,
+  followsId: null as string | null,
   ...over,
 });
 
@@ -988,6 +989,18 @@ const CODEX = {
     }),
     entry(U(541), "gm", "all", [], { kind: "quest", fields: { log: [{ id: "l1", values: { day: "Day 9" } }] } }),
     entry(U(542), "party", "all", [], { kind: "faction", fields: { marks: ["a", "a"] } }),
+    // Followers (house decision #229): a sealed person given to a character reaches every seat, cut as a revealed one
+    // is (its party fields, no notes, source, hidden parent or picture held back, readers only the seat's own); a sealed
+    // one given to nobody reaches only the codex side.
+    entry(U(543), "gm", "listed", [PC2], {
+      kind: "npc",
+      parentId: U(505),
+      fields: { mood: "cold", disposition: 1, patron: "ember-wisp" },
+      imageId: U(704),
+      source: { entity: "creature", key: "ember-wisp", cite: "Sample p.40" },
+      followsId: PC1,
+    }),
+    entry(U(544), "gm", "all", [], { kind: "npc", fields: { mood: "wary" } }),
   ],
   recaps: [
     {
@@ -1408,6 +1421,8 @@ const VALID: Record<string, Record<string, unknown>> = {
   "codex.move": { id: ID, parentId: null, position: 2 },
   "codex.link": { id: ID, targetId: ID },
   "codex.unlink": { id: ID, targetId: ID },
+  "codex.follow": { id: ID, actorId: ID },
+  "codex.unfollow": { id: ID },
   "scene.begin": { sceneId: ID },
   "scene.undoBegin": { beginId: ID },
   "codex.reveal": { id: ID, visibility: "party", audienceMode: "listed", audience: [ID], imageRevealed: true },

@@ -42,6 +42,7 @@ const entry = (id: string, over: Partial<CodexEntry> = {}): CodexEntry => ({
   header: null,
   prep: null,
   source: null,
+  followsId: null,
   ...over,
 });
 const adv = (id: string, position: number) => entry(id, { kind: "adventure", position });

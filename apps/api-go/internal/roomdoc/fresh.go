@@ -7,7 +7,8 @@ package roomdoc
 // conditions and their stacks gone, and every character active again (the source clears `annihilated`); the shared
 // pools back to their start; the next session and the safety lines cleared, and the sessions' dates and awards with the
 // sessions. What a character is stays: its build and where its next advance counts from, its fields (earned XP among
-// them), the records it holds and its items, as the source keeps sheets, builds, XP and given gear. It changes d in place: d is the parsed copy read made.
+// them), the records it holds and its items, as the source keeps sheets, builds, XP and given gear, and whom an entry
+// follows (house decision #229), as a given NPC stays given. It changes d in place: d is the parsed copy read made.
 func fresh(d doc) doc {
 	delete(d, "sessions")
 	delete(d, "pools")

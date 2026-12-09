@@ -1029,7 +1029,20 @@ export const SAMPLE_D20_0_1_18: RulesetInput = {
   ],
 };
 
-export const SAMPLE_D20 = SAMPLE_D20_0_1_18;
+/** 0.1.19 (house decision #229): a person may be given to a character as a follower. 0.1.18 hashes as it did. */
+export const SAMPLE_D20_0_1_19: RulesetInput = {
+  ...SAMPLE_D20_0_1_18,
+  version: "0.1.19",
+  codex: {
+    ...SAMPLE_D20_0_1_18.codex!,
+    kinds: {
+      ...SAMPLE_D20_0_1_18.codex!.kinds,
+      npc: { ...SAMPLE_D20_0_1_18.codex!.kinds.npc!, follow: { label: "Follows", cite: "Sample p.93" } },
+    },
+  },
+};
+
+export const SAMPLE_D20 = SAMPLE_D20_0_1_19;
 
 /** The ledger builder's catalogue, one stub entity type per kind; the game's records are the pack's, not the fixture's. */
 const HAND_KINDS = {

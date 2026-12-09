@@ -120,6 +120,7 @@ var (
 		schema.Opt("imageRevealed", schema.Bool()),
 		schema.Opt("revealedAt", roomDateTime),
 		schema.Opt("source", EntrySource),
+		schema.Opt("follows", id), // the character of this document it follows (house decision #229)
 	).Strict()
 
 	roomSession = schema.Object(

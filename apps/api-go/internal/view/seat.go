@@ -562,14 +562,16 @@ func seatEncounter(e *cs.Encounter, views map[string]engine.ActorView, sight Sig
 	return &out
 }
 
-// The entries a seat sees: the codex and secrets sides read all of them; anyone else only what is revealed to them, and
-// a reader never learns who else an entry was shown to.
+// The entries a seat sees: the codex and secrets sides read all of them; anyone else only what is revealed to them, or
+// what follows a character (house decision #229, revealed or not), and a reader never learns who else an entry was
+// shown to.
 func seatCodex(codex cs.Codex, c cs.Ctx, sight Sight) cs.Codex {
 	held := HeldBy(c)
 	seen := []cs.CodexEntry{}
 	ids := map[string]bool{}
 	for _, e := range codex.Entries {
-		shown := e.Visibility != "gm" && (e.AudienceMode == "all" || slices.ContainsFunc(e.Audience, func(a string) bool { return holds(held, a) }))
+		shown := e.FollowsID != nil ||
+			(e.Visibility != "gm" && (e.AudienceMode == "all" || slices.ContainsFunc(e.Audience, func(a string) bool { return holds(held, a) })))
 		if sight.Secrets || sight.Codex || shown {
 			seen = append(seen, e)
 			ids[e.ID] = true

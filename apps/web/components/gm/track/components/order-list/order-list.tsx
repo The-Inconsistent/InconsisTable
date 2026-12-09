@@ -4,6 +4,7 @@ import type { FocusEvent, KeyboardEvent, ReactNode } from "react";
 
 import type { Actor, Combatant, Encounter } from "@inconsistable/core-schema";
 
+import { AllyChip } from "@/components/gm/track/components/ally-chip/ally-chip";
 import type { Run } from "@/components/gm/track/constants";
 import { ActorPicture } from "@/components/ui/actor-picture/actor-picture";
 import { HealthBar } from "@/components/ui/health-bar/health-bar";
@@ -22,6 +23,8 @@ type OrderListProps = {
   shortcutsOf?: (actorId: string) => ReactNode;
   /** The room, for each character's thumbnail (house decision #155). */
   campaignId: string;
+  /** The ruleset's party side (house decision #228): an ally's row carries its chip. */
+  party: string | null;
 };
 
 // The turn order. Each row is a big target that selects the combatant for the panel beside it; the number beside it is
@@ -35,6 +38,7 @@ export function OrderList({
   sustainedOf,
   shortcutsOf,
   campaignId,
+  party,
 }: OrderListProps) {
   const t = useTranslations("orderList");
   const tState = useTranslations("combatState");
@@ -77,6 +81,7 @@ export function OrderList({
                 <span className="chip">
                   {c.side === "party" || c.side === "foe" || c.side === "other" ? tSide(c.side) : c.side}
                 </span>
+                <AllyChip party={party} combatant={c} actors={actors} />
                 <span className="chip">{tVisibility(c.visibility)}</span>
                 {word && (
                   <span className="state-word" data-state={word}>

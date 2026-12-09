@@ -10,6 +10,8 @@ import { fightLog } from "@/lib/fight-log/fight-log";
 type FightLogProps = {
   log: readonly FightLogLine[];
   actors: ReadonlyMap<string, Actor>;
+  /** The combatants' names by id, for a change of runner (house decision #230). */
+  named?: ReadonlyMap<string, string>;
   ruleset: Ruleset | null;
   /** For the health states a line brings an actor into (house decision #190). */
   compiled: CompiledRuleset | null;
@@ -19,9 +21,9 @@ type FightLogProps = {
 // LOG (house decision #100): what happened in this fight, newest first, by round and turn, each action worded from what
 // it wrote. Read-only: Undo and TURN BACK stay the tracker's buttons, undo and redo by line are HISTORY's (the header),
 // and what was taken back is struck through.
-export function FightLog({ log, actors, ruleset, compiled, campaign }: FightLogProps) {
+export function FightLog({ log, actors, named, ruleset, compiled, campaign }: FightLogProps) {
   const t = useTranslations("fightLog");
-  const rounds = fightLog({ log, names: actors, ruleset, compiled, campaign });
+  const rounds = fightLog({ log, names: actors, named, ruleset, compiled, campaign });
   const words = useLogWords();
 
   return (

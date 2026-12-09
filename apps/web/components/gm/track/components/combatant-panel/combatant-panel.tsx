@@ -4,6 +4,8 @@ import { useState, type ChangeEvent, type ReactNode } from "react";
 
 import {
   CombatVisibility,
+  isAlly,
+  PARTY_KINDS,
   type Actor,
   type Combatant,
   type Encounter,
@@ -39,6 +41,10 @@ type CombatantPanelProps = {
   onCallTest?: (actorId: string) => void;
   /** The pinned ruleset's sides order, when it has one: the panel offers the turn actions. */
   sides?: SidesInitiative;
+  /** The ruleset's party side (house decision #228): a creature on it is an ally, always shown in full. */
+  party?: string | null;
+  /** The characters that may run an ally (house decision #230): the room's actors of a party kind. */
+  characters?: readonly Actor[];
   /** The shared pools this seat received, to word a cost. */
   pools?: readonly PoolState[];
   /** The `health.harm` pad this combatant gets (house decision #66), shown instead of the health track's keypad. */
@@ -73,6 +79,8 @@ export function CombatantPanel({
   onSheet,
   onCallTest,
   sides,
+  party = null,
+  characters = [],
   pools = [],
   harm,
   refusal = null,
@@ -97,6 +105,7 @@ export function CombatantPanel({
   const { health } = encounter;
   const amount = amountOf(entry);
   const dying = actor?.fields.healthState === "dying";
+  const ally = actor !== undefined && isAlly({ party, side: c.side, kind: actor.kind });
 
   // KEY: one press of the keypad.
   const handleKey = (key: string) => () => setEntry((e) => pressKey({ entry: e, key }));
@@ -130,6 +139,10 @@ export function CombatantPanel({
   // VISIBILITY: what the table sees of this combatant.
   const handleVisibility = (visibility: CombatVisibility) => () =>
     run({ type: "encounter.setVisibility", combatantId: c.id, visibility });
+
+  // RUN BY: the character whose player runs this ally, or the GM ("").
+  const handleRunBy = (e: ChangeEvent<HTMLSelectElement>) =>
+    run({ type: "encounter.setController", combatantId: c.id, actorId: e.target.value === "" ? null : e.target.value });
 
   // KEEP: a temporary creature the GM keeps when the fight ends.
   const handleKeep = (e: ChangeEvent<HTMLInputElement>) =>
@@ -240,19 +253,37 @@ export function CombatantPanel({
 
       <div className="stack" role="group" aria-label={t("tableSees")}>
         <strong>{t("tableSees")}</strong>
-        <div className="seg">
-          {CombatVisibility.options.map((v) => (
-            <button key={v} className="btn" aria-pressed={c.visibility === v} onClick={handleVisibility(v)}>
-              {tVisibility(v)}
-            </button>
-          ))}
-        </div>
+        {ally ? (
+          <>
+            <span className="dim">{t("allyShown")}</span>
+            <label className="row">
+              {t("runBy")}
+              <select value={c.controllerId ?? ""} onChange={handleRunBy}>
+                <option value="">{t("runByGm")}</option>
+                {characters.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        ) : (
+          <div className="seg">
+            {CombatVisibility.options.map((v) => (
+              <button key={v} className="btn" aria-pressed={c.visibility === v} onClick={handleVisibility(v)}>
+                {tVisibility(v)}
+              </button>
+            ))}
+          </div>
+        )}
         <MarkerPicker
           value={c.marker ?? null}
           onPick={(marker) => run({ type: "encounter.mark", combatantId: c.id, marker })}
           name={c.name}
         />
-        {c.side !== "party" && (
+        {/* Every creature, on any side: the client is not told which ones are temporary, the server is. */}
+        {actor && !PARTY_KINDS.has(actor.kind) && (
           <label className="row" style={{ display: "flex", minHeight: 44 }}>
             <input type="checkbox" checked={c.keep} onChange={handleKeep} style={{ minHeight: 24 }} />
             {t("keep", { mode })}

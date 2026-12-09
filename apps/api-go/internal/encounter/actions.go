@@ -149,6 +149,8 @@ func Action(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result
 	// A marker is a combatant's fight setting, like its view: set or cleared, not logged (house decision #92).
 	case "encounter.mark":
 		return setColumn(ctx, tx, cid, a.Str("combatantId"), `UPDATE combatant SET marker = $1 WHERE id = $2`, a["marker"])
+	case "encounter.setController":
+		return setController(ctx, tx, c, a.Str("combatantId"), a["actorId"])
 	case "turn.next", "turn.prev", "phase.done":
 		return turnStep(ctx, tx, c, a)
 	case "turn.first":
@@ -200,7 +202,7 @@ func add(ctx context.Context, tx core.Conn, cid string, a cs.Action) (cs.Result,
 	if err != nil {
 		return cs.Result{}, err
 	}
-	if err := AddCombatants(ctx, tx, cid, e.ID, idList(a["actorIds"]), a.Str("side"), a.Str("visibility")); err != nil {
+	if err := AddCombatants(ctx, tx, cid, e.ID, idList(a["actorIds"]), a.Str("side"), a.Str("visibility"), a.Str("controllerId")); err != nil {
 		return cs.Result{}, err
 	}
 	// A seated game has a first player from the first seat on; the table's seat order is `ord`.

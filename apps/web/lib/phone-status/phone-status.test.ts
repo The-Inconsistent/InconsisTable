@@ -19,6 +19,7 @@ const cb = (id: string): Combatant => ({
   states: [],
   members: null,
   conditions: [],
+  controllerId: null,
 });
 const fight = (over: Partial<Encounter> = {}): Encounter => ({
   id: "e",

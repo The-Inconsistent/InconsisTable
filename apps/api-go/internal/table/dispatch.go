@@ -281,6 +281,7 @@ var handlers = map[string]handler{
 	"encounter.setVisibility": encounter.Action,
 	"encounter.keep":          encounter.Action,
 	"encounter.mark":          encounter.Action,
+	"encounter.setController": encounter.Action,
 	"turn.next":               encounter.Action,
 	"turn.prev":               encounter.Action,
 	"turn.first":              encounter.Action,

@@ -103,6 +103,8 @@ export const Combatant = z.object({
   held: z.boolean().optional(),
   barred: z.boolean().optional(),
   unable: z.boolean().optional(),
+  /** An ally's runner (house decision #230): the character whose player runs it; null when the GM does. Every seat. */
+  controllerId: z.string().nullable(),
 });
 export type Combatant = z.infer<typeof Combatant>;
 
@@ -198,6 +200,8 @@ export const ENCOUNTER_ACTIONS = [
     // Absent: a sides order places each actor by its entity type (house decision #60).
     side: CombatSide.optional(),
     visibility: CombatVisibility.default("bar"),
+    // House decision #230: the character whose player runs them; only when each joins as an ally.
+    controllerId: id.optional(),
   }),
   z.object({ type: z.literal("encounter.remove"), combatantId: id }),
   // The GM types what was rolled on the table or said aloud; the app never rolls (CLAUDE.md, principle 5).
@@ -212,6 +216,8 @@ export const ENCOUNTER_ACTIONS = [
   z.object({ type: z.literal("encounter.keep"), combatantId: id, keep: z.boolean() }),
   // Sets or clears a combatant's marker (house decision #92).
   z.object({ type: z.literal("encounter.mark"), combatantId: id, marker: Marker.nullable() }),
+  // Names the character whose player runs an ally, or null for the GM (house decision #230).
+  z.object({ type: z.literal("encounter.setController"), combatantId: id, actorId: id.nullable() }),
   z.object({ type: z.literal("turn.next") }),
   z.object({ type: z.literal("turn.prev") }),
   // Sets the first player of the round, for a seated ruleset whose first player is set by hand (house decision #36).

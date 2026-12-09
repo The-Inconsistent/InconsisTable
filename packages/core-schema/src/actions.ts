@@ -177,6 +177,8 @@ export const Action = z.discriminatedUnion("type", [
     marker: Marker.optional(),
     // House decision #228: the side it joins a running fight on, fixed from then; absent, as `encounter.add` without one.
     side: CombatSide.optional(),
+    // House decision #230: the character whose player runs it, when it joins a running fight as an ally.
+    controllerId: id.optional(),
   }),
   // The signed-in user's builder draft in this room (one per user and room).
   z.object({ type: z.literal("draft.save"), body: BuilderDraftBody }),
@@ -550,6 +552,7 @@ export const ACTION_PERMS: Record<ActionType, Permission | null> = {
   "encounter.setVisibility": "encounter:run",
   "encounter.keep": "encounter:run",
   "encounter.mark": "encounter:run",
+  "encounter.setController": "encounter:run",
   "turn.next": "encounter:run",
   "turn.prev": "encounter:run",
   "turn.first": "encounter:run",

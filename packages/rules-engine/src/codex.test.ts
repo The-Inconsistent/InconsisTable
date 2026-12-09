@@ -4,7 +4,8 @@ import { test } from "node:test";
 import { codexReminders, offeredValues, partyReadsReminder, partyReminders, rowTests } from "./codex.ts";
 import { compileRuleset } from "./compile.ts";
 import { checkFieldValue, fitRows } from "./field-value.ts";
-import { SAMPLE_D20_0_1_9 as SAMPLE_D20 } from "./fixtures/sample-d20.ts";
+import { SAMPLE_D20_0_1_9 as SAMPLE_D20, SAMPLE_D20 as SAMPLE_D20_LATEST } from "./fixtures/sample-d20.ts";
+import { SAMPLE_LEDGER_RULESET } from "./fixtures/sample-ledger-ruleset.ts";
 import { SAMPLE_SKIRMISH } from "./fixtures/sample-skirmish.ts";
 import type { CodexField, CodexKindDef, RulesetInput } from "./manifest.ts";
 
@@ -189,4 +190,16 @@ test("a Test cell's chips: worked-out inputs under the cell's own, one per liste
   const strength = { id: "s", label: "S", type: "enum" as const, values: ["faint", "fierce"], offer: "strengths" };
   assert.deepEqual(offeredValues({ col: strength, body: { strengths: ["fierce", "odd"] } }), ["fierce"]);
   assert.deepEqual(offeredValues({ col: strength, body: undefined }), ["faint", "fierce"]);
+});
+
+test("a kind may declare that its entries follow a character, with or without its words and page (house decision #229)", () => {
+  const d20 = compileRuleset(SAMPLE_D20_LATEST);
+  assert.ok(d20.ok);
+  assert.deepEqual(d20.compiled.ruleset.codex?.kinds.npc?.follow, { label: "Follows", cite: "Sample p.93" });
+  const ledger = compileRuleset(SAMPLE_LEDGER_RULESET);
+  assert.ok(ledger.ok);
+  assert.deepEqual(ledger.compiled.ruleset.codex?.kinds.lore?.follow, {});
+  assert.equal(compiled.ruleset.codex?.kinds.npc?.follow, undefined);
+  assert.equal(problems({ kinds: { lore: { fields: {}, follow: { label: "x".repeat(41) } } } }).length, 1);
+  assert.equal(problems({ kinds: { lore: { fields: {}, follow: { cite: "" } } } }).length, 1);
 });

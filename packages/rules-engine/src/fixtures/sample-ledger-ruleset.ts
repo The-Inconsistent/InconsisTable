@@ -372,7 +372,7 @@ export const SAMPLE_LEDGER_RULESET_0_1_7: RulesetInput = {
 /**
  * 0.1.8 (issue #228): a codex item says where it lies, and a GIVE clears that, as the item is in a hero's hands now.
  */
-export const SAMPLE_LEDGER_RULESET: RulesetInput = {
+export const SAMPLE_LEDGER_RULESET_0_1_8: RulesetInput = {
   ...SAMPLE_LEDGER_RULESET_0_1_7,
   version: "0.1.8",
   codex: {
@@ -390,4 +390,14 @@ export const SAMPLE_LEDGER_RULESET: RulesetInput = {
     ...SAMPLE_LEDGER_RULESET_0_1_7.items,
     give: { ...SAMPLE_LEDGER_ITEMS.give, clears: ["place"] },
   },
+};
+
+/**
+ * 0.1.9 (house decision #229): a lore entry may be given to a hero as a follower: a kind other than a person, declared
+ * with neither a label nor a cite. 0.1.8 hashes as it did.
+ */
+export const SAMPLE_LEDGER_RULESET: RulesetInput = {
+  ...SAMPLE_LEDGER_RULESET_0_1_8,
+  version: "0.1.9",
+  codex: { kinds: { ...SAMPLE_LEDGER_RULESET_0_1_8.codex!.kinds, lore: { fields: {}, follow: {} } } },
 };

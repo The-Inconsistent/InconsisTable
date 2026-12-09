@@ -205,6 +205,8 @@ var codexSchema = schema.Object(
 			schema.Opt("text", fieldIDSchema),
 		)).Min(1).Max(maxRowPrefills)),
 		schema.Opt("ready", schema.Array(idSchema).Min(1).Max(MaxCodexFields)),
+		// An entry of this kind may be given to a character as a follower (house decision #229).
+		schema.Opt("follow", schema.Object(schema.Opt("label", text(40)), schema.Opt("cite", citeSchema))),
 	), CodexKinds...)),
 )
 

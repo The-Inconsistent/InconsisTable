@@ -154,7 +154,7 @@ export function FightTab(props: FightTabProps) {
     );
   };
   // An ally's row says who runs it (house decision #230); any other row says nothing.
-  const party = ruleset ? partySide(ruleset.initiative) : null;
+  const party = partySide(ruleset?.initiative);
   const line = (c: Combatant) => {
     const l = allyLine({ combatant: c, party, actors: state.actors, held });
     if (l === null) return null;

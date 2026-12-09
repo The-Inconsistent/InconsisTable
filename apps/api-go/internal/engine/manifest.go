@@ -223,10 +223,22 @@ type (
 		// Follow says an entry of this kind may be given to a character as a follower (house decision #229).
 		Follow *CodexFollow `json:"follow"`
 	}
-	// CodexFollow is a codex kind's follow declaration: the ruleset's word for it and its page.
+	// CodexFollow is a codex kind's follow declaration: the ruleset's word for it and its page, the ref field whose entry
+	// is fielded from the codex, and the category that says who may be given, fight as a foe or be run by a player
+	// (house decision #231).
 	CodexFollow struct {
-		Label string  `json:"label,omitempty"`
-		Cite  *string `json:"cite"`
+		Label    string               `json:"label,omitempty"`
+		Cite     *string              `json:"cite"`
+		Stats    string               `json:"stats,omitempty"`
+		Category *CodexFollowCategory `json:"category,omitempty"`
+	}
+	// CodexFollowCategory is an enum field of the kind and the values each list allows; a nil list allows every value,
+	// an empty one none.
+	CodexFollowCategory struct {
+		Field      string    `json:"field"`
+		Give       *[]string `json:"give,omitempty"`
+		Foe        *[]string `json:"foe,omitempty"`
+		PlayerRuns *[]string `json:"playerRuns,omitempty"`
 	}
 	// DerivedDef is one derived value.
 	DerivedDef struct {
@@ -1369,7 +1381,55 @@ func (p *problems) codex(r *Ruleset) {
 			}
 			seenReady[id] = true
 		}
+		p.follow(kind, &k)
 	}
+}
+
+// follow checks a kind's follow (house decision #231; followProblems in manifest.ts): its stats name a ref field of the
+// kind, its category an enum field and that field's values.
+func (p *problems) follow(kind string, k *CodexKind) {
+	if k.Follow == nil {
+		return
+	}
+	path := "codex.kinds." + kind + ".follow"
+	if s := k.Follow.Stats; s != "" {
+		if def, ok := k.Fields[s]; !ok || def.Type != "ref" {
+			p.add(path+".stats", `"%s" is not a ref field of %s`, s, kind)
+		}
+	}
+	c := k.Follow.Category
+	if c == nil {
+		return
+	}
+	by, ok := k.Fields[c.Field]
+	if !ok || by.Type != "enum" {
+		p.add(path+".category.field", `"%s" is not an enum field of %s`, c.Field, kind)
+		return
+	}
+	for _, list := range []struct {
+		name   string
+		values *[]string
+	}{{"give", c.Give}, {"foe", c.Foe}, {"playerRuns", c.PlayerRuns}} {
+		if list.values == nil {
+			continue
+		}
+		for i, v := range *list.values {
+			if !slices.Contains(by.Values, v) {
+				p.add(fmt.Sprintf("%s.category.%s[%d]", path, list.name, i), `"%s" is not a value`, v)
+			}
+		}
+	}
+}
+
+// Allowed says whether an entry with these fields is in the category list named ("give", "foe" or "playerRuns"; house
+// decision #231): a kind without a category, an omitted list and an entry with no value in the field allow it.
+func (f *CodexFollow) Allowed(list string, fields map[string]any) bool {
+	if f == nil || f.Category == nil {
+		return true
+	}
+	values := map[string]*[]string{"give": f.Category.Give, "foe": f.Category.Foe, "playerRuns": f.Category.PlayerRuns}[list]
+	v, _ := fields[f.Category.Field].(string)
+	return values == nil || v == "" || slices.Contains(*values, v)
 }
 
 // roll checks a field's roll (house decision #97; rollProblems in manifest.ts): its tables exist and are rolled, not

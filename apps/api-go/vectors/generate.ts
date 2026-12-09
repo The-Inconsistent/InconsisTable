@@ -2086,6 +2086,7 @@ function codexCrafted(): object[] {
     codex({ m: enumDef({ tones: { a: "good", b: "bad" } }) }),
     codex({ m: enumDef({ tones: { c: "good" } }) }),
     codex({ m: enumDef({ tones: { a: "warn" } }) }),
+    ...followCrafted(),
     ...listCrafted(),
     { entities: [{ ...pcBase, fields: { ...pcBase.fields, e: enumDef({ tones: { a: "bad", z: "good" } }) } }] },
     { entities: [{ ...pcBase, fields: { ...pcBase.fields, e: { type: "entry", label: "E", kind: "npc" } } }] },
@@ -2098,6 +2099,32 @@ function codexCrafted(): object[] {
     {
       campaignFields: { era: { type: "enum", label: "E", values: ["a"], default: "a", notes: { b: "B" }, cite: "p1" } },
     },
+  ];
+}
+
+// A kind's follow (house decisions #229, #231): its stats name a ref field, its category an enum field and its values.
+function followCrafted(): object[] {
+  const entities = [pcBase, { id: "foe", label: "Foe", base: "actor", fields: {} }];
+  const fields = {
+    stance: { type: "enum", label: "S", values: ["a", "b", "c"] },
+    boss: { type: "ref", label: "R", entity: "foe" },
+    t: { type: "text", label: "T", maxLength: 10 },
+  };
+  const follow = (f: object) => ({ entities, codex: { kinds: { npc: { fields, follow: f } } } });
+  return [
+    follow({}),
+    follow({ label: "Follows", cite: "p1" }),
+    follow({ stats: "boss", category: { field: "stance", give: ["a", "b"], foe: ["c"], playerRuns: [] } }),
+    follow({ category: { field: "stance" } }),
+    follow({ stats: "t" }),
+    follow({ stats: "nope" }),
+    follow({ stats: "Bad" }),
+    follow({ category: { field: "boss" } }),
+    follow({ category: { field: "nope", give: ["z"] } }),
+    follow({ category: { field: "stance", give: ["z"], foe: ["a", "y"], playerRuns: ["x"] } }),
+    follow({ category: { give: ["a"] } }),
+    follow({ category: { field: "stance", give: "a" } }),
+    follow({ category: { field: "stance", foe: Array.from({ length: 201 }, () => "a") } }),
   ];
 }
 

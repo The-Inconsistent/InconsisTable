@@ -17,6 +17,7 @@ import {
   SAMPLE_D20_0_1_16,
   SAMPLE_D20_0_1_17,
   SAMPLE_D20_0_1_18,
+  SAMPLE_D20_0_1_19,
   SAMPLE_D20_BEFORE_WIDGETS,
   SAMPLE_D20_HAND,
 } from "./sample-d20.ts";
@@ -71,7 +72,7 @@ import {
 const PINNED_0_1_5 = "0b4ebbea1f60b3883b9f88e058ac3f6900c5e37bb146a0dc46522f4e9cb58c5d";
 const PINNED_0_1_7 = "93d53cec5fc119d49a50ca0753d25cec00a698b0627b6078db971258f709c6bf";
 const PINNED: Record<string, string> = {
-  "sample-d20@0.1.19": "1cc3dae8ded221c40ce063df4f6c9b0b8cdea7ee4cd4d397cd8010a1c0722704",
+  "sample-d20@0.1.20": "b5715c371ab01fcd2b439ec0deb531bf19487b409e01f8605fff138eba557816",
   "sample-ledger@0.1.9": "94d453ffa99a5a392fb03338a7554e36a5a4e5c34485cf929171544df6668c32",
   "sample-skirmish@0.1.16": "3d1b7a2af0d90d7bae80dc6fd41908b32b61f15da39d38492f7977e0c4bbfbea",
   "sample-pool@0.1.4": "20a6d1b8a8d6031a0d3abfab5e5ceaade06eed14c7748e8226b4b1a68e35e182",
@@ -233,6 +234,15 @@ test("a ruleset without a follow hashes as before it (house decision #229)", () 
     assert.ok(result.ok, `${fixture.id}@${fixture.version} compiles`);
     assert.equal(sha256Hex(canonicalJson(result.compiled.ruleset)), pinned);
   }
+});
+
+test("a follow without stats or a category hashes as before them (house decision #231)", () => {
+  const result = compileRuleset(SAMPLE_D20_0_1_19);
+  assert.ok(result.ok);
+  assert.equal(
+    sha256Hex(canonicalJson(result.compiled.ruleset)),
+    "1cc3dae8ded221c40ce063df4f6c9b0b8cdea7ee4cd4d397cd8010a1c0722704",
+  );
 });
 
 test("a ruleset without a run that makes no entry of its own hashes as before it (house decision #202)", () => {

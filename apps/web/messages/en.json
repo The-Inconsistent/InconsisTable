@@ -71,6 +71,14 @@
       "one": "table screen",
       "other": "table screens"
     },
+    "ally": {
+      "one": "ally",
+      "other": "allies"
+    },
+    "follower": {
+      "one": "follower",
+      "other": "followers"
+    },
     "markerRed": "red",
     "markerAmber": "amber",
     "markerGreen": "green",

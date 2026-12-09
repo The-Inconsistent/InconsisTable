@@ -71,6 +71,14 @@
       "one": "màn hình bàn",
       "other": "màn hình bàn"
     },
+    "ally": {
+      "one": "đồng minh",
+      "other": "đồng minh"
+    },
+    "follower": {
+      "one": "tùy tùng",
+      "other": "tùy tùng"
+    },
     "markerRed": "đỏ",
     "markerAmber": "hổ phách",
     "markerGreen": "xanh lá",

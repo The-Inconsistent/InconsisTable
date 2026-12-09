@@ -140,11 +140,20 @@ func CanGrantRole(c Ctx, role string) bool {
 	return role == "player" && CanInCampaign(c, "member:invite", "")
 }
 
+// PartyKinds is permissions.ts PARTY_KINDS: actors every seat sees by name, the party.
+var PartyKinds = []string{"pc", "companion"}
+
 // GMPermOf is the permission that puts a seat on the GM side of one actor: the party scope for the party's characters,
 // combat for every other kind (house decision #31).
 func GMPermOf(kind string) string {
-	if kind == "pc" || kind == "companion" {
+	if slices.Contains(PartyKinds, kind) {
 		return "character:edit:any"
 	}
 	return "encounter:run"
+}
+
+// IsAlly is encounter.ts isAlly (house decision #228): a combatant on the party side (party, the ruleset's
+// Initiative.PartySide, "" for none) whose actor is not of a party kind. It is always shown in full.
+func IsAlly(party, side, kind string) bool {
+	return party != "" && side == party && !slices.Contains(PartyKinds, kind)
 }

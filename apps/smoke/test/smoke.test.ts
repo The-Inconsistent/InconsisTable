@@ -7693,6 +7693,67 @@ test("sides fixture: TURN BACK takes the last turn step and the hits since, and 
   for (const c of [owner, ana, screen]) c.socket.close();
 });
 
+// House decision #228 on the invented sides fixture: a creature spawned on the Wardens' side is an ally, shown in full
+// whatever was asked and never hidden; a creature's rally beside the Wardens is paid from their momentum on that side
+// only.
+test("sides fixture: an ally spawned on the party side, always in full, rallies from the party's pool (#322)", async () => {
+  const ownerDevice = await device("owner-Allies");
+  const me = caller(ownerDevice);
+  const rs = await me.post<RulesetReply>("/rulesets", SAMPLE_SKIRMISH);
+  const pk = await me.post<PackReply>("/packs", SAMPLE_SKIRMISH_PACK);
+  assert.deepEqual([rs.status, pk.status], [201, 201]);
+  const made = await me.post<{ campaignId: string }>("/campaigns", {
+    name: "Allies",
+    rulesetVersionId: rs.body.versionId,
+  });
+  const { campaignId } = made.body;
+  const owner = connect({ auth: { campaignId, cookie: ownerDevice } });
+  await owner.until(() => true);
+  ok(await owner.send({ type: "campaign.attachPack", packVersionId: pk.body.versionId }));
+  const ana = connect({ auth: { campaignId, cookie: await seatPlayer(owner, "ana-Allies") } });
+  ok(await owner.send({ type: "session.start" }));
+  ok(await owner.send({ type: "encounter.start" }));
+  const spawn = (name: string, more: Record<string, unknown>) =>
+    owner.send({
+      type: "actor.spawn",
+      packVersionId: pk.body.versionId,
+      key: "ash-hound",
+      count: 1,
+      name,
+      ...more,
+    } as ActionInput);
+
+  // On the Wardens' side it joins in full though a bar was asked; without a side it joins the Raiders as asked.
+  ok(await spawn("Tusk", { side: "wardens", visibility: "bar" }));
+  ok(await spawn("Snarl", { visibility: "bar" }));
+  refused(await spawn("Stray", { side: "nobody" }), "badInput");
+  const s = await owner.until((x) => x.encounter?.combatants.length === 2);
+  const cb = (x: LiveState, name: string) => x.encounter!.combatants.find((c) => c.name === name)!;
+  assert.deepEqual([cb(s, "Tusk").side, cb(s, "Tusk").visibility], ["wardens", "full"]);
+  assert.deepEqual([cb(s, "Snarl").side, cb(s, "Snarl").visibility], ["raiders", "bar"]);
+  const hide = (name: string, visibility: "hidden" | "bar" | "full") =>
+    owner.send({ type: "encounter.setVisibility", combatantId: cb(s, name).id, visibility });
+  refused(await hide("Tusk", "hidden"), "allyShown");
+  refused(await hide("Tusk", "bar"), "allyShown");
+  ok(await hide("Tusk", "full"));
+  ok(await hide("Snarl", "hidden"));
+  // A player's phone receives the ally with its numbers, and the hidden raider not at all.
+  const seen = await ana.until(
+    (x) => x.encounter?.combatants.some((c) => c.name === "Tusk") === true && x.encounter.combatants.length === 1,
+  );
+  assert.deepEqual([cb(seen, "Tusk").visibility, typeof cb(seen, "Tusk").hp?.value], ["full", "number"]);
+
+  // The rally beside the Wardens: the ally pays a point of momentum; a raider is refused.
+  ok(await owner.send(fillMomentum(2)));
+  await owner.until((x) => momentum(x) === 2);
+  const tusk = cb(s, "Tusk").actorId;
+  const snarl = cb(s, "Snarl").actorId;
+  refused(await owner.send({ type: "spend.do", spendId: "rallyBeside", actorId: snarl, inputs: {} }), "spendNotNow");
+  ok(await owner.send({ type: "spend.do", spendId: "rallyBeside", actorId: tusk, inputs: {} }));
+  await owner.until((x) => momentum(x) === 1);
+  for (const c of [owner, ana]) c.socket.close();
+});
+
 // House decisions #142 to #146: the campaign wizard sends one room document, checked by a dry run, then made; a refusal
 // comes back whole with the path of the step that caused it, and neither it nor the dry run leaves a room behind.
 const WIZARD_PACK = {

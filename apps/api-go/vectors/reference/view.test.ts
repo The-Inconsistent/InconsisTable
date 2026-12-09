@@ -547,7 +547,15 @@ test("an entry that follows a character reaches every seat, revealed or not, cut
         parentId: seen.parentId,
         audience: seen.audience,
       },
-      { followsId: "lyra", fields: { mood: "cold" }, gmNotes: "", source: null, imageId: null, parentId: null, audience: [] },
+      {
+        followsId: "lyra",
+        fields: { mood: "cold" },
+        gmNotes: "",
+        source: null,
+        imageId: null,
+        parentId: null,
+        audience: [],
+      },
     );
     assert.equal(
       cut(c).some((e) => e.id === "sealed"),

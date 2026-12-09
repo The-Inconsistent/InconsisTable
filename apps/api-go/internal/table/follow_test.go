@@ -17,7 +17,9 @@ func follow(entryID, actorID string) map[string]any {
 	return map[string]any{"type": "codex.follow", "id": entryID, "actorId": actorID}
 }
 
-func unfollow(entryID string) map[string]any { return map[string]any{"type": "codex.unfollow", "id": entryID} }
+func unfollow(entryID string) map[string]any {
+	return map[string]any{"type": "codex.unfollow", "id": entryID}
+}
 
 // followsOf is whom an entry follows as the seat receives it: "" when the seat does not receive it, "nobody" when it
 // follows nobody.

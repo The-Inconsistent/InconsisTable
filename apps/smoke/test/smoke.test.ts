@@ -1812,7 +1812,13 @@ test("a follower's stat block on its holder's phone, and fielded from the codex 
   const hask = fought.actors.find((a) => a.name === "Old Hask")!;
   assert.equal(hask.codexEntryId, friend);
   const joined = fought.encounter?.combatants.find((c) => c.actorId === hask.id);
-  assert.deepEqual([joined?.side, joined?.visibility], ["party", "full"]);
+  assert.deepEqual([joined?.side, joined?.visibility, joined?.controllerId], ["party", "full", anaHeld]);
+  // Taken back, its ally is the GM's again, still an ally.
+  ok(await owner.send({ type: "codex.unfollow", id: friend }));
+  const back = await owner.until(
+    (s) => s.encounter?.combatants.find((c) => c.actorId === hask.id)?.controllerId === null,
+  );
+  assert.equal(back.encounter?.combatants.find((c) => c.actorId === hask.id)?.side, "party");
   owner.socket.close();
 });
 

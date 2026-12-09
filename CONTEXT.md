@@ -210,3 +210,12 @@ _Avoid_: Pool, resource pool
 **Combatant**:
 An actor's place in an encounter: its side, order and how much of it the table may see. Not an actor of its own.
 _Avoid_: Fighter, participant
+
+**Ally**:
+A combatant on the party side whose actor is not a character. The table always sees it in full, and the GM or one
+character's player runs it.
+_Avoid_: Friendly, companion (that is a character kind)
+
+**Follower**:
+A codex entry the GM has given to a character, which follows it until taken back. It can be fielded as an ally.
+_Avoid_: Henchman, retainer, hireling

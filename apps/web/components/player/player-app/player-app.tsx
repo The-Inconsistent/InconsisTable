@@ -14,6 +14,7 @@ import { RulesReader } from "@/components/rules/rules-reader/rules-reader";
 import { SheetView } from "@/components/sheet/sheet-view/sheet-view";
 import { DoneButton } from "@/components/player/done-button/done-button";
 import { FightTab } from "@/components/player/fight-tab/fight-tab";
+import { Followers } from "@/components/player/followers/followers";
 import { HitSheet } from "@/components/player/hit-sheet/hit-sheet";
 import { PhoneStrip } from "@/components/player/phone-strip/phone-strip";
 import { TurnBanner } from "@/components/player/turn-banner/turn-banner";
@@ -51,6 +52,7 @@ import { phoneStatusOf } from "@/lib/phone-status/phone-status";
 import { parsePlayerTab, playerAddress, settledTab } from "@/lib/player-address/player-address";
 import type { RulesView } from "@/lib/rules-reader/rules-reader";
 import { entrySeenKey } from "@/lib/seen/seen";
+import { followersOf } from "@/lib/runs/runs";
 import { rangeOf } from "@/lib/sheet/sheet";
 import { dismissKey, spotlitEntry, xcardUp } from "@/lib/spotlight/spotlight";
 
@@ -382,7 +384,7 @@ export function PlayerApp({ me, view, quick = false }: PlayerAppProps) {
               onPeek={setPeekId}
             />
           ) : tab === "fight" ? (
-            <FightTab {...{ state, ruleset, compiled, character, held, characters, send, books, requestPage, maxOf }} />
+            <FightTab {...{ state, ruleset, compiled, character, held, characters, send, books, requestPage }} />
           ) : tab === "standings" ? (
             <Standings games={state.games} />
           ) : tab === "rules" ? (
@@ -412,22 +414,35 @@ export function PlayerApp({ me, view, quick = false }: PlayerAppProps) {
               bookServer={bookServer}
             />
           ) : tab === "sheet" ? (
-            character && view?.ruleset && !needsBuild(character) ? (
-              <SheetView
-                key={character.id}
-                actor={character}
-                ruleset={view.ruleset}
-                characters={characters}
+            <>
+              {character && view?.ruleset && !needsBuild(character) ? (
+                <SheetView
+                  key={character.id}
+                  actor={character}
+                  ruleset={view.ruleset}
+                  characters={characters}
+                  campaign={state.campaign.fields}
+                  gm={false}
+                  requests={state.requests}
+                  table={state}
+                  builderHref={`${builderHref}?step=advance`}
+                  {...{ send, books, requestPage }}
+                />
+              ) : !character || !needsBuild(character) ? (
+                <p className="dim">{t("sheetPending")}</p>
+              ) : null}
+              <Followers
+                followers={followersOf({ entries: codex?.entries ?? [], held })}
+                actors={state.actors}
+                several={held.length > 1}
+                ruleset={ruleset}
+                campaignId={me.campaignId}
+                entries={codex?.entries ?? []}
+                known={view?.first.entries ?? []}
                 campaign={state.campaign.fields}
-                gm={false}
-                requests={state.requests}
-                table={state}
-                builderHref={`${builderHref}?step=advance`}
-                {...{ send, books, requestPage }}
+                onPeek={setPeekId}
               />
-            ) : !character || !needsBuild(character) ? (
-              <p className="dim">{t("sheetPending")}</p>
-            ) : null
+            </>
           ) : (
             <p className="dim">{t("tabPending")}</p>
           )}

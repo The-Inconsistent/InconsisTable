@@ -184,3 +184,17 @@ test("Incoming reads the acting swarm only when the seat was sent it (house deci
   assert.ok(!lines(swarm())?.includes("A swarm this big strikes twice"), "a size not sent");
   assert.ok(!lines(null)?.includes("A swarm this big strikes twice"), "a foe not sent");
 });
+
+test("an ally the seat runs gets a foe-acting panel only where the ruleset lists its type (house decision #232)", () => {
+  // The skirmish's wardens are the party side; a creature beside them is an ally.
+  const wolf = { id: "w", entity: "creature", fields: {}, resources: {}, derived: {} } as unknown as Actor;
+  const fighting = [cb("c-w", "w", { side: "wardens" }), cb("c-g", "g", { side: "raiders" })];
+  const listed = {
+    ...SKIRMISH,
+    panels: SKIRMISH.panels!.map((p) => (p.id === "incoming" ? { ...p, entities: ["character", "creature"] } : p)),
+  };
+  assert.ok(now(listed, "incoming", wolf, table("c-g", fighting)), "a raider acts");
+  assert.equal(now(listed, "incoming", wolf, table("c-w", fighting)), null, "its own side acts");
+  // The sample's own incoming is the character's alone.
+  assert.equal(now(SKIRMISH, "incoming", wolf, table("c-g", fighting)), null);
+});

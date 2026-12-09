@@ -243,6 +243,22 @@ func TestTheHolderIsServedItsFollowersStatBlock(t *testing.T) {
 		if got := r.served(r.ana, pack.RulesQuery{Follower: "00000000-0000-4000-8000-000000000999"}); len(got) != 0 {
 			t.Fatalf("an id of no entry serves %v", got)
 		}
+		// Seats holding no character, and the entry asked from another room, are served nothing.
+		screen := cs.Ctx{CampaignID: r.room.ID, Seat: cs.Seat{Kind: cs.SeatToken, Role: "screen"}}
+		guest := cs.Ctx{CampaignID: r.room.ID, Seat: cs.Seat{Kind: cs.SeatToken, Role: "player", CharacterIDs: []string{}}}
+		elsewhere := r.ana
+		elsewhere.CampaignID = dbtest.NewRoom(t, r.tx).ID
+		for who, c := range map[string]cs.Ctx{"screen": screen, "guest": guest, "another room": elsewhere} {
+			if got := r.served(c, mine); len(got) != 0 {
+				t.Fatalf("the %s is served %v", who, got)
+			}
+		}
+		// A followed entry with no stat block serves the holder nothing, not the room's list.
+		blank := r.person("Nobody", "friend", "")
+		r.send(r.gm, follow(blank, r.hero))
+		if got := r.served(r.ana, pack.RulesQuery{Follower: blank}); len(got) != 0 {
+			t.Fatalf("a follower with no stat block serves %v", got)
+		}
 		// Taken back, it is the GM's again.
 		r.send(r.gm, unfollow(hask))
 		if got := r.served(r.ana, mine); len(got) != 0 {

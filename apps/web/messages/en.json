@@ -1070,7 +1070,8 @@
       "sideUp": "Your side picks: you can act",
       "done": "You have acted this [round]",
       "holding": "You are holding an action"
-    }
+    },
+    "allyTurn": "{name}'s [turn] · you run it"
   },
   "outcomePad": {
     "pickFor": "Result for {who}",
@@ -2611,7 +2612,9 @@
       "open": "Active",
       "done": "Done",
       "failed": "Failed"
-    }
+    },
+    "follows": "Follows {name}",
+    "followsAs": "{label} {name}"
   },
   "archivedBanner": {
     "title": "Read only",
@@ -3530,7 +3533,12 @@
     "upNext": "Up next: {name}",
     "after": "{after} of {of} still to act after you",
     "paused": "Paused",
-    "foeHidden": "No numbers on this one. Ask the [gm] whether a Test could tell you more."
+    "foeHidden": "No numbers on this one. Ask the [gm] whether a Test could tell you more.",
+    "youRunIt": "You run it",
+    "allyYou": "Your [follower] · you run it",
+    "allyGm": "[Ally] · the [gm] runs it",
+    "allyOther": "[Ally] · {name}",
+    "allyRows": "{name} · you run it"
   },
   "phoneStrip": {
     "label": "{name} at a glance",
@@ -3612,5 +3620,11 @@
   "allyChip": {
     "ally": "[Ally]",
     "runBy": "[Ally] · run by {name}"
+  },
+  "followers": {
+    "label": "Your [follower*]",
+    "follows": "Follows {name}",
+    "noBlock": "No stat block for this one yet.",
+    "open": "Stat block of {name}"
   }
 }

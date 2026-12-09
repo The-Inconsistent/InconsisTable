@@ -324,7 +324,12 @@ export function Track({ me, state, send, sheet, entries }: TrackProps) {
         <FightLog
           log={encounter.log ?? []}
           actors={actors}
-          named={new Map(encounter.combatants.map((c) => [c.id, c.name]))}
+          named={
+            new Map([
+              ...entries.map((e) => [e.id, e.title] as const),
+              ...encounter.combatants.map((c) => [c.id, c.name] as const),
+            ])
+          }
           ruleset={rules ?? null}
           compiled={compiled}
           campaign={state.campaign.fields}

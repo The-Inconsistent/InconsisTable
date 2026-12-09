@@ -5,7 +5,14 @@ import { compileRuleset } from "./compile.ts";
 import { SAMPLE_D20_0_1_9 as SAMPLE_D20 } from "./fixtures/sample-d20.ts";
 import { SAMPLE_NO_ORDER } from "./fixtures/sample-no-order.ts";
 import { SAMPLE_SKIRMISH } from "./fixtures/sample-skirmish.ts";
-import { MAX_FIELDS, MAX_MANIFEST_BYTES, validateRuleset, type FieldDef, type RulesetInput } from "./manifest.ts";
+import {
+  MAX_FIELDS,
+  MAX_MANIFEST_BYTES,
+  partySide,
+  validateRuleset,
+  type FieldDef,
+  type RulesetInput,
+} from "./manifest.ts";
 import type { Problem } from "./problem.ts";
 
 function sample(): RulesetInput {
@@ -313,6 +320,33 @@ test("sides: entities and unableStates are checked", () => {
     ['initiative.sides[1].entities[0]: "character" is already on side "wardens"'],
   );
   assert.deepEqual(problems({ unableStates: ["nope"] }), ['initiative.unableStates[0]: unknown health state "nope"']);
+});
+
+// House decision #228: at most one side is the party side; under any other order it is the side `party`.
+test("sides: one party side at most, and the party side of every order", () => {
+  const init = SAMPLE_SKIRMISH.initiative as { sides: object[] };
+  const problems = (sides: unknown[]) => {
+    const v = validateRuleset({ ...SAMPLE_SKIRMISH, initiative: { ...init, sides } });
+    return v.ok ? [] : v.problems.map((p) => `${p.path}: ${p.message}`);
+  };
+  const [a, b] = init.sides;
+  assert.deepEqual(problems([{ ...a, party: true }, b]), []);
+  assert.deepEqual(
+    problems([
+      { ...a, party: true },
+      { ...b, party: true },
+    ]),
+    ['initiative.sides[1].party: "wardens" is already the party side'],
+  );
+  const r = validateRuleset(SAMPLE_SKIRMISH);
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  assert.equal(partySide(r.ruleset.initiative), "wardens");
+  const sides = r.ruleset.initiative?.strategy === "sides" ? r.ruleset.initiative : undefined;
+  assert.ok(sides);
+  assert.equal(partySide({ ...sides, sides: sides.sides.map((s) => ({ ...s, party: false })) }), null);
+  assert.equal(partySide({ strategy: "seated", firstPlayer: "fixed" }), "party");
+  assert.equal(partySide(undefined), "party");
 });
 
 // House decision #71: the fields each kind of codex entry carries.

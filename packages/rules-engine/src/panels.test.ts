@@ -103,7 +103,7 @@ test("ctx.fight says who acts, who holds, and whether a foe acts (house decision
   const turn = (over: Partial<TurnState>): { turn: TurnState } => ({
     turn: { round: 2, currentId: null, order: ["a", "b", "f"], sideOf: { a: "party", b: "party", f: "foe" }, ...over },
   });
-  assert.deepEqual(fightOf({ turn: null }, "a"), {
+  assert.deepEqual(fightOf({ turn: null }, "a", "party"), {
     on: false,
     in: false,
     round: 0,
@@ -111,20 +111,36 @@ test("ctx.fight says who acts, who holds, and whether a foe acts (house decision
     acting: false,
     held: false,
     foeActing: false,
+    side: "",
+    party: false,
   });
-  const foe = fightOf(turn({ currentId: "f", held: ["a"] }), "a");
+  const foe = fightOf(turn({ currentId: "f", held: ["a"] }), "a", "party");
   assert.deepEqual([foe.acting, foe.held, foe.foeActing], [false, true, true]);
-  const ally = fightOf(turn({ currentId: "b" }), "a");
+  const ally = fightOf(turn({ currentId: "b" }), "a", "party");
   assert.deepEqual([ally.acting, ally.foeActing], [false, false]);
-  const self = fightOf(turn({ currentId: "a" }), "a");
+  const self = fightOf(turn({ currentId: "a" }), "a", "party");
   assert.deepEqual([self.acting, self.foeActing], [true, false]);
   // Someone not in the order (a hidden one the seat is not sent) acts: another side's.
-  assert.equal(fightOf(turn({ currentId: "?" }), "a").foeActing, true);
+  assert.equal(fightOf(turn({ currentId: "?" }), "a", "party").foeActing, true);
   // An actor outside the fight never has a foe acting.
-  assert.equal(fightOf(turn({ currentId: "f" }), "x").foeActing, false);
+  assert.equal(fightOf(turn({ currentId: "f" }), "x", "party").foeActing, false);
   // A side is read only where the map holds it: `constructor` is no side.
   assert.equal(
-    fightOf(turn({ currentId: "constructor", order: ["a", "constructor"], sideOf: {} }), "a").foeActing,
+    fightOf(turn({ currentId: "constructor", order: ["a", "constructor"], sideOf: {} }), "a", "party").foeActing,
     false,
   );
+});
+
+test("ctx.fight says the actor's side and whether it is the party side (house decision #228)", () => {
+  const turn = { round: 1, currentId: null, order: ["w", "r"], sideOf: { w: "wardens", r: "raiders", x: "wardens" } };
+  const at = (id: string, party: string | null) => {
+    const f = fightOf({ turn }, id, party);
+    return [f.side, f.party];
+  };
+  assert.deepEqual(at("w", "wardens"), ["wardens", true]);
+  assert.deepEqual(at("r", "wardens"), ["raiders", false]);
+  // Out of the fight it has no side, whatever the map holds; a sides order with no party side has none.
+  assert.deepEqual(at("x", "wardens"), ["", false]);
+  assert.deepEqual(at("w", null), ["wardens", false]);
+  assert.deepEqual(fightOf({ turn: null }, "w", "wardens").party, false);
 });

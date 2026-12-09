@@ -4,6 +4,7 @@ import {
   evaluate,
   fightOf,
   parseExpr,
+  partySide,
   withLists,
   type EntityType,
   type ExprRecord,
@@ -85,7 +86,7 @@ export function panelScope({
   panel?: Panel;
 }): ExprRecord {
   const turn = turnOf(table.encounter);
-  const fight = fightOf({ turn }, actor.id);
+  const fight = fightOf({ turn }, actor.id, partySide(ruleset.initiative));
   const carried = Object.fromEntries(
     (ruleset.items?.kinds ?? []).map((k) => [
       k.id,

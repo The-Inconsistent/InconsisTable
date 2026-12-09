@@ -767,12 +767,12 @@ func (c *compiler) scoring(scopes []map[string]ExprType) (compiled *CompiledScor
 }
 
 // spendCtx is `ctx.self` and `ctx.fight` in a spend's and a panel's expressions (compile.ts SPEND_CTX, house decisions
-// #84, #114, #116).
+// #84, #114, #116, #228).
 var spendCtx = map[string]ExprType{
 	"self": textType,
 	"fight": RecordType{map[string]ExprType{
 		"on": boolType, "in": boolType, "round": intType, "barred": boolType,
-		"acting": boolType, "held": boolType, "foeActing": boolType,
+		"acting": boolType, "held": boolType, "foeActing": boolType, "side": textType, "party": boolType,
 	}},
 }
 

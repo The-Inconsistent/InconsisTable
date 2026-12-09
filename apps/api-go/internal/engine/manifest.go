@@ -360,11 +360,12 @@ type (
 		Pool   string  `json:"pool"`
 		Amount float64 `json:"amount"`
 	}
-	// Side is one side of a sides initiative.
+	// Side is one side of a sides initiative. Party marks the players' side (house decision #228).
 	Side struct {
 		ID       string    `json:"id"`
 		Label    string    `json:"label"`
 		Entities *[]string `json:"entities"`
+		Party    bool      `json:"party"`
 	}
 	// Initiative is a ranked, seated or sides declaration. Setup, OutOfTurn, Hold and Barred are nil when absent.
 	Initiative struct {
@@ -2086,10 +2087,29 @@ func ValidateRuleset(input any) (*Ruleset, []Problem) {
 	return r, nil
 }
 
-// sideCosts checks that every cost of a sides initiative names a declared side and a shared pool.
+// PartySide is manifest.ts partySide (house decision #228): the side a sides order marks `party`, "" when it marks none;
+// under any other order, or none, the literal side `party`.
+func (i *Initiative) PartySide() string {
+	if i == nil || i.Strategy != "sides" {
+		return "party"
+	}
+	for _, s := range i.Sides {
+		if s.Party {
+			return s.ID
+		}
+	}
+	return ""
+}
+
+// sideCosts checks that every cost of a sides initiative names a declared side and a shared pool, and that at most one
+// side is the party side (house decision #228).
 func (p *problems) sideCosts(r *Ruleset, init *Initiative) {
 	listed := map[string]string{}
+	party := slices.IndexFunc(init.Sides, func(s Side) bool { return s.Party })
 	for i, side := range init.Sides {
+		if side.Party && i > party {
+			p.add(fmt.Sprintf("initiative.sides[%d].party", i), `"%s" is already the party side`, init.Sides[party].ID)
+		}
 		if side.Entities == nil {
 			continue
 		}

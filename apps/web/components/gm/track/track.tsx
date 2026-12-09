@@ -7,11 +7,12 @@ import {
   gmPermOf,
   type ActionInput,
   type BookSource,
+  type CodexEntry,
   type LiveState,
   type Me,
 } from "@inconsistable/core-schema";
 
-import { compileRuleset, type Ruleset } from "@inconsistable/rules-engine";
+import { compileRuleset, partySide, type Ruleset } from "@inconsistable/rules-engine";
 
 import { Creatures } from "@/components/gm/creatures/creatures";
 import { SpendButtons } from "@/components/gm/spend-buttons/spend-buttons";
@@ -38,6 +39,7 @@ import { GameResult } from "@/components/ui/game-result/game-result";
 import { BottomSheet } from "@/components/ui/bottom-sheet/bottom-sheet";
 import { StatBlock } from "@/components/ui/stat-block/stat-block";
 import type { RequestPage, Send } from "@/hooks/use-table/use-table";
+import { partyActors } from "@/lib/allies/allies";
 import { harmPadOf } from "@/lib/harm/harm";
 import { afterAnswer, afterSelect, refusalAt, type Refusal } from "@/lib/refusal/refusal";
 import { gmSideOf } from "@/lib/ledger/table";
@@ -53,8 +55,8 @@ type TrackProps = {
   send: Send;
   /** What a character sheet needs: the ruleset as the GM reads it, the served books and the page relay. */
   sheet: { ruleset: Ruleset | null; books: readonly BookSource[]; requestPage: RequestPage };
-  /** The codex entries a clock can be about (the ones this seat reads). */
-  entries: readonly { id: string; title: string }[];
+  /** The codex entries this seat reads: what a clock can be about, and the followers + FOLLOWERS fields (#231). */
+  entries: readonly CodexEntry[];
 };
 
 // TRACK: the fight from the GM's tablet. Initiative is typed from the dice (the app never rolls), the order and whose
@@ -74,6 +76,8 @@ export function Track({ me, state, send, sheet, entries }: TrackProps) {
 
   // The one place that branches on the turn order: the pinned ruleset's sides order, or null for the two older ones.
   const sides = rules?.initiative?.strategy === "sides" ? rules.initiative : null;
+  // The party side (house decision #228): a creature on it is an ally, chipped on its row and run from its panel.
+  const party = partySide(rules?.initiative);
 
   const noTurnOrder = rules != null && rules.initiative === undefined; // a game without a turn order has no fight to run
 
@@ -206,6 +210,7 @@ export function Track({ me, state, send, sheet, entries }: TrackProps) {
                   sustainedOf={sustainedOf}
                   shortcutsOf={shortcutsOf}
                   campaignId={state.campaign.id}
+                  party={party}
                 />
               ) : (
                 <OrderList
@@ -217,6 +222,7 @@ export function Track({ me, state, send, sheet, entries }: TrackProps) {
                   sustainedOf={sustainedOf}
                   shortcutsOf={shortcutsOf}
                   campaignId={state.campaign.id}
+                  party={party}
                 />
               )}
             </div>
@@ -233,6 +239,8 @@ export function Track({ me, state, send, sheet, entries }: TrackProps) {
                 terms={sheet.ruleset ? { ...sheet, ruleset: sheet.ruleset } : undefined}
                 onCallTest={state.testDefs.length > 0 ? setTestFor : undefined}
                 sides={sides ?? undefined}
+                party={party}
+                characters={partyActors(state.actors)}
                 pools={state.pools}
                 harm={harmPad && { pad: harmPad, maxOf }}
                 spends={
@@ -316,6 +324,7 @@ export function Track({ me, state, send, sheet, entries }: TrackProps) {
         <FightLog
           log={encounter.log ?? []}
           actors={actors}
+          named={new Map(encounter.combatants.map((c) => [c.id, c.name]))}
           ruleset={rules ?? null}
           compiled={compiled}
           campaign={state.campaign.fields}
@@ -383,7 +392,7 @@ export function Track({ me, state, send, sheet, entries }: TrackProps) {
       )}
       {/* A board game's players, automa included, are characters: there are no creatures to spawn. */}
       {mode === "fight" && (
-        <Creatures campaignId={state.campaign.id} send={send} state={state} ruleset={rules ?? null} />
+        <Creatures campaignId={state.campaign.id} send={send} state={state} ruleset={rules ?? null} entries={entries} />
       )}
     </>
   );

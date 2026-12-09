@@ -153,6 +153,40 @@ test("HISTORY keeps every action, newest first, and counts the writes the log do
   assert.deepEqual(lines[1]?.parts, [{ kind: "other", count: 2 }]);
 });
 
+test("HISTORY words a follow and a change of runner by the entry's and the ally's names (#229, #230)", () => {
+  const at = "2026-12-09T10:00:00.000Z";
+  const step = (id: string, writes: FightLogLine["writes"]) => ({ id, at, undone: false, writes });
+  const lines = historyLines({
+    history: [
+      step("give", [{ target: { follow: "e1" }, kind: "set", before: null, after: "hal" }]),
+      step("unfollow", [
+        { target: { follow: "e1" }, kind: "set", before: "hal", after: null },
+        { target: { combatant: "c1" }, kind: "set", before: "hal", after: null },
+      ]),
+      step("runs", [{ target: { combatant: "c1" }, kind: "set", before: null, after: "hal" }]),
+      step("gone", [{ target: { combatant: "c9" }, kind: "set", before: null, after: "nobody" }]),
+    ],
+    names,
+    named: new Map([
+      ["e1", "Mira"],
+      ["c1", "Hound"],
+    ]),
+    ruleset,
+  });
+  assert.deepEqual(
+    lines.map((l) => l.parts),
+    [
+      [{ kind: "follow", entry: "Mira", on: true, name: "Hal" }],
+      [
+        { kind: "follow", entry: "Mira", on: false, name: null },
+        { kind: "runner", ally: "Hound", gm: true, name: null },
+      ],
+      [{ kind: "runner", ally: "Hound", gm: false, name: "Hal" }],
+      [{ kind: "runner", ally: null, gm: false, name: null }],
+    ],
+  );
+});
+
 test("a strike's outcome and a health state a hit brings an actor into warn in the ruleset's words (#190)", () => {
   const made = compileRuleset(SAMPLE_HARM);
   assert.ok(made.ok);

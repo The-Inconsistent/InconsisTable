@@ -1566,7 +1566,15 @@
     "asMob": "As a [mob] of",
     "spawnMob": "Spawn {name} ×{count}",
     "addedMob": "Added {name} ×{count}",
-    "tableSees": "In a running [fight], the table sees"
+    "tableSees": "In a running [fight], the table sees",
+    "joins": "Joins",
+    "runBy": "Run by",
+    "runByGm": "The [gm]",
+    "allyShown": "An [ally] is always shown in full to the table.",
+    "followers": "[Follower*] in this [fight]",
+    "addFollowers": "{count, plural, one {+ # [follower]} other {+ # [follower*]}}",
+    "followersAdded": "{count, plural, one {Added # [follower]} other {Added # [follower*]}}",
+    "followersNoStats": "Without a stat block, not added: {names}"
   },
   "track": {
     "noTurnOrder": "This ruleset has no [turn] order.",
@@ -1683,7 +1691,10 @@
       "noTurn": "No [turn] this [round]",
       "takesTurn": "Takes its [turn]",
       "lift": "Lift ({cost})"
-    }
+    },
+    "allyShown": "An [ally] is always shown in full.",
+    "runBy": "Run by",
+    "runByGm": "The [gm]"
   },
   "tests": {
     "open": "Open",
@@ -2245,7 +2256,23 @@
     "readersOf": "Who reads {title}",
     "searchKey": "Search the [codex] (press /)",
     "hits": "{kind}: {count, plural, one {# match} other {# matches}}",
-    "hitLabel": "Peek at {title}"
+    "hitLabel": "Peek at {title}",
+    "follow": {
+      "title": "[Follower]",
+      "labeled": "{label} {name}",
+      "follows": "[Follower] of {name}",
+      "takeBack": "Take back",
+      "nobody": "Follows nobody.",
+      "giveTo": "Give to",
+      "pick": "Pick a [character]…",
+      "give": "Give",
+      "neverGiven": "Never given: {value}.",
+      "joins": "Joins",
+      "runBy": "Run by",
+      "runByGm": "The [gm]",
+      "addToFight": "Add to [fight]",
+      "addAsAlly": "Add to [fight] as an [ally]"
+    }
   },
   "handout": {
     "layoutLabel": "Layout",
@@ -2878,7 +2905,14 @@
     "round": "[Round] {round} begins",
     "warn": "{name}: {text}",
     "undone": "(taken back)",
-    "other": "{count, plural, one {# change} other {# changes}}"
+    "other": "{count, plural, one {# change} other {# changes}}",
+    "follows": "{entry} follows {name}",
+    "unfollows": "{entry} no longer follows anyone",
+    "runs": "{name} now runs {ally}",
+    "gmRuns": "The [gm] runs {ally}",
+    "anEntry": "An entry",
+    "anAlly": "an [ally]",
+    "someone": "someone"
   },
   "history": {
     "title": "History of this [session]",
@@ -3574,5 +3608,9 @@
     "needName": "Give the game a name with at least one letter or number.",
     "refused": "The game wasn't made. The server found:",
     "failed": "Couldn't make the game. Check the connection and try again."
+  },
+  "allyChip": {
+    "ally": "[Ally]",
+    "runBy": "[Ally] · run by {name}"
   }
 }

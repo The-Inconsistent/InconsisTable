@@ -357,7 +357,10 @@ export function Codex({
               write: can("codex:write"),
               secrets: can("codex:read_secret"),
               reveal: can("codex:reveal"),
+              give: can("character:edit:any"),
+              field: can("encounter:run"),
             }}
+            state={state}
             act={act}
             onDeleted={handleDeleted}
             ruleset={ruleset}

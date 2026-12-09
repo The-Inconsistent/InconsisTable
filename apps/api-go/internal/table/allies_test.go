@@ -116,5 +116,22 @@ func TestUnderARankedOrderACreatureOnThePartySideIsAnAlly(t *testing.T) {
 			t.Fatalf("the foe is %s, want hidden", v)
 		}
 		p.refused(gm, map[string]any{"type": "encounter.setVisibility", "combatantId": allyID, "visibility": "bar"}, "allyShown")
+
+		// A spawn on the side `party` joins it in full; without a side it is a foe at the view asked, as before.
+		version := p.attachPack()
+		for name, side := range map[string]string{"Pup": "party", "Cub": ""} {
+			a := map[string]any{"type": "actor.spawn", "packVersionId": version, "key": "wolf", "count": 1.0, "name": name,
+				"visibility": "hidden"}
+			if side != "" {
+				a["side"] = side
+			}
+			p.send(gm, a)
+		}
+		if _, side, v := p.combatantOf(p.spawned("Pup")); side != "party" || v != "full" {
+			t.Fatalf("the spawned ally joined %s at %s, want party at full", side, v)
+		}
+		if _, side, v := p.combatantOf(p.spawned("Cub")); side != "foe" || v != "hidden" {
+			t.Fatalf("the spawned foe joined %s at %s, want foe at hidden", side, v)
+		}
 	})
 }

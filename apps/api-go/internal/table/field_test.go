@@ -312,3 +312,42 @@ func TestAnActorFieldedEarlierJoinsAsItsCategoryAllows(t *testing.T) {
 		}
 	})
 }
+
+// Taking a follower back hands the ally its character ran to the GM in the same step, an ally still; one the GM handed
+// to someone else stays with them. Undo and Redo put both writes back.
+func TestTakingAFollowerBackHandsItsAllyToTheGM(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		r := newFieldRoom(t, tx)
+		hask := r.person("Old Hask", "friend", "lich")
+		r.send(r.gm, follow(hask, r.hero))
+		r.send(r.gm, map[string]any{"type": "encounter.start"})
+		r.send(r.gm, field(hask, nil))
+		r.send(r.gm, field(hask, map[string]any{"name": "Hask for Bree", "controllerId": r.other}))
+		mine, bree := r.combatant(r.spawned("Old Hask")), r.combatant(r.spawned("Hask for Bree"))
+		follows := func() string {
+			return dbtest.Scalar[string](t, tx, `SELECT coalesce(follows_actor_id::text, '') FROM codex_entry WHERE id = $1`, hask)
+		}
+
+		back := r.send(r.gm, unfollow(hask)).ID
+		if follows() != "" || r.controllerOf(mine) != "" || r.controllerOf(bree) != r.other {
+			t.Fatalf("taken back: follows %q, its ally run by %q, Bree's by %q", follows(), r.controllerOf(mine), r.controllerOf(bree))
+		}
+		if _, side, v := r.combatantOf(r.spawned("Old Hask")); side != "party" || v != "full" {
+			t.Fatalf("taken back, the ally is on %s at %s", side, v)
+		}
+		// The step loads in the GM's HISTORY and in every phone's view.
+		if h := dbtest.Must[[]cs.HistoryLine](t)(ReadHistory(t.Context(), tx, r.gm)); len(h) == 0 || h[0].ID != back {
+			t.Fatalf("the GM's HISTORY does not start with the take-back: %+v", h)
+		}
+		r.seatView(r.ana)
+		r.seatView(r.bo)
+		r.send(r.gm, map[string]any{"type": "event.undo", "actionId": back})
+		if follows() != r.hero || r.controllerOf(mine) != r.hero {
+			t.Fatalf("after Undo: follows %q, its ally run by %q", follows(), r.controllerOf(mine))
+		}
+		r.send(r.gm, map[string]any{"type": "event.redo", "actionId": back})
+		if follows() != "" || r.controllerOf(mine) != "" || r.controllerOf(bree) != r.other {
+			t.Fatalf("after Redo: follows %q, its ally run by %q, Bree's by %q", follows(), r.controllerOf(mine), r.controllerOf(bree))
+		}
+	})
+}

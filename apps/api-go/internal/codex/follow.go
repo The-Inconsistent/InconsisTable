@@ -9,6 +9,7 @@ import (
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/campaign/eventlog"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core"
 	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/encounter"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/ruleset/compiled"
 )
@@ -84,7 +85,31 @@ func Unfollow(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Resu
 	if e.Follows == nil {
 		return cs.Result{}, cs.Fail("entryNotFollowing", cs.Params{"entry": e.Title})
 	}
-	return logFollow(ctx, tx, c, a.Str("id"), nil)
+	w, err := SetFollow(ctx, tx, c.CampaignID, a.Str("id"), nil)
+	if err != nil {
+		return cs.Result{}, err
+	}
+	// Its ally that character runs in the running fight goes back to the GM, still an ally, in the same step (house
+	// decision #231; Auspex: "TAKE BACK ends the follow; its row reverts to GM control and stays an ally").
+	rows, err := tx.Query(ctx, `SELECT c.id::text FROM combatant c JOIN encounter e ON e.id = c.encounter_id
+		JOIN actor a ON a.id = c.actor_id
+		WHERE e.campaign_id = $1 AND e.active AND a.codex_entry_id = $2 AND c.controller_actor_id = $3`, c.CampaignID, a.Str("id"), *e.Follows)
+	if err != nil {
+		return cs.Result{}, err
+	}
+	allies, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return cs.Result{}, err
+	}
+	written := []eventlog.Written{w}
+	for _, ally := range allies {
+		w, err := encounter.SetController(ctx, tx, c.CampaignID, ally, nil)
+		if err != nil {
+			return cs.Result{}, err
+		}
+		written = append(written, w)
+	}
+	return record(ctx, tx, c, written)
 }
 
 // logFollow sets whom the entry follows and logs it as one action, whose id it answers.
@@ -93,8 +118,13 @@ func logFollow(ctx context.Context, tx core.Conn, c cs.Ctx, entryID string, acto
 	if err != nil {
 		return cs.Result{}, err
 	}
+	return record(ctx, tx, c, []eventlog.Written{w})
+}
+
+// record logs what a follow step wrote as one action, whose id it answers.
+func record(ctx context.Context, tx core.Conn, c cs.Ctx, written []eventlog.Written) (cs.Result, error) {
 	id := core.NewUUID()
-	logged, err := eventlog.Record(ctx, tx, c, id, []eventlog.Written{w})
+	logged, err := eventlog.Record(ctx, tx, c, id, written)
 	if err != nil || !logged {
 		return cs.Done(""), err
 	}

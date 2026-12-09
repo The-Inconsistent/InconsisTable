@@ -117,6 +117,10 @@ export function primaryOf(encounter: Encounter): SidesPrimary {
 export const sideLabel = ({ id, sides }: { id: string; sides?: SidesInitiative }) =>
   sides?.sides.find((s) => s.id === id)?.label ?? id;
 
+/** The side an actor of this entity type joins when none is given (house decision #60); null when no side lists it. */
+export const defaultSideOf = ({ sides, entity }: { sides: SidesInitiative; entity: string }) =>
+  sides.sides.find((s) => s.entities?.includes(entity))?.id ?? null;
+
 /** The line that says where the fight is. Someone acting comes before a side being up: that is the turn in play. */
 export type SidesLine =
   | { key: "setup" }

@@ -1,5 +1,6 @@
-import type { Actor, Encounter, LiveState, ScenePrep } from "@inconsistable/core-schema";
+import { isAlly, type Actor, type Encounter, type LiveState, type ScenePrep } from "@inconsistable/core-schema";
 import {
+  partySide,
   planSpawn,
   type BudgetPick,
   type FieldValue,
@@ -59,7 +60,10 @@ export function optionsFor({
 export const toggled = ({ ids, id }: { ids: readonly string[]; id: string }) =>
   ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
 
-/** The creatures already in the fight, as budget picks: each one, a mob as its members. */
+/**
+ * The creatures already in the fight, as budget picks: each one, a mob as its members. An ally is left out: the budget
+ * counts the opposition only (house decision #228).
+ */
 export function fightPicks({
   ruleset,
   encounter,
@@ -71,9 +75,10 @@ export function fightPicks({
 }): BudgetPick[] {
   const byId = new Map(actors.map((a) => [a.id, a]));
   const start = ruleset?.health.harm?.mob?.start;
+  const party = partySide(ruleset?.initiative);
   return (encounter?.combatants ?? []).flatMap((c): BudgetPick[] => {
     const a = byId.get(c.actorId);
-    if (a === undefined || a.kind !== "creature") return [];
+    if (a === undefined || a.kind !== "creature" || isAlly({ party, side: c.side, kind: a.kind })) return [];
     const members = start === undefined ? undefined : a.fields[start];
     return typeof members === "number"
       ? [{ values: a.fields, count: members, mob: true }]

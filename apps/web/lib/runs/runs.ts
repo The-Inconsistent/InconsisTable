@@ -2,6 +2,7 @@ import { isAlly, type Actor, type CodexEntry, type Combatant, type Encounter } f
 import type { Ruleset } from "@inconsistable/rules-engine";
 
 import type { RulesEntry } from "@/lib/library/library";
+import { PHONE_ROW, type PhoneRow } from "./constants";
 
 // Allies a player runs and followers given to a character (house decisions #228 to #231), read from what this seat was
 // sent. The server decides every rule: this only says which rows and entries the phone draws for whom.
@@ -39,13 +40,13 @@ export function phoneRow({
   runs: readonly string[];
   ally: boolean;
   sent: boolean;
-}): "own" | "foe" | "card" | "plain" {
-  if (held.includes(combatant.actorId)) return "own";
+}): PhoneRow {
+  if (held.includes(combatant.actorId)) return PHONE_ROW.own;
   const sides = new Set(
     combatants.filter((c) => held.includes(c.actorId) || runs.includes(c.actorId)).map((c) => c.side),
   );
-  if (!ally && (sides.size === 0 || !sides.has(combatant.side))) return "foe";
-  return combatant.visibility === "full" && sent ? "card" : "plain";
+  if (!ally && (sides.size === 0 || !sides.has(combatant.side))) return PHONE_ROW.foe;
+  return combatant.visibility === "full" && sent ? PHONE_ROW.card : PHONE_ROW.plain;
 }
 
 /** Who runs an ally, as its row says it: this seat, the GM, or another player's character (by name). */

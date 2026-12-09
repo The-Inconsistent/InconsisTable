@@ -9,6 +9,7 @@ import { TurnMark } from "@/components/ui/order-view/components/turn-mark/turn-m
 import { EndNotice } from "@/components/ui/end-notice/end-notice";
 import { HealthBar } from "@/components/ui/health-bar/health-bar";
 import type { TermEnv } from "@/components/ui/term-card/term-card";
+import { PHONE_ROW } from "@/lib/runs/constants";
 import { phoneRow } from "@/lib/runs/runs";
 import type { SustainedOf } from "@/lib/sustained/sustained";
 import { groupBySide, markOf } from "@/lib/sides/sides";
@@ -67,7 +68,7 @@ export function OrderView({
   // A phone's row: its own, a foe's, one with a card, or a plain one (lib/runs).
   const rowOf = (c: Combatant) =>
     cards === undefined
-      ? "plain"
+      ? PHONE_ROW.plain
       : phoneRow({
           combatant: c,
           combatants: encounter.combatants,
@@ -76,8 +77,8 @@ export function OrderView({
           ally: lineOf(c) !== null,
           sent: cards.sent(c),
         });
-  const isFoe = (c: Combatant) => rowOf(c) === "foe";
-  const opens = (c: Combatant) => rowOf(c) === "foe" || rowOf(c) === "card";
+  const isFoe = (c: Combatant) => rowOf(c) === PHONE_ROW.foe;
+  const opens = (c: Combatant) => rowOf(c) === PHONE_ROW.foe || rowOf(c) === PHONE_ROW.card;
   // A row says its side for a World's stripe (house decision #207): a phone's, against its own characters; the TV's,
   // against the players' characters (`party`), so a side holding one of them is the ally.
   const partySides = new Set(encounter.combatants.filter((c) => party?.includes(c.actorId)).map((c) => c.side));

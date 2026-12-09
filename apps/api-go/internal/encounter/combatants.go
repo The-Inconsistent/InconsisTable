@@ -55,10 +55,10 @@ func rerank(ctx context.Context, tx core.Conn, encounterID string) error {
 	return renumber(ctx, tx, RankIDs(rows))
 }
 
-// sideFor is the side an actor joins (house decision #60). With a sides order a given side must be one of the manifest's;
+// SideFor is the side an actor joins (house decision #60). With a sides order a given side must be one of the manifest's;
 // none given, the actor joins the side that lists its entity type, and one on no side is refused by name. With any other
 // order the side must be party, foe or other.
-func sideFor(rules *engine.CompiledRuleset, given, entity, name string) (string, error) {
+func SideFor(rules *engine.CompiledRuleset, given, entity, name string) (string, error) {
 	var init *engine.Initiative
 	if rules != nil {
 		init = rules.Ruleset.Initiative
@@ -129,7 +129,7 @@ func AddCombatants(ctx context.Context, tx core.Conn, campaignID, encounterID st
 	party := partyOf(rules)
 	sides, shown := map[string]string{}, map[string]string{}
 	for _, a := range actors {
-		if sides[a.id], err = sideFor(rules, side, a.entity, a.name); err != nil {
+		if sides[a.id], err = SideFor(rules, side, a.entity, a.name); err != nil {
 			return err
 		}
 		shown[a.id] = visibility

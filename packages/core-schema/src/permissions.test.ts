@@ -250,3 +250,16 @@ test("an ally is a creature, never a character, on the party side", () => {
   assert.equal(isAlly({ party: "wardens", side: "raiders", kind: "creature" }), false);
   assert.equal(isAlly({ party: null, side: "wardens", kind: "creature" }), false);
 });
+
+// House decision #231: actor.spawn takes a pack entry or fields one codex entry, one of the two.
+test("a spawn names a pack entry or one codex entry, never both or neither", () => {
+  const id = "0190a000-0000-7000-8000-000000000001";
+  const parses = (a: object) => Action.safeParse({ type: "actor.spawn", ...a }).success;
+  assert.equal(parses({ packVersionId: id, key: "wolf", count: 2 }), true);
+  assert.equal(parses({ fromEntry: id, count: 1, side: "party" }), true);
+  assert.equal(parses({ fromEntry: id, count: 2 }), false);
+  assert.equal(parses({ fromEntry: id, packVersionId: id, key: "wolf", count: 1 }), false);
+  assert.equal(parses({ fromEntry: id, key: "wolf", count: 1 }), false);
+  assert.equal(parses({ packVersionId: id, count: 1 }), false);
+  assert.equal(parses({ count: 1 }), false);
+});

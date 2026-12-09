@@ -79,13 +79,21 @@ func Spawn(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result,
 	if rules == nil {
 		return cs.Result{}, cs.Fail("noRuleset")
 	}
-	entries, err := LoadServedEntries(ctx, tx, cid, ServedOptions{PackVersionID: a.Str("packVersionId")})
+	versionID, key := a.Str("packVersionId"), a.Str("key")
+	var from *fielded
+	if id := a.Str("fromEntry"); id != "" {
+		if from, versionID, err = fieldFrom(ctx, tx, c, rules.Ruleset, id); err != nil {
+			return cs.Result{}, err
+		}
+		key = from.Key
+	}
+	entries, err := LoadServedEntries(ctx, tx, cid, ServedOptions{PackVersionID: versionID})
 	if err != nil {
 		return cs.Result{}, err
 	}
 	var stored *StoredEntry
 	for i := range entries {
-		if entries[i].Key == a.Str("key") {
+		if entries[i].Key == key {
 			stored = &entries[i]
 			break
 		}
@@ -102,11 +110,14 @@ func Spawn(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result,
 		return cs.Result{}, cs.Fail("notPlaceable", cs.Params{"name": entry.Name})
 	}
 
-	// The name the creatures take: the caller's, in the entry's place (house decision #75), numbered the same way.
+	// The name the creatures take: the caller's, in the entry's place (house decision #75), numbered the same way. One
+	// fielded from the codex takes the codex entry's title in the entry's place (house decision #231).
 	base := entry.Name
-	named := a.Str("name") != ""
-	if named {
+	named := a.Str("name") != "" || from != nil
+	if a.Str("name") != "" {
 		base = a.Str("name")
+	} else if from != nil {
+		base = sliceUnits(from.Title, maxName)
 	}
 	rows, err := tx.Query(ctx, `SELECT name FROM actor WHERE campaign_id = $1 AND (starts_with(name, $2) OR name = $3)`,
 		cid, sliceUnits(base, maxName-4)+" ", base)
@@ -160,13 +171,43 @@ func Spawn(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result,
 		body[harm.Mob.Start] = mob
 		members = map[string]float64{harm.Mob.Members: mob}
 	}
+	// A fight is on: the creatures join it as the caller asked the table to see them, hidden unless it said otherwise.
+	// With no fight nothing is kept of it: a creature's fight settings are made when it joins one (house decision #75).
+	fight, err := turn.Active(ctx, tx, cid)
+	if err != nil {
+		return cs.Result{}, err
+	}
+	// The side asked (house decision #228); else a sides order places a creature by its entity type (house decision
+	// #60), and any other makes it a foe. A followed codex entry joins the party side (house decision #231).
+	side, party := a.Str("side"), rules.Ruleset.Initiative.PartySide()
+	if from != nil && from.Follows != nil && party != "" {
+		side = party
+	}
+	if i := rules.Ruleset.Initiative; side == "" && (i == nil || i.Strategy != "sides") {
+		side = "foe"
+	}
+	// One whose category does not fight as a foe joins only the party side, refused before anything is written.
+	if fight != nil && from != nil {
+		joins, err := encounter.SideFor(rules, side, entry.Type, base)
+		if err != nil {
+			return cs.Result{}, err
+		}
+		if joins != party && !from.Follow.Allowed("foe", from.Fields) {
+			return cs.Result{}, cs.Fail("entryNotFoe", cs.Params{"entry": from.Title})
+		}
+	}
+	var fromID *string
+	if from != nil {
+		fromID = &from.ID
+	}
 	made := []string{}
 	targets := []actor.StartTarget{}
 	for _, name := range names {
 		var id string
-		if err := tx.QueryRow(ctx, `INSERT INTO actor (campaign_id, kind, entity_type, name, temporary, ruleset_version_id, spawn_options)
-			VALUES ($1, 'creature', $2, $3, $4, (SELECT ruleset_version_id FROM campaign WHERE id = $1), $5) RETURNING id::text`,
-			cid, entry.Type, name, temporary, plan.Options).Scan(&id); err != nil {
+		if err := tx.QueryRow(ctx, `INSERT INTO actor (campaign_id, kind, entity_type, name, temporary, ruleset_version_id, spawn_options,
+				codex_entry_id)
+			VALUES ($1, 'creature', $2, $3, $4, (SELECT ruleset_version_id FROM campaign WHERE id = $1), $5, $6) RETURNING id::text`,
+			cid, entry.Type, name, temporary, plan.Options, fromID).Scan(&id); err != nil {
 			return cs.Result{}, err
 		}
 		made = append(made, id)
@@ -176,19 +217,8 @@ func Spawn(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result,
 	if err != nil {
 		return cs.Result{}, err
 	}
-	// A fight is on: the creatures join it as the caller asked the table to see them, hidden unless it said otherwise.
-	// With no fight nothing is kept of it: a creature's fight settings are made when it joins one (house decision #75).
-	fight, err := turn.Active(ctx, tx, cid)
-	if err != nil {
-		return cs.Result{}, err
-	}
 	if fight != nil {
-		// The side asked (house decision #228); else a sides order places a creature by its entity type (house decision
-		// #60), and any other makes it a foe. Its runner as an ally too (house decision #230); with no fight both are dropped.
-		side := a.Str("side")
-		if i := rules.Ruleset.Initiative; side == "" && (i == nil || i.Strategy != "sides") {
-			side = "foe"
-		}
+		// Its runner as an ally too (house decision #230); with no fight it is dropped.
 		if err := encounter.AddCombatants(ctx, tx, cid, fight.ID, made, side, a.Str("visibility"), a.Str("controllerId")); err != nil {
 			return cs.Result{}, err
 		}

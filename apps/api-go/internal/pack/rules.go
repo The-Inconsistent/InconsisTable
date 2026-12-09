@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -30,21 +31,23 @@ var rulesQuery = schema.Object(
 	schema.Opt("q", schema.String().Min(1).Max(100)),
 	// key finds the entry a codex ref field names (house decision #71).
 	schema.Opt("key", schema.String().Min(1).Max(120)),
+	// follower finds the stat block of a codex entry that follows a character (house decision #231).
+	schema.Opt("follower", schema.UUID()),
 	schema.Def("limit", schema.Int().Min(1).Max(maxRulesPage), float64(defaultRulesPage)),
 	schema.Def("offset", schema.Int().Min(0), float64(0)),
 )
 
 // RulesQuery is the filter and page of a rules read.
 type RulesQuery struct {
-	Type, Q, Key  string
-	Limit, Offset int
+	Type, Q, Key, Follower string
+	Limit, Offset          int
 }
 
 // parseRulesQuery reads the query string the way z.coerce.number() did: a number written in text is a number.
 func parseRulesQuery(r *http.Request) (RulesQuery, error) {
 	raw := map[string]any{}
 	q := r.URL.Query()
-	for _, key := range []string{"type", "q", "key"} {
+	for _, key := range []string{"type", "q", "key", "follower"} {
 		if q.Has(key) {
 			raw[key] = q.Get(key)
 		}
@@ -69,6 +72,7 @@ func parseRulesQuery(r *http.Request) (RulesQuery, error) {
 	result.Type, _ = parsed["type"].(string)
 	result.Q, _ = parsed["q"].(string)
 	result.Key, _ = parsed["key"].(string)
+	result.Follower, _ = parsed["follower"].(string)
 	return result, nil
 }
 
@@ -86,6 +90,8 @@ type rulesPack struct {
 }
 
 type rulesEntry struct {
+	// VersionID is its pack version, for a caller in the api (house decision #231); never sent.
+	VersionID  string         `json:"-"`
 	Pack       string         `json:"pack"`
 	Key        string         `json:"key"`
 	Type       string         `json:"type"`
@@ -137,11 +143,16 @@ type Rules struct {
 //   - a `gm` entry goes to the combat side only (the Seat view module), `party` and `public` to every seat;
 //   - a pack taken down by an admin is served to nobody;
 //   - a `private` pack is served only while its owner is a GM of this room;
-//   - the pinned World only while it is not taken down and its owner runs this room (actor.ServedWorld).
+//   - the pinned World only while it is not taken down and its owner runs this room (actor.ServedWorld);
+//   - the one exception (house decision #231, the owner's of 2026-12-09): `follower` names a codex entry that follows a
+//     character, and the seat holding that character is served the entry's stat block whatever its visibility. The
+//     side that reads GM notes is served it as any entry; any other seat nothing, so no seat learns what a `gm` field
+//     names.
 func ReadRules(ctx context.Context, conn core.Conn, c cs.Ctx, query RulesQuery) (*Rules, error) {
 	out := &Rules{Packs: []rulesPack{}, Entries: []rulesEntry{}}
 	var versionID, slug, version string
 	var manifestRaw []byte
+	var rules *engine.Ruleset
 	err := conn.QueryRow(ctx, `SELECT ruleset_version.id::text, ruleset.slug, ruleset_version.version, ruleset_version.manifest
 		FROM campaign JOIN ruleset_version ON ruleset_version.id = campaign.ruleset_version_id
 		JOIN ruleset ON ruleset.id = ruleset_version.ruleset_id WHERE campaign.id = $1`, c.CampaignID).
@@ -159,6 +170,7 @@ func ReadRules(ctx context.Context, conn core.Conn, c cs.Ctx, query RulesQuery) 
 			return nil, fmt.Errorf("pinned ruleset %s no longer validates", versionID)
 		}
 		out.Ruleset = &rulesRuleset{versionID, slug, version, view.SeatManifest(manifest.Normalized, c)}
+		rules = manifest
 	}
 
 	// Every seat of the room reads the World alike, the table screen included: it holds only a look.
@@ -204,6 +216,20 @@ func ReadRules(ctx context.Context, conn core.Conn, c cs.Ctx, query RulesQuery) 
 
 	where := `pack_entry.pack_version_id = ANY($1::uuid[]) AND pack_entry.visibility = ANY($2)`
 	args := []any{versionIDs, view.ReadableEntryVisibilities(c)}
+	if query.Follower != "" {
+		f, err := fieldedOf(ctx, conn, c.CampaignID, rules, query.Follower)
+		if err != nil {
+			return nil, err
+		}
+		holder := f != nil && f.Follows != nil && slices.Contains(view.HeldBy(c), *f.Follows)
+		if f == nil || f.Key == "" || (!holder && !view.SightOf(c).Secrets) {
+			return out, nil
+		}
+		query.Type, query.Key = f.Entity, f.Key
+		if holder {
+			args[1] = []string{"public", "party", "gm"}
+		}
+	}
 	if query.Type != "" {
 		args = append(args, query.Type)
 		where += fmt.Sprintf(" AND pack_entry.type = $%d", len(args))
@@ -234,7 +260,7 @@ func ReadRules(ctx context.Context, conn core.Conn, c cs.Ctx, query RulesQuery) 
 		if err := entries.Scan(&packVersion, &e.Key, &e.Type, &e.Name, &level, &e.Tags, &e.Cite, &e.Visibility, &body, &e.Effects, &record); err != nil {
 			return nil, err
 		}
-		e.Pack = slugOf[packVersion]
+		e.VersionID, e.Pack = packVersion, slugOf[packVersion]
 		if level != nil {
 			l := int(*level)
 			e.Level = &l

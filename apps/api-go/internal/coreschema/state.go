@@ -79,6 +79,9 @@ type (
 		// sees it (house decision #155); absent when none or not for this seat.
 		ImageID       *string `json:"imageId,omitempty"`
 		ImageRevealed bool    `json:"imageRevealed,omitempty"`
+		// CodexEntryID is the codex entry it was fielded from (house decision #231), sent where SpawnOptions go; absent
+		// when none or not for this seat.
+		CodexEntryID *string `json:"codexEntryId,omitempty"`
 	}
 	// HeldRecord is one record an actor holds: its kind, the entry's key, name and cite, and its effects. Key and Cite
 	// are nil where the seat may not read them.

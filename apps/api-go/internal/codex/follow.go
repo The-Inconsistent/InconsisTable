@@ -16,16 +16,18 @@ import (
 // A codex entry given to a character as a follower, and taken back (house decision #229; the source app's GIVE and
 // TAKE BACK of a Codex NPC, rules-flow §11.208, which work as an item's, §11.112-114).
 
-// following is one of this campaign's entries with what a follow reads: its kind, its title and whom it follows.
+// following is one of this campaign's entries with what a follow reads: its kind, its title, whom it follows and its
+// fields (for the kind's category, house decision #231).
 type following struct {
 	Kind, Title string
 	Follows     *string
+	Fields      map[string]any
 }
 
 func followOf(ctx context.Context, tx core.Conn, campaignID, id string) (*following, error) {
 	var f following
-	err := tx.QueryRow(ctx, `SELECT kind, title, follows_actor_id::text FROM codex_entry WHERE id = $1 AND campaign_id = $2`,
-		id, campaignID).Scan(&f.Kind, &f.Title, &f.Follows)
+	err := tx.QueryRow(ctx, `SELECT kind, title, follows_actor_id::text, fields FROM codex_entry WHERE id = $1 AND campaign_id = $2`,
+		id, campaignID).Scan(&f.Kind, &f.Title, &f.Follows, &f.Fields)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, cs.Fail("entryNotFound")
 	}
@@ -53,6 +55,10 @@ func Follow(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result
 	}
 	if rules == nil || rules.Ruleset.Codex == nil || rules.Ruleset.Codex.Kinds[e.Kind].Follow == nil {
 		return cs.Result{}, cs.Fail("followNotDeclared", cs.Params{"entry": e.Title})
+	}
+	// The kind's category may keep this entry from being given (house decision #231).
+	if !rules.Ruleset.Codex.Kinds[e.Kind].Follow.Allowed("give", e.Fields) {
+		return cs.Result{}, cs.Fail("followNotAllowed", cs.Params{"entry": e.Title})
 	}
 	if e.Follows != nil {
 		return cs.Result{}, cs.Fail("entryFollows", cs.Params{"entry": e.Title})

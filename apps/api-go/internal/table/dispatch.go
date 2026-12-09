@@ -59,6 +59,8 @@ func TouchesOf(a cs.Action) Touches {
 		return Touches{State: true, Codex: true} // a seat whose entry is sealed loses the spotlight at once
 	case t == "item.give":
 		return Touches{State: true, Codex: true} // it clears the codex item's `give.clears` fields (issue #228)
+	case t == "codex.follow" || t == "codex.unfollow":
+		return Touches{State: true, Codex: true} // a logged step, as a GIVE: the state's fight log and HISTORY read it
 	case t == "spotlight.clear":
 		return Touches{State: true}
 	case strings.HasPrefix(t, "codex.") || strings.HasPrefix(t, "scene."):
@@ -320,6 +322,8 @@ var handlers = map[string]handler{
 	"codex.move":     codex.Move,
 	"codex.link":     codex.Link,
 	"codex.unlink":   codex.Unlink,
+	"codex.follow":   codex.Follow,
+	"codex.unfollow": codex.Unfollow,
 	// a scene begun and taken back (house decision #86)
 	"spotlight.show":  codex.ShowSpotlight,
 	"spotlight.clear": codex.ClearSpotlight,

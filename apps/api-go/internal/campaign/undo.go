@@ -463,6 +463,32 @@ func takeBack(ctx context.Context, tx core.Conn, c cs.Ctx, rules *engine.Compile
 			written = append(written, w)
 			continue
 		}
+		if t.Follow != "" {
+			// Whom a codex entry follows (house decision #229): set back while it holds what the step left; a deleted entry
+			// is passed over, and so is a character deleted since, which SetFollow writes as nobody.
+			current, err := codex.Follows(ctx, tx, cid, t.Follow)
+			var refusal *cs.Error
+			if errors.As(err, &refusal) && refusal.Code == "entryNotFound" {
+				passed = append(passed, skipped{EntryID: t.Follow, Reason: "deleted"})
+				continue
+			}
+			if err != nil {
+				return nil, nil, err
+			}
+			inverse, refused := eventlog.Invert(logged, current)
+			if refused != nil {
+				return nil, nil, refused
+			}
+			w, err := codex.SetFollow(ctx, tx, cid, t.Follow, inverse.Value)
+			if err != nil {
+				return nil, nil, err
+			}
+			if gone, _ := inverse.Value.(string); gone != "" && w.After == nil {
+				passed = append(passed, skipped{ActorID: gone, Reason: "deleted"})
+			}
+			written = append(written, w)
+			continue
+		}
 		if t.Clock != "" {
 			w, skip, err := undoClock(ctx, tx, cid, logged)
 			if err != nil {

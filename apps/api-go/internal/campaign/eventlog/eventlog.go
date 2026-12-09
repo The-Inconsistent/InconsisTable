@@ -89,6 +89,8 @@ func DescribeTarget(t engine.DeltaTarget) string {
 		return "that character's build"
 	case t.Codex != "":
 		return `field "` + t.Field + `" of that codex entry`
+	case t.Follow != "":
+		return "whom that codex entry follows"
 	case t.Clock != "":
 		return "that clock"
 	case t.Resource != "":

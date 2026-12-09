@@ -503,6 +503,9 @@ export const CodexEntry = z.object({
   header: HandoutHeader.nullable(), // a handout's line above its body, "" for none; null on every other kind
   prep: ScenePrep.nullable(), // a scene's prepared lines; the codex and secrets sides only (house decision #73)
   source: EntrySource.nullable(), // the pack entry it was made from; the codex and secrets sides only (house decision #97)
+  // The character it follows, given by the GM (house decision #229); null when nobody. An entry that follows someone
+  // reaches every seat, revealed or not, cut as a revealed one is.
+  followsId: z.string().nullable(),
 });
 export type CodexEntry = z.infer<typeof CodexEntry>;
 

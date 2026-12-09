@@ -51,6 +51,7 @@ const npc = (fields: CodexEntry["fields"]): CodexEntry => ({
   header: null,
   prep: null,
   source: null,
+  followsId: null,
 });
 
 test("the declared fields of a kind, in order; none without a block or a ruleset", () => {

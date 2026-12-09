@@ -1,7 +1,7 @@
 import { ExprError, type ExprRecord, type ExprValue } from "./expr/expr.ast.ts";
 import { evaluate } from "./expr/expr.eval.ts";
 import { parseExpr } from "./expr/expr.parser.ts";
-import type { Ruleset, Spend } from "./manifest.ts";
+import { partySide, type Ruleset, type Spend } from "./manifest.ts";
 import { own } from "./own.ts";
 import { isRefusal, refuse, type ActorState, type Refusal, type RuleState } from "./primitives/primitive.ts";
 
@@ -57,13 +57,15 @@ function readInt(source: string, scope: ExprRecord, path: string): number | Refu
 /**
  * `ctx.fight`: whether a fight runs, the actor is in it, the round, and whether the actor is barred this round; and
  * (house decision #116) whether it acts now, holds an action, and whether, in the fight, a combatant of another side
- * acts now (one without a side in `sideOf` counts as another side's).
+ * acts now (one without a side in `sideOf` counts as another side's); and (house decision #228) its side, "" when it is
+ * not in the fight, and whether that is `party`, the ruleset's party side (`partySide`).
  */
-export function fightOf(state: Pick<RuleState, "turn">, id: string): ExprRecord {
+export function fightOf(state: Pick<RuleState, "turn">, id: string, party: string | null): ExprRecord {
   const t = state.turn;
   const inFight = t?.order.includes(id) ?? false;
   const current = t?.currentId ?? null;
   const side = (actorId: string) => own(t?.sideOf ?? {}, actorId);
+  const mine = inFight ? (side(id) ?? "") : "";
   return {
     on: t !== null,
     in: inFight,
@@ -72,6 +74,8 @@ export function fightOf(state: Pick<RuleState, "turn">, id: string): ExprRecord 
     acting: current === id,
     held: t?.held?.includes(id) ?? false,
     foeActing: inFight && current !== null && current !== id && side(current) !== side(id),
+    side: mine,
+    party: mine !== "" && mine === party,
   };
 }
 
@@ -83,11 +87,14 @@ export function spendThenHolds({
   spend,
   actor,
   state,
+  party,
   inputs,
 }: {
   spend: Pick<Spend, "then">;
   actor: ActorState;
   state: Pick<RuleState, "turn">;
+  /** The ruleset's party side (`partySide`). */
+  party: string | null;
   inputs: Readonly<Record<string, number>>;
 }): boolean {
   const source = spend.then?.if;
@@ -95,7 +102,7 @@ export function spendThenHolds({
   if (actor.scope === undefined) return false;
   const r = read(
     source,
-    { ...actor.scope, ctx: { ...inputs, self: actor.id, fight: fightOf(state, actor.id) } },
+    { ...actor.scope, ctx: { ...inputs, self: actor.id, fight: fightOf(state, actor.id, party) } },
     "then.if",
   );
   return !isRefusal(r) && r.v === true;
@@ -114,7 +121,7 @@ export function planSpend({
   state,
   inputs,
 }: {
-  ruleset: Pick<Ruleset, "spends">;
+  ruleset: Pick<Ruleset, "spends" | "initiative">;
   spendId: string;
   actor: ActorState;
   state: RuleState;
@@ -127,7 +134,7 @@ export function planSpend({
   if (actor.entity === undefined || (spend.entities !== undefined && !spend.entities.includes(actor.entity)))
     return refuse("noSuchSpend", `"${actor.id}" cannot spend "${spendId}"`);
   if (actor.scope === undefined) return refuse("wrongState", `"${actor.id}" has values that cannot be read yet`);
-  const base: ExprRecord = { self: actor.id, fight: fightOf(state, actor.id) };
+  const base: ExprRecord = { self: actor.id, fight: fightOf(state, actor.id, partySide(ruleset.initiative)) };
   const declared = spend.inputs ?? {};
   for (const name of Object.keys(inputs).sort()) {
     if (!Object.hasOwn(declared, name)) return refuse("badInput", `"${name}" is not an input`);

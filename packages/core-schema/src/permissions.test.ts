@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ACTION_PERMS, Action } from "./actions.ts";
+import { isAlly } from "./encounter.ts";
 import { Permission, SEAT_GRANTS, canActOnMember, canGrantRole, canInCampaign, type Target } from "./permissions.ts";
 import type { CogmScope, Ctx, Seat } from "./seat.ts";
 
@@ -238,4 +239,14 @@ for (const mode of ["gmless", "solo"] as const) {
 test("a room with a GM keeps its permissions whatever the mode field says elsewhere", () => {
   assert.deepEqual(sorted(held(inMode(player, "gm"))), sorted(PLAYER_BASE));
   assert.equal(can(inMode(gm, "gm"), "codex:read_secret"), true);
+});
+
+// House decision #228: an ally is a combatant on the party side whose actor is not of a party kind.
+test("an ally is a creature, never a character, on the party side", () => {
+  assert.equal(isAlly({ party: "wardens", side: "wardens", kind: "creature" }), true);
+  assert.equal(isAlly({ party: "party", side: "party", kind: "npc" }), true);
+  assert.equal(isAlly({ party: "wardens", side: "wardens", kind: "pc" }), false);
+  assert.equal(isAlly({ party: "wardens", side: "wardens", kind: "companion" }), false);
+  assert.equal(isAlly({ party: "wardens", side: "raiders", kind: "creature" }), false);
+  assert.equal(isAlly({ party: null, side: "wardens", kind: "creature" }), false);
 });

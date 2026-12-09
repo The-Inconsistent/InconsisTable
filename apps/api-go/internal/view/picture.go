@@ -11,7 +11,7 @@ import (
 // it only then, so the route and seatState never disagree.
 func ShowsActorPicture(c cs.Ctx, actorID, kind string, shown bool) bool {
 	held := HeldBy(c)
-	if !slices.Contains(partyKinds, kind) && !holds(held, actorID) && !SightOf(c).Combat {
+	if !slices.Contains(cs.PartyKinds, kind) && !holds(held, actorID) && !SightOf(c).Combat {
 		return false
 	}
 	return shown || holds(held, actorID) || ActorGmSide(c, kind)

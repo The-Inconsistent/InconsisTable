@@ -1013,7 +1013,14 @@ function spendVectors() {
       s.id === "rally" ? { ...s, if: "!ctx.fight.foeActing && (ctx.fight.acting || ctx.fight.held)" } : s,
     ),
   };
-  const rulesets = [compiled(SAMPLE_HARM), compiled(SAMPLE_SKIRMISH), compiled(FIGHT_KEYS)];
+  // House decision #228: under a seated order the party side is the side `party`; its retry only there, read both ways.
+  const SEATED_PARTY = {
+    ...SAMPLE_HARM,
+    spends: SAMPLE_HARM.spends?.map((s) =>
+      s.id === "retry" ? { ...s, if: 'ctx.fight.party && ctx.fight.side == "party"' } : s,
+    ),
+  };
+  const rulesets = [compiled(SAMPLE_HARM), compiled(SAMPLE_SKIRMISH), compiled(FIGHT_KEYS), compiled(SEATED_PARTY)];
   let seed = 84;
   const r = (n: number) => (((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 2 ** 32) * n) | 0;
   const one = <T>(items: readonly T[]): T => items[r(items.length)] as T;
@@ -1097,7 +1104,7 @@ function spendVectors() {
   // House decision #116: who acts, who holds, and a foe acting, on both sides and with someone unknown acting.
   const sides = { c1: "wardens", c2: "wardens", r1: "raiders" };
   const order = ["c1", "c2", "r1"];
-  for (const turn of [
+  const turns = [
     null,
     { round: 1, currentId: "c1", order, sideOf: sides },
     { round: 1, currentId: "c2", order, sideOf: sides },
@@ -1107,11 +1114,32 @@ function spendVectors() {
     { round: 1, currentId: "zz", order, sideOf: sides, held: ["c1"] },
     { round: 1, currentId: null, order, held: ["c1"] },
     { round: 1, currentId: "r1", order: ["r1"], sideOf: sides, held: ["c1"] },
-  ] satisfies RuleState["turn"][]) {
-    const pools = { momentum: { value: 6, min: 0, max: 6 } };
-    add(2, "rally", fighter, { actors: { c1: fighter }, turn, pools }, { dice: 1 });
-  }
-  return { rulesets: [SAMPLE_HARM, SAMPLE_SKIRMISH, FIGHT_KEYS], cases };
+  ] satisfies RuleState["turn"][];
+  const pools = { momentum: { value: 6, min: 0, max: 6 } };
+  for (const turn of turns) add(2, "rally", fighter, { actors: { c1: fighter }, turn, pools }, { dice: 1 });
+  // House decision #228: a creature's rally beside the Wardens, only on the party side: an ally, a raider, one out of it.
+  for (const turn of turns)
+    for (const id of ["c1", "r1", "zz"]) {
+      const creature: ActorState = { ...fighter, id, entity: "creature" };
+      add(1, "rallyBeside", creature, { actors: { [id]: creature }, turn, pools }, {});
+      add(1, "rallyBeside", creature, { actors: { [id]: creature }, turn, pools: {} }, {});
+    }
+  const hero: ActorState = {
+    id: "h",
+    entity: "hero",
+    fields: {},
+    resources: { resolve: { value: 2, min: 0, max: 3 } },
+    scope: {},
+  };
+  for (const turn of [
+    null,
+    { round: 1, currentId: null, order: ["h", "f"], sideOf: { h: "party", f: "foe" } },
+    { round: 1, currentId: "f", order: ["h", "f"], sideOf: { h: "foe", f: "party" } },
+    { round: 1, currentId: null, order: ["f"], sideOf: { h: "party", f: "foe" } },
+    { round: 1, currentId: null, order: ["h"], sideOf: { h: "other", f: "foe" } },
+  ] satisfies RuleState["turn"][])
+    add(3, "retry", hero, { actors: { h: hero }, turn }, {});
+  return { rulesets: [SAMPLE_HARM, SAMPLE_SKIRMISH, FIGHT_KEYS, SEATED_PARTY], cases };
 }
 
 const isRefusalLike = (v: object): v is { code: string; message: string } => "code" in v && "message" in v;
@@ -2327,6 +2355,28 @@ function sidesCrafted(): object[] {
     block({ barred: { liftCost: "x" } }),
     block({ setup: "x" }),
     block({ hold: [] }),
+    // House decision #228: one party side at most, its flag a boolean.
+    block({ sides: [{ ...two[0], party: true }, two[1]] }),
+    block({
+      sides: [
+        { ...two[0], party: false },
+        { ...two[1], party: true },
+      ],
+    }),
+    block({
+      sides: [
+        { ...two[0], party: true },
+        { ...two[1], party: true },
+      ],
+    }),
+    block({ sides: [{ ...two[0], party: true }, two[0], { ...two[1], party: true }, { ...two[1], party: true }] }),
+    block({
+      sides: [
+        { ...two[0], party: true },
+        { ...two[0], party: true },
+      ],
+    }),
+    block({ sides: [{ ...two[0], party: "yes" }, two[1]] }),
     {
       ...block(),
       resources: [pool("gold", "entity"), pool("gold", "party"), pool("tin", "gm"), pool("hp", "entity")],

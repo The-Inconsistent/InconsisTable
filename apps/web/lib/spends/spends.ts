@@ -5,6 +5,7 @@ import {
   fightOf,
   inputBounds,
   parseExpr,
+  partySide,
   planSpend,
   resourceBounds,
   withLists,
@@ -27,7 +28,10 @@ import { turnOf } from "@/lib/fight/fight";
 
 type Table = Pick<LiveState, "pools" | "encounter" | "campaign">;
 
-/** The actor and the room as the engine's planSpend reads them, from what this seat receives. */
+/**
+ * The actor and the room as the engine's planSpend reads them, from what this seat receives, and the ruleset's party side
+ * that `ctx.fight.party` reads (house decision #228).
+ */
 export function spendWorld({
   ruleset,
   compiled,
@@ -40,7 +44,7 @@ export function spendWorld({
   table: Table;
   actor: Actor;
   characters: number;
-}): { actor: ActorState; state: RuleState } {
+}): { actor: ActorState; state: RuleState; party: string | null } {
   // An unset list reads as empty, as on the server (house decision #91).
   const scope = withLists({
     ruleset,
@@ -65,7 +69,7 @@ export function spendWorld({
   const pools = Object.fromEntries(table.pools.map((p) => [p.id, { value: p.value, min: p.min, max: p.max }]));
   const state: RuleState = { actors: {}, turn: turnOf(table.encounter), pools };
   const self: ActorState = { id: actor.id, fields: actor.fields, resources, scope, entity: actor.entity ?? undefined };
-  return { actor: self, state: { ...state, actors: { [actor.id]: self } } };
+  return { actor: self, state: { ...state, actors: { [actor.id]: self } }, party: partySide(ruleset.initiative) };
 }
 
 /** The spends this actor's type may spend, each read now with the given inputs (each input's min when not given). */
@@ -163,11 +167,11 @@ export function inputMax({
   world,
   source,
 }: {
-  world: { actor: ActorState; state: RuleState };
+  world: { actor: ActorState; state: RuleState; party: string | null };
   source: string;
 }): number | null {
   const id = world.actor.id;
-  const fight = fightOf(world.state, id);
+  const fight = fightOf(world.state, id, world.party);
   try {
     const v = evaluate({ node: parseExpr(source), scope: { ...world.actor.scope, ctx: { self: id, fight } } });
     return typeof v === "number" ? v : null;

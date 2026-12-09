@@ -1,4 +1,4 @@
-import type { FieldDef, RulesetInput } from "../manifest.ts";
+import type { FieldDef, RulesetInput, SidesInitiative } from "../manifest.ts";
 import { CODEX_0_1_7, SAMPLE_D20_0_1_8 } from "./sample-d20.ts";
 
 /** The creature's own fields of house decision #92: its kind and the grudge its Spite starts from. */
@@ -643,7 +643,7 @@ export const SAMPLE_SKIRMISH_0_1_14: RulesetInput = {
  * 0.1.15 (house decision #200): the checklist's GO TO lands inside its tab, on PARTY's lines and veils and on RULES'
  * room settings where the chapter is picked. 0.1.14 hashes as it did. Invented.
  */
-export const SAMPLE_SKIRMISH: RulesetInput = {
+export const SAMPLE_SKIRMISH_0_1_15: RulesetInput = {
   ...SAMPLE_SKIRMISH_0_1_14,
   version: "0.1.15",
   checklist: SAMPLE_SKIRMISH_0_1_14.checklist?.map((s) =>
@@ -656,13 +656,39 @@ export const SAMPLE_SKIRMISH: RulesetInput = {
 };
 
 /**
+ * 0.1.16 (house decision #228): the Wardens are the party side, so a creature fighting on it is an ally, and a creature
+ * there may rally beside them, paid from the Wardens' momentum. 0.1.15 hashes as it did. Invented.
+ */
+const skirmishSides = SAMPLE_SKIRMISH_0_1_15.initiative as SidesInitiative;
+export const SAMPLE_SKIRMISH: RulesetInput = {
+  ...SAMPLE_SKIRMISH_0_1_15,
+  version: "0.1.16",
+  initiative: {
+    ...skirmishSides,
+    sides: skirmishSides.sides.map((s) => (s.id === "wardens" ? { ...s, party: true } : s)),
+  },
+  spends: [
+    ...(SAMPLE_SKIRMISH_0_1_15.spends ?? []),
+    {
+      id: "rallyBeside",
+      label: "Rally beside the wardens",
+      cite: "Sample p.24",
+      entities: ["creature"],
+      cost: [{ pool: "momentum", amount: "1" }],
+      if: "ctx.fight.party",
+    },
+  ],
+};
+
+/**
  * The skirmish sample with a premise (house decisions #142 and #145), a ruleset of its own beside the skirmish, as the
  * skirmish without a GM is: a `lore` entry the party reads, whose premise, patron and kind of game (a `tags` field with
  * the invented book's options) the campaign wizard asks because its first checklist step asks for a premise written,
- * and the book's suggested lines to leave out. Every name and page is our own invention.
+ * and the book's suggested lines to leave out; built on 0.1.15, before the party side. Every name and page is our own
+ * invention.
  */
 export const SAMPLE_SKIRMISH_PREMISE: RulesetInput = {
-  ...SAMPLE_SKIRMISH,
+  ...SAMPLE_SKIRMISH_0_1_15,
   id: "sample-skirmish-premise",
   version: "0.1.0",
   game: {
@@ -673,7 +699,7 @@ export const SAMPLE_SKIRMISH_PREMISE: RulesetInput = {
   },
   codex: {
     kinds: {
-      ...SAMPLE_SKIRMISH.codex?.kinds,
+      ...SAMPLE_SKIRMISH_0_1_15.codex?.kinds,
       lore: {
         fields: {
           premise: { type: "text", label: "Premise", maxLength: 200, visibility: "party", cite: "Sample p.21" },
@@ -701,7 +727,7 @@ export const SAMPLE_SKIRMISH_PREMISE: RulesetInput = {
       goto: { tab: "codex", kind: "lore" },
       cite: "Sample p.21",
     },
-    ...(SAMPLE_SKIRMISH.checklist ?? []),
+    ...(SAMPLE_SKIRMISH_0_1_15.checklist ?? []),
   ],
   safetyExamples: { lines: ["Spiders", "Drowning", "Harm to animals"], cite: "Sample p.22" },
 };

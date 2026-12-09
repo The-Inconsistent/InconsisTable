@@ -74,19 +74,26 @@ func (r *Ruleset) SpendOf(id string) *Spend {
 }
 
 // fightOf is spend.ts fightOf, ctx.fight: a fight runs, the actor is in it, the round, the actor is barred this round;
-// and (house decision #116) it acts now, holds an action, and in the fight a combatant of another side acts now.
-func fightOf(state *RuleState, id string) *Record {
+// and (house decision #116) it acts now, holds an action, and in the fight a combatant of another side acts now; and
+// (house decision #228) its side, "" when it is not in the fight, and whether that is party, the ruleset's PartySide.
+func fightOf(state *RuleState, id, party string) *Record {
 	t := state.Turn
 	if t == nil {
 		return &Record{map[string]any{"on": false, "in": false, "round": 0.0, "barred": false,
-			"acting": false, "held": false, "foeActing": false}}
+			"acting": false, "held": false, "foeActing": false, "side": "", "party": false}}
 	}
 	in := slices.Contains(t.Order, id)
 	acting := t.CurrentID != nil && *t.CurrentID == id
+	side := ""
+	if in {
+		side = t.SideOf[id]
+	}
 	return &Record{map[string]any{
 		"on": true, "in": in, "round": t.Round, "barred": slices.Contains(t.Barred, id),
 		"acting": acting, "held": slices.Contains(t.Held, id),
 		"foeActing": in && t.CurrentID != nil && !acting && t.SideOf[*t.CurrentID] != t.SideOf[id],
+		"side":      side,
+		"party":     side != "" && side == party,
 	}}
 }
 
@@ -111,7 +118,7 @@ func PlanSpend(r *Ruleset, spendID string, actor *ActorState, state *RuleState, 
 	if actor.Scope == nil {
 		return nil, refuse("wrongState", `"%s" has values that cannot be read yet`, actor.ID)
 	}
-	base := map[string]any{"self": actor.ID, "fight": fightOf(state, actor.ID)}
+	base := map[string]any{"self": actor.ID, "fight": fightOf(state, actor.ID, r.Initiative.PartySide())}
 	for _, name := range sortedKeys(inputs) {
 		if _, declared := spend.Inputs[name]; !declared {
 			return nil, refuse("badInput", `"%s" is not an input`, name)

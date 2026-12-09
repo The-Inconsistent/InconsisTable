@@ -246,12 +246,22 @@ const sortedEntries = <V>(o: Readonly<Record<string, V>>): [string, V][] =>
 
 /**
  * `ctx.self` and `ctx.fight` in a spend's and a panel's expressions (house decisions #84, #114); a spend's inputs join
- * them as ints. `acting`, `held` and `foeActing` are house decision #116's.
+ * them as ints. `acting`, `held` and `foeActing` are house decision #116's, `side` and `party` #228's.
  */
 export const SPEND_CTX: Readonly<Record<string, ExprType>> = {
   self: "text",
   fight: {
-    record: { on: "bool", in: "bool", round: "int", barred: "bool", acting: "bool", held: "bool", foeActing: "bool" },
+    record: {
+      on: "bool",
+      in: "bool",
+      round: "int",
+      barred: "bool",
+      acting: "bool",
+      held: "bool",
+      foeActing: "bool",
+      side: "text",
+      party: "bool",
+    },
   },
 };
 

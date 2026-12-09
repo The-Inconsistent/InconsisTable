@@ -84,7 +84,7 @@ func sideFor(rules *engine.CompiledRuleset, given, entity, name string) (string,
 
 // AddCombatants puts actors of this campaign into an encounter. The caller has checked the encounter is the campaign's;
 // the actors are looked up here against campaignID, never trusted from the client. side is "" to let a sides order place
-// each actor by its entity type.
+// each actor by its entity type. An ally joins shown in full whatever visibility says (house decision #228).
 func AddCombatants(ctx context.Context, tx core.Conn, campaignID, encounterID string, actorIDs []string, side, visibility string) error {
 	wanted := []string{}
 	for _, id := range actorIDs {
@@ -92,14 +92,14 @@ func AddCombatants(ctx context.Context, tx core.Conn, campaignID, encounterID st
 			wanted = append(wanted, id)
 		}
 	}
-	rows, err := tx.Query(ctx, `SELECT id::text, name, coalesce(entity_type, '') FROM actor WHERE campaign_id = $1 AND id = ANY($2::uuid[])`, campaignID, wanted)
+	rows, err := tx.Query(ctx, `SELECT id::text, name, coalesce(entity_type, ''), kind FROM actor WHERE campaign_id = $1 AND id = ANY($2::uuid[])`, campaignID, wanted)
 	if err != nil {
 		return err
 	}
-	type found struct{ id, name, entity string }
+	type found struct{ id, name, entity, kind string }
 	actors, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (found, error) {
 		var f found
-		return f, r.Scan(&f.id, &f.name, &f.entity)
+		return f, r.Scan(&f.id, &f.name, &f.entity, &f.kind)
 	})
 	if err != nil {
 		return err
@@ -124,19 +124,56 @@ func AddCombatants(ctx context.Context, tx core.Conn, campaignID, encounterID st
 	if err != nil {
 		return err
 	}
-	sides := map[string]string{}
+	party := partyOf(rules)
+	sides, shown := map[string]string{}, map[string]string{}
 	for _, a := range actors {
 		if sides[a.id], err = sideFor(rules, side, a.entity, a.name); err != nil {
 			return err
 		}
+		shown[a.id] = visibility
+		if cs.IsAlly(party, sides[a.id], a.kind) {
+			shown[a.id] = "full"
+		}
 	}
 	for i, actorID := range wanted {
 		if _, err := tx.Exec(ctx, `INSERT INTO combatant (encounter_id, actor_id, side, visibility, ord) VALUES ($1, $2, $3, $4, $5)`,
-			encounterID, actorID, sides[actorID], visibility, next+i); err != nil {
+			encounterID, actorID, sides[actorID], shown[actorID], next+i); err != nil {
 			return err
 		}
 	}
 	return rerank(ctx, tx, encounterID)
+}
+
+// partyOf is the room's party side (house decision #228); a room without a ruleset reads as one without an order.
+func partyOf(rules *engine.CompiledRuleset) string {
+	var init *engine.Initiative
+	if rules != nil {
+		init = rules.Ruleset.Initiative
+	}
+	return init.PartySide()
+}
+
+// setVisibility sets how the table sees a combatant; an ally is always shown in full (house decision #228).
+func setVisibility(ctx context.Context, tx core.Conn, campaignID, id, visibility string) (cs.Result, error) {
+	if visibility != "full" {
+		var side, kind string
+		err := tx.QueryRow(ctx, `SELECT c.side, a.kind FROM combatant c JOIN actor a ON a.id = c.actor_id
+			JOIN encounter e ON e.id = c.encounter_id WHERE c.id = $1 AND e.campaign_id = $2 AND e.active`, id, campaignID).Scan(&side, &kind)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return cs.Result{}, cs.Fail("notInFight")
+		}
+		if err != nil {
+			return cs.Result{}, err
+		}
+		rules, err := compiled.Load(ctx, tx, campaignID)
+		if err != nil {
+			return cs.Result{}, err
+		}
+		if cs.IsAlly(partyOf(rules), side, kind) {
+			return cs.Result{}, cs.Fail("allyShown")
+		}
+	}
+	return setColumn(ctx, tx, campaignID, id, `UPDATE combatant SET visibility = $1 WHERE id = $2`, visibility)
 }
 
 // ownCombatant is one combatant of the campaign's running encounter, or a refusal: its id and its encounter's.

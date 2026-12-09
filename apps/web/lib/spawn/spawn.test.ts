@@ -54,3 +54,21 @@ test("the budget's picks: the creatures in the fight, and a roster's lines from 
     { values: { kind: "minion" }, count: 5, mob: true },
   ]);
 });
+
+test("the budget counts the opposition only: an ally on the party side is left out (house decision #228)", () => {
+  const combatant = (actorId: string, side: string) => ({ actorId, side });
+  const encounter = {
+    combatants: [combatant("foe", "raiders"), combatant("ally", "wardens"), combatant("hero", "wardens")],
+  } as unknown as Encounter;
+  const actors = [
+    { id: "foe", kind: "creature", fields: { kind: "brute" } },
+    { id: "ally", kind: "creature", fields: { kind: "minion" } },
+    { id: "hero", kind: "pc", fields: {} },
+  ] as unknown as Actor[];
+  assert.deepEqual(fightPicks({ ruleset, encounter, actors }), [{ values: { kind: "brute" }, count: 1, mob: false }]);
+  // Under any other order, or with no ruleset, the party side is `party`.
+  const ranked = { combatants: [combatant("foe", "foe"), combatant("ally", "party")] } as unknown as Encounter;
+  assert.deepEqual(fightPicks({ ruleset: null, encounter: ranked, actors }), [
+    { values: { kind: "brute" }, count: 1, mob: false },
+  ]);
+});

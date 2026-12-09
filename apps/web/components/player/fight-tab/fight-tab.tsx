@@ -18,6 +18,8 @@ import { stripCellsOf } from "@/lib/phone-strip/phone-strip";
 import { allyLine, runsOf } from "@/lib/runs/runs";
 import { rangeOf } from "@/lib/sheet/sheet";
 import { resourceLabels } from "@/lib/spend-request/spend-request";
+import { askedFor, offersOf, shown } from "@/lib/spends/spends";
+import { strikesFor } from "@/lib/strike/strike";
 import { sustainedChips } from "@/lib/sustained/sustained";
 
 import { FightPlate } from "./components/fight-plate/fight-plate";
@@ -72,10 +74,12 @@ export function FightTab(props: FightTabProps) {
   // A row with a card: opens it, or closes the one open.
   const handleToggle = (combatantId: string) => setOpen(open === combatantId ? null : combatantId);
 
-  // The guide for one strike kind (or every kind the attacker has, without a layout to name one).
+  // The guide for one strike kind (or every kind the attacker has, without a layout to name one); none for an attacker
+  // without one, so its card is not drawn empty.
   const guide = (attacker: Actor, only?: string) =>
     ruleset &&
-    compiled && (
+    compiled &&
+    strikesFor({ ruleset, actor: attacker }).some((k) => only === undefined || k.id === only) && (
       <section key={`strike-${only ?? ""}`} className="stack sheet-card">
         <StrikeGuide
           attacker={attacker}
@@ -98,7 +102,15 @@ export function FightTab(props: FightTabProps) {
       <SpendList key={key} labels={resourceLabels(ruleset)} actor={actor} {...env} ruleset={ruleset} />
     );
     const rows = layoutRows({ ruleset, entity: actor.entity, target: "phoneTurn" });
-    if (rows === null) return now ? [guide(actor), ally && spends("spends")] : [];
+    if (rows === null) {
+      if (!now) return [];
+      // An ally's asks only when it has one to offer or waiting, so its block is not drawn empty.
+      const asks =
+        ally &&
+        (offersOf({ ruleset, compiled, table: state, actor, characters }).some(shown) ||
+          askedFor({ requests: state.requests, actorId: actor.id }).length > 0);
+      return [guide(actor), asks && spends("spends")];
+    }
     return rows.map((row, i) => {
       const panel = panelOfRow(ruleset, row);
       if (panel !== undefined) {

@@ -5,19 +5,21 @@ import { useEffect, useState } from "react";
 import type { Encounter } from "@inconsistable/core-schema";
 
 import { buzz, TURN_BUZZ } from "@/components/ui/alerts-switch/alerts-switch";
+import { isMine } from "@/lib/runs/runs";
 import { phoneLineOf } from "@/lib/sides/sides";
 import { playTurnTone, unlockTone } from "@/lib/turn-tone/turn-tone";
 
 type TurnBannerProps = { encounter: Encounter | null; held: readonly string[] };
 
-// "Your turn" when the acting combatant is a character this seat holds. The banner flashes in the accent as the turn
+// "Your turn" when the acting combatant is a character this seat holds, "<name>'s turn · you run it" when it is an ally
+// one of them runs (house decision #230), with the same buzz and tone. The banner flashes in the accent as the turn
 // starts until the next tap (CSS; iOS has no vibrate), Android phones buzz twice, and a device that chose the tone
 // plays it once (house decision #112).
 export function TurnBanner({ encounter, held }: TurnBannerProps) {
   const t = useTranslations("turnBanner");
   const acting = encounter?.combatants.find((c) => c.id === encounter.currentId);
   // A paused fight (no session running) announces nobody and buzzes nobody.
-  const mine = encounter?.paused === false && acting !== undefined && held.includes(acting.actorId);
+  const mine = encounter?.paused === false && acting !== undefined && isMine({ combatant: acting, held });
   const turnKey = mine ? `${encounter?.id}:${encounter?.round}:${acting.id}` : null;
 
   // The turn whose flash a tap has ended.
@@ -58,7 +60,7 @@ export function TurnBanner({ encounter, held }: TurnBannerProps) {
   return (
     <p key={turnKey} className="turn-banner" role="status" data-flash={tapped !== turnKey}>
       <span className="turn-icon" aria-hidden="true" />
-      {t("yourTurn", { name: acting.name })}
+      {held.includes(acting.actorId) ? t("yourTurn", { name: acting.name }) : t("allyTurn", { name: acting.name })}
     </p>
   );
 }

@@ -2,7 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useState, type SyntheticEvent } from "react";
 
-import type { CodexEntry } from "@inconsistable/core-schema";
+import type { Actor, CodexEntry } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
 import { EntryFieldChips, EntryFields } from "@/components/ui/entry-fields/entry-fields";
@@ -14,6 +14,8 @@ import { forYourEyes, type TreeRow } from "@/lib/codex/codex";
 import type { RulesEntry } from "@/lib/library/library";
 import { entrySeenKey } from "@/lib/seen/seen";
 
+import { FollowsChip } from "../follows-chip/follows-chip";
+
 /** What every card in the notebook reads: the seat's entries and manifest, and where a link opens. */
 export type CardScope = {
   entries: readonly CodexEntry[];
@@ -24,6 +26,8 @@ export type CardScope = {
   known: readonly RulesEntry[];
   /** The characters this seat holds, for FOR YOUR EYES ONLY. */
   held: readonly string[];
+  /** The actors this seat was sent, for whom a followed entry follows. */
+  actors: readonly Actor[];
   /** The keys unseen when the notebook was opened (lib/seen): their cards carry NEW. */
   fresh: ReadonlySet<string>;
   /** Opens an entry's peek. */
@@ -61,6 +65,7 @@ export function EntryCard({ row: { entry: e, depth }, scope, defaultOpen = false
           </span>
         )}
         {e.status && e.status !== "open" && <span className="chip">{tStatus(e.status)}</span>}
+        <FollowsChip entry={e} scope={scope} />
         <EntryFieldChips ruleset={ruleset} entry={e} />
       </summary>
       <EntryPath entries={entries} entry={e} onOpen={onPeek} />

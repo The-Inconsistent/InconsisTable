@@ -9,6 +9,7 @@ import { TurnMark } from "@/components/ui/order-view/components/turn-mark/turn-m
 import { EndNotice } from "@/components/ui/end-notice/end-notice";
 import { HealthBar } from "@/components/ui/health-bar/health-bar";
 import type { TermEnv } from "@/components/ui/term-card/term-card";
+import { phoneRow } from "@/lib/runs/runs";
 import type { SustainedOf } from "@/lib/sustained/sustained";
 import { groupBySide, markOf } from "@/lib/sides/sides";
 import { phaseOf, stateKey } from "@/lib/track/track";
@@ -25,8 +26,20 @@ type OrderViewProps = {
   sustainedOf?: SustainedOf;
   /** A phone's own characters (actor ids), each row marked YOU (house decision #117). */
   you?: readonly string[];
-  /** A phone's foe rows open a card under them (house decision #117): which is open, the toggle, and the card. */
-  foes?: { open: string | null; onToggle: (combatantId: string) => void; card: (c: Combatant) => ReactNode };
+  /**
+   * A phone's rows that open a card under them (house decision #117): a foe's, and any other shown in full that is not
+   * the seat's own, allies included. Which is open, the toggle and the card; `sent`, whether the seat was sent the row's
+   * actor; `runs`, the actor ids of the allies the seat runs (they count as its side); `line`, the line under an ally's
+   * row saying who runs it (null for any other).
+   */
+  cards?: {
+    open: string | null;
+    onToggle: (combatantId: string) => void;
+    card: (c: Combatant) => ReactNode;
+    sent: (c: Combatant) => boolean;
+    runs?: readonly string[];
+    line?: (c: Combatant) => ReactNode;
+  };
   /** A phone's conditions open what they mean on a tap (house decision #126); the TV takes no input and has none. */
   terms?: TermEnv;
   /** The TV: the players' characters (actor ids), so each row's side can say ally or foe (house decision #207). */
@@ -42,7 +55,7 @@ export function OrderView({
   conditions = [],
   sustainedOf,
   you = [],
-  foes,
+  cards,
   terms,
   party,
 }: OrderViewProps) {
@@ -50,44 +63,57 @@ export function OrderView({
   const tState = useTranslations("combatState");
   const phase = phaseOf(encounter);
   const sided = encounter.begun !== undefined;
-  const mySides = new Set(encounter.combatants.filter((c) => you.includes(c.actorId)).map((c) => c.side));
-  // A phone's foe: a row of another side than its characters', or any row it does not hold when none of them fights.
-  const isFoe = (c: Combatant) =>
-    foes !== undefined && !you.includes(c.actorId) && (mySides.size === 0 || !mySides.has(c.side));
+  const lineOf = (c: Combatant) => cards?.line?.(c) ?? null;
+  // A phone's row: its own, a foe's, one with a card, or a plain one (lib/runs).
+  const rowOf = (c: Combatant) =>
+    cards === undefined
+      ? "plain"
+      : phoneRow({
+          combatant: c,
+          combatants: encounter.combatants,
+          held: you,
+          runs: cards.runs ?? [],
+          ally: lineOf(c) !== null,
+          sent: cards.sent(c),
+        });
+  const isFoe = (c: Combatant) => rowOf(c) === "foe";
+  const opens = (c: Combatant) => rowOf(c) === "foe" || rowOf(c) === "card";
   // A row says its side for a World's stripe (house decision #207): a phone's, against its own characters; the TV's,
   // against the players' characters (`party`), so a side holding one of them is the ally.
   const partySides = new Set(encounter.combatants.filter((c) => party?.includes(c.actorId)).map((c) => c.side));
   const sideOf = (c: Combatant) => {
-    if (foes !== undefined) return isFoe(c) ? "foe" : "ally";
+    if (cards !== undefined) return isFoe(c) ? "foe" : "ally";
     if (partySides.size === 0) return undefined;
     return partySides.has(c.side) ? "ally" : "foe";
   };
 
-  // The row's name: a foe's opens its card, anyone else's is a plain label. A foe's health stays outside its button, so
-  // a condition in it can open its own meaning.
-  const who = (c: Combatant, rest: ReactNode) =>
-    isFoe(c) ? (
+  // The row's name: one with a card opens it, anyone else's is a plain label; an ally's says who runs it. The health
+  // stays outside the button, so a condition in it can open its own meaning.
+  const who = (c: Combatant, rest: ReactNode) => {
+    const line = lineOf(c);
+    return (
       <span className="who" style={{ cursor: "default" }}>
-        <button className="who-toggle" aria-expanded={foes?.open === c.id} onClick={() => foes?.onToggle(c.id)}>
+        {opens(c) ? (
+          <button className="who-toggle" aria-expanded={cards?.open === c.id} onClick={() => cards?.onToggle(c.id)}>
+            <span className="name">{c.name}</span>
+          </button>
+        ) : (
           <span className="name">{c.name}</span>
-        </button>
-        {rest}
-      </span>
-    ) : (
-      <span className="who" style={{ cursor: "default" }}>
-        <span className="name">{c.name}</span>
+        )}
         {you.includes(c.actorId) && (
           <span className="chip" data-you="true">
             {t("you")}
           </span>
         )}
+        {line !== null && <span className="ally-line">{line}</span>}
         {rest}
       </span>
     );
+  };
   const card = (c: Combatant) =>
-    isFoe(c) && foes?.open === c.id ? (
+    opens(c) && cards?.open === c.id ? (
       <li key={`${c.id}-card`} className="foe-card">
-        {foes.card(c)}
+        {cards.card(c)}
       </li>
     ) : null;
 
@@ -105,8 +131,8 @@ export function OrderView({
       <EndNotice encounter={encounter} />
       {sided && <SideLine encounter={encounter} sides={sides} />}
       {/* A ranked or seated order has no side line: say here that a hidden combatant holds the turn (#68). The phone's
-          Fight tab (with `foes`) says it on its plate already. */}
-      {!sided && encounter.unseen && foes === undefined && (
+          Fight tab (with `cards`) says it on its plate already. */}
+      {!sided && encounter.unseen && cards === undefined && (
         <p className="side-line" role="status">
           {t("lineUnseen")}
         </p>

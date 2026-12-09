@@ -397,6 +397,8 @@ func seatState(state cs.LiveState, compiled *engine.CompiledRuleset, c cs.Ctx, s
 			out.Ledger = nil
 			// The spawn options it was spawned with: the GM side and a seat holding it (house decision #92).
 			out.SpawnOptions = nil
+			// The codex entry it was fielded from, where its spawn options go (house decision #231).
+			out.CodexEntryID = nil
 			// The items it holds, as its saved build's lines (house decision #95).
 			out.Items = []cs.ActorItem{}
 			// Its picture, once shown to the table (house decision #155).

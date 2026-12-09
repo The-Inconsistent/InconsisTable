@@ -1042,7 +1042,41 @@ export const SAMPLE_D20_0_1_19: RulesetInput = {
   },
 };
 
-export const SAMPLE_D20 = SAMPLE_D20_0_1_19;
+/**
+ * 0.1.20 (house decision #231): a person's stance says whether they may be given and whether they may fight against
+ * the crew, and their patron is the creature fielded for them from the codex. 0.1.19 hashes as it did. Invented.
+ */
+export const SAMPLE_D20_0_1_20: RulesetInput = {
+  ...SAMPLE_D20_0_1_19,
+  version: "0.1.20",
+  codex: {
+    ...SAMPLE_D20_0_1_19.codex!,
+    kinds: {
+      ...SAMPLE_D20_0_1_19.codex!.kinds,
+      npc: {
+        ...SAMPLE_D20_0_1_19.codex!.kinds.npc!,
+        fields: {
+          ...SAMPLE_D20_0_1_19.codex!.kinds.npc!.fields,
+          stance: {
+            type: "enum",
+            label: "Stance",
+            values: ["friend", "guard", "rival"],
+            labels: { friend: "Friend", guard: "Guard", rival: "Rival" },
+            cite: "Sample p.94",
+          },
+        },
+        follow: {
+          label: "Follows",
+          cite: "Sample p.93",
+          stats: "patron",
+          category: { field: "stance", give: ["friend", "rival"], foe: ["rival"], playerRuns: ["friend", "rival"] },
+        },
+      },
+    },
+  },
+};
+
+export const SAMPLE_D20 = SAMPLE_D20_0_1_20;
 
 /** The ledger builder's catalogue, one stub entity type per kind; the game's records are the pack's, not the fixture's. */
 const HAND_KINDS = {

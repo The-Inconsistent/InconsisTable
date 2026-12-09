@@ -402,6 +402,10 @@ func (ex *exporter) actorList() ([]any, error) {
 				a["spawnOptions"] = r.Actor.SpawnOptions
 			}
 		}
+		// The entry it was fielded from (house decision #231), while it is exported.
+		if r.Actor.CodexEntryID != nil && ex.entries[*r.Actor.CodexEntryID] {
+			a["codexEntryId"] = *r.Actor.CodexEntryID
+		}
 		if len(r.Conditions) > 0 {
 			list := make([]any, len(r.Conditions))
 			for i, c := range r.Conditions {

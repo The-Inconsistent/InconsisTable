@@ -9,6 +9,7 @@ import (
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/campaign/eventlog"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core"
 	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/encounter"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/ruleset/compiled"
 )
@@ -16,16 +17,18 @@ import (
 // A codex entry given to a character as a follower, and taken back (house decision #229; the source app's GIVE and
 // TAKE BACK of a Codex NPC, rules-flow §11.208, which work as an item's, §11.112-114).
 
-// following is one of this campaign's entries with what a follow reads: its kind, its title and whom it follows.
+// following is one of this campaign's entries with what a follow reads: its kind, its title, whom it follows and its
+// fields (for the kind's category, house decision #231).
 type following struct {
 	Kind, Title string
 	Follows     *string
+	Fields      map[string]any
 }
 
 func followOf(ctx context.Context, tx core.Conn, campaignID, id string) (*following, error) {
 	var f following
-	err := tx.QueryRow(ctx, `SELECT kind, title, follows_actor_id::text FROM codex_entry WHERE id = $1 AND campaign_id = $2`,
-		id, campaignID).Scan(&f.Kind, &f.Title, &f.Follows)
+	err := tx.QueryRow(ctx, `SELECT kind, title, follows_actor_id::text, fields FROM codex_entry WHERE id = $1 AND campaign_id = $2`,
+		id, campaignID).Scan(&f.Kind, &f.Title, &f.Follows, &f.Fields)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, cs.Fail("entryNotFound")
 	}
@@ -54,6 +57,10 @@ func Follow(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result
 	if rules == nil || rules.Ruleset.Codex == nil || rules.Ruleset.Codex.Kinds[e.Kind].Follow == nil {
 		return cs.Result{}, cs.Fail("followNotDeclared", cs.Params{"entry": e.Title})
 	}
+	// The kind's category may keep this entry from being given (house decision #231).
+	if !rules.Ruleset.Codex.Kinds[e.Kind].Follow.Allowed("give", e.Fields) {
+		return cs.Result{}, cs.Fail("followNotAllowed", cs.Params{"entry": e.Title})
+	}
 	if e.Follows != nil {
 		return cs.Result{}, cs.Fail("entryFollows", cs.Params{"entry": e.Title})
 	}
@@ -78,7 +85,31 @@ func Unfollow(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Resu
 	if e.Follows == nil {
 		return cs.Result{}, cs.Fail("entryNotFollowing", cs.Params{"entry": e.Title})
 	}
-	return logFollow(ctx, tx, c, a.Str("id"), nil)
+	w, err := SetFollow(ctx, tx, c.CampaignID, a.Str("id"), nil)
+	if err != nil {
+		return cs.Result{}, err
+	}
+	// Its ally that character runs in the running fight goes back to the GM, still an ally, in the same step (house
+	// decision #231; Auspex: "TAKE BACK ends the follow; its row reverts to GM control and stays an ally").
+	rows, err := tx.Query(ctx, `SELECT c.id::text FROM combatant c JOIN encounter e ON e.id = c.encounter_id
+		JOIN actor a ON a.id = c.actor_id
+		WHERE e.campaign_id = $1 AND e.active AND a.codex_entry_id = $2 AND c.controller_actor_id = $3`, c.CampaignID, a.Str("id"), *e.Follows)
+	if err != nil {
+		return cs.Result{}, err
+	}
+	allies, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return cs.Result{}, err
+	}
+	written := []eventlog.Written{w}
+	for _, ally := range allies {
+		w, err := encounter.SetController(ctx, tx, c.CampaignID, ally, nil)
+		if err != nil {
+			return cs.Result{}, err
+		}
+		written = append(written, w)
+	}
+	return record(ctx, tx, c, written)
 }
 
 // logFollow sets whom the entry follows and logs it as one action, whose id it answers.
@@ -87,8 +118,13 @@ func logFollow(ctx context.Context, tx core.Conn, c cs.Ctx, entryID string, acto
 	if err != nil {
 		return cs.Result{}, err
 	}
+	return record(ctx, tx, c, []eventlog.Written{w})
+}
+
+// record logs what a follow step wrote as one action, whose id it answers.
+func record(ctx context.Context, tx core.Conn, c cs.Ctx, written []eventlog.Written) (cs.Result, error) {
 	id := core.NewUUID()
-	logged, err := eventlog.Record(ctx, tx, c, id, []eventlog.Written{w})
+	logged, err := eventlog.Record(ctx, tx, c, id, written)
 	if err != nil || !logged {
 		return cs.Done(""), err
 	}

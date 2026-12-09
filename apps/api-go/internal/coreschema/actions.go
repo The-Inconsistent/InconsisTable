@@ -186,9 +186,12 @@ var ActionSchema = schema.Union("type",
 		schema.Def("keepSheet", schema.Bool(), false)),
 	// The group Ascends one Tier together (house decision #64).
 	variant("build.ascend", schema.Req("kind", schema.Enum("experience", "milestone")), schema.Def("waivePackage", schema.Bool(), false)),
-	variant("actor.spawn",
-		schema.Req("packVersionId", id),
-		schema.Req("key", schema.String().Min(1).Max(80)),
+	// A pack entry, or one codex entry's stat block fielded (house decision #231): one of the two.
+	schema.Variant{Tag: "actor.spawn", Schema: schema.Object(
+		schema.Req("type", schema.Literal("actor.spawn")),
+		schema.Opt("packVersionId", id),
+		schema.Opt("key", schema.String().Min(1).Max(80)),
+		schema.Opt("fromEntry", id),
 		schema.Req("count", schema.Int().Min(1).Max(maxSpawn)),
 		schema.Def("temporary", schema.Bool(), false),
 		schema.Opt("mob", schema.Int().Min(2).Max(500)),
@@ -202,7 +205,14 @@ var ActionSchema = schema.Union("type",
 		schema.Opt("side", schema.String().Min(1).Max(64)),
 		// The character whose player runs it, when it joins as an ally (house decision #230).
 		schema.Opt("controllerId", id),
-	),
+	).Refine(func(a map[string]any) bool {
+		_, hasVersion := a["packVersionId"]
+		_, hasKey := a["key"]
+		if _, fielded := a["fromEntry"]; fielded {
+			return !hasVersion && !hasKey && a["count"] == float64(1)
+		}
+		return hasVersion && hasKey
+	}, "Spawn from a pack entry or field one codex entry: one of the two")},
 	variant("draft.save", schema.Req("body", BuilderDraftBody)),
 	variant("draft.discard"),
 	variant("actor.rename", schema.Req("id", id), schema.Req("name", actorName)),

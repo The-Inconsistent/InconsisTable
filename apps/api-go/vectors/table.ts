@@ -243,6 +243,8 @@ const ACTORS = [
     resources: { hp: 4 },
     derived: { maxHp: 7 },
     imageId: U(1103),
+    // House decision #231: fielded from a codex entry, which only the GM side is told.
+    codexEntryId: U(543),
   }),
   actor(GHOST, "creature", "Ghost", null, { entity: "noSuchEntity" }),
 ];
@@ -1643,6 +1645,21 @@ for (const controllerId of [ID, null, "", "not-a-uuid", 3, undefined]) {
   record("Action", { type: "encounter.setController", combatantId: ID, actorId: controllerId });
 }
 record("Action", { type: "encounter.setController", actorId: ID });
+// House decision #231: a pack entry or one codex entry fielded, never both, never neither, never a part of the first.
+for (const shape of [
+  { fromEntry: ID, count: 1 },
+  { fromEntry: ID, count: 2 },
+  { fromEntry: ID, count: 1, mob: 3, name: "Pell", side: "party", marker: "red" },
+  { fromEntry: "x", count: 1 },
+  { fromEntry: ID, packVersionId: ID, count: 1 },
+  { fromEntry: ID, key: "goblin", count: 1 },
+  { fromEntry: ID, packVersionId: ID, key: "goblin", count: 1 },
+  { packVersionId: ID, count: 1 },
+  { key: "goblin", count: 1 },
+  { count: 1 },
+  { fromEntry: ID, count: 1, side: "party", controllerId: ID },
+])
+  record("Action", { type: "actor.spawn", ...shape });
 // House decision #92: a spawn's and a roster line's options (ids, each once, at most 10) and marker; encounter.mark.
 const OPTION_LISTS = [
   [],

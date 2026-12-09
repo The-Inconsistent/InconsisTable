@@ -195,11 +195,43 @@ test("a Test cell's chips: worked-out inputs under the cell's own, one per liste
 test("a kind may declare that its entries follow a character, with or without its words and page (house decision #229)", () => {
   const d20 = compileRuleset(SAMPLE_D20_LATEST);
   assert.ok(d20.ok);
-  assert.deepEqual(d20.compiled.ruleset.codex?.kinds.npc?.follow, { label: "Follows", cite: "Sample p.93" });
+  assert.deepEqual(d20.compiled.ruleset.codex?.kinds.npc?.follow?.label, "Follows");
   const ledger = compileRuleset(SAMPLE_LEDGER_RULESET);
   assert.ok(ledger.ok);
   assert.deepEqual(ledger.compiled.ruleset.codex?.kinds.lore?.follow, {});
   assert.equal(compiled.ruleset.codex?.kinds.npc?.follow, undefined);
   assert.equal(problems({ kinds: { lore: { fields: {}, follow: { label: "x".repeat(41) } } } }).length, 1);
   assert.equal(problems({ kinds: { lore: { fields: {}, follow: { cite: "" } } } }).length, 1);
+});
+
+test("a follow names a ref field for its stats and an enum field for its category, and only its values (house decision #231)", () => {
+  const d20 = compileRuleset(SAMPLE_D20_LATEST);
+  assert.ok(d20.ok);
+  assert.deepEqual(d20.compiled.ruleset.codex?.kinds.npc?.follow, {
+    label: "Follows",
+    cite: "Sample p.93",
+    stats: "patron",
+    category: { field: "stance", give: ["friend", "rival"], foe: ["rival"], playerRuns: ["friend", "rival"] },
+  });
+  const npc = SAMPLE_D20_LATEST.codex!.kinds.npc!;
+  const follow = (f: object) => {
+    const codex = { kinds: { ...SAMPLE_D20_LATEST.codex!.kinds, npc: { ...npc, follow: { ...npc.follow, ...f } } } };
+    const r = compileRuleset({ ...SAMPLE_D20_LATEST, codex });
+    return r.ok ? [] : r.problems.map((p) => `${p.path}: ${p.message}`);
+  };
+  assert.deepEqual(follow({ stats: "mood" }), ['codex.kinds.npc.follow.stats: "mood" is not a ref field of npc']);
+  assert.deepEqual(follow({ stats: "nope" }), ['codex.kinds.npc.follow.stats: "nope" is not a ref field of npc']);
+  assert.deepEqual(follow({ category: { field: "patron" } }), [
+    'codex.kinds.npc.follow.category.field: "patron" is not an enum field of npc',
+  ]);
+  assert.deepEqual(
+    follow({ category: { field: "stance", give: ["friend"], foe: ["warm"], playerRuns: ["x", "rival"] } }),
+    [
+      'codex.kinds.npc.follow.category.foe[0]: "warm" is not a value',
+      'codex.kinds.npc.follow.category.playerRuns[0]: "x" is not a value',
+    ],
+  );
+  // An empty list allows no value; a category with no lists allows every one.
+  assert.deepEqual(follow({ category: { field: "stance", give: [] } }), []);
+  assert.deepEqual(follow({ category: { field: "stance" } }), []);
 });

@@ -16,7 +16,8 @@ import (
 //
 //   - hidden: a `gm` value (or one the manifest never declared) reaches a seat only on the GM side of that actor's kind.
 //   - owner: an `owner` value reaches a seat only on the GM side of that kind or holding that actor.
-//   - private: an actor's ledger, items, spawn options and owner id reach a seat only on that GM side or holding it.
+//   - private: an actor's ledger, items, spawn options, owner id and codex entry (house decision #231) reach a seat
+//     only on that GM side or holding it.
 //   - served: the GM side of a kind does receive the hidden values of every actor of that kind it is sent.
 //
 // gmSideOf is written from the house decisions, not read from SightOf or CanInCampaign, so a change to either that
@@ -132,8 +133,8 @@ func secretsSnapshot(mode string) Snapshot {
 			Derived:   map[string]float64{}, Conditions: []string{},
 			Items:        []cs.ActorItem{{ID: "item-" + id, Kind: "gear"}},
 			Ledger:       &cs.ActorLedger{Build: json.RawMessage(`{}`)},
-			SpawnOptions: []string{"elite"},
-			ImageID:      &pic, ImageRevealed: id == "companion",
+			SpawnOptions: []string{"elite"}, CodexEntryID: &pic,
+			ImageID: &pic, ImageRevealed: id == "companion",
 		}
 	}
 	return Snapshot{State: cs.LiveState{
@@ -209,8 +210,8 @@ func TestEverySeatReceivesOnlyItsActorValues(t *testing.T) {
 					}
 				}
 				if !gmSide && !holds {
-					if a.Ledger != nil || len(a.Items) > 0 || len(a.SpawnOptions) > 0 || a.OwnerUserID != nil {
-						fail("private: %s received %s's ledger, items, spawn options or owner", who, a.ID)
+					if a.Ledger != nil || len(a.Items) > 0 || len(a.SpawnOptions) > 0 || a.OwnerUserID != nil || a.CodexEntryID != nil {
+						fail("private: %s received %s's ledger, items, spawn options, owner or codex entry", who, a.ID)
 					}
 				}
 				// Its picture (house decision #155): the GM side, the holder, or once shown to the table.

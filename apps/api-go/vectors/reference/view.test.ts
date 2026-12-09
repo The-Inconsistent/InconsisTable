@@ -511,7 +511,15 @@ test("a gm entry field reaches only the side that reads GM notes; the player and
   assert.deepEqual(defs(ctx(member("player"), "u-x"), "npc"), ["disposition", "home", "mood"]);
   assert.deepEqual(defs(ctx({ kind: "token", role: "screen", characterIds: [] }, null), "faction"), []);
   assert.deepEqual(defs(ctx(member("cogm", ["combat"]), "u-co"), "npc"), ["disposition", "home", "mood"]);
-  assert.deepEqual(defs(ctx(member("gm"), "u-gm"), "npc"), ["disposition", "home", "kin", "look", "mood", "patron"]);
+  assert.deepEqual(defs(ctx(member("gm"), "u-gm"), "npc"), [
+    "disposition",
+    "home",
+    "kin",
+    "look",
+    "mood",
+    "patron",
+    "stance",
+  ]);
 });
 
 test("an entry that follows a character reaches every seat, revealed or not, cut as a revealed one is (house decision #229)", () => {

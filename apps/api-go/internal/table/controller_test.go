@@ -169,6 +169,28 @@ func TestASpawnedAllyJoinsWithItsRunner(t *testing.T) {
 	})
 }
 
+// The GM hands a player only an ally its codex entry's category lets a player run (house decision #231, on the
+// follower fixture of field_test.go); an ally fielded from no entry is unrestricted.
+func TestOnlyTheGMRunsAnAllyItsCategoryKeeps(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		r := newFieldRoom(t, tx)
+		r.send(r.gm, map[string]any{"type": "encounter.start"})
+		guardEntry := r.person("Gate guard", "guard", "wolf")
+		r.send(r.gm, field(guardEntry, map[string]any{"side": "party"}))
+		r.send(r.gm, field(r.person("Old Hask", "friend", "lich"), map[string]any{"side": "party"}))
+		guard, hask := r.combatant(r.spawned("Gate guard")), r.combatant(r.spawned("Old Hask"))
+		r.refused(r.gm, setController(guard, r.hero), "entryGMRuns")
+		r.send(r.gm, setController(guard, nil))
+		r.send(r.gm, setController(hask, r.hero))
+		if got := r.controllerOf(hask); got != r.hero {
+			t.Fatalf("the friend is run by %q", got)
+		}
+		// Its entry deleted, the guard was fielded from none, so a player may run it.
+		r.send(r.gm, map[string]any{"type": "codex.delete", "id": guardEntry})
+		r.send(r.gm, setController(guard, r.hero))
+	})
+}
+
 // Under a seated order the party side is the side `party` (the second shape): the player who runs the ally sends its
 // owner's strike on the ally's turn only, and nobody else's seat may.
 func TestThePlayerWhoRunsAnAllySendsItsStrikeOnItsTurn(t *testing.T) {

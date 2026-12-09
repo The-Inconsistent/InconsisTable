@@ -55,10 +55,10 @@ func rerank(ctx context.Context, tx core.Conn, encounterID string) error {
 	return renumber(ctx, tx, RankIDs(rows))
 }
 
-// sideFor is the side an actor joins (house decision #60). With a sides order a given side must be one of the manifest's;
+// SideFor is the side an actor joins (house decision #60). With a sides order a given side must be one of the manifest's;
 // none given, the actor joins the side that lists its entity type, and one on no side is refused by name. With any other
 // order the side must be party, foe or other.
-func sideFor(rules *engine.CompiledRuleset, given, entity, name string) (string, error) {
+func SideFor(rules *engine.CompiledRuleset, given, entity, name string) (string, error) {
 	var init *engine.Initiative
 	if rules != nil {
 		init = rules.Ruleset.Initiative
@@ -94,14 +94,18 @@ func AddCombatants(ctx context.Context, tx core.Conn, campaignID, encounterID st
 			wanted = append(wanted, id)
 		}
 	}
-	rows, err := tx.Query(ctx, `SELECT id::text, name, coalesce(entity_type, ''), kind FROM actor WHERE campaign_id = $1 AND id = ANY($2::uuid[])`, campaignID, wanted)
+	rows, err := tx.Query(ctx, `SELECT a.id::text, a.name, coalesce(a.entity_type, ''), a.kind, e.kind, e.title, e.fields
+		FROM actor a LEFT JOIN codex_entry e ON e.id = a.codex_entry_id WHERE a.campaign_id = $1 AND a.id = ANY($2::uuid[])`, campaignID, wanted)
 	if err != nil {
 		return err
 	}
-	type found struct{ id, name, entity, kind string }
+	type found struct {
+		id, name, entity, kind string
+		entry                  fieldedEntry
+	}
 	actors, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (found, error) {
 		var f found
-		return f, r.Scan(&f.id, &f.name, &f.entity, &f.kind)
+		return f, r.Scan(&f.id, &f.name, &f.entity, &f.kind, &f.entry.kind, &f.entry.title, &f.entry.fields)
 	})
 	if err != nil {
 		return err
@@ -129,7 +133,7 @@ func AddCombatants(ctx context.Context, tx core.Conn, campaignID, encounterID st
 	party := partyOf(rules)
 	sides, shown := map[string]string{}, map[string]string{}
 	for _, a := range actors {
-		if sides[a.id], err = sideFor(rules, side, a.entity, a.name); err != nil {
+		if sides[a.id], err = SideFor(rules, side, a.entity, a.name); err != nil {
 			return err
 		}
 		shown[a.id] = visibility
@@ -139,6 +143,14 @@ func AddCombatants(ctx context.Context, tx core.Conn, campaignID, encounterID st
 		}
 		if controllerID != "" && !ally {
 			return cs.Fail("notAnAlly")
+		}
+		// One fielded from a codex entry fights as a foe, and is run by a player, only as its kind's category allows
+		// (house decision #231).
+		if sides[a.id] != party && !a.entry.allowed(rules, "foe") {
+			return cs.Fail("entryNotFoe", cs.Params{"entry": *a.entry.title})
+		}
+		if controllerID != "" && !a.entry.allowed(rules, "playerRuns") {
+			return cs.Fail("entryGMRuns", cs.Params{"entry": *a.entry.title})
 		}
 	}
 	var controller *string
@@ -155,6 +167,21 @@ func AddCombatants(ctx context.Context, tx core.Conn, campaignID, encounterID st
 		}
 	}
 	return rerank(ctx, tx, encounterID)
+}
+
+// fieldedEntry is the codex entry an actor was fielded from (house decision #231): every part nil when none.
+type fieldedEntry struct {
+	kind, title *string
+	fields      map[string]any
+}
+
+// allowed says whether the entry's value is in its kind's category list; an actor fielded from no entry, or a kind with
+// no category, is unrestricted.
+func (e fieldedEntry) allowed(rules *engine.CompiledRuleset, list string) bool {
+	if e.kind == nil || rules == nil || rules.Ruleset.Codex == nil {
+		return true
+	}
+	return rules.Ruleset.Codex.Kinds[*e.kind].Follow.Allowed(list, e.fields)
 }
 
 // checkController refuses a runner that is not a character of the party in this campaign (house decision #230); it
@@ -240,6 +267,22 @@ func setController(ctx context.Context, tx core.Conn, c cs.Ctx, combatantID stri
 	w, err := SetController(ctx, tx, c.CampaignID, combatantID, actorID)
 	if err != nil {
 		return cs.Result{}, err
+	}
+	// The GM hands a player only an ally its entry's category lets a player run (house decision #231). Checked here, not
+	// in SetController, so Undo and Redo put back what was, as they do a runner.
+	if _, named := actorID.(string); named {
+		var e fieldedEntry
+		if err := tx.QueryRow(ctx, `SELECT e.kind, e.title, e.fields FROM combatant c JOIN actor a ON a.id = c.actor_id
+			LEFT JOIN codex_entry e ON e.id = a.codex_entry_id WHERE c.id = $1`, combatantID).Scan(&e.kind, &e.title, &e.fields); err != nil {
+			return cs.Result{}, err
+		}
+		rules, err := compiled.Load(ctx, tx, c.CampaignID)
+		if err != nil {
+			return cs.Result{}, err
+		}
+		if !e.allowed(rules, "playerRuns") {
+			return cs.Result{}, cs.Fail("entryGMRuns", cs.Params{"entry": *e.title})
+		}
 	}
 	actionID := core.NewUUID()
 	logged, err := eventlog.Record(ctx, tx, c, actionID, []eventlog.Written{w})

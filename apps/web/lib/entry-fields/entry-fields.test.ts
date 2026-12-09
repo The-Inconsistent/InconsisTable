@@ -57,7 +57,7 @@ const npc = (fields: CodexEntry["fields"]): CodexEntry => ({
 test("the declared fields of a kind, in order; none without a block or a ruleset", () => {
   assert.deepEqual(
     declaredFields({ ruleset, kind: "npc" }).map((f) => f.id),
-    ["mood", "disposition", "patron", "home", "look", "kin"],
+    ["mood", "disposition", "patron", "home", "look", "kin", "stance"],
   );
   assert.deepEqual(declaredFields({ ruleset, kind: "adventure" }), []);
   assert.deepEqual(declaredFields({ ruleset: null, kind: "npc" }), []);

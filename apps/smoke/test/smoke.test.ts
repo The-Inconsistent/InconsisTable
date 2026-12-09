@@ -1706,7 +1706,7 @@ test("entry fields: the ruleset declares them, the GM sets them, a player and th
     const manifest = (await c.get<RulesReply>(`/campaigns/${campaignId}/rules`)).body.ruleset?.manifest as Defs;
     return Object.keys(manifest?.codex?.kinds[kind]?.fields ?? {}).sort();
   };
-  assert.deepEqual(await defsOf(me, "npc"), ["disposition", "home", "kin", "look", "mood", "patron"]);
+  assert.deepEqual(await defsOf(me, "npc"), ["disposition", "home", "kin", "look", "mood", "patron", "stance"]);
   assert.deepEqual(await defsOf(me, "faction"), ["marks", "seat", "standing"]);
   assert.deepEqual(await defsOf(caller(anaDevice), "npc"), ["disposition", "home", "mood"]);
   assert.deepEqual(await defsOf(caller(anaDevice), "faction"), []);
@@ -1761,6 +1761,65 @@ test("entry fields: the ruleset declares them, the GM sets them, a player and th
   await eventually(() => fieldsOf(otherOwner, plainNpc) !== undefined, "saved");
   assert.deepEqual(fieldsOf(otherOwner, plainNpc), {});
   for (const c of [owner, ana, screen, otherOwner]) c.socket.close();
+});
+
+// House decision #231 on the invented d20: a friend given to Ana's character; her phone is served the person's gm
+// stat block through the rules route and Ben's is not; a guard is refused as a gift; fielded from the codex, the
+// friend is an ally, in full, and the GM reads whence it came.
+test("a follower's stat block on its holder's phone, and fielded from the codex as an ally (#322)", async () => {
+  const ownerDevice = await device("fo-owner");
+  const me = caller(ownerDevice);
+  const rs = await me.post<RulesetReply>("/rulesets", SAMPLE_D20);
+  const pk = await me.post<PackReply>("/packs", SAMPLE_PACK);
+  const made = await me.post<{ campaignId: string }>("/campaigns", { name: "Fo", rulesetVersionId: rs.body.versionId });
+  const { campaignId } = made.body;
+  const owner = connect({ auth: { campaignId, cookie: ownerDevice } });
+  await owner.until(() => true);
+  ok(await owner.send({ type: "campaign.attachPack", packVersionId: pk.body.versionId }));
+  const anaDevice = await seatPlayer(owner, "fo-ana");
+  const benDevice = await seatPlayer(owner, "fo-ben");
+  const seated = await owner.until((s) => s.access.members.filter((m) => m.characterIds.length > 0).length === 2);
+  const anaHeld = seated.access.members.find((m) => m.userId === uid("fo-ana"))!.characterIds[0]!;
+  ok(await owner.send({ type: "session.start" }));
+
+  const friend = ok(
+    await owner.send({
+      type: "codex.save",
+      kind: "npc",
+      title: "Old Hask",
+      fields: { stance: "friend", patron: "ember-wisp" },
+    }),
+  ).id!;
+  const guard = ok(
+    await owner.send({ type: "codex.save", kind: "npc", title: "Gate guard", fields: { stance: "guard" } }),
+  ).id!;
+  refused(await owner.send({ type: "codex.follow", id: guard, actorId: anaHeld }), "followNotAllowed");
+  ok(await owner.send({ type: "codex.follow", id: friend, actorId: anaHeld }));
+
+  // The holder's phone is served the gm creature by the follower's id; another phone is served nothing, and neither
+  // reads the creature by its key.
+  const stats = `/campaigns/${campaignId}/rules?follower=${friend}`;
+  const byKey = `/campaigns/${campaignId}/rules?type=creature&key=ember-wisp&limit=1`;
+  assert.deepEqual(keysOf((await caller(anaDevice).get<RulesReply>(stats)).body), ["ember-wisp"]);
+  assert.deepEqual(keysOf((await caller(benDevice).get<RulesReply>(stats)).body), []);
+  assert.deepEqual(keysOf((await caller(anaDevice).get<RulesReply>(byKey)).body), []);
+
+  // Fielded from the codex with a foe's side asked: it joins the party side in full, named after the entry.
+  ok(await owner.send({ type: "encounter.start" }));
+  refused(await owner.send({ type: "actor.spawn", fromEntry: guard, count: 1 }), "fieldNoStats");
+  ok(await owner.send({ type: "actor.spawn", fromEntry: friend, count: 1, side: "foe", visibility: "bar" }));
+  const fought = await owner.until((s) => s.actors.some((a) => a.name === "Old Hask"));
+  const hask = fought.actors.find((a) => a.name === "Old Hask")!;
+  assert.equal(hask.codexEntryId, friend);
+  const joined = fought.encounter?.combatants.find((c) => c.actorId === hask.id);
+  assert.deepEqual([joined?.side, joined?.visibility, joined?.controllerId], ["party", "full", anaHeld]);
+  // Taken back, its ally is the GM's again, still an ally.
+  ok(await owner.send({ type: "codex.unfollow", id: friend }));
+  const back = await owner.until(
+    (s) => s.encounter?.combatants.find((c) => c.actorId === hask.id)?.controllerId === null,
+  );
+  assert.equal(back.encounter?.combatants.find((c) => c.actorId === hask.id)?.side, "party");
+  owner.socket.close();
 });
 
 // House decision #89 on the invented fixtures: a place's dangers (rows filled from a creature and written by hand), a

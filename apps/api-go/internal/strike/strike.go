@@ -30,14 +30,21 @@ import (
 func Apply(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
 	strikeID, attackerID, targetID := a.Str("strikeId"), a.Str("attackerId"), a.Str("targetId")
 	// The side that runs the fight applies any strike; the seat that holds the attacker only its own (house decision
-	// #113), whose writes the server's plan decides, so they are not asked of the seat's editableBy. A seat that is
-	// neither is refused before the ruleset is read, so it cannot probe which strikes exist.
+	// #113), or of an ally it runs (house decision #230), whose writes the server's plan decides, so they are not asked of
+	// the seat's editableBy. A seat that is neither is refused before the ruleset is read, so it cannot probe which
+	// strikes exist.
 	notRunner := cs.RequirePerm(c, "encounter:run", "")
 	if notRunner != nil && !cs.CanInCampaign(c, "character:edit:own", attackerID) {
 		if notRunner.Code == "screenReadOnly" {
 			return cs.Result{}, notRunner
 		}
-		return cs.Result{}, cs.Fail("notYourCharacter")
+		runs, err := turn.Runs(ctx, tx, c, attackerID)
+		if err != nil {
+			return cs.Result{}, err
+		}
+		if !runs {
+			return cs.Result{}, cs.Fail("notYourCharacter")
+		}
 	}
 	rc, err := ruleset.Open(ctx, tx, c)
 	if err != nil {
@@ -132,7 +139,7 @@ func Apply(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result,
 	return cs.Result{OK: true, ID: id}, nil
 }
 
-// ownerMay is the rest of the owner's path (house decision #113), once the seat holds the attacker and the strike is
+// ownerMay is the rest of the owner's path (house decision #113), once the seat holds or runs the attacker and the strike is
 // its owner's: the attacker is the combatant acting now (in a sides order, the member acting), a session runs, and the
 // target is shown in full. Everything is read from the room as it stands, never the client.
 func ownerMay(ctx context.Context, tx core.Conn, c cs.Ctx, attackerID, targetID string) error {

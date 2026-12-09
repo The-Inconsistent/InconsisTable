@@ -14,6 +14,7 @@ import (
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/codex"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core"
 	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/encounter"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/encounter/turn"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/request"
@@ -499,6 +500,40 @@ func takeBack(ctx context.Context, tx core.Conn, c cs.Ctx, rules *engine.Compile
 				passed = append(passed, skipped{ActorID: gone, Reason: "deleted"})
 			}
 			written = append(written, w)
+			continue
+		}
+		if t.Combatant != "" {
+			// Who runs an ally (house decision #230): set back while it holds what the step left. A combatant out of the
+			// fight, or a runner deleted since, is passed over.
+			current, err := encounter.Controller(ctx, tx, cid, t.Combatant)
+			if named, ok := logged.After.(string); ok && err == nil && current == nil {
+				// The runner the step named is gone (ON DELETE SET NULL cleared it): nothing to take back.
+				var here bool
+				if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM actor WHERE id = $1 AND campaign_id = $2)`,
+					named, cid).Scan(&here); err != nil {
+					return nil, nil, err
+				}
+				if !here {
+					passed = append(passed, skipped{ActorID: named, Reason: "deleted"})
+					continue
+				}
+			}
+			if err == nil {
+				inverse, refused := eventlog.Invert(logged, current)
+				if refused != nil {
+					return nil, nil, refused
+				}
+				var w eventlog.Written
+				if w, err = encounter.SetController(ctx, tx, cid, t.Combatant, inverse.Value); err == nil {
+					written = append(written, w)
+					continue
+				}
+			}
+			var refusal *cs.Error
+			if !errors.As(err, &refusal) || (refusal.Code != "notInFight" && refusal.Code != "characterNotFound") {
+				return nil, nil, err
+			}
+			passed = append(passed, skipped{Reason: "deleted"})
 			continue
 		}
 		if t.Clock != "" {

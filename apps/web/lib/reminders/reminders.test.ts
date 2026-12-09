@@ -19,6 +19,7 @@ const combatant = (id: string, conditions: Combatant["conditions"]): Combatant =
   states: [],
   members: null,
   conditions,
+  controllerId: null,
 });
 
 const fight = (currentId: string | null): Encounter =>

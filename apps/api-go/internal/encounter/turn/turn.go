@@ -70,6 +70,20 @@ func Active(ctx context.Context, conn core.Conn, campaignID string) (*Encounter,
 	return &e, nil
 }
 
+// Runs says whether the seat runs actorID as an ally (house decision #230): in the campaign's running encounter, its
+// combatant's controller is a character the seat holds. Its spends and its owner's strikes take this beside holding it;
+// nothing else does (view.HeldBy stays what the seat holds).
+func Runs(ctx context.Context, conn core.Conn, c cs.Ctx, actorID string) (bool, error) {
+	if c.Seat.Kind == cs.SeatAdmin || len(c.Seat.CharacterIDs) == 0 {
+		return false, nil
+	}
+	var runs bool
+	err := conn.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM combatant k JOIN encounter e ON e.id = k.encounter_id
+		WHERE e.campaign_id = $1 AND e.active AND k.actor_id = $2 AND k.controller_actor_id = ANY($3::uuid[]))`,
+		c.CampaignID, actorID, c.Seat.CharacterIDs).Scan(&runs)
+	return runs, err
+}
+
 // Ordered is the combatants of one encounter in turn order.
 func Ordered(ctx context.Context, conn core.Conn, encounterID string) ([]Combatant, error) {
 	rows, err := conn.Query(ctx, `SELECT id::text, actor_id::text, side, done, held, barred FROM combatant

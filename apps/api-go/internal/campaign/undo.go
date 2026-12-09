@@ -465,7 +465,8 @@ func takeBack(ctx context.Context, tx core.Conn, c cs.Ctx, rules *engine.Compile
 		}
 		if t.Follow != "" {
 			// Whom a codex entry follows (house decision #229): set back while it holds what the step left; a deleted entry
-			// is passed over, and so is a character deleted since, which SetFollow writes as nobody.
+			// is passed over, and so is a character deleted since: one the step left it following (its delete left the
+			// entry following nobody), or one it would follow again, which SetFollow writes as nobody.
 			current, err := codex.Follows(ctx, tx, cid, t.Follow)
 			var refusal *cs.Error
 			if errors.As(err, &refusal) && refusal.Code == "entryNotFound" {
@@ -474,6 +475,17 @@ func takeBack(ctx context.Context, tx core.Conn, c cs.Ctx, rules *engine.Compile
 			}
 			if err != nil {
 				return nil, nil, err
+			}
+			if left, _ := logged.After.(string); left != "" && current == nil {
+				var here bool
+				if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM actor WHERE id::text = $1 AND campaign_id = $2)`,
+					left, cid).Scan(&here); err != nil {
+					return nil, nil, err
+				}
+				if !here {
+					passed = append(passed, skipped{ActorID: left, Reason: "deleted"})
+					continue
+				}
 			}
 			inverse, refused := eventlog.Invert(logged, current)
 			if refused != nil {

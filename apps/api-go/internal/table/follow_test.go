@@ -128,5 +128,37 @@ func TestDeletingTheCharacterLeavesItsFollowerFollowingNobody(t *testing.T) {
 		if got := r.followsOf(r.gm, tale); got != "nobody" {
 			t.Fatalf("after the Redo it follows %q", got)
 		}
+		// Undo of the oath's follow, whose character is gone, passes over it: the GM is not stuck on it.
+		undoAs(r.play, r.gm)
+		r.send(r.gm, undoLine(dbtest.Scalar[string](t, tx, `SELECT action_id::text FROM session_event WHERE campaign_id = $1
+			AND type = 'delta' AND payload->'target'->>'follow' = $2 ORDER BY created_at LIMIT 1`, r.room.ID, oath)))
+		if got := r.followsOf(r.gm, oath); got != "nobody" {
+			t.Fatalf("after the Undo it follows %q", got)
+		}
+		// So does the Redo of a take back whose character went after its Undo.
+		r.send(r.gm, follow(oath, r.hero))
+		r.send(r.gm, unfollow(oath))
+		dropped := r.newest()
+		undoAs(r.play, r.gm)
+		r.send(r.gm, map[string]any{"type": "actor.delete", "id": r.hero})
+		r.send(r.gm, redoLine(dropped))
+		if got := r.followsOf(r.gm, oath); got != "nobody" {
+			t.Fatalf("after the Redo of the take back it follows %q", got)
+		}
+	})
+}
+
+func TestAFollowNamesOnlyThisRoomsEntriesAndCharacters(t *testing.T) {
+	db := dbtest.Open(t)
+	lib := importLedger(t, db)
+	dbtest.Tx(t, db, func(tx pgx.Tx) {
+		r := newItemRoom(t, tx, lib)
+		there := ledgerPlay(t, tx, lib)
+		theirs := there.send(there.room.GM(), map[string]any{"type": "codex.save", "kind": "lore", "title": "Their tale"}).ID
+		theirHero := there.room.Actor(t, tx, "pc", "Stranger", "")
+		oath := r.send(r.gm, map[string]any{"type": "codex.save", "kind": "lore", "title": "The sworn blade"}).ID
+		r.refused(r.gm, follow(theirs, r.hero), "entryNotFound")
+		r.refused(r.gm, follow(oath, theirHero), "characterNotFound")
+		r.refused(r.gm, unfollow(theirs), "entryNotFound")
 	})
 }

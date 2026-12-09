@@ -506,6 +506,18 @@ func takeBack(ctx context.Context, tx core.Conn, c cs.Ctx, rules *engine.Compile
 			// Who runs an ally (house decision #230): set back while it holds what the step left. A combatant out of the
 			// fight, or a runner deleted since, is passed over.
 			current, err := encounter.Controller(ctx, tx, cid, t.Combatant)
+			if named, ok := logged.After.(string); ok && err == nil && current == nil {
+				// The runner the step named is gone (ON DELETE SET NULL cleared it): nothing to take back.
+				var here bool
+				if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM actor WHERE id = $1 AND campaign_id = $2)`,
+					named, cid).Scan(&here); err != nil {
+					return nil, nil, err
+				}
+				if !here {
+					passed = append(passed, skipped{ActorID: named, Reason: "deleted"})
+					continue
+				}
+			}
 			if err == nil {
 				inverse, refused := eventlog.Invert(logged, current)
 				if refused != nil {

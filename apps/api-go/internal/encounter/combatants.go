@@ -188,7 +188,7 @@ func Controller(ctx context.Context, conn core.Conn, campaignID, combatantID str
 
 // SetController names the character whose player runs an ally, or the GM (actorID nil), and says what it changed as
 // the log keeps it: encounter.setController, and its Undo and Redo (house decision #230). The ally's pending asks are
-// cancelled, as Auspex clears them: they were asked by whoever ran it before.
+// deleted, as Auspex's clearAllySpends does: they were asked by whoever ran it before.
 func SetController(ctx context.Context, tx core.Conn, campaignID, combatantID string, actorID any) (eventlog.Written, error) {
 	var side, kind, actorOf string
 	var before *string
@@ -228,8 +228,8 @@ func SetController(ctx context.Context, tx core.Conn, campaignID, combatantID st
 	if _, err := tx.Exec(ctx, `UPDATE combatant SET controller_actor_id = $1 WHERE id = $2`, after, combatantID); err != nil {
 		return eventlog.Written{}, err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE spend_request SET status = 'cancelled', resolved_at = now()
-		WHERE campaign_id = $1 AND actor_id = $2 AND status = 'pending'`, campaignID, actorOf); err != nil {
+	if _, err := tx.Exec(ctx, `DELETE FROM spend_request WHERE campaign_id = $1 AND actor_id = $2 AND status = 'pending'`,
+		campaignID, actorOf); err != nil {
 		return eventlog.Written{}, err
 	}
 	return w, nil

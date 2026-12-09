@@ -100,9 +100,14 @@ func TestTheGMNamesWhoRunsAnAlly(t *testing.T) {
 		if handed == "" {
 			t.Fatal("handing the ally on logged nothing")
 		}
-		if got := p.requestStatus(asked); got != "cancelled" {
-			t.Fatalf("the former runner's ask is %s, want cancelled", got)
+		if n := dbtest.Scalar[int](t, tx, `SELECT count(*)::int FROM spend_request WHERE id = $1`, asked); n != 0 {
+			t.Fatal("the former runner's ask is still there")
 		}
+		// The room still loads with the step in its log, and HISTORY lists it to the GM.
+		if h := dbtest.Must[[]cs.HistoryLine](t)(ReadHistory(t.Context(), tx, gm)); len(h) == 0 || h[0].ID != handed {
+			t.Fatalf("the GM's HISTORY does not start with the hand-on: %+v", h)
+		}
+		p.seatView(runner)
 		p.refused(runner, ask(tusk, "rallyBeside", nil), "notYourCharacter")
 		id := p.send(other, ask(tusk, "rallyBeside", nil)).ID
 		p.send(gm, map[string]any{"type": "request.approve", "id": id})
@@ -123,10 +128,15 @@ func TestTheGMNamesWhoRunsAnAlly(t *testing.T) {
 		if got := p.controllerOf(ally); got != "" {
 			t.Fatalf("cleared, the ally is run by %q", got)
 		}
-		p.send(gm, setController(ally, wren))
+		named := p.send(gm, setController(ally, wren)).ID
 		p.send(gm, map[string]any{"type": "actor.delete", "id": wren})
 		if got := p.controllerOf(ally); got != "" {
 			t.Fatalf("its runner deleted, the ally is run by %q", got)
+		}
+		// Undo of naming the deleted runner has nothing to take back: it is passed over, not refused.
+		p.send(gm, map[string]any{"type": "event.undo", "actionId": named})
+		if got := p.controllerOf(ally); got != "" {
+			t.Fatalf("after Undo the ally is run by %q, want the GM", got)
 		}
 	})
 }

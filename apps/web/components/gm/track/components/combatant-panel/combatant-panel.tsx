@@ -282,7 +282,8 @@ export function CombatantPanel({
           onPick={(marker) => run({ type: "encounter.mark", combatantId: c.id, marker })}
           name={c.name}
         />
-        {/* Every creature, on any side: the client is not told which ones are temporary, the server is. */}
+        {/* ponytail: shown on every creature on any side, since the snapshot does not say which are temporary; send a
+            combatant's temporary flag to the GM side and show KEEP only on those. */}
         {actor && !PARTY_KINDS.has(actor.kind) && (
           <label className="row" style={{ display: "flex", minHeight: 44 }}>
             <input type="checkbox" checked={c.keep} onChange={handleKeep} style={{ minHeight: 24 }} />

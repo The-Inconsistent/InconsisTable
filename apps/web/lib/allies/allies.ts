@@ -16,7 +16,7 @@ import type { CodexKindDef, Ruleset } from "@inconsistable/rules-engine";
 export type Follow = NonNullable<CodexKindDef["follow"]>;
 
 /** The lists of a kind's follow category (house decision #231): who may be given, fight as a foe, be run by a player. */
-export type FollowList = "give" | "foe" | "playerRuns";
+export type FollowList = Exclude<keyof NonNullable<Follow["category"]>, "field">;
 
 /** The two sides a creature may join from the GM's screens: the opposing default, or the party side as an ally. */
 export const JOINS = ["foe", "ally"] as const;

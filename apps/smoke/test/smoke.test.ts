@@ -7779,6 +7779,54 @@ test("sides fixture: an ally spawned on the party side, always in full, rallies 
   for (const c of [owner, ana]) c.socket.close();
 });
 
+// House decision #230 on the invented sides fixture: the GM names the Warden whose player runs an ally; that phone is
+// told who runs it and asks the ally's rally, which the GM approves; another player's ask is refused.
+test("sides fixture: the player who runs an ally asks its rally, and the GM approves (#322)", async () => {
+  const ownerDevice = await device("owner-Runs");
+  const me = caller(ownerDevice);
+  const rs = await me.post<RulesetReply>("/rulesets", SAMPLE_SKIRMISH);
+  const pk = await me.post<PackReply>("/packs", SAMPLE_SKIRMISH_PACK);
+  assert.deepEqual([rs.status, pk.status], [201, 201]);
+  const made = await me.post<{ campaignId: string }>("/campaigns", {
+    name: "Runs",
+    rulesetVersionId: rs.body.versionId,
+  });
+  const { campaignId } = made.body;
+  const owner = connect({ auth: { campaignId, cookie: ownerDevice } });
+  await owner.until(() => true);
+  ok(await owner.send({ type: "campaign.attachPack", packVersionId: pk.body.versionId }));
+  const ana = connect({ auth: { campaignId, cookie: await seatPlayer(owner, "ana-Runs") } });
+  const bo = connect({ auth: { campaignId, cookie: await seatPlayer(owner, "bo-Runs") } });
+  ok(await owner.send({ type: "session.start" }));
+  ok(await owner.send({ type: "encounter.start" }));
+  const cast = await owner.until((x) => x.actors.some((a) => a.name === "ana-Runs"));
+  const anaCharacter = cast.actors.find((a) => a.name === "ana-Runs")!.id;
+  ok(
+    await owner.send({
+      type: "actor.spawn",
+      packVersionId: pk.body.versionId,
+      key: "ash-hound",
+      count: 1,
+      name: "Tusk",
+      side: "wardens",
+      controllerId: anaCharacter,
+    }),
+  );
+  // The runner's phone is told who runs the ally.
+  const seen = await ana.until((x) => x.encounter?.combatants.some((c) => c.name === "Tusk") === true);
+  const tusk = seen.encounter!.combatants.find((c) => c.name === "Tusk")!;
+  assert.equal(tusk.controllerId, anaCharacter);
+
+  ok(await owner.send(fillMomentum(2)));
+  await owner.until((x) => momentum(x) === 2);
+  const rally = { type: "request.send", spendId: "rallyBeside", actorId: tusk.actorId, inputs: {} } as const;
+  refused(await bo.send(rally), "notYourCharacter");
+  const asked = ok(await ana.send(rally)).id!;
+  ok(await owner.send({ type: "request.approve", id: asked }));
+  await owner.until((x) => momentum(x) === 1);
+  for (const c of [owner, ana, bo]) c.socket.close();
+});
+
 // House decisions #142 to #146: the campaign wizard sends one room document, checked by a dry run, then made; a refusal
 // comes back whole with the path of the step that caused it, and neither it nor the dry run leaves a room behind.
 const WIZARD_PACK = {

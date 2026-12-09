@@ -120,7 +120,14 @@ func sendSpend(ctx context.Context, tx core.Conn, c cs.Ctx, rc *ruleset.Context,
 		return cs.Result{}, cs.Fail("characterNotFound")
 	}
 	if !slices.Contains(heldBy(c), actorID) {
-		return cs.Result{}, cs.Fail("notYourCharacter")
+		// An ally the seat runs asks as its own character does (house decision #230).
+		runs, err := turn.Runs(ctx, tx, c, actorID)
+		if err != nil {
+			return cs.Result{}, err
+		}
+		if !runs {
+			return cs.Result{}, cs.Fail("notYourCharacter")
+		}
 	}
 	if _, err := plan(ctx, rc, spendID, actorID, inputs); err != nil {
 		return cs.Result{}, err

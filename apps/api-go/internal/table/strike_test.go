@@ -54,7 +54,8 @@ const strikeParts = `{
 		"card": "weapons", "cite": "Fixture p.17"}]}
 }`
 
-func newStrikePlay(t *testing.T, tx pgx.Tx) *play {
+// newStrikePlay is a room on the strike fixture; each edit changes the manifest before it is pinned.
+func newStrikePlay(t *testing.T, tx pgx.Tx, edits ...func(map[string]any)) *play {
 	var m, parts map[string]any
 	if err := json.Unmarshal([]byte(harmFixture), &m); err != nil {
 		t.Fatal(err)
@@ -75,6 +76,9 @@ func newStrikePlay(t *testing.T, tx pgx.Tx) *play {
 	m["entities"] = append(entities, parts["arm"])
 	m["strikes"] = parts["strikes"]
 	m["items"] = parts["items"]
+	for _, edit := range edits {
+		edit(m)
+	}
 	out, err := json.Marshal(m)
 	if err != nil {
 		t.Fatal(err)

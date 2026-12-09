@@ -208,6 +208,7 @@ var refusals = map[string]string{
 	"fieldNotDeclared":          "{entry} can't be fielded: the ruleset names no stat block for its kind.",
 	"fieldNoStats":              "{entry} has no stat block to field: pick one first.",
 	"entryNotFoe":               "{entry} fights only beside the party.",
+	"entryGMRuns":               "Only the GM runs {entry}",
 	"itemCounted":               "{item} is counted, not given: add it by hand.",
 	"itemAlready":               "{name} already has {item}.",
 	"itemsFull":                 "{name} holds as many {kind} as they can ({max}).",

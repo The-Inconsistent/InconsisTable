@@ -250,3 +250,65 @@ func TestTheHolderIsServedItsFollowersStatBlock(t *testing.T) {
 		}
 	})
 }
+
+// A followed entry fielded is run by the character it follows: unless the call names another runner, or its category
+// keeps it the GM's (here a guard made to follow by hand, since a guard cannot be given).
+func TestAFieldedFollowerIsRunByTheCharacterItFollows(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		r := newFieldRoom(t, tx)
+		hask := r.person("Old Hask", "friend", "lich")
+		guard := r.person("Gate guard", "guard", "wolf")
+		vell := r.person("Vell", "rival", "wraith")
+		r.send(r.gm, follow(hask, r.hero))
+		dbtest.Exec(t, tx, `UPDATE codex_entry SET follows_actor_id = $1 WHERE id = $2`, r.hero, guard)
+		r.send(r.gm, map[string]any{"type": "encounter.start"})
+
+		r.send(r.gm, field(hask, nil))
+		if got := r.controllerOf(r.combatant(r.spawned("Old Hask"))); got != r.hero {
+			t.Fatalf("the fielded follower is run by %q, want its character", got)
+		}
+		r.send(r.gm, field(hask, map[string]any{"name": "Hask for Bree", "controllerId": r.other}))
+		if got := r.controllerOf(r.combatant(r.spawned("Hask for Bree"))); got != r.other {
+			t.Fatalf("the follower named for Bree is run by %q", got)
+		}
+		r.send(r.gm, field(guard, nil))
+		made := r.spawned("Gate guard")
+		if _, side, _ := r.combatantOf(made); side != "party" || r.controllerOf(r.combatant(made)) != "" {
+			t.Fatalf("the followed guard joined %s run by someone, want party run by the GM", side)
+		}
+		r.refused(r.gm, field(guard, map[string]any{"name": "Guard for Ash", "controllerId": r.hero}), "entryGMRuns")
+		// An entry following nobody joins run by the GM.
+		r.send(r.gm, field(vell, map[string]any{"side": "party"}))
+		if got := r.controllerOf(r.combatant(r.spawned("Vell"))); got != "" {
+			t.Fatalf("an entry following nobody is run by %q", got)
+		}
+	})
+}
+
+// An actor fielded before the fight is checked against its entry's category when it joins.
+func TestAnActorFieldedEarlierJoinsAsItsCategoryAllows(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		r := newFieldRoom(t, tx)
+		r.send(r.gm, field(r.person("Gate guard", "guard", "wolf"), nil))
+		r.send(r.gm, field(r.person("Vell", "rival", "wraith"), nil))
+		r.send(r.gm, field(r.person("Old Hask", "friend", "lich"), nil))
+		guard, vell, hask := r.spawned("Gate guard"), r.spawned("Vell"), r.spawned("Old Hask")
+		r.send(r.gm, map[string]any{"type": "encounter.start"})
+		add := func(id, side string, over map[string]any) map[string]any {
+			a := map[string]any{"type": "encounter.add", "actorIds": []any{id}, "side": side}
+			for k, v := range over {
+				a[k] = v
+			}
+			return a
+		}
+		r.refused(r.gm, add(guard, "foe", nil), "entryNotFoe")
+		r.refused(r.gm, add(guard, "other", nil), "entryNotFoe")
+		r.refused(r.gm, add(guard, "party", map[string]any{"controllerId": r.hero}), "entryGMRuns")
+		r.send(r.gm, add(guard, "party", nil))
+		r.send(r.gm, add(vell, "foe", nil))
+		r.send(r.gm, add(hask, "party", map[string]any{"controllerId": r.hero}))
+		if got := r.controllerOf(r.combatant(hask)); got != r.hero {
+			t.Fatalf("the friend joined run by %q", got)
+		}
+	})
+}

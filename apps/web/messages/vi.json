@@ -2083,6 +2083,7 @@
     "fieldNotDeclared": "{entry} không ra trận được: bộ luật không chỉ khối chỉ số cho loại mục này.",
     "fieldNoStats": "{entry} chưa có khối chỉ số để ra trận: hãy chọn trước đã.",
     "entryNotFoe": "{entry} chỉ chiến đấu bên cạnh [party].",
+    "entryGMRuns": "Chỉ GM mới điều khiển được {entry}",
     "itemCounted": "{item} được đếm, không trao: hãy thêm bằng tay.",
     "itemAlready": "{name} đã có {item}.",
     "itemsFull": "{name} đã giữ đủ {kind} ({max}).",

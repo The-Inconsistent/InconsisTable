@@ -218,8 +218,13 @@ func Spawn(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result,
 		return cs.Result{}, err
 	}
 	if fight != nil {
-		// Its runner as an ally too (house decision #230); with no fight it is dropped.
-		if err := encounter.AddCombatants(ctx, tx, cid, fight.ID, made, side, a.Str("visibility"), a.Str("controllerId")); err != nil {
+		// Its runner as an ally too (house decision #230); with no fight it is dropped. A followed entry, joining the party
+		// side, is run by the character it follows unless one is named or its category keeps it the GM's (#231).
+		controller := a.Str("controllerId")
+		if controller == "" && from != nil && from.Follows != nil && party != "" && from.Follow.Allowed("playerRuns", from.Fields) {
+			controller = *from.Follows
+		}
+		if err := encounter.AddCombatants(ctx, tx, cid, fight.ID, made, side, a.Str("visibility"), controller); err != nil {
 			return cs.Result{}, err
 		}
 		if marker := a.Str("marker"); marker != "" {

@@ -166,6 +166,7 @@ export const d20Document = (): RoomDocumentInput => ({
       source: { entity: "creature", key: "ember-wisp", cite: "Sample p.40" },
       visibility: "party",
       revealedAt: "2026-03-01T19:30:00+01:00", // kept, as the same instant
+      follows: IDS.mara, // given to Mara (house decision #229)
     },
     {
       id: IDS.notice,

@@ -428,6 +428,11 @@ func TestAFreshStart(t *testing.T) {
 	if n := count(`SELECT count(*) FROM codex_entry WHERE campaign_id = $1 AND source->>'key' = 'ember-wisp'`); n != 1 {
 		t.Errorf("an entry's source: %d", n)
 	}
+	// A given person stays given, sealed again (house decision #229).
+	if n := count(`SELECT count(*) FROM codex_entry e JOIN actor a ON a.id = e.follows_actor_id
+		WHERE e.campaign_id = $1 AND a.name = 'Mara' AND e.visibility = 'gm'`); n != 1 {
+		t.Errorf("a follow: %d", n)
+	}
 	ledger := imported(t, db, owner, v.document(t, "ledger"), Options{Fresh: true})
 	var items, builds int
 	_ = db.QueryRow(context.Background(), `SELECT count(*) FROM actor_item i JOIN actor a ON a.id = i.actor_id WHERE a.campaign_id = $1`, ledger).Scan(&items)

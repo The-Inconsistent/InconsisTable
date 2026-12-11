@@ -36,10 +36,22 @@ driving the app, then use the matching feature file as the recipe.
 Each feature file starts with an H1 title and one paragraph on the user-visible behavior, then exactly four H2s in this
 order: `Sub-features`, `How to get to it (user POV)`, `Driving it with the browser pane`, `Gotchas`.
 
+## Scripted first
+
+The browser suite (`apps/e2e`, `bun run test:e2e` against this run) drives the same journeys as Gherkin features and
+proves them on every run. Run it, or the feature that matches, before driving by hand. Drive a recipe by hand for what
+a script cannot judge (a layout, a look, a new screen) or when no feature covers the path yet, and add the feature when
+you find one missing. A scenario that fails here is a lead: rerun it alone (`bunx playwright test --grep "<name>"` in
+`apps/e2e`), then open its `test-results/*/error-context.md`.
+
 ## Features
 
 - [Rooms](./rooms.md) covers creating a campaign with a ruleset, opening it as GM, and naming yourself. Driven
   2026-11-27 (rooms-create).
+  Scripted: `apps/e2e/features/rooms.feature`.
 - [Invite and join](./invite-join.md) covers the GM's campaign invite and a player taking a seat from a second device.
+  Scripted: `apps/e2e/features/invite-join.feature`.
 - [Session and fight](./session-fight.md) covers starting a session and running a fight's turn order in the Track tab.
+  Scripted: `apps/e2e/features/session.feature`, `combat.feature`.
 - [Library import](./library-import.md) covers importing a ruleset or pack as JSON and picking it in a new campaign.
+  Scripted: `apps/e2e/features/library.feature`.

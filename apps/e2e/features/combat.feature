@@ -1,0 +1,79 @@
+Feature: The fight
+  The GM runs a fight from the tablet. The phones and the TV show whose turn it is, and nothing the GM keeps hidden
+  from the table.
+
+  Background:
+    Given "Gwen" runs a room "Ashfall" with the sample d20 rules
+    And "Ana" plays "Mira"
+    And "Ben" plays "Orrin"
+    And a session "The sealed door" is running
+
+  Scenario: The GM starts a fight and fills it
+    Given the sample bestiary is attached to the room
+    And "Gwen" opens the table on her tablet
+    And "Ana" opens the table on her phone
+    When "Gwen" starts a fight without a scene
+    And "Gwen" adds the crew to the fight
+    And "Gwen" adds "Ember Wisp" from the bestiary
+    And "Ana" opens the Fight tab
+    Then "Gwen" has 3 in the fight
+    And the server has 3 in the fight
+    And "Ana" sees "Round 1"
+    And "Ana" never sees "Ember Wisp"
+
+  Scenario: A round of turns, as the phones and the TV show them
+    Given a fight is running between "Mira", "Orrin" and the hidden "Ember Wisp"
+    And "Gwen" opens the table on her tablet
+    And "Ana" opens the table on her phone
+    And "Ben" opens the table on his phone
+    And the TV joins the table
+    When "Ana" opens the Fight tab
+    And "Ben" opens the Fight tab
+    And "Gwen" moves the fight on to the next turn
+    Then "Ana" is told it is their turn as "Mira"
+    And "Ben" is told that "Mira" is acting
+    And "the TV" sees "Mira"
+    When "Gwen" moves the fight on to the next turn
+    Then "Ben" is told it is their turn as "Orrin"
+    And "Ana" is told that "Orrin" is acting
+    When "Gwen" moves the fight on to the next turn
+    Then "Ana" is told that someone unseen is acting
+    And "Ben" is told that someone unseen is acting
+    And the server has "Ember Wisp" acting in round 1
+    When "Gwen" moves the fight on to the next turn
+    Then "Ana" is in round 2
+    And "the TV" is in round 2
+    And "Ana" never sees "Ember Wisp"
+    And "Ben" never sees "Ember Wisp"
+    And "the TV" never sees "Ember Wisp"
+
+  Scenario: The GM takes a turn back
+    Given a fight is running between "Mira", "Orrin" and the hidden "Ember Wisp"
+    And "Gwen" opens the table on her tablet
+    And "Ben" opens the table on his phone
+    When "Ben" opens the Fight tab
+    And "Gwen" moves the fight on to the next turn
+    And "Gwen" moves the fight on to the next turn
+    Then "Ben" is told it is their turn as "Orrin"
+    And the server has "Orrin" acting in round 1
+    When "Gwen" takes the last turn step back
+    Then "Ben" is told that "Mira" is acting
+    And the server has "Mira" acting in round 1
+
+  Scenario: A wounded creature the table cannot see, and the end of the fight
+    Given a fight is running between "Mira", "Orrin" and the hidden "Ember Wisp"
+    And "Gwen" opens the table on her tablet
+    And "Ana" opens the table on her phone
+    And the TV joins the table
+    When "Ana" opens the Fight tab
+    And "Gwen" deals 3 damage to "Ember Wisp"
+    Then "Gwen" sees "4 / 7"
+    And the server has "Ember Wisp" on 4 Vigour of 7
+    And "Ana" sees "Round 1"
+    And "the TV" sees "Round 1"
+    And "Ana" never sees "4 / 7"
+    And "the TV" never sees "4 / 7"
+    When "Gwen" ends the fight
+    Then the server has no fight
+    And "Ana" sees "No fight"
+    And "Ana" never sees "Ember Wisp"

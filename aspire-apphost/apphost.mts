@@ -35,6 +35,9 @@ await api.withEnvironment("DATABASE_URL", await db.uriExpression());
 await api.withEnvironment("NODE_ENV", "development");
 await api.withEnvironment("WEB_ORIGIN", `http://localhost:${ports.web}`);
 if (process.env.ADMIN_KEY) await api.withEnvironment("ADMIN_KEY", process.env.ADMIN_KEY);
+// The disposable verify stack serves the browser suite, which gives each test device its own CF-Connecting-IP so the
+// per-IP rate limits see separate phones, as on mobile data. Never on a stack that faces anyone.
+if (ephemeral) await api.withEnvironment("TRUST_CF", "1");
 await api.waitFor(db);
 
 // Port pinned (3000 in dev): WEB_ORIGIN above names it. isProxied: false so Next itself binds it (on every interface)

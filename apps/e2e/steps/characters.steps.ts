@@ -86,10 +86,6 @@ Then(
   },
 );
 
-When("{string} reloads the page", async ({ table }, name: string) => {
-  await table.page(name).reload();
-});
-
 Then(
   "{string} finds the name {string} kept on the library character",
   async ({ table }, name: string, character: string) => {

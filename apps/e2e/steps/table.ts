@@ -3,7 +3,7 @@ import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
 import { test as base, createBdd } from "playwright-bdd";
 import { DEVICE_COOKIE, deviceSecret } from "@inconsistable/auth/api";
 import type { LiveState } from "@inconsistable/core-schema";
-import { call, person, room, table } from "../../smoke/scripts/client.ts";
+import { call, deviceIp, person, room, table } from "../../smoke/scripts/client.ts";
 import { SAMPLE_D20 } from "../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 import { SAMPLE_POOL } from "../../../packages/rules-engine/src/fixtures/sample-pool.ts";
 
@@ -113,7 +113,11 @@ export class Table {
   async screen() {
     const gm = await table({ campaignId: this.campaignId!, cookie: this.owner!.cookie });
     const { token } = await gm.send({ type: "screen.issue" }).finally(() => gm.close());
-    const context = await this.browser.newContext({ ...DEVICES.tv, baseURL: this.baseURL });
+    const context = await this.browser.newContext({
+      ...DEVICES.tv,
+      baseURL: this.baseURL,
+      extraHTTPHeaders: { "cf-connecting-ip": deviceIp(token!) },
+    });
     const page = await context.newPage();
     record(page);
     this.people.set("the TV", { name: "the TV", secret: "", cookie: "", page });
@@ -123,7 +127,11 @@ export class Table {
 
   async open(name: string, device: Device) {
     const p = await this.person(name);
-    const context = await this.browser.newContext({ ...DEVICES[device], baseURL: this.baseURL });
+    const context = await this.browser.newContext({
+      ...DEVICES[device],
+      baseURL: this.baseURL,
+      extraHTTPHeaders: { "cf-connecting-ip": deviceIp(p.cookie) },
+    });
     await context.addCookies([
       { name: DEVICE_COOKIE, value: p.secret, url: this.baseURL, httpOnly: true, sameSite: "Lax" },
     ]);

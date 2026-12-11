@@ -167,6 +167,7 @@ jobs:
           DATABASE_URL: postgres://it:it@localhost:5435/it
           WEB_ORIGIN: http://localhost:3000
           PORT: "4000"
+          TRUST_CF: "1" # the suite gives each test device its own cf-connecting-ip (apps/smoke/scripts/client.ts)
         run: |
           go build -o "$RUNNER_TEMP/api" ./cmd/api
           nohup "$RUNNER_TEMP/api" > "$RUNNER_TEMP/api.log" 2>&1 &

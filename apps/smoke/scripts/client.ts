@@ -6,6 +6,14 @@ import type { ActionInput, ActionResult } from "@inconsistable/core-schema";
 
 export const API = process.env.API_URL ?? `http://localhost:${process.env.PORT ?? 4000}`;
 
+// A made-up IP per device, sent as CF-Connecting-IP: an api started with TRUST_CF=1 (smoke and e2e) then rate limits each
+// device apart, as phones at a table on mobile data. Without TRUST_CF the api ignores it.
+export function deviceIp(cookie: string) {
+  let h = 0;
+  for (const c of cookie) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return `10.${(h >>> 16) & 255}.${(h >>> 8) & 255}.${h & 255}`;
+}
+
 // One REST call as a device; a refusal throws with what the api said.
 export async function call({
   method,
@@ -21,7 +29,12 @@ export async function call({
   const res = await fetch(`${API}/api${path}`, {
     method,
     // the api refuses a write without Fetch Metadata (core/csrf.ts); this script is the same-origin client it trusts
-    headers: { "content-type": "application/json", "sec-fetch-site": "same-origin", cookie },
+    headers: {
+      "content-type": "application/json",
+      "sec-fetch-site": "same-origin",
+      "cf-connecting-ip": deviceIp(cookie),
+      cookie,
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const json: unknown = await res.json().catch(() => null);
@@ -40,7 +53,7 @@ export async function person({ secret = deviceSecret(), name }: { secret?: strin
 export async function table({ campaignId, cookie }: { campaignId: string; cookie: string }) {
   const socket = io(API, {
     auth: { campaignId },
-    extraHeaders: { cookie },
+    extraHeaders: { cookie, "cf-connecting-ip": deviceIp(cookie) },
     transports: ["websocket"],
     reconnection: false,
   });

@@ -34,8 +34,11 @@ When("{string} reloads the page", async ({ table }, name: string) => {
   await table.page(name).reload();
 });
 
+// Done once the TV shows the room: its socket holds the state, so it hears what the table does next (the X-Card leaves
+// no state for a late screen to catch up on).
 When("the TV joins the table", async ({ table }) => {
-  await table.screen();
+  const tv = await table.screen();
+  await expect(tv.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
 });
 
 Then("{string} sees {string}", async ({ table }, name: string, text: string) => {

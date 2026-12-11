@@ -1,10 +1,6 @@
 import { expect } from "@playwright/test";
 import { Given, Then, When } from "./table.ts";
 
-Given("{string} runs a room {string}", async ({ table }, owner: string, name: string) => {
-  await table.room(owner, name);
-});
-
 Given("the room has a character {string}", async ({ table }, name: string) => {
   await table.send({ type: "actor.create", kind: "pc", name });
 });

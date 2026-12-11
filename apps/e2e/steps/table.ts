@@ -2,7 +2,12 @@ import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
 import { test as base, createBdd } from "playwright-bdd";
 import { DEVICE_COOKIE, deviceSecret } from "@inconsistable/auth/api";
 import type { LiveState } from "@inconsistable/core-schema";
-import { person, room, table } from "../../smoke/scripts/client.ts";
+import { call, person, room, table } from "../../smoke/scripts/client.ts";
+import { SAMPLE_D20 } from "../../../packages/rules-engine/src/fixtures/sample-d20.ts";
+import { SAMPLE_POOL } from "../../../packages/rules-engine/src/fixtures/sample-pool.ts";
+
+const SAMPLES = { d20: SAMPLE_D20, pool: SAMPLE_POOL };
+export type Sample = keyof typeof SAMPLES;
 
 // The device a person holds at the table: the GM's tablet, a player's phone, the TV that shows the table.
 export type Device = "tablet" | "phone" | "tv";
@@ -39,10 +44,32 @@ export class Table {
     return p;
   }
 
-  async room(ownerName: string, name: string) {
+  // A room the owner makes; with a sample ruleset, the owner imports it first, as a creator does.
+  async room(ownerName: string, name: string, sample?: Sample) {
     this.owner = await this.person(ownerName);
-    this.campaignId = await room({ owner: this.owner.cookie, name });
+    const rulesetVersionId = sample
+      ? ((await call({ method: "POST", path: "/rulesets", body: SAMPLES[sample], cookie: this.owner.cookie }))
+          .versionId as string)
+      : undefined;
+    this.campaignId = await room({ owner: this.owner.cookie, name, rulesetVersionId });
     return this.campaignId;
+  }
+
+  // A player seated through a room invite with a new character, as the phone does it.
+  async seat(name: string, character: string) {
+    const p = await this.person(name);
+    const gm = await table({ campaignId: this.campaignId!, cookie: this.owner!.cookie });
+    try {
+      const { token } = await gm.send({ type: "invite.create", mode: "room", role: "player" });
+      await call({
+        method: "POST",
+        path: `/invites/${token}/accept`,
+        body: { newCharacterName: character },
+        cookie: p.cookie,
+      });
+    } finally {
+      gm.close();
+    }
   }
 
   // As the owner over the socket: the GM's own snapshot, the server's answer to what a screen shows.
@@ -62,6 +89,17 @@ export class Table {
     } finally {
       gm.close();
     }
+  }
+
+  // The TV: no person, a screen token traded for its cookie at /join, like the QR the GM shows it.
+  async screen() {
+    const gm = await table({ campaignId: this.campaignId!, cookie: this.owner!.cookie });
+    const { token } = await gm.send({ type: "screen.issue" }).finally(() => gm.close());
+    const context = await this.browser.newContext({ ...DEVICES.tv, baseURL: this.baseURL });
+    const page = await context.newPage();
+    this.people.set("the TV", { name: "the TV", secret: "", cookie: "", page });
+    await page.goto(`/join/${token}`);
+    return page;
   }
 
   async open(name: string, device: Device) {

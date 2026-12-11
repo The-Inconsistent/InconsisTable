@@ -1,3 +1,4 @@
+import { mkdirSync, writeFileSync } from "node:fs";
 import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
 import { test as base, createBdd } from "playwright-bdd";
 import { DEVICE_COOKIE, deviceSecret } from "@inconsistable/auth/api";
@@ -16,6 +17,23 @@ const DEVICES: Record<Device, BrowserContextOptions> = {
   phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
   tv: { viewport: { width: 1920, height: 1080 } },
 };
+
+// What the pages did, for scripts/coverage.ts: the paths they loaded and the action types they sent over the socket.
+const COVERAGE = new URL("../test-results/coverage/", import.meta.url);
+const seen = { routes: new Set<string>(), actions: new Set<string>() };
+function record(page: Page) {
+  page.on("framenavigated", (f) => {
+    if (f === page.mainFrame()) seen.routes.add(new URL(f.url()).pathname);
+  });
+  page.on("websocket", (ws) =>
+    ws.on("framesent", ({ payload }) => {
+      const m = /^42\d*(\[.*)$/s.exec(String(payload));
+      if (!m) return;
+      const [event, body] = JSON.parse(m[1]!) as [unknown, { type?: unknown }?];
+      if (event === "action" && typeof body?.type === "string") seen.actions.add(body.type);
+    }),
+  );
+}
 
 type Person = { name: string; secret: string; cookie: string; page?: Page };
 
@@ -97,6 +115,7 @@ export class Table {
     const { token } = await gm.send({ type: "screen.issue" }).finally(() => gm.close());
     const context = await this.browser.newContext({ ...DEVICES.tv, baseURL: this.baseURL });
     const page = await context.newPage();
+    record(page);
     this.people.set("the TV", { name: "the TV", secret: "", cookie: "", page });
     await page.goto(`/join/${token}`);
     return page;
@@ -109,6 +128,7 @@ export class Table {
       { name: DEVICE_COOKIE, value: p.secret, url: this.baseURL, httpOnly: true, sameSite: "Lax" },
     ]);
     p.page = await context.newPage();
+    record(p.page);
     return p.page;
   }
 
@@ -120,6 +140,11 @@ export class Table {
 
   async close() {
     for (const p of this.people.values()) await p.page?.context().close();
+    mkdirSync(COVERAGE, { recursive: true });
+    writeFileSync(
+      new URL(`${crypto.randomUUID()}.json`, COVERAGE),
+      JSON.stringify({ routes: [...seen.routes], actions: [...seen.actions] }),
+    );
   }
 }
 

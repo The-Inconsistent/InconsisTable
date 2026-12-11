@@ -72,6 +72,8 @@ apps/api-go/         the api, in Go (docs/adr/0008-go-api.md). cmd/api is main (
   vectors/           TypeScript that writes what the TypeScript engine, schemas and the reference seat view
                      (vectors/reference) answer; `bun run test:go` holds the Go code equal to it
 apps/smoke/          the smoke suite (test/smoke.test.ts, end-to-end against a running api and Postgres 18) and the seed
+apps/e2e/            the browser suite: Gherkin features (features/) run by Playwright through playwright-bdd, one browser
+                     context per seat (steps/table.ts); Given steps go through the api, When and Then through the page
 apps/web/            Next.js 16: lobby, invite, join, the table page (GM app, player app, table screen)
 packages/core-schema seats, permissions (canInCampaign), the core Action union, snapshots, per-seat views, book relay
 packages/rules-engine manifests, expressions, dice, primitives, viewer views (no game content)
@@ -107,6 +109,8 @@ bun run test:go             # the Go tests, and the Go twins against vectors fro
 cd apps/api-go && go vet ./... && gofmt -l .   # CI runs both
 bun run test:smoke          # end-to-end (apps/smoke) against API_URL (default :4000); needs dev:db and dev:api with
                             #   ADMIN_KEY set (the suite gets the same value)
+bun run test:e2e            # the browser suite (apps/e2e) against the run `stack.ts up` started (verify-inconsistable
+                            #   skill), or E2E_WEB_URL and API_URL; first time: `bunx playwright install chromium`
 bun run seed                # sample data through the running api (idempotent); keep it in the local database, rerun
                             #   after a reset. Then open localhost:3000/dev/seed to become the sample GM
 ```

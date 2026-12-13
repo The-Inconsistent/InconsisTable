@@ -1,0 +1,144 @@
+import { expect } from "@playwright/test";
+import type { LiveState } from "@inconsistable/core-schema";
+import { call } from "../../smoke/scripts/client.ts";
+import { SAMPLE_PACK } from "../../../packages/rules-engine/src/fixtures/sample-pack.ts";
+import { Given, Then, When, type Table } from "./table.ts";
+
+const actorId = (state: LiveState, name: string) => {
+  const actor = state.actors.find((a) => a.name === name);
+  if (!actor) throw new Error(`no actor ${name}`);
+  return actor.id;
+};
+const named = (state: LiveState, name: string) => state.encounter?.combatants.find((c) => c.name.startsWith(name));
+const nowActing = (state: LiveState) => state.encounter?.combatants.find((c) => c.id === state.encounter?.currentId);
+
+async function attachBestiary(table: Table) {
+  const pack = await call({ method: "POST", path: "/packs", body: SAMPLE_PACK, cookie: table.owner!.cookie });
+  await table.send({ type: "campaign.attachPack", packVersionId: pack.versionId as string });
+  return pack.versionId as string;
+}
+
+Given("the sample bestiary is attached to the room", async ({ table }) => {
+  await attachBestiary(table);
+});
+
+// ponytail: initiative is typed by the order of the names, 20 down by 5; a ruleset that rolls for it needs its own step.
+Given(
+  "a fight is running between {string}, {string} and the hidden {string}",
+  async ({ table }, a: string, b: string, foe: string) => {
+    const packVersionId = await attachBestiary(table);
+    await table.send({ type: "encounter.start" });
+    await table.send({ type: "actor.spawn", packVersionId, key: "ember-wisp", count: 1 });
+    let state = await table.state();
+    await table.send({
+      type: "encounter.add",
+      actorIds: [actorId(state, a), actorId(state, b)],
+      side: "party",
+      visibility: "full",
+    });
+    state = await table.state();
+    for (const [i, name] of [a, b, foe].entries()) {
+      await table.send({ type: "encounter.setInitiative", combatantId: named(state, name)!.id, score: 20 - i * 5 });
+    }
+  },
+);
+
+When("{string} starts a fight without a scene", async ({ table }, gm: string) => {
+  const page = table.page(gm);
+  await page.getByRole("button", { name: "Start a fight without a scene" }).click();
+  await page.getByRole("button", { name: "Start fight" }).click();
+});
+
+When("{string} adds the crew to the fight", async ({ table }, gm: string) => {
+  await table
+    .page(gm)
+    .getByRole("button", { name: /^Add the Crew/ })
+    .click();
+});
+
+When("{string} adds {string} from the bestiary", async ({ table }, gm: string, creature: string) => {
+  const page = table.page(gm);
+  await page.getByRole("textbox", { name: "Search creatures by name" }).fill(creature);
+  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: new RegExp(`^${creature}`) }).click();
+  await page.getByRole("button", { name: "Fewer creatures" }).click({ clickCount: 2 });
+  await page.getByRole("button", { name: `Spawn 1 × ${creature}` }).click();
+});
+
+When("{string} moves the fight on to the next turn", async ({ table }, gm: string) => {
+  await table.page(gm).getByRole("button", { name: "Next turn" }).click();
+});
+
+When("{string} takes the last turn step back", async ({ table }, gm: string) => {
+  await table
+    .page(gm)
+    .getByRole("button", { name: /^Turn back: (?!no turn step)/ })
+    .click();
+});
+
+When("{string} deals {int} damage to {string}", async ({ table }, gm: string, amount: number, name: string) => {
+  const page = table.page(gm);
+  await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  for (const digit of String(amount)) await page.getByRole("button", { name: digit, exact: true }).click();
+  await page.getByRole("button", { name: "Damage" }).click();
+});
+
+When("{string} ends the fight", async ({ table }, gm: string) => {
+  // The button asks first: it turns into "End fight and clear temporary creatures", and the second tap ends it.
+  const page = table.page(gm);
+  await page.getByRole("button", { name: "End fight", exact: true }).click();
+  await page.getByRole("button", { name: "End fight and clear temporary creatures" }).click();
+});
+
+Then("{string} has {int} in the fight", async ({ table }, gm: string, count: number) => {
+  await expect(table.page(gm).getByRole("list", { name: "Turn order" }).getByRole("listitem")).toHaveCount(count);
+});
+
+Then("the server has {int} in the fight", async ({ table }, count: number) => {
+  await expect.poll(async () => (await table.state()).encounter?.combatants.length).toBe(count);
+});
+
+Then("the server has {string} acting in round {int}", async ({ table }, name: string, round: number) => {
+  await expect
+    .poll(async () => {
+      const state = await table.state();
+      return [state.encounter?.round, nowActing(state)?.name.startsWith(name)];
+    })
+    .toEqual([round, true]);
+});
+
+Then(
+  "the server has {string} on {int} Vigour of {int}",
+  async ({ table }, name: string, value: number, max: number) => {
+    await expect.poll(async () => named(await table.state(), name)?.hp).toEqual({ value, max });
+  },
+);
+
+Then("the server has no fight", async ({ table }) => {
+  await expect.poll(async () => (await table.state()).encounter).toBeNull();
+});
+
+// What a seat is told about whose turn it is.
+Then("{string} is told it is their turn as {string}", async ({ table }, name: string, character: string) => {
+  await expect(table.page(name).getByText(`Your turn, ${character}`)).toBeVisible();
+});
+
+Then("{string} is told that {string} is acting", async ({ table }, name: string, who: string) => {
+  const page = table.page(name);
+  await expect(page.getByRole("status", { name: "Now acting" })).toContainText(who);
+});
+
+Then("{string} is told that someone unseen is acting", async ({ table }, name: string) => {
+  await expect(table.page(name).getByRole("status", { name: "Now acting" })).toContainText("Someone unseen");
+});
+
+Then("{string} is in round {int}", async ({ table }, name: string, round: number) => {
+  await expect(table.page(name).getByRole("heading", { name: `Round ${round}` })).toBeVisible();
+});
+
+When("{string} opens the Fight tab", async ({ table }, name: string) => {
+  await table
+    .page(name)
+    .getByRole("tab", { name: /^Fight/ })
+    .click();
+});

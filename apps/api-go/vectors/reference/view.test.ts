@@ -79,6 +79,7 @@ const combatant = (id: string, visibility: Combatant["visibility"], hp: number, 
     states: [{ id: "hurt", label: "Hurt" }],
     members: null,
     conditions: [{ id: "marked", left: null, expiresOn: "manual" }],
+    controllerId: null,
     ...over,
   }) satisfies Combatant;
 

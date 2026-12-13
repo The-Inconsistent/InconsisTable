@@ -1923,6 +1923,7 @@
     "encounterRunning": "Đang có một [fight] chạy",
     "alreadyInFight": "{name} đã ở trong [fight]",
     "allyShown": "Đồng minh luôn được hiện đầy đủ",
+    "notAnAlly": "Chỉ đồng minh mới có người điều khiển",
     "notInFight": "Mục đó không ở trong [fight]",
     "combatantNotInFight": "Người đó không ở trong [fight]",
     "noTurnOrder": "Bộ luật này không có thứ tự lượt.",

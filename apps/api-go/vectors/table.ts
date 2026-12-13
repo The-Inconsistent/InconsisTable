@@ -264,6 +264,7 @@ const combatant = (id: string, actorId: string, visibility: string, over: Record
     { id: "dazed", left: 1, expiresOn: "roundEnd", stacks: 2 },
     { id: "marked", left: null, expiresOn: "manual" },
   ],
+  controllerId: null,
   ...over,
 });
 
@@ -578,7 +579,8 @@ const STATE = {
       combatant(CB2, GOB, "full", { ord: 1 }),
       combatant(CB3, GOB, "hidden", { ord: 2 }),
       combatant(CB4, NPC, "bar", { ord: 3, hp: null, bar: 0.25, members: { value: 3, max: 12 } }),
-      combatant(CB5, GHOST, "full", { ord: 4 }),
+      // An ally run by a player (house decision #230): its runner reaches every seat that receives it.
+      combatant(CB5, GHOST, "full", { ord: 4, side: "party", controllerId: PC1 }),
     ],
     // A line naming the hidden combatant's actor: the combat side's only (house decision #81).
     reminders: [{ at: "roundEnd", source: "reminder", id: "heldLost", text: "Held", cite: null, actorIds: [GOB] }],
@@ -1371,6 +1373,7 @@ const VALID: Record<string, Record<string, unknown>> = {
   "encounter.setVisibility": { combatantId: ID, visibility: "full" },
   "encounter.keep": { combatantId: ID, keep: true },
   "encounter.mark": { combatantId: ID, marker: "amber" },
+  "encounter.setController": { combatantId: ID, actorId: ID },
   "turn.next": {},
   "turn.prev": {},
   "turn.first": { combatantId: ID },
@@ -1633,6 +1636,13 @@ for (const mob of [1, 2, 500, 501]) prepSave({ roster: [{ ...LINES.roster, mob }
 // House decision #228: the side a spawn joins a running fight on, as encounter.add's.
 for (const side of ["wardens", "party", "", "x".repeat(64), "x".repeat(65), 3, undefined])
   record("Action", { ...spawn, count: 1, side });
+// House decision #230: who runs an ally, named on a spawn, on encounter.add, or set (null for the GM).
+for (const controllerId of [ID, null, "", "not-a-uuid", 3, undefined]) {
+  record("Action", { ...spawn, count: 1, side: "party", controllerId });
+  record("Action", { type: "encounter.add", actorIds: [ID], side: "party", controllerId });
+  record("Action", { type: "encounter.setController", combatantId: ID, actorId: controllerId });
+}
+record("Action", { type: "encounter.setController", actorId: ID });
 // House decision #92: a spawn's and a roster line's options (ids, each once, at most 10) and marker; encounter.mark.
 const OPTION_LISTS = [
   [],

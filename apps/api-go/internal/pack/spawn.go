@@ -184,12 +184,12 @@ func Spawn(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result,
 	}
 	if fight != nil {
 		// The side asked (house decision #228); else a sides order places a creature by its entity type (house decision
-		// #60), and any other makes it a foe.
+		// #60), and any other makes it a foe. Its runner as an ally too (house decision #230); with no fight both are dropped.
 		side := a.Str("side")
 		if i := rules.Ruleset.Initiative; side == "" && (i == nil || i.Strategy != "sides") {
 			side = "foe"
 		}
-		if err := encounter.AddCombatants(ctx, tx, cid, fight.ID, made, side, a.Str("visibility")); err != nil {
+		if err := encounter.AddCombatants(ctx, tx, cid, fight.ID, made, side, a.Str("visibility"), a.Str("controllerId")); err != nil {
 			return cs.Result{}, err
 		}
 		if marker := a.Str("marker"); marker != "" {

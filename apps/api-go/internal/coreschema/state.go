@@ -385,6 +385,9 @@ type (
 		Marker string `json:"marker,omitempty"`
 		// Used is the spends limited per round it used this round, once per use (house decision #91); absent when none.
 		Used []string `json:"used,omitempty"`
+		// ControllerID is an ally's runner (house decision #230): the character whose player runs it, nil for the GM.
+		// Every seat that receives the combatant gets it.
+		ControllerID *string `json:"controllerId"`
 		*CombatantSides
 	}
 	// CombatantState is one health state that holds for a combatant.

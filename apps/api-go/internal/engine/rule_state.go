@@ -149,6 +149,9 @@ type DeltaTarget struct {
 	// Follow is a codex entry whose follow (house decision #229) codex.follow or codex.unfollow set, before and after an
 	// actor id or nil; written by internal/codex, no TypeScript twin.
 	Follow string `json:"follow,omitempty"`
+	// Combatant is a combatant whose runner encounter.setController set (house decision #230): the controller's actor
+	// id, or nil for the GM; written by internal/encounter, no TypeScript twin.
+	Combatant string `json:"combatant,omitempty"`
 }
 
 // Delta is one proposed change. Value is a float64, string, bool, []string or nil.

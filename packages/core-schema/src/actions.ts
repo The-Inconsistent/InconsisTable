@@ -162,24 +162,34 @@ export const Action = z.discriminatedUnion("type", [
   }),
   // N creatures from one attached pack entry, numbered after the ones already at the table. With `mob` (and a count
   // of 1), one actor standing for that many members, named "<entry> ×N" (house decision #66). `name` stands in for the
-  // entry's own; `visibility` is how the table sees them when a fight is running (house decision #75).
-  z.object({
-    type: z.literal("actor.spawn"),
-    packVersionId: id,
-    key: z.string().min(1).max(80),
-    count: z.int().min(1).max(MAX_SPAWN),
-    temporary: z.boolean().default(false),
-    mob: z.int().min(2).max(500).optional(),
-    visibility: CombatVisibility.default("hidden"),
-    name: z.string().trim().min(1).max(80).optional(),
-    // House decision #92: the ruleset's spawn options it takes, each once, and its marker when it joins a fight.
-    options: SpawnOptionIds.default([]),
-    marker: Marker.optional(),
-    // House decision #228: the side it joins a running fight on, fixed from then; absent, as `encounter.add` without one.
-    side: CombatSide.optional(),
-    // House decision #230: the character whose player runs it, when it joins a running fight as an ally.
-    controllerId: id.optional(),
-  }),
+  // entry's own; `visibility` is how the table sees them when a fight is running (house decision #75). `fromEntry` fields
+  // a codex entry's stat block instead of `packVersionId` and `key`, one creature named after it (house decision #231).
+  z
+    .object({
+      type: z.literal("actor.spawn"),
+      packVersionId: id.optional(),
+      key: z.string().min(1).max(80).optional(),
+      fromEntry: id.optional(),
+      count: z.int().min(1).max(MAX_SPAWN),
+      temporary: z.boolean().default(false),
+      mob: z.int().min(2).max(500).optional(),
+      visibility: CombatVisibility.default("hidden"),
+      name: z.string().trim().min(1).max(80).optional(),
+      // House decision #92: the ruleset's spawn options it takes, each once, and its marker when it joins a fight.
+      options: SpawnOptionIds.default([]),
+      marker: Marker.optional(),
+      // House decision #228: the side it joins a running fight on, fixed from then; absent, as `encounter.add` without one.
+      side: CombatSide.optional(),
+      // House decision #230: the character whose player runs it, when it joins a running fight as an ally.
+      controllerId: id.optional(),
+    })
+    .refine(
+      (a) =>
+        a.fromEntry === undefined
+          ? a.packVersionId !== undefined && a.key !== undefined
+          : a.packVersionId === undefined && a.key === undefined && a.count === 1,
+      "Spawn from a pack entry or field one codex entry: one of the two",
+    ),
   // The signed-in user's builder draft in this room (one per user and room).
   z.object({ type: z.literal("draft.save"), body: BuilderDraftBody }),
   z.object({ type: z.literal("draft.discard") }),

@@ -120,6 +120,7 @@ export const d20Document = (): RoomDocumentInput => ({
       entityType: "creature",
       fields: { level: 1, "attr.con": 10, guard: 12 },
       imageId: IDS.oylePicture,
+      codexEntryId: IDS.npc, // fielded from the codex (house decision #231)
     },
     // A character whose seat went (#232): retired, still marked twice.
     {

@@ -11,7 +11,7 @@ var (
 	// TermIDs is TERM_IDS: the app's words a World or a ruleset may replace.
 	TermIDs = []string{
 		"party", "foe", "gm", "player", "session", "fight", "round", "turn", "character", "creature", "mob", "scene",
-		"mission", "handout", "codex", "tableScreen",
+		"mission", "handout", "codex", "tableScreen", "ally", "follower",
 		"markerRed", "markerAmber", "markerGreen", "markerBlue", "markerPurple", "markerWhite",
 	}
 )

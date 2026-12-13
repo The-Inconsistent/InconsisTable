@@ -109,6 +109,8 @@ export const TERM_IDS = [
   "handout",
   "codex",
   "tableScreen",
+  "ally",
+  "follower",
   "markerRed",
   "markerAmber",
   "markerGreen",

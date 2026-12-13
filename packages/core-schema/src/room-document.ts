@@ -114,6 +114,7 @@ export const RoomActor = z
     // Its picture, one of this document's, and whether the table sees it (house decision #155).
     imageId: LocalId.optional(),
     imageRevealed: z.boolean().optional(),
+    codexEntryId: LocalId.optional(), // the entry of this document it was fielded from (house decision #231)
   })
   .refine(
     (a) => a.build === undefined || a.entityType === undefined,

@@ -367,8 +367,26 @@ export const CodexBlock = z.object({
         .optional(),
       /** The fields an entry of this kind needs filled before it is ready for the table (house decision #107). */
       ready: z.array(Id).min(1).max(MAX_CODEX_FIELDS).optional(),
-      /** An entry of this kind may be given to a character as a follower, and taken back (house decision #229). */
-      follow: z.object({ label: Text(40).optional(), cite: Cite.optional() }).optional(),
+      /**
+       * An entry of this kind may be given to a character as a follower, and taken back (house decision #229). `stats`
+       * names the ref field whose entry is fielded from the codex; `category` an enum field whose values may be given,
+       * may fight as a foe and may be run by a player, each list omitted for every value (house decision #231).
+       */
+      follow: z
+        .object({
+          label: Text(40).optional(),
+          cite: Cite.optional(),
+          stats: Id.optional(),
+          category: z
+            .object({
+              field: Id,
+              give: z.array(Id).max(200).optional(),
+              foe: z.array(Id).max(200).optional(),
+              playerRuns: z.array(Id).max(200).optional(),
+            })
+            .optional(),
+        })
+        .optional(),
     }),
   ),
 });
@@ -2807,7 +2825,28 @@ function codexProblems({ r, entityIds, out }: { r: Ruleset; entityIds: ReadonlyS
       else if (seenReady.has(id)) out.push({ path: at, message: `duplicate id "${id}"` });
       seenReady.add(id);
     });
+    followProblems({ kind, k, out });
   }
+}
+
+/** A follow's stats name a ref field of the kind, its category an enum field and that field's values (house decision #231). */
+function followProblems({ kind, k, out }: { kind: string; k: CodexKindDef; out: Problem[] }): void {
+  const path = `codex.kinds.${kind}.follow`;
+  const stats = k.follow?.stats;
+  if (stats !== undefined && own(k.fields, stats)?.type !== "ref")
+    out.push({ path: `${path}.stats`, message: `"${stats}" is not a ref field of ${kind}` });
+  const category = k.follow?.category;
+  if (category === undefined) return;
+  const by = own(k.fields, category.field);
+  if (by?.type !== "enum") {
+    out.push({ path: `${path}.category.field`, message: `"${category.field}" is not an enum field of ${kind}` });
+    return;
+  }
+  for (const list of ["give", "foe", "playerRuns"] as const)
+    category[list]?.forEach((value, i) => {
+      if (!by.values.includes(value))
+        out.push({ path: `${path}.category.${list}[${i}]`, message: `"${value}" is not a value` });
+    });
 }
 
 /** A field's roll names tables of the ruleset that are rolled, not dealt (house decision #97). */

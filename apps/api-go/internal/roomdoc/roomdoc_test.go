@@ -371,14 +371,18 @@ func (r *room) entries() {
 // actors compares each actor's kind and type, the fields, resources and conditions the document gave, and a build.
 func (r *room) actors() {
 	for _, a := range doc(r.parsed).list("actors") {
-		row := r.query(`SELECT id::text, kind, entity_type, image_id IS NOT NULL, image_revealed FROM actor
-			WHERE campaign_id = $1 AND name = $2`, r.id, a["name"])[0]
+		row := r.query(`SELECT id::text, kind, entity_type, image_id IS NOT NULL, image_revealed, coalesce(codex_entry_id::text, '')
+			FROM actor WHERE campaign_id = $1 AND name = $2`, r.id, a["name"])[0]
 		id := row[0].(string)
 		r.equal("actor "+a["name"].(string)+" kind", a["kind"], row[1])
 		// Its picture and whether the table sees it (house decision #155).
 		_, pictured := a["imageId"]
 		r.equal("actor picture", pictured, row[3])
 		r.equal("actor picture shown", a["imageRevealed"] == true, row[4])
+		// The entry it was fielded from (house decision #231).
+		if fielded := row[5].(string); fielded != "" || a["codexEntryId"] != nil {
+			r.equal("actor fielded from", a["codexEntryId"], r.back(fielded))
+		}
 		if entity, has := a["entityType"]; has {
 			r.equal("actor type", entity, row[2])
 		}
@@ -694,6 +698,9 @@ func TestARefusedDocumentNamesItsPathAndLeavesNothing(t *testing.T) {
 		{"a follow of a character not in the document", "d20", func(d map[string]any) {
 			at(d, "00000000-0000-4000-8000-000000000999", "codex", 2, "follows")
 		}, "codex[2].follows", "roomNoSuchActor"},
+		{"an actor fielded from an entry not in the document", "d20", func(d map[string]any) {
+			at(d, "00000000-0000-4000-8000-000000000999", "actors", 1, "codexEntryId")
+		}, "actors[1].codexEntryId", "roomNoSuchEntry"},
 		{"a parent not in the document", "d20", func(d map[string]any) {
 			at(d, "00000000-0000-4000-8000-000000000999", "codex", 1, "parentId")
 		}, "codex[1].parentId", "roomNoSuchEntry"},

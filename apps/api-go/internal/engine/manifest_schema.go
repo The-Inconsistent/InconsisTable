@@ -206,7 +206,16 @@ var codexSchema = schema.Object(
 		)).Min(1).Max(maxRowPrefills)),
 		schema.Opt("ready", schema.Array(idSchema).Min(1).Max(MaxCodexFields)),
 		// An entry of this kind may be given to a character as a follower (house decision #229).
-		schema.Opt("follow", schema.Object(schema.Opt("label", text(40)), schema.Opt("cite", citeSchema))),
+		// Its stats field and its category (house decision #231).
+		schema.Opt("follow", schema.Object(schema.Opt("label", text(40)), schema.Opt("cite", citeSchema),
+			schema.Opt("stats", idSchema),
+			schema.Opt("category", schema.Object(
+				schema.Req("field", idSchema),
+				schema.Opt("give", schema.Array(idSchema).Max(200)),
+				schema.Opt("foe", schema.Array(idSchema).Max(200)),
+				schema.Opt("playerRuns", schema.Array(idSchema).Max(200)),
+			)),
+		)),
 	), CodexKinds...)),
 )
 

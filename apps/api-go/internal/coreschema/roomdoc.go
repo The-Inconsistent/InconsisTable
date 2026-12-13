@@ -91,6 +91,7 @@ var (
 		schema.Opt("spawnOptions", spawnOptionIDs),
 		schema.Opt("imageId", id), // house decision #155
 		schema.Opt("imageRevealed", schema.Bool()),
+		schema.Opt("codexEntryId", id), // the entry of this document it was fielded from (house decision #231)
 	).Strict(), func(v any) bool {
 		a, _ := v.(map[string]any)
 		_, built := a["build"]

@@ -70,6 +70,8 @@ const cases: [string, unknown][] = [
   ["reveal time", { ...base, codex: [{ ...entry(1), visibility: "party", revealedAt: "2026-03-01T18:00:00.000Z" }] }],
   ["a follow", { ...base, actors: [{ ...actor(2), kind: "pc" }], codex: [{ ...entry(1), follows: uuid(2) }] }],
   ["a follow not an id", { ...base, codex: [{ ...entry(1), follows: "mara" }] }],
+  ["fielded", { ...base, actors: [{ ...actor(2), codexEntryId: uuid(1) }], codex: [entry(1)] }],
+  ["fielded not an id", { ...base, actors: [{ ...actor(2), codexEntryId: "keeper" }] }],
   ["bad field value", { ...base, campaignFields: { tier: [1] } }],
   ["too many actors", { ...base, actors: times(ROOM_LIMITS.actors + 1, actor) }],
   ["too many entries", { ...base, codex: times(ROOM_LIMITS.codex + 1, entry) }],

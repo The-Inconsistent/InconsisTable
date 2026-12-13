@@ -30,6 +30,14 @@ export function useLogWords(): (p: LogPart) => string {
         return t("ends", { name: p.name });
       case "round":
         return t("round", { round: p.round });
+      case "follow": {
+        const entry = p.entry ?? t("anEntry");
+        return p.on ? t("follows", { entry, name: p.name ?? t("someone") }) : t("unfollows", { entry });
+      }
+      case "runner": {
+        const ally = p.ally ?? t("anAlly");
+        return p.gm ? t("gmRuns", { ally }) : t("runs", { ally, name: p.name ?? t("someone") });
+      }
       case "other":
         return t("other", { count: p.count });
       case "warn":

@@ -20,6 +20,13 @@ export type LogPart =
   | { kind: "acts"; name: string }
   | { kind: "ends"; name: string }
   | { kind: "round"; round: number }
+  /**
+   * A codex entry given to a character (`on`), or taken back (house decision #229). `entry` and `name` are null when
+   * this seat no longer has them (deleted since).
+   */
+  | { kind: "follow"; entry: string | null; on: boolean; name: string | null }
+  /** Who runs an ally now (house decision #230): the GM, or a character; `ally` and `name` as a follow's. */
+  | { kind: "runner"; ally: string | null; gm: boolean; name: string | null }
   /** HISTORY only: an action whose writes the log does not tell, by how many there were. */
   | { kind: "other"; count: number }
   | { kind: "warn"; name: string; text: string };
@@ -36,20 +43,35 @@ type Names = ReadonlyMap<
   Pick<Actor, "name"> & Partial<Pick<Actor, "entity" | "fields" | "resources" | "derived">>
 >;
 
+/** Codex entries' titles and combatants' names by id, for the writes that name one rather than an actor. */
+type Named = ReadonlyMap<string, string>;
+
 const num = (v: unknown) => (typeof v === "number" ? v : 0);
 
 /** What one logged write did, in parts; nothing for a write the log does not tell (a turn's bookkeeping). */
 function partsOf({
   w,
   names,
+  named,
   ruleset,
 }: {
   w: FightLogLine["writes"][number];
   names: Names;
+  named?: Named;
   ruleset: Pick<Ruleset, "resources" | "conditions" | "entities" | "strikes"> | null;
 }): LogPart[] {
   const t = w.target;
   const name = (id: string | undefined) => (id === undefined ? null : (names.get(id)?.name ?? null));
+  // A follow's and a runner's value is the actor id, or null for nobody (the GM).
+  const to = typeof w.after === "string" ? w.after : null;
+  if (t.follow !== undefined)
+    return [
+      { kind: "follow", entry: named?.get(t.follow) ?? null, on: to !== null, name: to === null ? null : name(to) },
+    ];
+  if (t.combatant !== undefined)
+    return [
+      { kind: "runner", ally: named?.get(t.combatant) ?? null, gm: to === null, name: to === null ? null : name(to) },
+    ];
   const resourceLabel = (id: string) => ruleset?.resources.find((r) => r.id === id)?.label ?? id;
   if (t.resource !== undefined || t.pool !== undefined) {
     const by = num(w.after) - num(w.before);
@@ -88,10 +110,13 @@ function partsOf({
 export function actionParts({
   entry,
   names,
+  named,
   ruleset,
 }: {
   entry: Pick<FightLogLine, "strike" | "writes">;
   names: Names;
+  /** Codex entries' titles and combatants' names by id (a follow's, a runner's); without them those read unnamed. */
+  named?: Named;
   ruleset: Pick<Ruleset, "resources" | "conditions" | "entities" | "strikes"> | null;
 }): LogPart[] {
   const s = entry.strike;
@@ -114,7 +139,7 @@ export function actionParts({
           },
           ...(outcome?.warn === undefined ? [] : [{ kind: "warn" as const, name: target, text: outcome.warn }]),
         ];
-  return [...strike, ...entry.writes.flatMap((w) => partsOf({ w, names, ruleset }))];
+  return [...strike, ...entry.writes.flatMap((w) => partsOf({ w, names, named, ruleset }))];
 }
 
 /** One HISTORY line: an action of the session, when it was taken, and what it did. */
@@ -128,14 +153,16 @@ export type HistoryEntry = LogLine & { at: string };
 export function historyLines({
   history,
   names,
+  named,
   ruleset,
 }: {
   history: readonly HistoryLine[];
   names: Names;
+  named?: Named;
   ruleset: Pick<Ruleset, "resources" | "conditions" | "entities" | "strikes"> | null;
 }): HistoryEntry[] {
   return history.map((entry) => {
-    const parts = actionParts({ entry, names, ruleset });
+    const parts = actionParts({ entry, names, named, ruleset });
     return {
       id: entry.id,
       at: entry.at,
@@ -216,12 +243,14 @@ function warningsOf({
 export function fightLog({
   log,
   names,
+  named,
   ruleset,
   compiled = null,
   campaign,
 }: {
   log: readonly FightLogLine[];
   names: Names;
+  named?: Named;
   ruleset: Pick<Ruleset, "resources" | "conditions" | "entities" | "strikes"> | null;
   /** The ruleset compiled, for the health states a line's writes bring an actor into; without it, none are told. */
   compiled?: CompiledRuleset | null;
@@ -232,7 +261,7 @@ export function fightLog({
   const inPlay = compiled === null ? undefined : campaignValues({ compiled, stored: campaign ?? {} });
   for (const entry of log) {
     const parts = [
-      ...actionParts({ entry, names, ruleset }),
+      ...actionParts({ entry, names, named, ruleset }),
       ...(compiled === null ? [] : warningsOf({ entry, names, compiled, campaign: inPlay })),
     ];
     if (parts.length === 0) continue;

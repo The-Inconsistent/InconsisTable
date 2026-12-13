@@ -111,6 +111,10 @@ export function PlayScene({
             act={act}
             canReveal={canInCampaign({ ctx: me, perm: "codex:reveal" })}
             canGive={canInCampaign({ ctx: me, perm: "codex:write" }) && Boolean(ruleset?.items?.give)}
+            canFollow={{
+              give: canInCampaign({ ctx: me, perm: "character:edit:any" }),
+              field: canInCampaign({ ctx: me, perm: "encounter:run" }),
+            }}
             onOpenEntry={onOpenCodex}
           />
         </div>

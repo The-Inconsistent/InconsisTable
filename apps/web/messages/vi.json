@@ -1566,7 +1566,15 @@
     "asMob": "Thành [mob] gồm",
     "spawnMob": "Thêm {name} ×{count}",
     "addedMob": "Đã thêm {name} ×{count}",
-    "tableSees": "Khi đang có [fight], cả bàn thấy"
+    "tableSees": "Khi đang có [fight], cả bàn thấy",
+    "joins": "Theo phe",
+    "runBy": "Do ai điều khiển",
+    "runByGm": "[GM]",
+    "allyShown": "[Ally] luôn hiện đầy đủ cho cả bàn.",
+    "followers": "[Follower] trong [fight] này",
+    "addFollowers": "+ {count} [follower]",
+    "followersAdded": "Đã thêm {count} [follower]",
+    "followersNoStats": "Không có chỉ số, chưa thêm: {names}"
   },
   "track": {
     "noTurnOrder": "Bộ luật này không có thứ tự [turn].",
@@ -1683,7 +1691,10 @@
       "noTurn": "Không có [turn] [round] này",
       "takesTurn": "Có [turn]",
       "lift": "Gỡ ({cost})"
-    }
+    },
+    "allyShown": "[Ally] luôn hiện đầy đủ.",
+    "runBy": "Do ai điều khiển",
+    "runByGm": "[GM]"
   },
   "tests": {
     "open": "Đang mở",
@@ -2245,7 +2256,23 @@
     "readersOf": "Ai đọc {title}",
     "searchKey": "Tìm trong [codex] (nhấn /)",
     "hits": "{kind}: {count, plural, other {# kết quả}}",
-    "hitLabel": "Xem nhanh {title}"
+    "hitLabel": "Xem nhanh {title}",
+    "follow": {
+      "title": "[Follower]",
+      "labeled": "{label} {name}",
+      "follows": "[Follower] của {name}",
+      "takeBack": "Lấy lại",
+      "nobody": "Chưa đi theo ai.",
+      "giveTo": "Trao cho",
+      "pick": "Chọn [character]…",
+      "give": "Trao",
+      "neverGiven": "Không bao giờ được trao: {value}.",
+      "joins": "Theo phe",
+      "runBy": "Do ai điều khiển",
+      "runByGm": "[GM]",
+      "addToFight": "Thêm vào [fight]",
+      "addAsAlly": "Thêm vào [fight] làm [ally]"
+    }
   },
   "handout": {
     "layoutLabel": "Bố cục",
@@ -2878,7 +2905,14 @@
     "round": "Bắt đầu [round] {round}",
     "warn": "{name}: {text}",
     "undone": "(đã hoàn tác)",
-    "other": "{count} thay đổi"
+    "other": "{count} thay đổi",
+    "follows": "{entry} đi theo {name}",
+    "unfollows": "{entry} không còn đi theo ai",
+    "runs": "{name} giờ điều khiển {ally}",
+    "gmRuns": "[GM] điều khiển {ally}",
+    "anEntry": "Một mục",
+    "anAlly": "một [ally]",
+    "someone": "ai đó"
   },
   "history": {
     "title": "Lịch sử [session] này",
@@ -3574,5 +3608,9 @@
     "needName": "Đặt cho trò chơi một cái tên có ít nhất một chữ cái hoặc chữ số.",
     "refused": "Chưa tạo được trò chơi. Máy chủ báo:",
     "failed": "Không tạo được trò chơi. Kiểm tra kết nối rồi thử lại."
+  },
+  "allyChip": {
+    "ally": "[Ally]",
+    "runBy": "[Ally] · do {name} điều khiển"
   }
 }

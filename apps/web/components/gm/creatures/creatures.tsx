@@ -1,9 +1,9 @@
 "use client";
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 
-import { CombatVisibility, type LiveState, type Marker } from "@inconsistable/core-schema";
-import { localRuleset, type Ruleset } from "@inconsistable/rules-engine";
+import { CombatVisibility, type CodexEntry, type LiveState, type Marker } from "@inconsistable/core-schema";
+import { localRuleset, partySide, type Ruleset } from "@inconsistable/rules-engine";
 
 import { PrintCreature } from "@/components/print/print-creature/print-creature";
 import { BudgetLines } from "@/components/ui/budget-lines/budget-lines";
@@ -11,10 +11,12 @@ import { MarkerPicker } from "@/components/ui/marker-swatch/marker-swatch";
 import { SpawnOptions } from "@/components/ui/spawn-options/spawn-options";
 import { useRefusal, type RefusalText } from "@/hooks/use-refusal/use-refusal";
 import type { Send } from "@/hooks/use-table/use-table";
+import { fieldAction, followersToField, JOINS, partyActors, type Joins } from "@/lib/allies/allies";
 import { ApiMessage, readJson } from "@/lib/api-reply/api-reply";
 import { clampCount, creatureTypes, MAX_SPAWN, MIN_SPAWN } from "@/lib/creatures/creatures";
 import { canMob, parseCount, SPAWN_MOB } from "@/lib/harm/harm";
 import { RulesReply, type RulesEntry } from "@/lib/library/library";
+import { defaultSideOf, sideLabel } from "@/lib/sides/sides";
 import { entryValues, fightPicks, optionsFor, spawnRoom } from "@/lib/spawn/spawn";
 
 type CreaturesProps = {
@@ -24,6 +26,8 @@ type CreaturesProps = {
   state: Pick<LiveState, "actors" | "access" | "campaign" | "encounter">;
   /** The seat's ruleset, for its spawn options and budget; null before one is read. */
   ruleset: Ruleset | null;
+  /** The codex entries this seat reads: + FOLLOWERS fields the ones following a character in the fight (#231). */
+  entries: readonly CodexEntry[];
 };
 
 const PAGE = 50;
@@ -48,10 +52,14 @@ async function readRules({
 
 // ADD CREATURES: search the attached packs for creatures by name, pick one, say how many, and place them. They arrive
 // numbered ("Goblin 1", "Goblin 2"…) with the entry's values, and join a running fight at the view picked (hidden unless
-// the GM says otherwise); a temporary one goes when the encounter ends.
-export function Creatures({ campaignId, send, state, ruleset }: CreaturesProps) {
+// the GM says otherwise); a temporary one goes when the encounter ends. With a party side, one may join it as an ally run
+// by the GM or a character's player (house decisions #228, #230), and + FOLLOWERS fields the codex entries following a
+// character in the fight (#231).
+export function Creatures({ campaignId, send, state, ruleset, entries }: CreaturesProps) {
   const t = useTranslations("creatures");
   const locale = useLocale();
+  const format = useFormatter();
+  const tSide = useTranslations("combatSide");
   const tStatus = useTranslations("status");
   const tVisibility = useTranslations("combatVisibility");
   const tr = useRefusal();
@@ -71,6 +79,8 @@ export function Creatures({ campaignId, send, state, ruleset }: CreaturesProps) 
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [options, setOptions] = useState<string[]>([]); // the spawn options picked (house decision #92)
   const [marker, setMarker] = useState<Marker | null>(null); // kept between adds, as the source app keeps it
+  const [joins, setJoins] = useState<Joins>("foe"); // the opposing default, today's spawn, or the party side
+  const [runBy, setRunBy] = useState(""); // an ally's runner: a character's id, "" for the GM
 
   // SEARCH: reads the ruleset once for its creature types, then each type's entries matching the name.
   const handleSearch = async (e: FormEvent) => {
@@ -114,10 +124,25 @@ export function Creatures({ campaignId, send, state, ruleset }: CreaturesProps) 
     ? optionsFor({ ruleset, type: picked.type, values: entryValues(picked.body), room, mob: mob !== null })
     : [];
   const chosen = options.filter((o) => offered.some((x) => x.id === o));
+  // JOINS (house decision #228): offered while a fight runs and the ruleset has a party side. The opposing default is the
+  // side the creature's type joins under a sides order (house decision #60), else the foe side.
+  const party = partySide(ruleset?.initiative);
+  const sides = ruleset?.initiative?.strategy === "sides" ? ruleset.initiative : undefined;
+  const foeSide = sides && picked ? defaultSideOf({ sides, entity: picked.type }) : null;
+  const fighting = party !== null && state.encounter !== null;
+  const offerJoins = fighting && foeSide !== party;
+  const ally = fighting && (foeSide === party || (offerJoins && joins === "ally"));
+  const joinLabel = (j: Joins) => {
+    const id = j === "ally" ? party : foeSide;
+    return sides && id ? sideLabel({ id, sides }) : tSide(j === "ally" ? "party" : "foe");
+  };
+  const characters = partyActors(state.actors);
+  // The budget counts the opposition only, so a pick joining as an ally stays off it, as allies in the fight do.
   const picks = [
     ...fightPicks({ ruleset, encounter: state.encounter, actors: state.actors }),
-    ...(picked ? [{ values: entryValues(picked.body), count: mob ?? count, mob: mob !== null }] : []),
+    ...(picked && !ally ? [{ values: entryValues(picked.body), count: mob ?? count, mob: mob !== null }] : []),
   ];
+  const followers = followersToField({ ruleset, entries, encounter: state.encounter, actors: state.actors });
 
   // PICK: another entry, its options cleared.
   const handlePick = (e: RulesEntry) => () => {
@@ -130,6 +155,8 @@ export function Creatures({ campaignId, send, state, ruleset }: CreaturesProps) 
     const packVersionId = picked && found?.versions.get(picked.pack);
     if (!picked || !packVersionId) return;
     const withMarker = marker === null ? {} : { marker };
+    // An ally names the party side and its runner (none for the GM); the default sends neither, as before.
+    const withSide = ally && party !== null ? { side: party, ...(runBy === "" ? {} : { controllerId: runBy }) } : {};
     setBusy(true);
     const r = await send(
       mob === null
@@ -142,6 +169,7 @@ export function Creatures({ campaignId, send, state, ruleset }: CreaturesProps) 
             visibility,
             options: chosen,
             ...withMarker,
+            ...withSide,
           }
         : {
             type: "actor.spawn",
@@ -153,6 +181,7 @@ export function Creatures({ campaignId, send, state, ruleset }: CreaturesProps) 
             mob,
             options: chosen,
             ...withMarker,
+            ...withSide,
           },
     );
     setBusy(false);
@@ -161,9 +190,46 @@ export function Creatures({ campaignId, send, state, ruleset }: CreaturesProps) 
     setMessage(r.ok ? { text: added, ok: true } : { text: r.error, ok: false });
   };
 
+  // + FOLLOWERS: fields each one, one spawn each; the server places it on the party side, run by the character it
+  // follows where its category allows. Stops at the first refusal and shows it.
+  const handleFollowers = async () => {
+    setBusy(true);
+    let added = 0;
+    for (const entry of followers.add) {
+      const r = await send(fieldAction({ entryId: entry.id, joins: null, party, controllerId: null }));
+      if (!r.ok) {
+        setBusy(false);
+        setMessage({ text: r.error, ok: false });
+        return;
+      }
+      added++;
+    }
+    setBusy(false);
+    setMessage({ text: t("followersAdded", { count: added }), ok: true });
+  };
+
   return (
     <section className="stack">
       <h2 className="head">{t("title")}</h2>
+      {(followers.add.length > 0 || followers.noStats.length > 0) && (
+        <div className="row" role="group" aria-label={t("followers")}>
+          {followers.add.length > 0 && (
+            <button className="btn" disabled={busy} onClick={handleFollowers}>
+              {t("addFollowers", { count: followers.add.length })}
+            </button>
+          )}
+          {followers.add.map((e) => (
+            <span key={e.id} className="chip">
+              {e.title}
+            </span>
+          ))}
+          {followers.noStats.length > 0 && (
+            <span className="small dim">
+              {t("followersNoStats", { names: format.list(followers.noStats.map((e) => e.title)) })}
+            </span>
+          )}
+        </div>
+      )}
       <form className="row" onSubmit={handleSearch}>
         <input
           id="creature-search"
@@ -249,22 +315,57 @@ export function Creatures({ campaignId, send, state, ruleset }: CreaturesProps) 
               </label>
             )}
           </div>
-          <div className="stack" role="group" aria-label={t("tableSees")}>
-            <span className="small">{t("tableSees")}</span>
-            <div className="seg">
-              {CombatVisibility.options.map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  className="btn"
-                  aria-pressed={visibility === v}
-                  onClick={() => setVisibility(v)}
-                >
-                  {tVisibility(v)}
-                </button>
-              ))}
-            </div>
+          <div className="row">
+            {offerJoins && (
+              <div className="stack" role="group" aria-label={t("joins")}>
+                <span className="small">{t("joins")}</span>
+                <div className="seg">
+                  {JOINS.map((j) => (
+                    <button
+                      key={j}
+                      type="button"
+                      className="btn"
+                      aria-pressed={joins === j}
+                      onClick={() => setJoins(j)}
+                    >
+                      {joinLabel(j)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {ally ? (
+              <label className="stack">
+                <span className="small">{t("runBy")}</span>
+                <select value={runBy} onChange={(e) => setRunBy(e.target.value)}>
+                  <option value="">{t("runByGm")}</option>
+                  {characters.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <div className="stack" role="group" aria-label={t("tableSees")}>
+                <span className="small">{t("tableSees")}</span>
+                <div className="seg">
+                  {CombatVisibility.options.map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      className="btn"
+                      aria-pressed={visibility === v}
+                      onClick={() => setVisibility(v)}
+                    >
+                      {tVisibility(v)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
+          {ally && <span className="small dim">{t("allyShown")}</span>}
           <SpawnOptions options={offered} value={chosen} onChange={setOptions} name={picked.name} />
           <MarkerPicker value={marker} onPick={setMarker} name={picked.name} />
           <button

@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 
 import type { ActionInput, CodexEntry } from "@inconsistable/core-schema";
 
+import { EntryFollow } from "@/components/gm/codex/components/entry-follow/entry-follow";
 import { ItemGive } from "@/components/gm/codex/components/item-give/item-give";
 import { FightButton } from "@/components/gm/prep/components/scene-run/components/fight-button/fight-button";
 import { RevealSwitch } from "@/components/ui/reveal-switch/reveal-switch";
@@ -21,6 +22,8 @@ type InThisSceneProps = {
   canReveal: boolean;
   /** The seat can give items (`codex:write`) and the ruleset allows it. */
   canGive: boolean;
+  /** A follower's GIVE and TAKE BACK (`character:edit:any`) and ADD TO FIGHT (`encounter:run`), house decision #231. */
+  canFollow: { give: boolean; field: boolean };
   /** A name opens the entry in Codex (the peek is the codex layer's, P105). */
   onOpenEntry: (entryId: string) => void;
   /** A preview shows the cast as names only. */
@@ -37,6 +40,7 @@ export function InThisScene({
   act,
   canReveal,
   canGive,
+  canFollow,
   onOpenEntry,
   readOnly = false,
 }: InThisSceneProps) {
@@ -73,6 +77,9 @@ export function InThisScene({
                 </span>
                 {kind === "item" && canGive && !readOnly && (
                   <ItemGive entry={entry} characters={characters} act={act} />
+                )}
+                {!readOnly && (
+                  <EntryFollow entry={entry} ruleset={world.ruleset} state={world.state} act={act} can={canFollow} />
                 )}
               </li>
             ))}

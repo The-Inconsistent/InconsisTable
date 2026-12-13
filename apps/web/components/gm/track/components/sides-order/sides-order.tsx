@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { Actor, Encounter } from "@inconsistable/core-schema";
 import type { SidesInitiative } from "@inconsistable/rules-engine";
 
+import { AllyChip } from "@/components/gm/track/components/ally-chip/ally-chip";
 import { SideLine } from "@/components/ui/order-view/components/side-line/side-line";
 import { TurnMark } from "@/components/ui/order-view/components/turn-mark/turn-mark";
 import { ActorPicture } from "@/components/ui/actor-picture/actor-picture";
@@ -25,6 +26,8 @@ type SidesOrderProps = {
   shortcutsOf?: (actorId: string) => ReactNode;
   /** The room, for each character's thumbnail (house decision #155). */
   campaignId: string;
+  /** The ruleset's party side (house decision #228): an ally's row carries its chip. */
+  party: string | null;
 };
 
 // The order of a sides fight: where it stands, then one group per side in the ruleset's order. Each row is a big target
@@ -38,6 +41,7 @@ export function SidesOrder({
   sustainedOf,
   shortcutsOf,
   campaignId,
+  party,
 }: SidesOrderProps) {
   const tState = useTranslations("combatState");
   const tVisibility = useTranslations("combatVisibility");
@@ -64,6 +68,7 @@ export function SidesOrder({
                     </span>
                     <span className="row small dim">
                       <TurnMark mark={markOf({ encounter, combatant: c, sides })} />
+                      <AllyChip party={party} combatant={c} actors={actors} />
                       <span className="chip">{tVisibility(c.visibility)}</span>
                       {word && (
                         <span className="state-word" data-state={word}>

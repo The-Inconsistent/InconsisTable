@@ -7,6 +7,7 @@ import type { SidesInitiative } from "@inconsistable/rules-engine";
 import {
   actionsOf,
   costText,
+  defaultSideOf,
   groupBySide,
   inputOf,
   lineOf,
@@ -196,4 +197,17 @@ test("the order groups by the manifest's sides, and a pool is worded by its labe
   const pool = { id: "momentum", label: "Momentum" } as never;
   assert.equal(costText({ cost, pools: [pool] }), "2 Momentum");
   assert.equal(costText({ cost, pools: [] }), "2");
+});
+
+test("an actor with no side given joins the side that lists its entity type, else none (house decision #60)", () => {
+  const listed: SidesInitiative = {
+    ...bare,
+    sides: [
+      { id: "wardens", label: "Wardens", entities: ["character"], party: true },
+      { id: "raiders", label: "Raiders", entities: ["creature"] },
+    ],
+  };
+  assert.equal(defaultSideOf({ sides: listed, entity: "creature" }), "raiders");
+  assert.equal(defaultSideOf({ sides: listed, entity: "beast" }), null);
+  assert.equal(defaultSideOf({ sides: bare, entity: "creature" }), null);
 });

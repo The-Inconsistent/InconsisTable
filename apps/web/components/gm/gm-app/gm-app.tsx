@@ -195,6 +195,7 @@ export function GmApp({ me, rules, view, spawnable, quick = false }: GmAppProps)
                 send={send}
                 history={history}
                 watch={watchHistory}
+                entries={codex?.entries ?? []}
               />
             )}
             {me.seat.kind === "admin" && <span className="chip">{t("header.admin")}</span>}

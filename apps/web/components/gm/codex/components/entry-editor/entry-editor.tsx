@@ -11,6 +11,7 @@ import {
   type Actor,
   type BookSource,
   type CodexEntry,
+  type LiveState,
 } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
@@ -19,6 +20,7 @@ import {
   EntryFieldsForm,
   type FieldsDraft,
 } from "@/components/gm/codex/components/entry-fields-form/entry-fields-form";
+import { EntryFollow } from "@/components/gm/codex/components/entry-follow/entry-follow";
 import { ItemGive } from "@/components/gm/codex/components/item-give/item-give";
 import { RevealForm } from "@/components/gm/codex/components/reveal-form/reveal-form";
 import { RollInto } from "@/components/gm/codex/components/roll-into/roll-into";
@@ -47,7 +49,10 @@ type EntryEditorProps = {
   /** Every entry this seat reads: the `@` picker lists them, a mention in the body opens one. */
   entries: readonly CodexEntry[];
   onOpenEntry: (entryId: string) => void;
-  can: { write: boolean; secrets: boolean; reveal: boolean };
+  /** `give`: GIVE and TAKE BACK a follower (`character:edit:any`); `field`: ADD TO FIGHT (`encounter:run`). */
+  can: { write: boolean; secrets: boolean; reveal: boolean; give: boolean; field: boolean };
+  /** The room's characters and its fight, for a follower's GIVE and ADD TO FIGHT (house decisions #229, #231). */
+  state: Pick<LiveState, "actors" | "encounter">;
   act: (a: ActionInput) => Promise<ActionResult>;
   onDeleted: () => void;
   /** The manifest as this seat reads it: the entry's declared fields (house decision #71). */
@@ -342,6 +347,13 @@ export function EntryEditor(props: EntryEditorProps) {
       {entry.kind === "item" && can.write && ruleset?.items?.give && (
         <ItemGive entry={entry} characters={characters} act={act} />
       )}
+      <EntryFollow
+        entry={entry}
+        ruleset={ruleset}
+        state={props.state}
+        act={act}
+        can={{ give: can.give, field: can.field }}
+      />
       {can.write && props.spawnable && (
         <AddToScene entry={entry} entries={entries} spawnable={props.spawnable} act={act} />
       )}

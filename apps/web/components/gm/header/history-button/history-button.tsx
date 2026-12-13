@@ -2,7 +2,7 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { useMemo, useState, type CSSProperties } from "react";
 
-import type { HistoryLine, LiveState } from "@inconsistable/core-schema";
+import type { CodexEntry, HistoryLine, LiveState } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
 import { BottomSheet } from "@/components/ui/bottom-sheet/bottom-sheet";
@@ -18,12 +18,14 @@ type HistoryButtonProps = {
   history: readonly HistoryLine[] | null;
   /** Opens (true) or closes (false) the read: asked on opening and after every state while open. */
   watch: (on: boolean) => void;
+  /** The codex entries this seat reads, to name the one a follow gave or took back (house decision #229). */
+  entries: readonly Pick<CodexEntry, "id" | "title">[];
 };
 
 // HISTORY in the GM's header (house decision #133): the running session's actions, newest first, worded as the fight's
 // log words them, with UNDO on a standing line and REDO on one taken back. The server decides: a refusal ("a later step
 // changed …") shows at the top, and the line it names is marked to undo first when this seat is sent that line.
-export function HistoryButton({ state, ruleset, send, history, watch }: HistoryButtonProps) {
+export function HistoryButton({ state, ruleset, send, history, watch, entries }: HistoryButtonProps) {
   const t = useTranslations("history");
   const tHeader = useTranslations("gmApp.header");
   const format = useFormatter();
@@ -31,7 +33,16 @@ export function HistoryButton({ state, ruleset, send, history, watch }: HistoryB
   const [open, setOpen] = useState(false);
   const [refusal, setRefusal] = useState<{ text: string; first: string | null } | null>(null);
   const names = useMemo(() => new Map(state.actors.map((a) => [a.id, a])), [state.actors]);
-  const lines = historyLines({ history: history ?? [], names, ruleset });
+  // An entry's title and an ally's name by id, for a follow and a change of runner; an ally gone from the fight is unnamed.
+  const named = useMemo(
+    () =>
+      new Map([
+        ...entries.map((e) => [e.id, e.title] as const),
+        ...(state.encounter?.combatants.map((c) => [c.id, c.name] as const) ?? []),
+      ]),
+    [entries, state.encounter],
+  );
+  const lines = historyLines({ history: history ?? [], names, named, ruleset });
 
   // Opening asks the api for the lines; they come again after every state while the sheet stays open.
   const handleOpen = () => {

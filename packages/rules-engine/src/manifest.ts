@@ -703,6 +703,8 @@ export const SidesInitiative = z.object({
         label: Text(40),
         /** Actor entity types that join this side by default. */
         entities: z.array(Id).max(20).optional(),
+        /** The players' side (house decision #228): at most one side says it; a creature on it is an ally. */
+        party: z.boolean().optional(),
       }),
     )
     .min(2)
@@ -1041,6 +1043,13 @@ export type Scoring = Localized<z.infer<typeof Scoring>>;
 
 export const Initiative = z.discriminatedUnion("strategy", [RankedInitiative, SeatedInitiative, SidesInitiative]);
 export type Initiative = Localized<z.infer<typeof Initiative>>;
+
+/**
+ * The ruleset's party side (house decision #228): the side a sides order marks `party`, null when it marks none; under
+ * any other order, or none, the literal side `party`.
+ */
+export const partySide = (initiative: Initiative | undefined): string | null =>
+  initiative?.strategy === "sides" ? (initiative.sides.find((s) => s.party === true)?.id ?? null) : "party";
 
 export const DeathSaves = z.object({
   successes: z.int().min(1).max(20),
@@ -3013,7 +3022,7 @@ function rowsProblems({
   }
 }
 
-/** Every cost names a declared side and a shared pool. */
+/** Every cost names a declared side and a shared pool, and at most one side is the party side (house decision #228). */
 function sidesProblems({
   init,
   resources,
@@ -3028,7 +3037,13 @@ function sidesProblems({
   out: Problem[];
 }): void {
   const listed = new Map<string, string>();
-  init.sides.forEach((side, i) =>
+  const party = init.sides.findIndex((s) => s.party === true);
+  init.sides.forEach((side, i) => {
+    if (side.party === true && i > party)
+      out.push({
+        path: `initiative.sides[${i}].party`,
+        message: `"${init.sides[party]?.id}" is already the party side`,
+      });
     side.entities?.forEach((id, j) => {
       const path = `initiative.sides[${i}].entities[${j}]`;
       const e = entities(id);
@@ -3037,8 +3052,8 @@ function sidesProblems({
       const other = listed.get(id);
       if (other !== undefined) out.push({ path, message: `"${id}" is already on side "${other}"` });
       else listed.set(id, side.id);
-    }),
-  );
+    });
+  });
   init.unableStates?.forEach((id, i) => {
     if (!states.has(id)) out.push({ path: `initiative.unableStates[${i}]`, message: `unknown health state "${id}"` });
   });

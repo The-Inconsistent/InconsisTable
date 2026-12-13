@@ -1615,6 +1615,9 @@ for (const visibility of ["hidden", "bar", "full", "stats", undefined])
 for (const name of ["", " ", " a ", "x".repeat(80), "x".repeat(81), ` ${"x".repeat(80)} `])
   record("Action", { ...spawn, count: 1, name });
 for (const mob of [1, 2, 500, 501]) prepSave({ roster: [{ ...LINES.roster, mob }] });
+// House decision #228: the side a spawn joins a running fight on, as encounter.add's.
+for (const side of ["wardens", "party", "", "x".repeat(64), "x".repeat(65), 3, undefined])
+  record("Action", { ...spawn, count: 1, side });
 // House decision #92: a spawn's and a roster line's options (ids, each once, at most 10) and marker; encounter.mark.
 const OPTION_LISTS = [
   [],

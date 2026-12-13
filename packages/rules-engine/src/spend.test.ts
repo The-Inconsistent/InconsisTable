@@ -169,18 +169,18 @@ test("a spend's next table has an `if` of its own, read in the spend's scope wit
   assert.ok(channel);
   const spend = { ...channel, then: { ...channel.then!, if: "ctx.push == 2 && !ctx.fight.on" } };
   const a = fighter("c1");
-  assert.equal(spendThenHolds({ spend, actor: a, state: state(a), inputs: { push: 2 } }), true);
-  assert.equal(spendThenHolds({ spend, actor: a, state: state(a), inputs: { push: 1 } }), false);
+  assert.equal(spendThenHolds({ party: null, spend, actor: a, state: state(a), inputs: { push: 2 } }), true);
+  assert.equal(spendThenHolds({ party: null, spend, actor: a, state: state(a), inputs: { push: 1 } }), false);
   const turn = { round: 1, currentId: null, order: ["c1"], barred: [] };
-  assert.equal(spendThenHolds({ spend, actor: a, state: state(a, { turn }), inputs: { push: 2 } }), false);
+  assert.equal(spendThenHolds({ party: null, spend, actor: a, state: state(a, { turn }), inputs: { push: 2 } }), false);
   // The fixture's own: a backlash only for a pushed use. Without one the table is always offered; an actor whose
   // values cannot be read is offered none.
-  assert.equal(spendThenHolds({ spend: channel, actor: a, state: state(a), inputs: { push: 0 } }), false);
-  assert.equal(spendThenHolds({ spend: channel, actor: a, state: state(a), inputs: { push: 1 } }), true);
+  assert.equal(spendThenHolds({ party: null, spend: channel, actor: a, state: state(a), inputs: { push: 0 } }), false);
+  assert.equal(spendThenHolds({ party: null, spend: channel, actor: a, state: state(a), inputs: { push: 1 } }), true);
   const plain = { then: { table: "backlash" } };
-  assert.equal(spendThenHolds({ spend: plain, actor: a, state: state(a), inputs: {} }), true);
+  assert.equal(spendThenHolds({ party: null, spend: plain, actor: a, state: state(a), inputs: {} }), true);
   assert.equal(
-    spendThenHolds({ spend, actor: { ...a, scope: undefined }, state: state(a), inputs: { push: 2 } }),
+    spendThenHolds({ party: null, spend, actor: { ...a, scope: undefined }, state: state(a), inputs: { push: 2 } }),
     false,
   );
 

@@ -198,6 +198,8 @@ var ActionSchema = schema.Union("type",
 		// The ruleset's spawn options it takes, and its marker when it joins a fight (house decision #92).
 		schema.Def("options", spawnOptionIDs, []any{}),
 		schema.Opt("marker", schema.Enum(Markers...)),
+		// The side it joins a running fight on, fixed from then (house decision #228).
+		schema.Opt("side", schema.String().Min(1).Max(64)),
 	),
 	variant("draft.save", schema.Req("body", BuilderDraftBody)),
 	variant("draft.discard"),

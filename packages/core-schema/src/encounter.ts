@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { PARTY_KINDS } from "./permissions.ts";
+import type { ActorKind } from "./state.ts";
 
 // The combat tracker's wire shapes (docs/p1-plan.md, F): the encounter in the live snapshot and the actions that run it
 // (what each seat gets of it is decided by the api's Seat view module).
@@ -6,6 +8,13 @@ import { z } from "zod";
 // `party`, `foe` or `other`, or, in a game whose turn order is `sides`, one of the ruleset's side ids; the api checks which.
 export const CombatSide = z.string().min(1).max(64);
 export type CombatSide = z.infer<typeof CombatSide>;
+
+/**
+ * An ally (house decision #228): a combatant on the party side (`party`, the engine's `partySide` of the ruleset's
+ * initiative, null for none) whose actor is not of a party kind. It is always shown in full.
+ */
+export const isAlly = ({ party, side, kind }: { party: string | null; side: string; kind: ActorKind }): boolean =>
+  party !== null && side === party && !PARTY_KINDS.has(kind);
 
 // What a seat that is not running the fight sees of a combatant: nothing, a name with a health bar, or the numbers the
 // ruleset's viewer view already lets it see.

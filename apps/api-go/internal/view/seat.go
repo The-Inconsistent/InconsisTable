@@ -31,8 +31,6 @@ type SeatView struct {
 
 var gmViewer = engine.Viewer{Role: "gm", CharacterIDs: []string{}}
 
-var partyKinds = []string{"pc", "companion"}
-
 // Of is what one seat receives of a campaign. A nil compiled ruleset sends no value at all (fail-closed).
 func Of(snapshot Snapshot, compiled *engine.CompiledRuleset, c cs.Ctx) SeatView {
 	// The mode is the campaign row's, as loaded with this snapshot: a socket opened before the table changed mode must
@@ -389,7 +387,7 @@ func seatState(state cs.LiveState, compiled *engine.CompiledRuleset, c cs.Ctx, s
 	}
 	actors := []cs.Actor{}
 	for _, a := range state.Actors {
-		if !slices.Contains(partyKinds, a.Kind) && !holds(held, a.ID) && !sight.Combat && !shown[a.ID] {
+		if !slices.Contains(cs.PartyKinds, a.Kind) && !holds(held, a.ID) && !sight.Combat && !shown[a.ID] {
 			continue
 		}
 		out := a

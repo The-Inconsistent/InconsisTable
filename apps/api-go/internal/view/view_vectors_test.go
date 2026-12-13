@@ -36,7 +36,7 @@ func assertFoesShownInFull(t *testing.T, name string, s Snapshot, got SeatView, 
 		full[cb.ActorID] = full[cb.ActorID] || cb.Visibility == "full"
 	}
 	for _, a := range got.State.Actors {
-		if slices.Contains(partyKinds, a.Kind) || holds(HeldBy(c), a.ID) {
+		if slices.Contains(cs.PartyKinds, a.Kind) || holds(HeldBy(c), a.ID) {
 			continue
 		}
 		if !full[a.ID] {

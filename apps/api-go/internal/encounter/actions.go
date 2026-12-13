@@ -143,7 +143,7 @@ func Action(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result
 		}
 		return cs.Done(""), renumber(ctx, tx, ids)
 	case "encounter.setVisibility":
-		return setColumn(ctx, tx, cid, a.Str("combatantId"), `UPDATE combatant SET visibility = $1 WHERE id = $2`, a["visibility"])
+		return setVisibility(ctx, tx, cid, a.Str("combatantId"), a.Str("visibility"))
 	case "encounter.keep":
 		return setColumn(ctx, tx, cid, a.Str("combatantId"), `UPDATE combatant SET keep = $1 WHERE id = $2`, a["keep"])
 	// A marker is a combatant's fight setting, like its view: set or cleared, not logged (house decision #92).

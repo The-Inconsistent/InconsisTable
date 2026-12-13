@@ -282,6 +282,7 @@ var refusals = map[string]string{
 	"noEncounterRunning":        "No encounter is running",
 	"encounterRunning":          "An encounter is already running",
 	"alreadyInFight":            "{name} is already in the fight",
+	"allyShown":                 "An ally is always shown in full",
 	"notInFight":                "That isn't in the fight",
 	"combatantNotInFight":       "That combatant isn't in the fight",
 	"noTurnOrder":               "This ruleset has no turn order.",

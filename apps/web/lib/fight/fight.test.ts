@@ -53,12 +53,12 @@ test("the fight as the engine reads it names the actor acting, the sides, who ho
     barred: [],
     used: ["2:a-x:rally"],
   });
-  assert.equal(fightOf({ turn: t }, "a-x").foeActing, true);
-  assert.equal(fightOf({ turn: t }, "a-x").held, true);
+  assert.equal(fightOf({ turn: t }, "a-x", "party").foeActing, true);
+  assert.equal(fightOf({ turn: t }, "a-x", "party").held, true);
   // Someone the seat is not sent acts: another side's (house decision #116).
   const unseen = turnOf(fight({ unseen: true }, [cb("x")]));
   assert.equal(unseen?.currentId, UNSEEN_ACTOR);
-  assert.equal(fightOf({ turn: unseen }, "a-x").foeActing, true);
+  assert.equal(fightOf({ turn: unseen }, "a-x", "party").foeActing, true);
   assert.equal(turnOf(null), null);
 });
 

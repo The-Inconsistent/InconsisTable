@@ -3127,6 +3127,14 @@ summary {
   font-weight: 650;
   overflow-wrap: anywhere;
 }
+/* A phone's ally row: who runs it (house decision #230), a small caps line under the name. */
+.combatant .ally-line {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
 .combatant .score {
   width: 76px;
   font-size: 22px;

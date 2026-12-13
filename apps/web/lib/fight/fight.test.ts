@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { Combatant, Encounter } from "@inconsistable/core-schema";
 import { fightOf } from "@inconsistable/rules-engine";
 
-import { afterYou, nextUp, turnOf, UNSEEN_ACTOR } from "./fight.ts";
+import { actingMine, afterYou, nextUp, turnOf, UNSEEN_ACTOR } from "./fight.ts";
 
 const cb = (id: string, over: Partial<Combatant> = {}): Combatant => ({
   id,
@@ -75,6 +75,17 @@ test("on the seat's turn it counts who acts after it; off its turn nothing", () 
     cb("g", { side: "foe", unable: true }),
   ]);
   assert.deepEqual(afterYou({ encounter: sided, held: ["a-y"] }), { after: 1, of: 3 });
+});
+
+test("an ally the seat runs acting is the seat's turn, about the ally's actor; one someone else runs is not", () => {
+  const e = fight({ currentId: "w" }, [...ranked, cb("w", { ord: 3, controllerId: "a-x" })]);
+  assert.equal(actingMine({ encounter: e, held: ["a-x"] })?.actorId, "a-w");
+  assert.deepEqual(afterYou({ encounter: e, held: ["a-x"] }), { after: 0, of: 3 });
+  assert.equal(actingMine({ encounter: e, held: ["a-y"] }), null);
+  // The runner need not fight itself (house decision #230).
+  assert.equal(actingMine({ encounter: e, held: ["a-elsewhere"] }), null);
+  const away = fight({ currentId: "w" }, [cb("f", { side: "foe" }), cb("w", { controllerId: "a-away" })]);
+  assert.equal(actingMine({ encounter: away, held: ["a-away"] })?.id, "w");
 });
 
 test("who acts next in a ranked order; none at the round's end or in a sides order", () => {

@@ -1,6 +1,7 @@
 import type { Encounter } from "@inconsistable/core-schema";
 import { usedKey, type RuleState, type SidesInitiative } from "@inconsistable/rules-engine";
 
+import { isMine } from "@/lib/runs/runs";
 import { markOf } from "@/lib/sides/sides";
 
 // The phone's Fight tab (house decision #117), read from what this seat was sent. The server decides every rule.
@@ -30,12 +31,15 @@ export function turnOf(e: Encounter | null): RuleState["turn"] {
   };
 }
 
-/** The combatant one of the seat's characters is, acting now; null when none of them acts. */
+/**
+ * The combatant acting now when it is one of the seat's characters or an ally one of them runs (house decision #230);
+ * null otherwise. Its `actorId` is the actor the phone's turn is about.
+ */
 export const actingMine = ({ encounter, held }: { encounter: Encounter; held: readonly string[] }) =>
-  encounter.combatants.find((c) => c.id === encounter.currentId && held.includes(c.actorId)) ?? null;
+  encounter.combatants.find((c) => c.id === encounter.currentId && isMine({ combatant: c, held })) ?? null;
 
 /**
- * On the seat's turn, how many of the others it is sent still act this round after it, of how many others: in a sides
+ * On the seat's turn (or an ally's it runs), how many of the others it is sent still act this round after it, of how many others: in a sides
  * order the ones ready or holding an action, in a ranked or seated one the ones after it in the order. Null off its turn.
  */
 export function afterYou({

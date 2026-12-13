@@ -1070,7 +1070,8 @@
       "sideUp": "Phe bạn chọn: bạn đi được",
       "done": "Bạn đã đi [round] này",
       "holding": "Bạn đang giữ một hành động"
-    }
+    },
+    "allyTurn": "[Turn] của {name} · bạn điều khiển"
   },
   "outcomePad": {
     "pickFor": "Kết quả của {who}",
@@ -2611,7 +2612,9 @@
       "open": "Đang mở",
       "done": "Đã xong",
       "failed": "Thất bại"
-    }
+    },
+    "follows": "Đi theo {name}",
+    "followsAs": "{label} {name}"
   },
   "archivedBanner": {
     "title": "Chỉ đọc",
@@ -3530,7 +3533,12 @@
     "upNext": "Kế tiếp: {name}",
     "after": "Còn {after} trên {of} người hành động sau bạn",
     "paused": "Tạm dừng",
-    "foeHidden": "Không có số liệu về kẻ này. Hãy hỏi [gm] xem một lần Thử có giúp biết thêm không."
+    "foeHidden": "Không có số liệu về kẻ này. Hãy hỏi [gm] xem một lần Thử có giúp biết thêm không.",
+    "youRunIt": "Bạn điều khiển",
+    "allyYou": "[Follower] của bạn · bạn điều khiển",
+    "allyGm": "[Ally] · [gm] điều khiển",
+    "allyOther": "[Ally] · {name}",
+    "allyRows": "{name} · bạn điều khiển"
   },
   "phoneStrip": {
     "label": "{name} tóm tắt",
@@ -3612,5 +3620,11 @@
   "allyChip": {
     "ally": "[Ally]",
     "runBy": "[Ally] · do {name} điều khiển"
+  },
+  "followers": {
+    "label": "[Follower*] của bạn",
+    "follows": "Đi theo {name}",
+    "noBlock": "Chưa có bảng chỉ số cho [follower] này.",
+    "open": "Bảng chỉ số của {name}"
   }
 }

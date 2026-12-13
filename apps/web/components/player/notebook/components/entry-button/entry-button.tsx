@@ -8,6 +8,7 @@ import { firstLine, forYourEyes } from "@/lib/codex/codex";
 import { entrySeenKey } from "@/lib/seen/seen";
 
 import type { CardScope } from "../entry-card/entry-card";
+import { FollowsChip } from "../follows-chip/follows-chip";
 
 // One entry as a compact button (an inbox card, a search hit): title, kind, the first line of its body, and the marks.
 // A tap opens its peek.
@@ -28,6 +29,7 @@ export function EntryButton({ entry: e, scope }: { entry: CodexEntry; scope: Car
               {tPeek("eyesOnly")}
             </span>
           )}
+          <FollowsChip entry={e} scope={scope} />
         </span>
         {/* The first line only: a mention in it reads as a name, the button itself opens the entry. */}
         {line && (

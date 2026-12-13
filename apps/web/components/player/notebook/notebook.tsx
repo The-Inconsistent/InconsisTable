@@ -72,7 +72,17 @@ export function Notebook({
   // Adjusting state during render: the view first chosen once the codex is read stays, so MARK ALL READ or a new
   // reveal never moves the player.
   if (picked === null && codex !== null) setPicked(view);
-  const scope: CardScope = { entries, ruleset, campaignId: me.campaignId, campaign, known, held, fresh, onPeek };
+  const scope: CardScope = {
+    entries,
+    ruleset,
+    campaignId: me.campaignId,
+    campaign,
+    known,
+    held,
+    actors,
+    fresh,
+    onPeek,
+  };
   const whisperSection = whispers.length > 0 && (
     <section className="stack">
       <h2 className="head">{tWhisper("notebook")}</h2>

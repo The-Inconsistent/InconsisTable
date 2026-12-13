@@ -32,8 +32,8 @@ permissions do not satisfy an `:own` permission: calling a Test is not reporting
 
 **Hidden information.** The Seat view's sight is not read from the permissions in a room without a GM: that would give
 every player the GM side. It is the player's sight, plus the whole Encounter and every Test call (their targets are
-public by construction: a call with a hidden target is refused). No seat, the owner included, receives a `gm` codex entry,
-the notes on one, session notes, a `gm` pack entry or a `gm` clock. Revealing an entry to `gm` is refused, a new entry is
+public by construction: a call with a hidden target is refused). No seat, the owner included, receives a `gm` codex entry
+(except one given to a character as a follower, cut as a revealed entry: house decision #229), the notes on one, session notes, a `gm` pack entry or a `gm` clock. Revealing an entry to `gm` is refused, a new entry is
 the party's. The mode in the Seat view is the snapshot's, not the socket's.
 
 **Principle 4 and private packs.** The owner of a room without a GM counts as the one running it: their `private` pack

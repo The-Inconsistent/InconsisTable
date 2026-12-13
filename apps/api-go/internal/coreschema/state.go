@@ -646,6 +646,9 @@ type (
 		// Source is the pack entry it was made from ({entity, key, cite}), the codex and secrets sides only; nil when
 		// none (house decision #97).
 		Source any `json:"source"`
+		// FollowsID is the character it follows (house decision #229), nil when nobody: an entry that follows someone
+		// reaches every seat, revealed or not, cut as a revealed one is.
+		FollowsID *string `json:"followsId"`
 	}
 	// Codex is the `codex` event.
 	Codex struct {

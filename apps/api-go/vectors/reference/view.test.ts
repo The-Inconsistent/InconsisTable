@@ -246,6 +246,7 @@ const entry = (id: string, over: Partial<CodexEntry> = {}): CodexEntry => ({
   header: (over.kind ?? "handout") === "handout" ? "" : null,
   prep: null,
   source: null,
+  followsId: null,
   ...over,
 });
 const codex: Codex = {
@@ -510,6 +511,60 @@ test("a gm entry field reaches only the side that reads GM notes; the player and
   assert.deepEqual(defs(ctx({ kind: "token", role: "screen", characterIds: [] }, null), "faction"), []);
   assert.deepEqual(defs(ctx(member("cogm", ["combat"]), "u-co"), "npc"), ["disposition", "home", "mood"]);
   assert.deepEqual(defs(ctx(member("gm"), "u-gm"), "npc"), ["disposition", "home", "kin", "look", "mood", "patron"]);
+});
+
+test("an entry that follows a character reaches every seat, revealed or not, cut as a revealed one is (house decision #229)", () => {
+  // Sealed, listed to a character the seat does not hold, under a sealed entry, with a gm field, notes, a source and a
+  // picture not shown: what a seat receives of it is a revealed entry's.
+  const follower = entry("follower", {
+    kind: "npc",
+    visibility: "gm",
+    audienceMode: "listed",
+    audience: ["kael"],
+    parentId: "secret",
+    fields: { mood: "cold", patron: "ember-wisp" },
+    imageId: "pic",
+    source: { entity: "creature", key: "ember-wisp", cite: "Sample p.40" },
+    followsId: "lyra",
+  });
+  const sealed = entry("sealed", { kind: "npc", visibility: "gm", fields: { mood: "cold" } });
+  const given = { ...snapshot, codex: { ...codex, entries: [...codex.entries, follower, sealed] } };
+  const cut = (c: Ctx) => seatView({ snapshot: given, compiled, ctx: c }).codex.entries;
+  for (const c of [
+    ctx(member("player", [], ["bran"]), "u-bran"),
+    ctx({ kind: "token", role: "player", characterIds: ["lyra"] }, null),
+    ctx({ kind: "token", role: "screen", characterIds: [] }, null),
+    ctx(member("cogm", ["combat"]), "u-co"),
+  ]) {
+    const seen = cut(c).find((e) => e.id === "follower");
+    assert.deepEqual(
+      seen && {
+        followsId: seen.followsId,
+        fields: seen.fields,
+        gmNotes: seen.gmNotes,
+        source: seen.source,
+        imageId: seen.imageId,
+        parentId: seen.parentId,
+        audience: seen.audience,
+      },
+      {
+        followsId: "lyra",
+        fields: { mood: "cold" },
+        gmNotes: "",
+        source: null,
+        imageId: null,
+        parentId: null,
+        audience: [],
+      },
+    );
+    assert.equal(
+      cut(c).some((e) => e.id === "sealed"),
+      false,
+    );
+  }
+  const gm = cut(ctx(member("gm"), "u-gm"));
+  assert.equal(gm.find((e) => e.id === "follower")?.followsId, "lyra");
+  assert.equal(gm.find((e) => e.id === "sealed")?.followsId, null);
 });
 
 // House decision #89: tags and rows follow their field's visibility, and a reminder goes where every field it reads goes.

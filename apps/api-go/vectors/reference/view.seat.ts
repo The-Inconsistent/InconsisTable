@@ -627,14 +627,15 @@ const shownPicture = (e: CodexEntry) => {
   return { imageId, imageRevealed: imageId !== null };
 };
 
-// The entries a seat sees: the codex and secrets sides read all of them; anyone else only what is revealed to them, and a reader
-// never learns who else an entry was shown to.
+// The entries a seat sees: the codex and secrets sides read all of them; anyone else only what is revealed to them, or what
+// follows a character (house decision #229, revealed or not), and a reader never learns who else an entry was shown to.
 function seatCodex({ codex, ctx, sight }: { codex: Codex; ctx: Ctx; sight: Sight }): Codex {
   const held = heldBy(ctx);
   const seen = codex.entries.filter(
     (e) =>
       sight.secrets ||
       sight.codex ||
+      e.followsId !== null ||
       (e.visibility !== "gm" && (e.audienceMode === "all" || e.audience.some((a) => held.includes(a)))),
   );
   // A link or a parent reaches a seat only when both its ends do: an id is never a way to learn a hidden entry exists.

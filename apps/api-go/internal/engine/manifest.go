@@ -220,6 +220,13 @@ type (
 		PoolLines []PoolLineFrom `json:"poolLines"`
 		// Ready is the fields an entry of this kind needs filled before it is ready for the table (house decision #107).
 		Ready []string `json:"ready"`
+		// Follow says an entry of this kind may be given to a character as a follower (house decision #229).
+		Follow *CodexFollow `json:"follow"`
+	}
+	// CodexFollow is a codex kind's follow declaration: the ruleset's word for it and its page.
+	CodexFollow struct {
+		Label string  `json:"label,omitempty"`
+		Cite  *string `json:"cite"`
 	}
 	// DerivedDef is one derived value.
 	DerivedDef struct {

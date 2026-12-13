@@ -37,6 +37,7 @@ const entry = (over: Partial<CodexEntry> & Pick<CodexEntry, "id" | "kind" | "tit
   header: null,
   prep: null,
   source: null,
+  followsId: null,
   ...over,
 });
 

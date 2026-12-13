@@ -14,17 +14,18 @@ func toAny(list []string) any {
 	return out
 }
 
-// Without a GM nobody is on the GM side: no seat receives a `gm` codex entry, a note for the GM, a `gm` pack entry, a
-// `gm` clock, the session notes or a hidden Test target, whoever it is and whatever it is allowed to run. Only an admin
-// who opened the room without a seat sees all. This asserts it on every seat kind of the vectors
-// (docs/adr/0009-table-modes.md).
+// Without a GM nobody is on the GM side: no seat receives a `gm` codex entry (one that follows a character aside), a
+// note for the GM, a `gm` pack entry, a `gm` clock, the session notes or a hidden Test target, whoever it is and
+// whatever it is allowed to run. Only an admin who opened the room without a seat sees all. This asserts it on every
+// seat kind of the vectors (docs/adr/0009-table-modes.md).
 func assertNothingForTheGM(t *testing.T, name, mode string, seat cs.SeatKind, got SeatView, packVisibilities []string) {
 	t.Helper()
 	if mode == cs.TableModeGM || seat == cs.SeatAdmin {
 		return
 	}
 	for _, e := range got.Codex.Entries {
-		if e.Visibility == "gm" || e.GMNotes != "" || len(e.PlannedTests) > 0 {
+		// An entry that follows a character reaches every seat sealed or not, cut as a revealed one (house decision #229).
+		if (e.Visibility == "gm" && e.FollowsID == nil) || e.GMNotes != "" || len(e.PlannedTests) > 0 {
 			t.Errorf("%s: sent codex entry %s with GM-side content (visibility %s)", name, e.ID, e.Visibility)
 		}
 	}

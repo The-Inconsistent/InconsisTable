@@ -324,6 +324,10 @@ export const Action = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("codex.link"), id, targetId: id }),
   z.object({ type: z.literal("codex.unlink"), id, targetId: id }),
+  // A codex entry given to a character as a follower, while a session runs, and taken back at any time (house decision
+  // #229); only an entry of a kind that declares `follow`, to a party character.
+  z.object({ type: z.literal("codex.follow"), id, actorId: id }),
+  z.object({ type: z.literal("codex.unfollow"), id }),
 
   // Clocks (docs/p2-plan.md group C). A tick is a delta the server clamps into 0..segments, and it logs for undo.
   z.object({
@@ -578,6 +582,8 @@ export const ACTION_PERMS: Record<ActionType, Permission | null> = {
   "codex.move": "codex:write",
   "codex.link": "codex:write",
   "codex.unlink": "codex:write",
+  "codex.follow": "character:edit:any", // as item.give (house decision #229)
+  "codex.unfollow": "character:edit:any",
   "clock.create": "clock:run",
   "clock.tick": "clock:run",
   "clock.update": "clock:run",

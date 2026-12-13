@@ -612,6 +612,10 @@ func (ex *exporter) codex(entries []cs.CodexEntry, pictures bool) []any {
 		if e.RevealedAt != nil && e.Visibility != "gm" {
 			x["revealedAt"] = *e.RevealedAt
 		}
+		// Whom it follows (house decision #229), while that character is exported.
+		if e.FollowsID != nil && ex.actors[*e.FollowsID] {
+			x["follows"] = *e.FollowsID
+		}
 		out = append(out, x)
 	}
 	return out

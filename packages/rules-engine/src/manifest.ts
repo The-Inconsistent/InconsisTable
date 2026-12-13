@@ -367,6 +367,8 @@ export const CodexBlock = z.object({
         .optional(),
       /** The fields an entry of this kind needs filled before it is ready for the table (house decision #107). */
       ready: z.array(Id).min(1).max(MAX_CODEX_FIELDS).optional(),
+      /** An entry of this kind may be given to a character as a follower, and taken back (house decision #229). */
+      follow: z.object({ label: Text(40).optional(), cite: Cite.optional() }).optional(),
     }),
   ),
 });

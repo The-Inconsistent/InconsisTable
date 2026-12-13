@@ -281,7 +281,7 @@ func (r *room) entries() {
 		kind := e["kind"].(string)
 		row := r.query(`SELECT id::text, body, gm_notes, visibility, audience_mode, coalesce(parent_id::text, ''), position,
 			planned_tests, status, fields, layout, header, prep, coalesce(image_id::text, ''), image_revealed, revealed_at,
-			source FROM codex_entry WHERE campaign_id = $1 AND title = $2`, r.id, e["title"])[0]
+			source, coalesce(follows_actor_id::text, '') FROM codex_entry WHERE campaign_id = $1 AND title = $2`, r.id, e["title"])[0]
 		id := row[0].(string)
 		got := map[string]any{"body": r.text(row[1].(string)), "gmNotes": r.text(row[2].(string)), "visibility": row[3],
 			"audienceMode": row[4], "plannedTests": or(row[7], []any{}), "status": row[8], "fields": row[9], "layout": row[10],
@@ -301,6 +301,9 @@ func (r *room) entries() {
 		}
 		if row[13] != "" {
 			got["imageId"] = r.back(row[13].(string))
+		}
+		if row[17] != "" {
+			got["follows"] = r.back(row[17].(string)) // house decision #229
 		}
 		if prep, has := got["prep"].(map[string]any); has {
 			for _, line := range doc(prep).list("exits") {
@@ -339,7 +342,7 @@ func (r *room) entries() {
 		if kind == "handout" {
 			want["layout"], want["header"] = or(e["layout"], "plain"), or(e["header"], "")
 		}
-		for _, key := range []string{"parentId", "imageId"} {
+		for _, key := range []string{"parentId", "imageId", "follows"} {
 			if v, has := e[key]; has {
 				want[key] = v
 			}
@@ -688,6 +691,9 @@ func TestARefusedDocumentNamesItsPathAndLeavesNothing(t *testing.T) {
 		{"a reader not in the document", "d20", func(d map[string]any) {
 			at(d, []any{"00000000-0000-4000-8000-000000000999"}, "codex", 3, "audience")
 		}, "codex[3].audience[0]", "roomNoSuchActor"},
+		{"a follow of a character not in the document", "d20", func(d map[string]any) {
+			at(d, "00000000-0000-4000-8000-000000000999", "codex", 2, "follows")
+		}, "codex[2].follows", "roomNoSuchActor"},
 		{"a parent not in the document", "d20", func(d map[string]any) {
 			at(d, "00000000-0000-4000-8000-000000000999", "codex", 1, "parentId")
 		}, "codex[1].parentId", "roomNoSuchEntry"},

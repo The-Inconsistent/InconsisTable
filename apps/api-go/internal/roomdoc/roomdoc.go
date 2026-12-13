@@ -223,6 +223,9 @@ func references(d doc) error {
 				return problem("roomNoSuchActor", nil, "codex", i, "audience", j)
 			}
 		}
+		if a, has := e["follows"].(string); has && !actors[a] {
+			return problem("roomNoSuchActor", nil, "codex", i, "follows")
+		}
 		for j, l := range strs(e["links"]) {
 			if !entries[l] {
 				return problem("roomNoSuchEntry", nil, "codex", i, "links", j)
@@ -1021,6 +1024,13 @@ func (im *importer) codexWhole() error {
 		}
 		if err := im.readers(i, e, id); err != nil {
 			return err
+		}
+		// Whom it follows (house decision #229), written as the row is: no session runs in an import, and the room the
+		// document came from had the declaration and the character's kind.
+		if a, has := e["follows"].(string); has {
+			if _, err := im.tx.Exec(im.ctx, `UPDATE codex_entry SET follows_actor_id = $2 WHERE id = $1`, id, im.actors[a]); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

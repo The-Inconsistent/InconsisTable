@@ -30,6 +30,10 @@ When(
   },
 );
 
+When("{string} reloads the page", async ({ table }, name: string) => {
+  await table.page(name).reload();
+});
+
 When("the TV joins the table", async ({ table }) => {
   await table.screen();
 });

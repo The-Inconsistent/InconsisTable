@@ -11,10 +11,6 @@ When("{string} switches the language to {string}", async ({ table }, name: strin
   await table.page(name).getByRole("button", { name: language, exact: true }).click();
 });
 
-When("{string} reloads the page", async ({ table }, name: string) => {
-  await table.page(name).reload();
-});
-
 Then("{string} reads the page in {string}", async ({ table }, name: string, lang: string) => {
   await expect(table.page(name).locator("html")).toHaveAttribute("lang", lang);
 });

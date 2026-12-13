@@ -5,92 +5,15 @@
 // Run against a running api: `bun run seed`. Then open http://localhost:3000/dev/seed in a browser to become the
 // sample GM; its device secret is kept in `.seed-device` at the repo root (never committed).
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { io } from "socket.io-client";
-import { DEVICE_COOKIE, deviceSecret, isDeviceSecret } from "@inconsistable/auth/api";
-import { Lobby, type ActionInput, type ActionResult } from "@inconsistable/core-schema";
+import { deviceSecret, isDeviceSecret } from "@inconsistable/auth/api";
+import { Lobby } from "@inconsistable/core-schema";
+import { call, person, room } from "./client.ts";
 import { SAMPLE_D20 } from "../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 import { SAMPLE_PACK } from "../../../packages/rules-engine/src/fixtures/sample-pack.ts";
 import { SAMPLE_POOL } from "../../../packages/rules-engine/src/fixtures/sample-pool.ts";
 
-const API = process.env.API_URL ?? `http://localhost:${process.env.PORT ?? 4000}`;
 const SECRET_FILE = new URL("../../../.seed-device", import.meta.url);
 const DAY_MS = 24 * 3600 * 1000;
-
-// One REST call as a device; a refusal stops the seed with what the api said.
-async function call({ method, path, body, cookie }: { method: string; path: string; body?: unknown; cookie: string }) {
-  const res = await fetch(`${API}/api${path}`, {
-    method,
-    // the api refuses a write without Fetch Metadata (core/csrf.ts); this script is the same-origin client it trusts
-    headers: { "content-type": "application/json", "sec-fetch-site": "same-origin", cookie },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const json: unknown = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${JSON.stringify(json)}`);
-  return json as Record<string, unknown>;
-}
-
-// A person: a device cookie, its user made by its first write, which names it.
-async function person({ secret = deviceSecret(), name }: { secret?: string; name: string }) {
-  const cookie = `${DEVICE_COOKIE}=${secret}`;
-  await call({ method: "PATCH", path: "/me", body: { name }, cookie });
-  return cookie;
-}
-
-// A seat at one table over the socket, for the actions only the table takes.
-async function table({ campaignId, cookie }: { campaignId: string; cookie: string }) {
-  const socket = io(API, {
-    auth: { campaignId },
-    extraHeaders: { cookie },
-    transports: ["websocket"],
-    reconnection: false,
-  });
-  await new Promise((resolve, reject) => {
-    socket.once("state", resolve);
-    socket.once("connect_error", reject);
-  });
-  const send = async (action: ActionInput) => {
-    const result = (await socket.emitWithAck("action", action)) as ActionResult;
-    if (!result.ok) throw new Error(`${action.type}: ${JSON.stringify(result)}`);
-    return result;
-  };
-  return { send, close: () => socket.close() };
-}
-
-// A room owned by `owner`, with players who each accept one room invite with a new character.
-async function room({
-  owner,
-  name,
-  rulesetVersionId,
-  players = [],
-  setup,
-}: {
-  owner: string;
-  name: string;
-  rulesetVersionId?: string;
-  players?: { cookie: string; character: string }[];
-  setup?: (send: (a: ActionInput) => Promise<ActionResult>) => Promise<void>;
-}) {
-  const { campaignId } = (await call({
-    method: "POST",
-    path: "/campaigns",
-    body: { name, rulesetVersionId },
-    cookie: owner,
-  })) as { campaignId: string };
-  const gm = await table({ campaignId, cookie: owner });
-  if (players.length) {
-    const { token } = await gm.send({ type: "invite.create", mode: "room", role: "player" });
-    for (const p of players)
-      await call({
-        method: "POST",
-        path: `/invites/${token}/accept`,
-        body: { newCharacterName: p.character },
-        cookie: p.cookie,
-      });
-  }
-  await setup?.(gm.send);
-  gm.close();
-  console.log(`  + ${name}`);
-}
 
 const saved = existsSync(SECRET_FILE) ? readFileSync(SECRET_FILE, "utf8").trim() : "";
 const gmSecret = isDeviceSecret(saved) ? saved : deviceSecret();

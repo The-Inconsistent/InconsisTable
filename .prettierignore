@@ -2,3 +2,6 @@ bun.lock
 # Docs: Prettier pads every table to its widest cell and rewraps lists.
 *.md
 .claude/worktrees/
+apps/e2e/.features-gen
+apps/e2e/test-results
+apps/e2e/playwright-report

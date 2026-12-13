@@ -1,0 +1,20 @@
+{
+  "name": "@inconsistable/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:e2e": "bddgen && playwright test",
+    "coverage": "bun scripts/coverage.ts"
+  },
+  "dependencies": {
+    "@inconsistable/auth": "workspace:*",
+    "@inconsistable/core-schema": "workspace:*",
+    "@inconsistable/rules-engine": "workspace:*",
+    "socket.io-client": "^4.8.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "playwright-bdd": "^9.2.1"
+  }
+}

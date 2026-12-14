@@ -42,6 +42,14 @@ export function StatusTab({ actor, ruleset, compiled, state, send, act, gm, may,
   const rests = gm ? restsOf(ruleset) : [];
   const rangeFor = (resource: string) =>
     compiled ? rangeOf({ compiled, resource, actor, characters, campaign: state.campaign.fields }) : null;
+  // Harm counts up on the stored value; the drawer shows what is left, as the PARTY card does (the harm resources have
+  // no stepper here, so nothing presses on the shown number).
+  const harmIds = [ruleset.health.harm?.wounds, ruleset.health.harm?.shock];
+  const shownValue = (id: string) => {
+    const value = actor.resources[id] ?? 0;
+    const max = rangeFor(id)?.max;
+    return harmIds.includes(id) && max != null ? Math.max(0, max - value) : value;
+  };
   const harm = gm ? harmPadOf({ ruleset, actor, combatant: { members: null } }) : null;
   // The hit pad's run: the action, and whether it went through.
   const run = async (a: ActionInput) => (await act(a)).ok;
@@ -62,7 +70,7 @@ export function StatusTab({ actor, ruleset, compiled, state, send, act, gm, may,
               key={r.id}
               stat={r.id}
               label={r.label}
-              value={actor.resources[r.id] ?? 0}
+              value={shownValue(r.id)}
               range={rangeFor(r.id)}
               steps={stepsOf({ ruleset, resource: r.id, gm })}
               holder={actor.name}

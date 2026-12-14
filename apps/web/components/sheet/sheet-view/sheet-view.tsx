@@ -364,7 +364,8 @@ export function SheetView({
           href={builderHref}
         />
       )}
-      {award && (
+      {/* The holder's phone reads its awards; only the GM side's dossier gives and takes them back. */}
+      {(award || (actor.xpAwards?.length ?? 0) > 0) && (
         <XpAwards actorId={actor.id} name={actor.name} awards={actor.xpAwards ?? []} award={award} send={send} />
       )}
 

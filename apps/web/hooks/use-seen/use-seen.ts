@@ -6,7 +6,8 @@ import { initialSeen, markAllSeen, nextSeen, readSeen, unseenCount, writeSeen } 
 /**
  * What this device has not been shown of `keys` (null: not loaded yet). `count`: how many, 0 while `viewing` (the thing
  * is on screen), which marks everything it lists. `fresh`: what was unseen when this viewing marked it, kept until the
- * viewer leaves or calls `markAll` (MARK ALL READ). The first visit seeds the list, so nothing is fresh.
+ * viewer leaves or calls `markAll` (MARK ALL READ). The first visit seeds the list, so nothing is fresh. `unseen`: a
+ * key not stored yet; one never `viewing` is stored only by `markAll`, so it stays unseen across reloads until then.
  */
 export function useSeen({
   storageKey,
@@ -16,7 +17,7 @@ export function useSeen({
   storageKey: string;
   keys: readonly string[] | null;
   viewing: boolean;
-}): { count: number; fresh: ReadonlySet<string>; markAll: () => void } {
+}): { count: number; fresh: ReadonlySet<string>; unseen: (key: string) => boolean; markAll: () => void } {
   const [seen, setSeen] = useState(() => initialSeen(readSeen({ storageKey })));
   const signature = keys?.join("\n") ?? null;
 
@@ -38,6 +39,7 @@ export function useSeen({
   return {
     count: viewing || keys === null ? 0 : unseenCount({ keys, seen: seen.set }),
     fresh: seen.fresh,
+    unseen: (key) => seen.set !== null && !seen.set.has(key),
     markAll,
   };
 }

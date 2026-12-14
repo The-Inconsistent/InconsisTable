@@ -102,16 +102,15 @@ export function PlayerApp({ me, view, quick = false }: PlayerAppProps) {
     keys: codex ? codex.entries.map(entrySeenKey) : null,
     viewing: tab === "notebook",
   });
-  // XP the GM gave one of this phone's characters (house decision #233): always watched, so a new award is fresh until
-  // its notice is dismissed; the first load on a device seeds, so a returning player is not flooded.
-  // ponytail: an award is stored as seen once it arrives, so a reload before its dismiss loses the notice; storing on the
-  // dismiss alone (a `viewing` that waits for it) is the upgrade.
+  // XP the GM gave one of this phone's characters (house decision #233): never `viewing`, so an award is stored as seen
+  // only when its notice is dismissed and survives a reload until then; the first load on a device seeds, so a
+  // returning player is not flooded.
   const awardsSeen = useSeen({
     storageKey: `it:seen:awards:${me.campaignId}`,
     keys: state
       ? state.actors.filter((a) => held.includes(a.id)).flatMap((a) => (a.xpAwards ?? []).map((x) => x.id))
       : null,
-    viewing: true,
+    viewing: false,
   });
   // The entry over the screen (#218): a mention, a link, a search hit or an inbox card opens it.
   const [peekId, setPeekId] = useState<string | null>(null);
@@ -356,7 +355,7 @@ export function PlayerApp({ me, view, quick = false }: PlayerAppProps) {
           <ActionNotices notices={notices} onDismiss={dismissNotices} />
           <AwardNotice
             awards={mine.flatMap((a) =>
-              (a.xpAwards ?? []).filter((x) => awardsSeen.fresh.has(x.id)).map((award) => ({ award, name: a.name })),
+              (a.xpAwards ?? []).filter((x) => awardsSeen.unseen(x.id)).map((award) => ({ award, name: a.name })),
             )}
             several={held.length > 1}
             onDismiss={awardsSeen.markAll}

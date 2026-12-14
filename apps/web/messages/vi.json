@@ -1997,7 +1997,7 @@
     "roomNoSuchEntry": "Tài liệu này không có mục đó.",
     "roomNoSuchActor": "Tài liệu này không có nhân vật đó.",
     "roomNoSuchPicture": "Tài liệu này không có hình đó.",
-    "roomNoSuchSession": "Tài liệu này không có buổi chơi đó.",
+    "roomNoSuchSession": "Tài liệu này không có [session] đó.",
     "roomPictureShared": "Hai nhân vật dùng chung hình này; mỗi nhân vật cần hình riêng.",
     "roomPictureEncoding": "Hình này không phải base64.",
     "roomValueClamped": "Phòng sẽ giữ {now} ở đây, không phải {value}.",

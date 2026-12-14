@@ -227,6 +227,17 @@ The source draws the whole sheet from one component (wc/ui/book-sheet/book-sheet
 | 147 | (A12) No JSON export of a library character exists in the source, only the PDF sheet from the builder's REVIEW. A campaign export carries stats, build, builtAt, xp, detail and objectives, but not xpSpent, xpAtAscension, ascensionPackageWaived or the draft | sh/export.ts:34-52; review-step.tsx:185-196 | MISSING: no library, no character export (rows 25-27); room export is not built (ADR 0012) | B (with row 25) | M |
 | 148 | (A14) Catalogue sizes: keywords 115; factions 27; sub-factions 136; species 22; backgrounds 31; option-groups 5; archetypes 213; talents 414; packages 37; disciplines 41; powers 291; patrons 16; frameworks 27; languages 5; flavour 27 | S/packages/data/creation/*; api/character/creation.service.ts:23 | PARTIAL: the creation pack carries about 1,400 entries and the wargear pack 1,271 (T/docs/p3-plan.md:176); patrons, frameworks and flavour tables are not carried (port/creation-packs.ts header) | none (a ruleset choice if wanted) | – |
 
+### N. XP to one character, added to Auspex after the inventory (#326)
+
+| # | Feature | Source | Target today | Needs | Size |
+|---|---|---|---|---|---|
+| 149 | AWARD XP to one Agent, any time, positive only, with an optional reason of up to 100 characters; dated to the open session, else the last; none before the first | auspex_gm #367, §11.210; api/character/character.actions.ts `character.awardXp` | HAS on the server (HD #233): `character.awardXp`, within the ruleset's `build.award` (the session's limit, not Auspex's 1 to 100), dated as purchases (HD #64) | S (the GM's control, a later layer) | S |
+| 150 | The reason shows on the Agent's own phone only; another player sees the XP, not the reason | sh/state.ts `XpAward`; `toPlayerView` | HAS on the server (HD #233): `xpAwards` reaches the holder and the GM side, `[]` elsewhere, in both engines with vectors | S (the phone's list and the GM's dossier, a later layer) | S |
+| 151 | A session's history line adds its awarded total; the recap draft lists the awards by amount | auspex_gm #369 | HAS on the server (HD #233, #120 amended): the journal's worked-out `awarded`, the recap draft's "Bonus XP" line | S (the journal's line, a later layer) | S |
+| 152 | Undo reverts the XP and its record together; a GM is told of a new Rank as at a session's end | the journal; §11.210 | HAS (HD #233): one logged action, undone and redone whole during a session; `character.takeBackXp` between sessions; `crossed` notices fire on it (HD #79) | none | – |
+| 153 | The phone shows a short notice once when an award arrives | auspex_gm #370 | MISSING (a later layer) | S | S |
+| 154 | The campaign file carries the records; a fresh start drops them with the sessions and keeps the XP | sh/export.ts `xpAwards` | MISSING (the room document, a later layer) | M | S |
+
 ## 1. The sheet, box by box
 
 Data the source's box reads, and whether the generated ruleset (`port/ruleset.ts`) already holds it so a layout widget could draw it.

@@ -5254,6 +5254,91 @@ test("build.save: a player reads the catalogue and saves a ledger build, which o
   for (const c of [owner, ana.c, ben.c]) c.socket.close();
 });
 
+test("XP to one character: its reason reaches its holder and the GM only; Undo and take back (house decision #233)", async () => {
+  const ownerDevice = await device("owner-XpAward");
+  const me = caller(ownerDevice);
+  const rs = await me.post<RulesetReply>("/rulesets", SAMPLE_LEDGER_RULESET);
+  assert.equal(rs.status, 201);
+  const { campaignId } = (
+    await me.post<{ campaignId: string }>("/campaigns", { name: "XpAward", rulesetVersionId: rs.body.versionId })
+  ).body;
+  const owner = connect({ auth: { campaignId, cookie: ownerDevice } });
+  await owner.until(() => true);
+  const seated = async (name: string) => {
+    const cookie = await seatPlayer(owner, name);
+    const s = await owner.until((x) => x.access.members.some((m) => m.userId === uid(name)));
+    const held = s.access.members.find((m) => m.userId === uid(name))!.characterIds[0]!;
+    const c = connect({ auth: { campaignId, cookie } });
+    await c.until((x) => x.actors.some((a) => a.id === held));
+    return { c, held };
+  };
+  const ana = await seated("ana-xp-award");
+  const ben = await seated("ben-xp-award");
+  // Heroes of the type the ledger builds: the session's award reaches them, and so does a single one.
+  await equip(ana.held, "hero", { fields: { xp: 3 } });
+  await equip(ben.held, "hero", { fields: { xp: 0 } });
+  const keeper = ok(await owner.send({ type: "actor.create", kind: "npc", name: "Keeper", entityType: "hero" })).id!;
+  const award = (actorId: string, amount: number, reason?: string) =>
+    ({ type: "character.awardXp", actorId, amount, ...(reason === undefined ? {} : { reason }) }) as const;
+  const takeBack = (awardId: string) => ({ type: "character.takeBackXp", awardId }) as const;
+  const xpOf = (s: LiveState, id: string) => actorIn(s, id)?.fields.xp;
+
+  // Every refusal: the session award's limits, a character it does not give to, a seat that may not, a bad shape, a
+  // room whose ruleset gives no award.
+  refused(await owner.send(award(ana.held, 51)), "awardTooHigh");
+  refused(await owner.send(award(keeper, 1)), "characterNotFound");
+  refused(await owner.send(award(crypto.randomUUID(), 1)), "characterNotFound");
+  refused(await ana.c.send(award(ana.held, 1)), "noPermission");
+  refused(await owner.send(award(ana.held, 0)), "badRequest");
+  refused(await owner.send(award(ana.held, 1, "x".repeat(101))), "badRequest");
+  refused(await owner.send(award(ana.held, 1, "   ")), "badRequest");
+  const bare = await newRoom("XpAwardBare");
+  refused(await bare.owner.send(award(crypto.randomUUID(), 1)), "noAward");
+  bare.owner.socket.close();
+
+  // Before the first session: dated to none. The holder and the GM read the reason; another player sees the XP only.
+  const first = ok(await owner.send(award(ana.held, 5, "  Kept the secret pact  "))).id!;
+  for (const c of [ana.c, owner]) {
+    const hero = actorIn(await c.until((x) => xpOf(x, ana.held) === 8), ana.held)!;
+    assert.deepEqual(
+      hero.xpAwards?.map((a) => [a.id, a.amount, a.reason, a.session]),
+      [[first, 5, "Kept the secret pact", null]],
+    );
+  }
+  const benSees = await ben.c.until((x) => xpOf(x, ana.held) === 8);
+  assert.deepEqual(actorIn(benSees, ana.held)?.xpAwards, []);
+  assert.ok(!JSON.stringify(benSees).includes("secret pact"), "no reason anywhere in another player's state");
+
+  // In a session it counts toward that session, whose journal line sums it; Undo takes back the XP and the record.
+  ok(await owner.send({ type: "session.start" }));
+  ok(await owner.send(award(ben.held, 4)));
+  const dated = await owner.until((x) => x.journal[0]?.awarded === 4);
+  assert.equal(actorIn(dated, ben.held)?.xpAwards?.[0]?.session, 1);
+  ok(await owner.send({ type: "event.undo" }));
+  await owner.until(
+    (x) => xpOf(x, ben.held) === 0 && actorIn(x, ben.held)?.xpAwards?.length === 0 && x.journal[0]?.awarded === 0,
+  );
+  const second = ok(await owner.send(award(ben.held, 2))).id!;
+  ok(await owner.send({ type: "session.end", award: 0 }));
+
+  // Between sessions Undo refuses; take back works, by the award's id in this room, for the GM side only.
+  refused(await owner.send({ type: "event.undo" }), "noSessionRunning");
+  refused(await ben.c.send(takeBack(second)), "noPermission");
+  refused(await owner.send(takeBack(crypto.randomUUID())), "awardNotFound");
+  refused(await owner.send(takeBack("not-an-id")), "badRequest");
+  ok(await owner.send(takeBack(first)));
+  const after = await ana.c.until((x) => xpOf(x, ana.held) === 3);
+  assert.deepEqual(actorIn(after, ana.held)?.xpAwards, []);
+  refused(await owner.send(takeBack(first)), "awardNotFound");
+  // A later award to the same character, in the last session's count.
+  const kept = actorIn(await ben.c.until((x) => xpOf(x, ben.held) === 2), ben.held)!;
+  assert.deepEqual(
+    kept.xpAwards?.map((a) => [a.id, a.amount, a.reason, a.session]),
+    [[second, 2, null, 1]],
+  );
+  for (const c of [owner, ana.c, ben.c]) c.socket.close();
+});
+
 test("builder drafts: only their owner is sent one, a good build deletes it, and the size is capped", async () => {
   const { owner, ana, ben, campaignId } = await buildRoom("Draft");
   const body = { actorId: ana.held, answers: { lineage: ["reedfolk"] } };

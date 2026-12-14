@@ -21,6 +21,7 @@ func fresh(d doc) doc {
 		delete(a, "resources")
 		delete(a, "conditions")
 		delete(a, "status")
+		delete(a, "xpAwards")      // they go with the sessions; the XP stays in the fields (house decision #233)
 		delete(a, "imageRevealed") // its picture kept, held back again as an entry's is (house decision #156)
 	}
 	for _, e := range d.list("codex") {

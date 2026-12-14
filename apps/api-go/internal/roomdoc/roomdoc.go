@@ -250,6 +250,14 @@ func references(d doc) error {
 			}
 		}
 	}
+	sessions := len(d.list("sessions"))
+	for i, a := range d.list("actors") {
+		for j, x := range doc(a).list("xpAwards") {
+			if n, has := x["session"].(float64); has && int(n) >= sessions {
+				return problem("roomNoSuchSession", nil, "actors", i, "xpAwards", j, "session")
+			}
+		}
+	}
 	for i, s := range d.list("sessions") {
 		for _, key := range []string{"recap", "notes"} {
 			text, _ := s[key].(string)
@@ -670,6 +678,30 @@ func (im *importer) actorRows() error {
 			return err
 		}
 		if err := im.standing(a); err != nil {
+			return err
+		}
+		if err := im.xpAwards(a); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// xpAwards puts back a character's single XP awards (house decision #233): the rows only, linked to their session by
+// index. The XP itself came with its fields, so nothing is added to it.
+func (im *importer) xpAwards(a map[string]any) error {
+	for _, x := range doc(a).list("xpAwards") {
+		var session *string
+		if n, has := x["session"].(float64); has {
+			session = &im.sessionIDs[int(n)]
+		}
+		var reason *string
+		if r := doc(x).str("reason"); r != "" {
+			reason = &r
+		}
+		if _, err := im.tx.Exec(im.ctx, `INSERT INTO xp_award (campaign_id, actor_id, amount, reason, session_id, created_at)
+			VALUES ($1, $2, $3, $4, $5, $6)`, im.gm.CampaignID, im.actors[doc(a).str("id")], int(x["amount"].(float64)),
+			reason, session, doc(x).str("at")); err != nil {
 			return err
 		}
 	}

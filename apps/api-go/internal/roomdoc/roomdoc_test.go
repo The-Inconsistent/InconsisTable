@@ -261,6 +261,14 @@ func (r *room) equal(what string, want, got any) {
 	}
 }
 
+// plusOne is a session's index as its number, nil for none.
+func plusOne(v any) any {
+	if n, has := v.(float64); has {
+		return n + 1
+	}
+	return nil
+}
+
 func or(v any, fallback any) any {
 	if v == nil {
 		return fallback
@@ -383,6 +391,18 @@ func (r *room) actors() {
 		if fielded := row[5].(string); fielded != "" || a["codexEntryId"] != nil {
 			r.equal("actor fielded from", a["codexEntryId"], r.back(fielded))
 		}
+		// Its single XP awards, oldest first, a session by its number (house decision #233).
+		gotAwards := []any{}
+		for _, x := range r.query(`SELECT x.amount, coalesce(x.reason, ''), x.created_at, coalesce(s.number, 0) FROM xp_award x
+			LEFT JOIN session s ON s.id = x.session_id WHERE x.actor_id = $1 ORDER BY x.created_at, x.id`, id) {
+			gotAwards = append(gotAwards, []any{float64(x[0].(int32)), x[1], x[2].(time.Time).UTC(), float64(x[3].(int32))})
+		}
+		wantAwards := []any{}
+		for _, x := range doc(a).list("xpAwards") {
+			when, _ := time.Parse(time.RFC3339Nano, x["at"].(string))
+			wantAwards = append(wantAwards, []any{x["amount"], or(x["reason"], ""), when.UTC(), or(plusOne(x["session"]), 0.0)})
+		}
+		r.equal("xp awards", wantAwards, gotAwards)
 		if entity, has := a["entityType"]; has {
 			r.equal("actor type", entity, row[2])
 		}
@@ -686,6 +706,9 @@ func TestARefusedDocumentNamesItsPathAndLeavesNothing(t *testing.T) {
 		{"wrong format", "d20", func(d map[string]any) { d["format"] = "another-app" }, "format", "roomNotDocument"},
 		{"wrong version", "d20", func(d map[string]any) { d["version"] = 2.0 }, "version", "roomNotDocument"},
 		{"an unknown key", "d20", func(d map[string]any) { at(d, true, "codex", 2, "secret") }, "codex[2]", "badRequest"},
+		{"an award for a session not in the document", "ledger", func(d map[string]any) {
+			at(d, 1.0, "actors", 0, "xpAwards", 0, "session")
+		}, "actors[0].xpAwards[0].session", "roomNoSuchSession"},
 		{"a dangling prepared line", "d20", func(d map[string]any) {
 			at(d, "00000000-0000-4000-8000-000000000999", "codex", 6, "prep", "reveals", 0, "entryId")
 		}, "codex[6].prep.reveals[0].entryId", "roomNoSuchEntry"},

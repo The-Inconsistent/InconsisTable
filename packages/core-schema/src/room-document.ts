@@ -46,6 +46,7 @@ export const ROOM_LIMITS = {
   actorResources: 100,
   actorConditions: 50,
   actorItems: 200, // house decision #95: the largest kind cap
+  actorXpAwards: 500, // one character's single XP awards (house decision #233)
   codex: 1000,
   links: 100,
   audience: 50, // codex.reveal's
@@ -89,6 +90,14 @@ export const RoomItem = z.strictObject({
 });
 export type RoomItem = z.infer<typeof RoomItem>;
 
+// One XP award given to a single character (house decision #233), `session` an index into the document's `sessions`.
+export const RoomXpAward = z.strictObject({
+  amount: z.int().min(1).max(1000),
+  reason: z.string().min(1).max(100).optional(),
+  session: z.int().min(0).optional(),
+  at: z.iso.datetime({ offset: true }),
+});
+
 export const RoomActor = z
   .strictObject({
     id: LocalId,
@@ -115,6 +124,7 @@ export const RoomActor = z
     imageId: LocalId.optional(),
     imageRevealed: z.boolean().optional(),
     codexEntryId: LocalId.optional(), // the entry of this document it was fielded from (house decision #231)
+    xpAwards: z.array(RoomXpAward).max(ROOM_LIMITS.actorXpAwards).optional(), // oldest first; the XP is in `fields`
   })
   .refine(
     (a) => a.build === undefined || a.entityType === undefined,

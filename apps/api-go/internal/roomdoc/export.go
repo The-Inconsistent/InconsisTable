@@ -357,6 +357,33 @@ func (ex *exporter) actorList() ([]any, error) {
 	for _, r := range rows {
 		ex.actors[r.Actor.ID] = true
 	}
+	// Each character's single XP awards, oldest first, a session as its index among the exported sessions (#233).
+	awards := map[string][]any{}
+	awardRows, err := ex.conn.Query(ex.ctx, `SELECT x.actor_id::text, x.amount, x.reason, x.created_at, s.idx
+		FROM xp_award x LEFT JOIN (SELECT id, row_number() OVER (ORDER BY number) - 1 AS idx FROM session
+			WHERE campaign_id = $1) s ON s.id = x.session_id
+		WHERE x.campaign_id = $1 ORDER BY x.created_at, x.id`, ex.id)
+	if err != nil {
+		return nil, err
+	}
+	var awardActor string
+	var awardAmount int
+	var awardReason *string
+	var awardAt time.Time
+	var awardSession *int64
+	if _, err := pgx.ForEachRow(awardRows, []any{&awardActor, &awardAmount, &awardReason, &awardAt, &awardSession}, func() error {
+		x := map[string]any{"amount": awardAmount, "at": core.ISOTime(awardAt)}
+		if awardReason != nil && *awardReason != "" {
+			x["reason"] = *awardReason
+		}
+		if awardSession != nil {
+			x["session"] = int(*awardSession)
+		}
+		awards[awardActor] = append(awards[awardActor], x)
+		return nil
+	}); err != nil {
+		return nil, err
+	}
 	var writes map[string]bool
 	if ex.rules != nil && ex.rules.Ruleset.Build != nil {
 		writes = actor.BuildWrites(ex.rules.Ruleset.Build)
@@ -429,6 +456,9 @@ func (ex *exporter) actorList() ([]any, error) {
 				}
 			}
 			a["items"] = items
+		}
+		if len(awards[r.Actor.ID]) > 0 {
+			a["xpAwards"] = awards[r.Actor.ID]
 		}
 		if ex.pictures && r.Actor.ImageID != nil { // house decision #155
 			a["imageId"] = *r.Actor.ImageID

@@ -29,6 +29,7 @@ const (
 	roomMaxActorResources  = 100
 	roomMaxActorConditions = 50
 	roomMaxActorItems      = 200
+	roomMaxActorXpAwards   = 500
 	roomMaxCodex           = 1000
 	roomMaxLinks           = 100
 	roomMaxAudience        = 50
@@ -92,12 +93,21 @@ var (
 		schema.Opt("imageId", id), // house decision #155
 		schema.Opt("imageRevealed", schema.Bool()),
 		schema.Opt("codexEntryId", id), // the entry of this document it was fielded from (house decision #231)
+		schema.Opt("xpAwards", schema.Array(roomXpAward).Max(roomMaxActorXpAwards)),
 	).Strict(), func(v any) bool {
 		a, _ := v.(map[string]any)
 		_, built := a["build"]
 		_, typed := a["entityType"]
 		return !built || !typed
 	}, "A built character takes its type from its build")
+
+	// roomXpAward is one XP award to a single character (house decision #233); session indexes the document's sessions.
+	roomXpAward = schema.Object(
+		schema.Req("amount", schema.Int().Min(1).Max(1000)),
+		schema.Opt("reason", schema.String().Min(1).Max(100)),
+		schema.Opt("session", schema.Int().Min(0)),
+		schema.Req("at", roomDateTime),
+	).Strict()
 
 	roomEntry = schema.Object(
 		schema.Req("id", id),

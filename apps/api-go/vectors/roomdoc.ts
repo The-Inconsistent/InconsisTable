@@ -110,6 +110,59 @@ const cases: [string, unknown][] = [
     },
   ],
   ["a session date", { ...base, sessions: [{ startedAt: "last week" }] }],
+  [
+    "xp awards",
+    {
+      ...base,
+      sessions: [{}],
+      actors: [
+        {
+          ...actor(1),
+          xpAwards: [
+            { amount: 3, reason: "Held the ford", session: 0, at: "2026-04-02T19:00:00Z" },
+            { amount: 1000, at: "2026-04-03T09:00:00.000+01:00" },
+          ],
+        },
+      ],
+    },
+  ],
+  [
+    "an award for a session not there",
+    { ...base, actors: [{ ...actor(1), xpAwards: [{ amount: 1, session: 4, at: "2026-04-03T09:00:00Z" }] }] },
+  ],
+  ["an xp award of 0", { ...base, actors: [{ ...actor(1), xpAwards: [{ amount: 0, at: "2026-04-03T09:00:00Z" }] }] }],
+  [
+    "an xp award over 1000",
+    { ...base, actors: [{ ...actor(1), xpAwards: [{ amount: 1001, at: "2026-04-03T09:00:00Z" }] }] },
+  ],
+  ["an xp award without a date", { ...base, actors: [{ ...actor(1), xpAwards: [{ amount: 1 }] }] }],
+  [
+    "an xp award session below 0",
+    { ...base, actors: [{ ...actor(1), xpAwards: [{ amount: 1, session: -1, at: "2026-04-03T09:00:00Z" }] }] },
+  ],
+  [
+    "an xp award reason too long",
+    {
+      ...base,
+      actors: [{ ...actor(1), xpAwards: [{ amount: 1, reason: "x".repeat(101), at: "2026-04-03T09:00:00Z" }] }],
+    },
+  ],
+  [
+    "an xp award with a stray key",
+    { ...base, actors: [{ ...actor(1), xpAwards: [{ amount: 1, at: "2026-04-03T09:00:00Z", by: "x" }] }] },
+  ],
+  [
+    "too many xp awards",
+    {
+      ...base,
+      actors: [
+        {
+          ...actor(1),
+          xpAwards: times(ROOM_LIMITS.actorXpAwards + 1, () => ({ amount: 1, at: "2026-04-03T09:00:00Z" })),
+        },
+      ],
+    },
+  ],
   ["an award below 0", { ...base, sessions: [{ award: -1 }] }],
   ["an award not whole", { ...base, sessions: [{ award: 1.5 }] }],
   ["an abandoned session", { ...base, sessions: [{ title: "Cut short", abandoned: true }] }],

@@ -162,6 +162,46 @@ func TestAnExportImportsAsItsRoom(t *testing.T) {
 	}
 }
 
+// A character's single XP awards travel (house decision #233): kept through export and import with their amount, reason,
+// session and time, the XP the same as before (the fields carry it, the import adds nothing), and dropped, the XP kept,
+// by a fresh start.
+func TestXpAwardsTravel(t *testing.T) {
+	db := dbtest.Open(t)
+	v := load(t)
+	owner := library(t, db, v)
+	xp := func(room string) (n int) {
+		_ = db.QueryRow(context.Background(), `SELECT f.int_value FROM actor_field f JOIN actor a ON a.id = f.actor_id
+			WHERE a.campaign_id = $1 AND a.name = 'Wren' AND f.field_id = 'xp'`, room).Scan(&n)
+		return n
+	}
+	awards := func(room string) (out []string) {
+		rows, err := db.Query(context.Background(), `SELECT x.amount || '|' || coalesce(x.reason, '-') || '|' || coalesce(s.number::text, '-')
+			|| '|' || x.created_at FROM xp_award x LEFT JOIN session s ON s.id = x.session_id WHERE x.campaign_id = $1
+			ORDER BY x.created_at`, room)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err = pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	first := imported(t, db, owner, v.document(t, "ledger"), Options{})
+	second := imported(t, db, owner, exported(t, db, first, true), Options{})
+	if got := awards(second); len(got) != 2 || !reflect.DeepEqual(got, awards(first)) || !strings.HasPrefix(got[0], "3|Held the ford|1|") ||
+		!strings.HasPrefix(got[1], "2|-|-|") {
+		t.Errorf("awards: %v, then %v", awards(first), got)
+	}
+	if xp(first) != 12 || xp(second) != 12 {
+		t.Errorf("xp: %d, then %d", xp(first), xp(second))
+	}
+	fresh := imported(t, db, owner, exported(t, db, first, true), Options{Fresh: true})
+	if got := awards(fresh); len(got) != 0 || xp(fresh) != 12 {
+		t.Errorf("a fresh start: awards %v, xp %d", got, xp(fresh))
+	}
+}
+
 // Without its pictures a document names none, and imports.
 func TestAnExportWithoutPictures(t *testing.T) {
 	db := dbtest.Open(t)

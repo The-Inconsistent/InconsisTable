@@ -313,6 +313,11 @@ export const ledgerDocument = (): RoomDocumentInput => ({
       // She has earned 2 XP since the last Ascension, which waived its package (#232).
       xpAtAscension: 10,
       packageWaived: true,
+      // Single awards (house decision #233): one dated to the session with its reason, one to none.
+      xpAwards: [
+        { amount: 3, reason: "Held the ford", session: 0, at: "2026-04-02T19:00:00.000Z" },
+        { amount: 2, at: "2026-04-03T09:00:00.000Z" },
+      ],
       // Items she holds (house decision #95): a bow with a lens fitted, stores, a staff a GIVE handed her, and a sight on
       // the staff her build gives.
       items: [

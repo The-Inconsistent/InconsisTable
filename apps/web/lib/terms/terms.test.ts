@@ -60,6 +60,12 @@ test("a token names a term as written, with a capital, in capitals, and in the p
   assert.equal(fillTerms("Ask your [gm]", words), "Ask your GM");
   assert.equal(fillTerms("[TableScreen] on", words), "Table screen on");
   // Brackets that name no term stay as they are.
+  const agent = { ...en, character: { one: "Agent", other: "Agents" } };
+  assert.equal(fillTerms("Pick a [character]", agent), "Pick an Agent");
+  assert.equal(fillTerms("Pick a [character]", words), "Pick a wayfarer");
+  assert.equal(fillTerms("A [Character] waits", agent), "An Agent waits");
+  assert.equal(fillTerms("Add a [character*]", agent), "Add an Agents");
+  assert.equal(fillTerms("Pick the [character], a banana [character]", agent), "Pick the Agent, a banana Agent");
   assert.equal(fillTerms("[06:40] [nope] [cHaracter]", words), "[06:40] [nope] [cHaracter]");
   assert.equal(tokenOf("GM")?.write("Game Master"), "GAME MASTER");
 });

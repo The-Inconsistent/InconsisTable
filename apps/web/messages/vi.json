@@ -1067,7 +1067,7 @@
     "side": {
       "noTurn": "[Round] này bạn không có [turn]",
       "setup": "[Fight] đang được dàn",
-      "sideUp": "Phe bạn chọn: bạn đi được",
+      "sideUp": "Phe bạn chọn tiếp: bạn đi được",
       "done": "Bạn đã đi [round] này",
       "holding": "Bạn đang giữ một hành động"
     },

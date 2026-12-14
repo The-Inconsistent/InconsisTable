@@ -68,6 +68,8 @@ type vectorFile struct {
 			Perm      string `json:"perm"`
 			Code      string `json:"code"`
 			Message   string `json:"message"`
+			// The side shown as up in the state, on sides cases only.
+			SideUp *string `json:"sideUp"`
 			// Zod worded this refusal, or two unknown bands made the named one depend on key order. Clients get the code.
 			CodeOnly bool `json:"codeOnly"`
 		} `json:"cases"`
@@ -364,9 +366,15 @@ func TestOpsMatchTypeScript(t *testing.T) {
 		if x.Params >= 0 {
 			params = v.Ops.Params[x.Params]
 		}
+		up := (*string)(nil)
+		if side, ok := SideUp(params, v.Ops.States[x.State].Turn); ok {
+			up = &side
+		}
 		got, refusal := RunOp(x.Primitive, x.Op, params, x.Input, &v.Ops.States[x.State])
 		problem := ""
 		switch {
+		case x.Primitive == "initiative.sides" && !reflect.DeepEqual(up, x.SideUp):
+			problem = fmt.Sprintf("want sideUp %v, got %v", deref(x.SideUp), deref(up))
 		case x.Ok && refusal != nil:
 			problem = fmt.Sprintf("want deltas %v, got refusal %+v", x.Deltas, *refusal)
 		case !x.Ok && refusal == nil:

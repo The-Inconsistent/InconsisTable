@@ -103,9 +103,11 @@ function up({ params, t, snap }: { params: P; t: TurnState; snap: Snap }): strin
   return null;
 }
 
-/** The side that is up now, for a caller that shows it. */
+/** The side that picks next, for a caller that shows it: during a turn, the one up once that turn ends, as `pick` decides. */
 export function sideUp({ params, state }: { params: P; state: RuleState }): string | null {
-  return state.turn === null ? null : up({ params, t: state.turn, snap: snapOf(state.turn) });
+  return state.turn === null
+    ? null
+    : up({ params, t: state.turn, snap: ended({ t: state.turn, snap: snapOf(state.turn) }) });
 }
 
 const turnOf = (state: RuleState): Refusal | TurnState =>

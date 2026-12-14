@@ -321,8 +321,8 @@ func remindersNow(rules *engine.CompiledRuleset, built map[string]*actor.Built, 
 }
 
 // sidesOf adds a sides order's part to the encounter and to each combatant (house decision #60). `sideUp` is the
-// primitive's own, read from the turn as it stands. It says whether the round ends once whoever acts is done: the fight
-// has begun and nobody would be pending.
+// primitive's own: the side that picks once whoever acts is done (issue #325). It says whether the round ends then: the
+// fight has begun and no side would be up.
 func sidesOf(out *cs.Encounter, e *Active, rules *engine.CompiledRuleset, built map[string]*actor.Built, sideOf map[string]string, held, barred []string) bool {
 	order := make([]string, len(out.Combatants))
 	for i, c := range out.Combatants {
@@ -353,11 +353,5 @@ func sidesOf(out *cs.Encounter, e *Active, rules *engine.CompiledRuleset, built 
 			Held: slices.Contains(held, c.ActorID), Barred: slices.Contains(barred, c.ActorID), Unable: slices.Contains(unable, c.ActorID),
 		}
 	}
-	after := *t
-	after.CurrentID, after.Done = nil, done
-	if acting != nil {
-		after.Done = append(slices.Clone(done), *acting)
-	}
-	_, pending := engine.SideUp(rules.Ruleset.Local["initiative"], &after)
-	return e.Begun && !pending
+	return e.Begun && up == nil
 }

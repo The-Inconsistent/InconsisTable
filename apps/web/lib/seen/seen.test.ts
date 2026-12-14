@@ -91,12 +91,15 @@ describe("nextSeen", () => {
     assert.equal(nextSeen({ state: left, keys: ["a", "b", "c"], viewing: true }).fresh.size, 0);
   });
 
-  test("always watched (a phone's XP awards): seeded on first load, then each new key is fresh until marked", () => {
-    const seeded = nextSeen({ state: initialSeen(null), keys: ["a"], viewing: true });
-    assert.equal(seeded.fresh.size, 0);
-    const award = nextSeen({ state: seeded, keys: ["a", "b"], viewing: true });
-    assert.deepEqual([...award.fresh], ["b"]);
-    assert.equal(markAllSeen({ state: award, keys: ["a", "b"] }).fresh.size, 0);
+  test("never viewing (a phone's XP awards): seeded on first load, then a new key stays unstored until marked", () => {
+    const seeded = nextSeen({ state: initialSeen(null), keys: ["a"], viewing: false });
+    assert.deepEqual([...seeded.set!], ["a"]);
+    // The new key changes nothing, so what is stored (`marked`) is still the seed: a reload shows it again.
+    assert.equal(nextSeen({ state: seeded, keys: ["a", "b"], viewing: false }), seeded);
+    assert.equal(unseenCount({ keys: ["a", "b"], seen: seeded.set }), 1);
+    const dismissed = markAllSeen({ state: seeded, keys: ["a", "b"] });
+    assert.equal(dismissed.marked, "a\nb");
+    assert.equal(unseenCount({ keys: ["a", "b"], seen: dismissed.set }), 0);
   });
 
   test("MARK ALL READ clears the baseline", () => {

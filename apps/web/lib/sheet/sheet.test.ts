@@ -14,6 +14,7 @@ import {
   rowsOf,
   sectionsOf,
   showJump,
+  shownResource,
   stepAction,
   stepsOf,
   timeLeft,
@@ -244,4 +245,14 @@ test("a bound that reads the campaign is worked out from the campaign's values i
     rangeOf({ compiled: c.compiled, resource: "hp", actor, characters: 4, campaign: { danger: 3 } })?.max,
     17,
   );
+});
+
+test("a harm resource shows what is left of its limit, floored at 0; any other number shows as stored", () => {
+  const harm = Ruleset.parse(SAMPLE_HARM);
+  const h = { wounds: "wounds", shock: "strain" };
+  assert.equal(shownResource({ ruleset: harm, resource: h.wounds, value: 3, max: 10 }), 7);
+  assert.equal(shownResource({ ruleset: harm, resource: h.shock, value: 12, max: 10 }), 0);
+  assert.equal(shownResource({ ruleset: harm, resource: h.wounds, value: 3, max: null }), 3);
+  assert.equal(shownResource({ ruleset: harm, resource: "other", value: 3, max: 10 }), 3);
+  assert.equal(shownResource({ ruleset: Ruleset.parse(SAMPLE_D20), resource: "hp", value: 3, max: 10 }), 3);
 });

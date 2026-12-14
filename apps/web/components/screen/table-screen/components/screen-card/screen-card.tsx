@@ -9,7 +9,7 @@ import type { WidgetEnv } from "@/components/sheet/widgets/types";
 import { ResourceRow } from "@/components/ui/resource-row/resource-row";
 import { showsStatBlock } from "@/components/ui/stat-block/stat-block";
 import type { RequestPage, Send } from "@/hooks/use-table/use-table";
-import { partsOf, printValue, type SheetRow } from "@/lib/sheet/sheet";
+import { partsOf, printValue, shownResource, type SheetRow } from "@/lib/sheet/sheet";
 
 type ScreenCardProps = {
   actor: Actor;
@@ -35,7 +35,12 @@ export function ScreenCard({ actor, ruleset, rows, range, send, requestPage }: S
         key={`r-${row.id}`}
         stat={row.id}
         label={row.label}
-        value={actor.resources[row.id] ?? 0}
+        value={shownResource({
+          ruleset,
+          resource: row.id,
+          value: actor.resources[row.id] ?? 0,
+          max: range(row.id)?.max,
+        })}
         range={range(row.id)}
         steps={{ dec: false, inc: false }}
         holder={actor.name}

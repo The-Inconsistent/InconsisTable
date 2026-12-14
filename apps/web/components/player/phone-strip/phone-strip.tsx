@@ -45,7 +45,7 @@ export function PhoneStrip({ ruleset, actor, rows, maxOf, pools }: PhoneStripPro
       <div ref={mark} className="phone-strip-mark" aria-hidden="true" />
       <section className="phone-strip" data-folded={folded} aria-label={t("label", { name: actor.name })}>
         <strong className="phone-strip-name">{actor.name}</strong>
-        <ValueCells actor={actor} cells={cells} maxOf={maxOf} />
+        <ValueCells ruleset={ruleset} actor={actor} cells={cells} maxOf={maxOf} />
         {shared.length > 0 && (
           <dl className="value-cells">
             {shared.map((p) => (

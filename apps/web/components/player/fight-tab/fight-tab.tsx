@@ -121,7 +121,9 @@ export function FightTab(props: FightTabProps) {
       if (typeof row !== "string" && row.widget === "strike") return guide(actor, row.variant);
       if (typeof row !== "string" && row.widget === "spends") return spends(i);
       const cells = stripCellsOf({ ruleset, actor, rows: [row] });
-      return cells.length > 0 && <ValueCells key={i} actor={actor} cells={cells} maxOf={maxFor(actor)} />;
+      return (
+        cells.length > 0 && <ValueCells key={i} ruleset={ruleset} actor={actor} cells={cells} maxOf={maxFor(actor)} />
+      );
     });
   };
 

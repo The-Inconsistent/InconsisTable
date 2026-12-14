@@ -47,12 +47,14 @@ func text(m map[string]any, key string) string { s, _ := m[key].(string); return
 func number(v any) (float64, bool) { n, ok := v.(float64); return n, ok }
 
 // Draft is the bullet lines of what happened, grouped by kind and oldest first within each: Tests, entries shown,
-// encounters, clocks filled, resources at zero, games ended. At most MaxLines.
+// encounters, clocks filled, resources at zero, games ended, then the XP given to single characters on one line. At
+// most MaxLines.
 func Draft(in Input) string {
 	groups := map[string][]string{}
 	add := func(group, line string) { groups[group] = append(groups[group], line) }
 	shown := map[string]bool{}
 	gameOf := map[string]bool{}
+	awards := &awardLines{amounts: map[string]string{}}
 	for _, e := range in.Events {
 		if e.Type == "game.end" {
 			gameOf[text(e.Payload, "encounterId")] = true
@@ -90,15 +92,18 @@ func Draft(in Input) string {
 				add("encounter", "Encounter ended")
 			}
 		case "delta":
-			if !e.Undone {
+			if !e.Undone && !awards.read(in, p) {
 				delta(in, p, add)
 			}
 		case "game.end":
 			add("game", gameLine(in, p))
 		}
 	}
+	if line := awards.line(); line != "" {
+		add("award", line)
+	}
 	lines := []string{}
-	for _, g := range []string{"test", "reveal", "encounter", "clock", "resource", "game"} {
+	for _, g := range []string{"test", "reveal", "encounter", "clock", "resource", "game", "award"} {
 		for _, l := range groups[g] {
 			lines = append(lines, "- "+l)
 		}
@@ -107,6 +112,46 @@ func Draft(in Input) string {
 		lines = lines[:MaxLines]
 	}
 	return strings.Join(lines, "\n")
+}
+
+// awardLines are the XP awards to single characters of the session (house decision #233), oldest first: each by its
+// amount, never its reason, which may name a secret. One taken back in the session is left out.
+type awardLines struct {
+	ids     []string
+	amounts map[string]string
+}
+
+// read takes an award's logged write, and says whether it was one.
+func (a *awardLines) read(in Input, p map[string]any) bool {
+	target, _ := p["target"].(map[string]any)
+	id := text(target, "award")
+	if id == "" {
+		return false
+	}
+	row, made := p["after"].(map[string]any)
+	if !made {
+		delete(a.amounts, id)
+		return true
+	}
+	amount, _ := number(row["amount"])
+	if name, ok := in.ActorName(text(row, "actorId")); ok {
+		a.ids = append(a.ids, id)
+		a.amounts[id] = fmt.Sprintf("%s +%d", name, int(amount))
+	}
+	return true
+}
+
+func (a *awardLines) line() string {
+	parts := []string{}
+	for _, id := range a.ids {
+		if part, ok := a.amounts[id]; ok {
+			parts = append(parts, part)
+		}
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return "Bonus XP: " + strings.Join(parts, ", ")
 }
 
 // A clock this delta filled to its last segment, or a party resource it dropped to zero.

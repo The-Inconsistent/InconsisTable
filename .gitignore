@@ -29,3 +29,6 @@ apps/api-go/internal/coreschema/testdata/
 
 # verification runs (.claude/skills/verify-inconsistable): run state and evidence, local only
 .verify/
+
+# Auspex campaign exports: a real table's content, kept on the GM's machine (auspex_gm#328)
+*.auspex*.json

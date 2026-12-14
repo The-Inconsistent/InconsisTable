@@ -113,8 +113,8 @@ export const REFUSALS = {
   // In play (house decision #64).
   buildMadeAtTier: "This character was made at Tier {tier}",
   creationLocked: "Only your GM changes a character's creation choices once it's made",
-  noAward: "This ruleset gives no XP at a session's end",
-  awardTooHigh: "A session gives at most {max} XP",
+  noAward: "This ruleset gives no XP awards",
+  awardTooHigh: "An award is at most {max} XP",
   noAscension: "This ruleset has no Ascension",
   topTier: "Tier {tier} is the highest Tier; there is nothing to Ascend to",
   nobodyToAscend: "This room has no living characters to Ascend",
@@ -255,6 +255,7 @@ export const REFUSALS = {
   itemNotAnItem: "{entry} isn't one of {kind}.",
   itemEntryOrName: "Pick the item from the packs or write its name: one of the two.",
   itemGiven: "{item} was given already: take it back first.",
+  awardNotFound: "That award is gone",
   itemNotGiven: "{item} isn't with anyone.",
   followNotDeclared: "{entry} can't follow anyone: the ruleset gives its kind no followers.",
   entryFollows: "{entry} follows someone already: take it back first.",

@@ -104,3 +104,26 @@ func TestDraftStopsAtTheCap(t *testing.T) {
 		t.Fatalf("%d lines, first %q", len(lines), lines[0])
 	}
 }
+
+// XP given to single characters (house decision #233): one line, by amount and never by reason; one undone or taken
+// back in the session is left out, and so is one given to someone outside the party.
+func TestDraftListsTheSessionsSingleAwardsByAmount(t *testing.T) {
+	award := func(id, actorID string, amount float64) Event {
+		return ev("delta", map[string]any{"target": map[string]any{"award": id}, "before": nil,
+			"after": map[string]any{"actorId": actorID, "amount": amount, "reason": "The secret pact"}})
+	}
+	undone := award("a3", "ada", 9)
+	undone.Undone = true
+	got := Draft(input(
+		award("a1", "ada", 4),
+		award("a2", "bo", 2),
+		undone,
+		award("a4", "ogre", 5),
+		award("a5", "bo", 1),
+		ev("delta", map[string]any{"target": map[string]any{"award": "a5"}, "before": map[string]any{"actorId": "bo"}, "after": nil}),
+		change(map[string]any{"actorId": "ada", "field": "xp"}, 0, 4),
+	))
+	if want := "- Bonus XP: Ada +4, Bo +2"; got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}

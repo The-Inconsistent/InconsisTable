@@ -190,6 +190,7 @@ const values = (over: Record<string, unknown> = {}) => ({
   ledger: null,
   held: [],
   items: [],
+  xpAwards: [],
   ...over,
 });
 
@@ -224,9 +225,21 @@ const draftOnly = (archetypeId: string) => ({
 // A row that holds only an Ascension's bookkeeping: the documents are null, the figures set.
 const playOnly = { build: null, sheet: null, draft: null, xpSpent: 0, xpAtAscension: 25, packageWaived: true };
 
+const XP_AWARDS = [
+  { id: U(1201), amount: 3, reason: null, session: null, at: "2026-09-30T09:00:00.000Z" },
+  { id: U(1202), amount: 4, reason: "Kept the secret pact", session: 3, at: "2026-11-01T10:00:00.000Z" },
+];
+
 const ACTORS = [
   // Pictures (house decision #155): One's held back, Two's shown to the table, the Goblin's held back.
-  actor(PC1, "pc", "One", "player1", { ledger: ledger("one"), held: HELD, items: ITEMS, imageId: U(1101) }),
+  actor(PC1, "pc", "One", "player1", {
+    ledger: ledger("one"),
+    held: HELD,
+    items: ITEMS,
+    imageId: U(1101),
+    // XP given to One alone (house decision #233): the reasons reach the seat holding One and the GM side, nobody else.
+    xpAwards: XP_AWARDS,
+  }),
   actor(PC2, "pc", "Two", null, { ledger: draftOnly("two"), imageId: U(1102), imageRevealed: true }),
   actor(PAL, "companion", "Pal", "player1", { conditions: ["staggered"], conditionTimers: [], ledger: playOnly }),
   actor(NPC, "npc", "Keeper", null, {
@@ -348,6 +361,8 @@ const STATE = {
       notes: "GM notes",
       abandoned: false,
       award: null,
+      // The sum of the awards to single characters counted toward it (house decision #233).
+      awarded: 4,
     },
     // An ended session with its award (house decision #120).
     {
@@ -360,6 +375,7 @@ const STATE = {
       notes: "",
       abandoned: false,
       award: 4,
+      awarded: 0,
     },
     {
       id: U(102),
@@ -371,6 +387,7 @@ const STATE = {
       notes: "Old notes",
       abandoned: true,
       award: null,
+      awarded: 0,
     },
   ],
   actors: ACTORS,
@@ -612,7 +629,16 @@ const STATE = {
         round: 2,
         actorId: null,
         undone: true,
-        writes: [{ target: { turn: "currentId" }, kind: "set", before: PC1, after: null }],
+        writes: [
+          { target: { turn: "currentId" }, kind: "set", before: PC1, after: null },
+          // An XP award made in the fight: the combat side off the GM side gets the line without it (house decision #233).
+          {
+            target: { award: U(1202) },
+            kind: "set",
+            before: null,
+            after: { actorId: PC1, amount: 4, reason: "Kept the secret pact", sessionId: U(101) },
+          },
+        ],
       },
     ],
   },
@@ -845,6 +871,19 @@ const STATE = {
         { target: { turn: "currentId" }, kind: "set", before: null, after: CB1 },
         { target: { test: "k" }, kind: "set", before: null, after: 1 },
         { target: { item: U(992) }, kind: "set", before: null, after: { name: "Rope" } },
+        // An XP award: its reason stays on the GM side (house decision #233).
+        {
+          target: { award: U(1202) },
+          kind: "set",
+          before: null,
+          after: {
+            actorId: PC1,
+            amount: 4,
+            reason: "Kept the secret pact",
+            sessionId: U(101),
+            at: "2026-11-01T10:00:00.000Z",
+          },
+        },
         { target: { entry: U(500) }, kind: "create", before: true, after: null },
         { target: { entry: U(501) }, kind: "create", before: true, after: null },
       ],
@@ -1345,6 +1384,8 @@ const VALID: Record<string, Record<string, unknown>> = {
   "campaign.unsetWorld": {},
   "session.start": { title: " Night " },
   "session.end": { recap: "done", award: 20 },
+  "character.awardXp": { actorId: ID, amount: 4, reason: "  Held the gate  " },
+  "character.takeBackXp": { awardId: ID },
   "session.edit": { sessionId: ID, title: "t", recap: "r", notes: "n" },
   "session.abandon": { recap: "left open" },
   "session.delete": { sessionId: ID },

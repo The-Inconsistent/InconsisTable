@@ -130,6 +130,19 @@ export const ActorItem = z.object({
 });
 export type ActorItem = z.infer<typeof ActorItem>;
 
+/**
+ * XP the GM gave one character (house decision #233): the amount, the GM's reason, the number of the session it counts
+ * toward (null when made before the first session, or that session was deleted) and when.
+ */
+export const XpAward = z.object({
+  id: z.string(),
+  amount: z.number().int(),
+  reason: z.string().nullable(),
+  session: z.number().int().nullable(),
+  at: z.string(),
+});
+export type XpAward = z.infer<typeof XpAward>;
+
 export const Actor = ActorBrief.extend({
   // The ruleset's values. The api filters them per seat with the rules engine's `toViewerView` (a GM seat gets them
   // whole); empty until a ruleset is pinned and the actor has an entity type.
@@ -145,6 +158,9 @@ export const Actor = ActorBrief.extend({
   // The items it holds (house decision #95), for the seat holding it and the GM side; empty for everyone else, as the
   // saved build's lines are. Absent from an older api.
   items: z.array(ActorItem).optional(),
+  // The XP the GM gave it alone (house decision #233), oldest first: for the seat holding it and the GM side, since a
+  // reason may name a secret; empty for everyone else. Absent from an older api.
+  xpAwards: z.array(XpAward).optional(),
   // The saved ledger build, sheet and draft, for the GM side and a seat holding this character; null for everyone else,
   // and for an actor not built with the ledger builder.
   ledger: ActorLedger.nullable(),
@@ -195,7 +211,13 @@ export type Session = z.infer<typeof Session>;
 // One session of the GM's journal (house decision #85): every session of the room, newest first; `abandoned` when it
 // ended without an award (session.abandon). `award`: the XP each character was given at its end (house decision #120),
 // null while it runs, when abandoned, in a ruleset that gives none, or for a session ended before it was kept.
-export const JournalSession = Session.extend({ abandoned: z.boolean(), award: z.number().int().nullable() });
+// `awarded`: the sum of the awards to single characters counted toward it (house decision #233), worked out, never
+// stored; absent from an older api.
+export const JournalSession = Session.extend({
+  abandoned: z.boolean(),
+  award: z.number().int().nullable(),
+  awarded: z.number().int().optional(),
+});
 export type JournalSession = z.infer<typeof JournalSession>;
 
 // A builder draft is one JSON document read and written whole (docs/p1-plan.md decision 4): the character being built

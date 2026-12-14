@@ -2,9 +2,12 @@ package campaign
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/actor"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core"
@@ -81,6 +84,82 @@ func sessionAward(ctx context.Context, tx core.Conn, c cs.Ctx, award float64) er
 		return err
 	}
 	return awardXP(ctx, rc, rc.Compiled.Ruleset.Build, award)
+}
+
+// AwardXP is character.awardXp (house decision #233): XP to one character at any time, within the session award's
+// limits, written as a rule's own write as the session's award is. The record and the XP are one logged action, so
+// Undo takes both back. The award counts toward the open session, else the last one (as purchases, #64); before the
+// first session, toward none. The answer's id is the award's.
+func AwardXP(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
+	amount, _ := a["amount"].(float64)
+	if _, err := checkAward(ctx, tx, c.CampaignID, amount); err != nil {
+		return cs.Result{}, err
+	}
+	rc, err := ruleset.Open(ctx, tx, c)
+	if err != nil {
+		return cs.Result{}, err
+	}
+	b := rc.Compiled.Ruleset.Build
+	actorID := a.Str("actorId")
+	all := characters(rc, b)
+	i := slices.IndexFunc(all, func(built *actor.Built) bool { return built.Row.ID == actorID })
+	if i < 0 {
+		return cs.Result{}, cs.Fail("characterNotFound")
+	}
+	var sessionID, reason any
+	var latest string
+	err = tx.QueryRow(ctx, `SELECT id::text FROM session WHERE campaign_id = $1 ORDER BY number DESC LIMIT 1`, c.CampaignID).
+		Scan(&latest)
+	switch {
+	case err == nil:
+		sessionID = latest
+	case !errors.Is(err, pgx.ErrNoRows):
+		return cs.Result{}, err
+	}
+	if r := a.Str("reason"); r != "" {
+		reason = r
+	}
+	awardID := core.NewUUID()
+	_, err = rc.ApplyRuled(ctx, []engine.Delta{
+		{Target: engine.DeltaTarget{Award: awardID}, Kind: "set",
+			Value: map[string]any{"actorId": actorID, "amount": amount, "reason": reason, "sessionId": sessionID}},
+		{Target: engine.DeltaTarget{ActorID: actorID, Field: *b.XP}, Kind: "set", Value: xpOf(all[i], b) + amount},
+	})
+	return cs.Done(awardID), err
+}
+
+// TakeBackXP is character.takeBackXp (house decision #233): the award goes, and its amount comes off the character's
+// XP as it stands now, never below the field's minimum (0 where it declares none). Between sessions too, where Undo
+// cannot reach; XP already spent is not checked, as nothing checks it today.
+func TakeBackXP(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
+	awardID := a.Str("awardId")
+	row, err := actor.AwardValue(ctx, tx, c.CampaignID, awardID)
+	if err != nil {
+		return cs.Result{}, err
+	}
+	if row == nil {
+		return cs.Result{}, cs.Fail("awardNotFound")
+	}
+	rc, err := ruleset.Open(ctx, tx, c)
+	if err != nil {
+		return cs.Result{}, err
+	}
+	deltas := []engine.Delta{{Target: engine.DeltaTarget{Award: awardID}, Kind: "set", Value: nil}}
+	actorID, _ := row["actorId"].(string)
+	amount, _ := row["amount"].(float64)
+	// A ruleset pinned since without an XP field leaves the XP alone.
+	if b := rc.Compiled.Ruleset.Build; b != nil && b.XP != nil {
+		if built, held := rc.Built[actorID]; held {
+			floor := 0.0
+			if def := actor.FieldDefOf(rc.Compiled, built, *b.XP); def != nil && def.Min != nil {
+				floor = *def.Min
+			}
+			deltas = append(deltas, engine.Delta{Target: engine.DeltaTarget{ActorID: actorID, Field: *b.XP}, Kind: "set",
+				Value: max(xpOf(built, b)-amount, floor)})
+		}
+	}
+	_, err = rc.ApplyRuled(ctx, deltas)
+	return cs.Done(""), err
 }
 
 // markAscension starts the next Tier's count: every character's xpAtAscension becomes the XP it has now, and

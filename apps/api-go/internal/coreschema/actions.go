@@ -175,6 +175,10 @@ var ActionSchema = schema.Union("type",
 	// No award step, and deleting only the latest ended session (house decision #85).
 	variant("session.abandon", schema.Def("recap", recap, "")),
 	variant("session.delete", schema.Req("sessionId", id)),
+	// XP to one character at any time, with a reason its holder reads (house decision #233), and taken back.
+	variant("character.awardXp", schema.Req("actorId", id), schema.Req("amount", schema.Int().Min(1).Max(1000)),
+		schema.Opt("reason", schema.String().Trim().Min(1).Max(100))),
+	variant("character.takeBackXp", schema.Req("awardId", id)),
 
 	variant("actor.create",
 		schema.Def("kind", schema.Enum(actorKinds...), "pc"),
@@ -491,6 +495,8 @@ var ActionPerms = map[string]string{
 	"session.edit":            "session:run",
 	"session.abandon":         "session:run",
 	"session.delete":          "session:run",
+	"character.awardXp":       "session:run",
+	"character.takeBackXp":    "session:run",
 	"actor.create":            "character:create",
 	"actor.build":             "character:edit:own",
 	"build.save":              "character:edit:own",

@@ -544,10 +544,11 @@ fieldset {
   flex: 1 1 0;
   min-width: 0;
   padding: 4px 2px;
-  font-size: 14px;
+  /* A label wraps only between words; the type shrinks on a narrow phone so the longest word ("NOTEBOOK") fits. */
+  font-size: clamp(10px, 2.9vw, 14px);
   letter-spacing: 0;
   line-height: 1.15;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 .tabs-bottom .tab::before {
   margin-right: 4px;

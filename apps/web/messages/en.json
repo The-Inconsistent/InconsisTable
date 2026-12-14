@@ -3515,7 +3515,10 @@
     "more": "More XP",
     "range": "1 to {max} XP",
     "reason": "Reason (optional, the [player] reads it)",
-    "award": "Award {xp} XP"
+    "award": "Award {xp} XP",
+    "noticeLabel": "XP awarded",
+    "whose": "{name}:",
+    "dismiss": "Got it"
   },
   "nextSession": {
     "heading": "Next [session]",

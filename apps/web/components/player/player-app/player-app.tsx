@@ -22,6 +22,7 @@ import { WhisperSheet } from "@/components/player/whisper-sheet/whisper-sheet";
 import { Peek } from "@/components/ui/peek/peek";
 import { SpotlightCard } from "@/components/ui/spotlight-card/spotlight-card";
 import { ShowingBar } from "@/components/gm/codex/components/showing-bar/showing-bar";
+import { AwardNotice } from "@/components/player/award-notice/award-notice";
 import { ArchivedBanner } from "@/components/ui/archived-banner/archived-banner";
 import { CiteProvider } from "@/components/ui/cite/cite";
 import { ClocksView } from "@/components/ui/clocks-view/clocks-view";
@@ -100,6 +101,15 @@ export function PlayerApp({ me, view, quick = false }: PlayerAppProps) {
     storageKey: `it:seen:notebook:${me.campaignId}`,
     keys: codex ? codex.entries.map(entrySeenKey) : null,
     viewing: tab === "notebook",
+  });
+  // XP the GM gave one of this phone's characters (house decision #233): always watched, so a new award is fresh until
+  // its notice is dismissed; the first load on a device seeds, so a returning player is not flooded.
+  const awardsSeen = useSeen({
+    storageKey: `it:seen:awards:${me.campaignId}`,
+    keys: state
+      ? state.actors.filter((a) => held.includes(a.id)).flatMap((a) => (a.xpAwards ?? []).map((x) => x.id))
+      : null,
+    viewing: true,
   });
   // The entry over the screen (#218): a mention, a link, a search hit or an inbox card opens it.
   const [peekId, setPeekId] = useState<string | null>(null);
@@ -342,6 +352,13 @@ export function PlayerApp({ me, view, quick = false }: PlayerAppProps) {
           )}
           {ledgerEntry === "continue" && <p className="small dim">{t("buildDraft")}</p>}
           <ActionNotices notices={notices} onDismiss={dismissNotices} />
+          <AwardNotice
+            awards={mine.flatMap((a) =>
+              (a.xpAwards ?? []).filter((x) => awardsSeen.fresh.has(x.id)).map((award) => ({ award, name: a.name })),
+            )}
+            several={held.length > 1}
+            onDismiss={awardsSeen.markAll}
+          />
           {canInCampaign({ ctx: me, perm: "codex:reveal" }) && (
             <ShowingBar spotlight={state.spotlight} entries={codex?.entries ?? []} actors={state.actors} send={send} />
           )}

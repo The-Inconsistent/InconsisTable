@@ -3515,7 +3515,10 @@
     "more": "Thêm XP",
     "range": "Từ 1 đến {max} XP",
     "reason": "Lý do (không bắt buộc, [player] đọc được)",
-    "award": "Thưởng {xp} XP"
+    "award": "Thưởng {xp} XP",
+    "noticeLabel": "Được thưởng XP",
+    "whose": "{name}:",
+    "dismiss": "Đã rõ"
   },
   "nextSession": {
     "heading": "[Session] tới",

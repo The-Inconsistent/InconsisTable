@@ -20,10 +20,10 @@ type JournalProps = {
 
 type Draft = { id: string; title: string; recap: string; notes: string };
 
-// The journal (#220, Auspex P35 and P36): every session newest first with its number, title, dates and award, one in
-// progress marked; EDIT changes the title, an ended session's recap and the GM's notes, sending only what changed. The
-// notes stay closed behind a tap, so the table cannot read them over a shoulder. Needs session:run, which the caller
-// checks.
+// The journal (#220, Auspex P35 and P36): every session newest first with its number, title, dates and award (and what
+// single characters were given toward it, #233), one in progress marked; EDIT changes the title, an ended session's
+// recap and the GM's notes, sending only what changed. The notes stay closed behind a tap, so the table cannot read
+// them over a shoulder. Needs session:run, which the caller checks.
 export function Journal({ journal, send, onError, showAward, notes }: JournalProps) {
   const t = useTranslations("journal");
   const format = useFormatter();
@@ -76,6 +76,13 @@ export function Journal({ journal, send, onError, showAward, notes }: JournalPro
                   <span className="small" data-stat="xp">
                     {" "}
                     {t("award", { xp: s.award })}
+                  </span>
+                )}
+                {/* The XP given to single characters toward it (house decision #233), apart from the session's own. */}
+                {showAward && (s.awarded ?? 0) > 0 && (
+                  <span className="small" data-stat="xp">
+                    {" "}
+                    {t(s.award !== null ? "awardedToo" : "awarded", { xp: s.awarded ?? 0 })}
                   </span>
                 )}
               </span>

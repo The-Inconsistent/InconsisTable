@@ -373,6 +373,8 @@ func WriteDelta(ctx context.Context, tx core.Conn, w Write) (eventlog.Written, e
 	switch {
 	case t.Item != "":
 		return writeItem(ctx, tx, w)
+	case t.Award != "":
+		return writeAward(ctx, tx, w)
 	case t.Build != "":
 		return writeBuild(ctx, tx, w)
 	case t.Pool != "":
@@ -407,6 +409,12 @@ func ReadTarget(ctx context.Context, tx core.Conn, campaignID string, t engine.D
 	switch {
 	case t.Item != "":
 		return ItemValue(ctx, tx, campaignID, t.Item)
+	case t.Award != "":
+		row, err := AwardValue(ctx, tx, campaignID, t.Award)
+		if row == nil {
+			return nil, err
+		}
+		return row, err
 	case t.Build != "":
 		return BuildValue(ctx, tx, campaignID, t.Build)
 	case t.Condition != "":

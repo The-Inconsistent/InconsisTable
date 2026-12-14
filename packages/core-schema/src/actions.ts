@@ -132,6 +132,15 @@ export const Action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("session.abandon"), recap: z.string().max(10_000).default("") }),
   // Deletes the room's latest session once it has ended; what it awarded stays with the characters (house decision #85).
   z.object({ type: z.literal("session.delete"), sessionId: id }),
+  // XP to one character at any time, within the ruleset's `build.award`, with a reason only its holder and the GM side
+  // read (house decision #233); taken back by the award's id.
+  z.object({
+    type: z.literal("character.awardXp"),
+    actorId: id,
+    amount: z.int().min(1).max(1000),
+    reason: z.string().trim().min(1).max(100).optional(),
+  }),
+  z.object({ type: z.literal("character.takeBackXp"), awardId: id }),
 
   // `entityType` is an entity of the pinned ruleset (docs/design.md §5.4); the api refuses an unknown one.
   z.object({
@@ -535,6 +544,8 @@ export const ACTION_PERMS: Record<ActionType, Permission | null> = {
   "session.edit": "session:run",
   "session.abandon": "session:run",
   "session.delete": "session:run",
+  "character.awardXp": "session:run", // as session.end's award (house decision #233)
+  "character.takeBackXp": "session:run",
   "actor.create": "character:create",
   "actor.build": "character:edit:own", // a player on a held character; the GM side through OWN_FALLBACK
   "build.save": "character:edit:own", // the same; the GM's part of the build is the GM side's (house decision #63)

@@ -39,11 +39,13 @@ type (
 		Notes     string  `json:"notes"`
 	}
 	// JournalSession is one session of the GM's journal (house decision #85); Abandoned when it ended without an award.
-	// Award is the XP each character was given at its end (house decision #120), nil when none was stored.
+	// Award is the XP each character was given at its end (house decision #120), nil when none was stored. Awarded is
+	// the sum of the awards to single characters counted toward it (house decision #233), worked out, never stored.
 	JournalSession struct {
 		Session
 		Abandoned bool `json:"abandoned"`
 		Award     *int `json:"award"`
+		Awarded   int  `json:"awarded"`
 	}
 	// ConditionTimer is what is left of an active condition's count.
 	ConditionTimer struct {
@@ -70,6 +72,9 @@ type (
 		// Items is what it holds in play (house decision #95): whole for the seat holding it and the GM side, empty for
 		// everyone else.
 		Items []ActorItem `json:"items"`
+		// XPAwards is the XP the GM gave it alone (house decision #233), oldest first: whole for the seat holding it and
+		// the GM side, since a reason may name a secret; empty for everyone else.
+		XPAwards []XPAward `json:"xpAwards"`
 		// Ledger is the saved ledger build and sheet, and the unfinished draft (house decision #63); nil when the actor
 		// has none or the seat may not read it.
 		Ledger *ActorLedger `json:"ledger"`
@@ -112,6 +117,15 @@ type (
 		Rev     int64           `json:"rev"`
 		Tags    []string        `json:"tags"`
 		Effects []HeldEffect    `json:"effects"`
+	}
+	// XPAward is one award of XP to one character (state.ts XpAward): its amount, the GM's reason, and the number of
+	// the session it counts toward (nil when made before the first session, or that session was deleted).
+	XPAward struct {
+		ID      string  `json:"id"`
+		Amount  int     `json:"amount"`
+		Reason  *string `json:"reason"`
+		Session *int    `json:"session"`
+		At      string  `json:"at"`
 	}
 	// HeldEffect is one effect of a held record, as the sheet words it.
 	HeldEffect struct {

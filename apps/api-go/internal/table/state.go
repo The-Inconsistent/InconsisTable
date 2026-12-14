@@ -66,8 +66,10 @@ func LoadLive(ctx context.Context, conn core.Conn, campaignID string) (*cs.LiveS
 
 	// ponytail: every session with its notes in each snapshot, fine for a campaign's few dozen sessions; page the journal
 	// once a room passes ~200 sessions.
-	sessions, err := conn.Query(ctx, `SELECT id::text, number, title, started_at, ended_at, recap, notes, abandoned, award FROM session
-		WHERE campaign_id = $1 ORDER BY number DESC`, campaignID)
+	// awarded: the session's single awards, summed here and never stored (house decision #233).
+	sessions, err := conn.Query(ctx, `SELECT id::text, number, title, started_at, ended_at, recap, notes, abandoned, award,
+		(SELECT coalesce(sum(a.amount), 0)::int FROM xp_award a WHERE a.session_id = session.id)
+		FROM session WHERE campaign_id = $1 ORDER BY number DESC`, campaignID)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -75,7 +77,7 @@ func LoadLive(ctx context.Context, conn core.Conn, campaignID string) (*cs.LiveS
 		var s cs.JournalSession
 		var startedAt time.Time
 		var endedAt *time.Time
-		err := r.Scan(&s.ID, &s.Number, &s.Title, &startedAt, &endedAt, &s.Recap, &s.Notes, &s.Abandoned, &s.Award)
+		err := r.Scan(&s.ID, &s.Number, &s.Title, &startedAt, &endedAt, &s.Recap, &s.Notes, &s.Abandoned, &s.Award, &s.Awarded)
 		s.StartedAt, s.EndedAt = core.ISOTime(startedAt), isoPtr(endedAt)
 		return s, err
 	})
@@ -107,9 +109,17 @@ func LoadLive(ctx context.Context, conn core.Conn, campaignID string) (*cs.LiveS
 	if err != nil {
 		return nil, nil, nil, err
 	}
+	awards, err := actor.LoadXPAwards(ctx, conn, campaignID)
+	if err != nil {
+		return nil, nil, nil, err
+	}
 	for _, r := range rows {
 		live := actor.ToLive(built[r.Actor.ID])
 		live.Ledger = ledgers[r.Actor.ID]
+		live.XPAwards = awards[r.Actor.ID]
+		if live.XPAwards == nil {
+			live.XPAwards = []cs.XPAward{}
+		}
 		state.Actors = append(state.Actors, live)
 	}
 	if state.Tests, err = testcall.Load(ctx, conn, campaignID, sessionID, state.Campaign.TableMode != cs.TableModeGM, compiled, built); err != nil {

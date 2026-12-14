@@ -85,6 +85,8 @@ func DescribeTarget(t engine.DeltaTarget) string {
 	switch {
 	case t.Item != "":
 		return "that item"
+	case t.Award != "":
+		return "that XP award"
 	case t.Build != "":
 		return "that character's build"
 	case t.Codex != "":

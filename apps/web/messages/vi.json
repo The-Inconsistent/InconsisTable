@@ -2095,6 +2095,7 @@
     "itemNotAnItem": "{entry} không thuộc {kind}.",
     "itemEntryOrName": "Chọn vật phẩm từ gói hoặc tự viết tên: chỉ một trong hai.",
     "itemGiven": "{item} đã được trao: lấy lại trước đã.",
+    "awardNotFound": "Phần thưởng XP đó không còn nữa",
     "itemNotGiven": "{item} không ở với ai.",
     "followNotDeclared": "{entry} không theo ai được: bộ luật không cho loại mục này đi theo nhân vật.",
     "entryFollows": "{entry} đã theo một người: lấy lại trước đã.",

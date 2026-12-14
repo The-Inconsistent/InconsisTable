@@ -74,8 +74,8 @@ func Of(snapshot Snapshot, compiled *engine.CompiledRuleset, c cs.Ctx) SeatView 
 // seatHistory is HISTORY as one seat receives it (house decision #133, vectors/reference/view.seat.ts seatHistory):
 // the side that may undo (the combat side, as Undo is encounter:run), and of each action only the writes of values the
 // seat sees: an actor's field, resource or condition by the ruleset's visibility as that seat sees that actor; a pool, a
-// clock or a codex entry it is sent; the turn; a Test's value to the session side or a table without a GM. An item row
-// and anything else stay home (fail-closed). A condition row is sent without its source, which may hold the GM's words.
+// clock or a codex entry it is sent; the turn; a Test's value to the session side or a table without a GM. An item row,
+// an XP award (its reason may name a secret, house decision #233) and anything else stay home (fail-closed). A condition row is sent without its source, which may hold the GM's words.
 // An action left with no write and no strike is dropped.
 func seatHistory(whole, seat cs.LiveState, codex cs.Codex, compiled *engine.CompiledRuleset, c cs.Ctx, sight Sight) []cs.HistoryLine {
 	if !sight.Combat || len(whole.History) == 0 {
@@ -401,6 +401,8 @@ func seatState(state cs.LiveState, compiled *engine.CompiledRuleset, c cs.Ctx, s
 			out.CodexEntryID = nil
 			// The items it holds, as its saved build's lines (house decision #95).
 			out.Items = []cs.ActorItem{}
+			// The XP the GM gave it alone: a reason may name a secret (house decision #233).
+			out.XPAwards = []cs.XPAward{}
 			// Its picture, once shown to the table (house decision #155).
 			if !out.ImageRevealed {
 				out.ImageID = nil
@@ -408,6 +410,9 @@ func seatState(state cs.LiveState, compiled *engine.CompiledRuleset, c cs.Ctx, s
 		}
 		if out.Items == nil {
 			out.Items = []cs.ActorItem{}
+		}
+		if out.XPAwards == nil {
+			out.XPAwards = []cs.XPAward{}
 		}
 		v, seen := views[a.ID]
 		if seen {
@@ -519,6 +524,14 @@ func seatEncounter(e *cs.Encounter, views map[string]engine.ActorView, sight Sig
 			cb.HP = hpOf(cb)
 			cb.Conditions = conditionsOf(cb)
 			out.Combatants[i] = cb
+		}
+		if !sight.All && out.Log != nil {
+			// An XP award's write carries its reason: the GM side's only (house decision #233), as in HISTORY.
+			out.Log = make([]cs.FightLogLine, len(e.Log))
+			for i, line := range e.Log {
+				line.Writes = slices.DeleteFunc(slices.Clone(line.Writes), func(w cs.FightLogWrite) bool { return w.Target["award"] != "" })
+				out.Log[i] = line
+			}
 		}
 		return &out
 	}

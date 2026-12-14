@@ -2095,6 +2095,7 @@
     "itemNotAnItem": "{entry} isn't one of {kind}.",
     "itemEntryOrName": "Pick the item from the packs or write its name: one of the two.",
     "itemGiven": "{item} was given already: take it back first.",
+    "awardNotFound": "That award is gone",
     "itemNotGiven": "{item} isn't with anyone.",
     "followNotDeclared": "{entry} can't follow anyone: the ruleset gives its kind no followers.",
     "entryFollows": "{entry} follows someone already: take it back first.",

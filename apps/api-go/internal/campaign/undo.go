@@ -412,17 +412,27 @@ func takeBack(ctx context.Context, tx core.Conn, c cs.Ctx, rules *engine.Compile
 	for _, logged := range writes {
 		at = logged
 		t := logged.Target
-		if t.Item != "" || t.Build != "" {
-			// An item row (house decision #95) and a saved build's documents (#63) are set whole, undone only while they
-			// hold what the step left. A deleted actor's build is passed over, as its fields are.
-			if t.Build != "" {
+		if t.Item != "" || t.Build != "" || t.Award != "" {
+			// An item row (house decision #95), a saved build's documents (#63) and an XP award (#233) are set whole,
+			// undone only while they hold what the step left. A deleted actor's build or award is passed over, as its
+			// fields are.
+			owner := t.Build
+			if t.Award != "" {
+				for _, v := range []any{logged.After, logged.Before} {
+					if row, isRow := v.(map[string]any); isRow {
+						owner, _ = row["actorId"].(string)
+						break
+					}
+				}
+			}
+			if owner != "" {
 				var here bool
-				if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM actor WHERE id = $1 AND campaign_id = $2)`,
-					t.Build, cid).Scan(&here); err != nil {
+				if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM actor WHERE id::text = $1 AND campaign_id = $2)`,
+					owner, cid).Scan(&here); err != nil {
 					return nil, nil, err
 				}
 				if !here {
-					passed = append(passed, skipped{ActorID: t.Build, Reason: "deleted"})
+					passed = append(passed, skipped{ActorID: owner, Reason: "deleted"})
 					continue
 				}
 			}

@@ -234,8 +234,8 @@ export function seatView({
  * HISTORY as one seat receives it (house decision #133): the side that may undo (the combat side, as Undo is
  * `encounter:run`), and of each action only the writes of values the seat sees: an actor's field, resource or condition
  * by the ruleset's visibility as that seat sees that actor; a pool, a clock or a codex entry it is sent; the turn; a
- * Test's value to the session side or a table without a GM. An item row and anything else stay home (fail-closed). A
- * condition row goes without its source. An action left with no write and no strike is dropped; with none left the key
+ * Test's value to the session side or a table without a GM. An item row, an XP award (its reason may name a secret,
+ * house decision #233) and anything else stay home (fail-closed). A condition row goes without its source. An action left with no write and no strike is dropped; with none left the key
  * is absent. The api fills `history` only for the `session:history` read, never in a pushed state.
  */
 function seatHistory({
@@ -508,6 +508,10 @@ function seatEncounter({
     return {
       ...encounter,
       combatants: encounter.combatants.map((c) => ({ ...c, hp: hpOf(c), conditions: conditionsOf(c) })),
+      // An XP award's write carries its reason: the GM side's only (house decision #233), as in HISTORY.
+      ...(encounter.log !== undefined && !sight.all
+        ? { log: encounter.log.map((l) => ({ ...l, writes: l.writes.filter((w) => w.target.award === undefined) })) }
+        : {}),
     };
   const seen = encounter.combatants.filter((c) => c.visibility !== "hidden");
   const acting = seen.some((c) => c.id === encounter.currentId);
@@ -572,6 +576,8 @@ function seatState({
           ledger: own ? a.ledger : null,
           // The items it holds, as its saved build's lines (house decision #95).
           items: own ? (a.items ?? []) : [],
+          // The XP the GM gave it alone: a reason may name a secret (house decision #233).
+          xpAwards: own ? (a.xpAwards ?? []) : [],
           ...(v ? copyValues(v) : NO_VALUES),
           // The durations of the conditions the seat sees.
           conditionTimers: a.conditionTimers.filter((t) => v?.conditions.includes(t.id)),

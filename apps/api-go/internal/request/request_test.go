@@ -235,3 +235,52 @@ func TestARequestOfAnotherRoomIsNotFound(t *testing.T) {
 		}
 	})
 }
+
+// A guest (a token seat, no user) asks for the character it holds: the request has no user and is its seat's by that
+// character (house decision #43).
+func TestAGuestAsksCancelsAndTheGMApproves(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		ctx := context.Background()
+		room, hero, _ := table(t, tx)
+		other := room.Actor(t, tx, "pc", "Kael", "character")
+		owner := room.Owner
+		guest := func(held ...string) cs.Ctx {
+			return cs.Ctx{CampaignID: room.ID, CampaignOwnerID: &owner,
+				Seat: cs.Seat{Kind: cs.SeatToken, Role: "player", CharacterIDs: held}}
+		}
+		mine, rival := guest(hero), guest(other)
+		if _, err := send(tx, mine, other, "hp", 1); code(err) != "notYourCharacter" {
+			t.Fatalf("a character it does not hold: got %v", err)
+		}
+		id, err := send(tx, mine, hero, "hp", 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if dbtest.Scalar[bool](t, tx, `SELECT user_id IS NULL AND status = 'pending' FROM spend_request WHERE id = $1`, id) != true {
+			t.Fatal("the guest's request should be pending with no user")
+		}
+		if _, err := request.Cancel(ctx, tx, rival, act("request.cancel", id)); code(err) != "requestNotFound" {
+			t.Fatalf("another guest's cancel: got %v", err)
+		}
+		if _, err := request.Cancel(ctx, tx, guest(), act("request.cancel", id)); code(err) != "requestNotFound" {
+			t.Fatalf("a guest holding nothing: got %v", err)
+		}
+		pending, err := request.Load(ctx, tx, room.ID)
+		if err != nil || len(pending) != 1 || pending[0].UserID != nil {
+			t.Fatalf("the GM side should see the one no-user request: %v %v", pending, err)
+		}
+		dbtest.Must[cs.Result](t)(request.Approve(ctx, tx, room.GM(), act("request.approve", id)))
+		if got := hp(t, tx, hero); got != 3 {
+			t.Fatalf("hp after approval: %d", got)
+		}
+		id2, _ := send(tx, mine, hero, "hp", 1)
+		dbtest.Must[cs.Result](t)(request.Cancel(ctx, tx, guest(hero), act("request.cancel", id2)))
+		if got := status(t, tx, id2); got != "cancelled" {
+			t.Fatalf("status %s", got)
+		}
+		dbtest.Exec(t, tx, `UPDATE session SET ended_at = now()`)
+		if _, err := send(tx, mine, hero, "hp", 1); code(err) != "noSessionRunning" {
+			t.Fatalf("no session: got %v", err)
+		}
+	})
+}

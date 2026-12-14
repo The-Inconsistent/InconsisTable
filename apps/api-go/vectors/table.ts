@@ -445,6 +445,18 @@ const STATE = {
       note: "",
       createdAt: "2026-11-01T09:07:00.000Z",
     },
+    // A guest's asks (house decision #43): the one holding that character reads it, no other seat.
+    ...[PC1, PC2].map((actorId, i) => ({
+      id: U(812 + i),
+      userId: null,
+      actorId,
+      resourceId: "luck",
+      amount: 1,
+      spendId: null,
+      inputs: null,
+      note: "",
+      createdAt: `2026-11-01T09:1${i}:00.000Z`,
+    })),
     ...["onParty", "onGm", "onBoth", "onMe", "gone"].map((spendId, i) => ({
       id: U(803 + i),
       userId: "player2",
@@ -458,6 +470,17 @@ const STATE = {
     })),
   ],
   requestAnswers: [
+    // A guest's answer has no user: it is the guest seat's by the character it holds (house decision #43).
+    {
+      id: U(814),
+      userId: null,
+      actorId: PC2,
+      resourceId: "luck",
+      amount: 1,
+      spendId: null,
+      status: "approved",
+      reason: "",
+    },
     {
       id: U(810),
       userId: "player1",

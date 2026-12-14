@@ -156,7 +156,7 @@ func sendSpend(ctx context.Context, tx core.Conn, c cs.Ctx, rc *ruleset.Context,
 	var id string
 	err = tx.QueryRow(ctx, `INSERT INTO spend_request (campaign_id, user_id, actor_id, spend_id, inputs, note)
 		VALUES ($1, $2, $3, $4, $5, $6) RETURNING id::text`,
-		c.CampaignID, *c.UserID, actorID, spendID, stored, a.Str("note")).Scan(&id)
+		c.CampaignID, c.UserID, actorID, spendID, stored, a.Str("note")).Scan(&id)
 	return cs.Done(id), err
 }
 

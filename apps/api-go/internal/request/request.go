@@ -85,9 +85,6 @@ func LoadAnswers(ctx context.Context, conn core.Conn, campaignID string) ([]cs.R
 // ponytail: shared pools have storage now, but a request against one is the next step, so a request with no actor is
 // refused; the table already allows a NULL actor_id for it. A room without a GM applies a request at once instead of queuing it.
 func Send(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
-	if c.UserID == nil {
-		return cs.Result{}, cs.Fail("noPermission")
-	}
 	actorID, resource := a.Str("actorId"), a.Str("resourceId")
 	_, hasAmount := a["amount"]
 	_, acquiring := a["acquire"].(map[string]any)
@@ -161,7 +158,7 @@ func Send(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, 
 	var id string
 	err = tx.QueryRow(ctx, `INSERT INTO spend_request (campaign_id, user_id, actor_id, resource_id, amount, note)
 		VALUES ($1, $2, $3, $4, $5, $6) RETURNING id::text`,
-		c.CampaignID, *c.UserID, actorID, resource, int(amount), a.Str("note")).Scan(&id)
+		c.CampaignID, c.UserID, actorID, resource, int(amount), a.Str("note")).Scan(&id)
 	return cs.Done(id), err
 }
 
@@ -181,16 +178,15 @@ func underLimit(ctx context.Context, tx core.Conn, c cs.Ctx, actorID string, max
 	return nil
 }
 
-// Cancel is request.cancel: the asker's own pending request. Another user's request is not found, not refused, so its
+// Cancel is request.cancel: the asker's own pending request (a guest's: one with no user on a character it holds). Another user's request is not found, not refused, so its
 // existence is not confirmed.
 func Cancel(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
-	if c.UserID == nil {
-		return cs.Result{}, cs.Fail("noPermission")
-	}
 	id := a.Str("id")
 	var status string
-	err := tx.QueryRow(ctx, `SELECT status FROM spend_request WHERE id = $1 AND campaign_id = $2 AND user_id = $3 FOR UPDATE`,
-		id, c.CampaignID, *c.UserID).Scan(&status)
+	// A member's request is theirs by user; a guest's has no user and is its seat's by the character it holds (#43).
+	err := tx.QueryRow(ctx, `SELECT status FROM spend_request WHERE id = $1 AND campaign_id = $2 AND
+			(user_id = $3 OR user_id IS NULL AND $3::text IS NULL AND actor_id::text = ANY($4)) FOR UPDATE`,
+		id, c.CampaignID, c.UserID, heldBy(c)).Scan(&status)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return cs.Result{}, cs.Fail("requestNotFound")
 	}

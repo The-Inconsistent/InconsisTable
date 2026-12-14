@@ -634,6 +634,63 @@ func TestEachDocumentReadsBackAsItself(t *testing.T) {
 	}
 }
 
+// inPlay is the ledger document's character with Brawl raised in play: 3 XP of what she earned, bought in session 1.
+func inPlay(d map[string]any) string {
+	build := doc(d).list("actors")[0]["build"].(string)
+	return strings.TrimSuffix(build, "}") + `,"advancement":{"skills":{"Brawl":2},"boughtIn":{"advance/skill/Brawl/2":1}}}`
+}
+
+// A character in play (house decision #74): its first save is priced against the XP it earned, its purchase history
+// the document's, and its resources start as any first save's.
+func TestACharacterInPlayComesInPricedAgainstItsXP(t *testing.T) {
+	db := dbtest.Open(t)
+	v := load(t)
+	owner := library(t, db, v)
+	d := v.document(t, "ledger")
+	at(d, inPlay(d), "actors", 0, "build")
+	answer, err := Import(context.Background(), db, owner, d, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := readRoom(t, db, *answer.CampaignID, d)
+	r.actors()
+	var spent, xp int
+	if err := db.QueryRow(context.Background(), `SELECT xp_spent, (SELECT int_value FROM actor_field
+		WHERE actor_field.actor_id = actor.id AND field_id = 'xp') FROM actor_build JOIN actor ON actor.id = actor_id
+		WHERE actor.campaign_id = $1`, *answer.CampaignID).Scan(&spent, &xp); err != nil || spent != 3 || xp != 12 {
+		t.Errorf("xp spent %d of %d: %v", spent, xp, err)
+	}
+	// Her resources start as a first save starts them, so play can move them.
+	var started int
+	_ = db.QueryRow(context.Background(), `SELECT count(*) FROM actor_resource JOIN actor ON actor.id = actor_id
+		WHERE actor.campaign_id = $1 AND resource_id IN ('wealth', 'corruption')`, *answer.CampaignID).Scan(&started)
+	if started != 2 {
+		t.Errorf("resources started: %d", started)
+	}
+}
+
+// An Ascended character in play (house decisions #64, #74): made at Tier 1 in a room now at Tier 2, its next advance
+// counting from the XP it had at the Ascension, whose package the GM waived.
+func TestAnAscendedCharacterInPlayComesInAtTheTierItWasMadeAt(t *testing.T) {
+	db := dbtest.Open(t)
+	v := load(t)
+	owner := library(t, db, v)
+	d := v.document(t, "ledger")
+	at(d, inPlay(d), "actors", 0, "build")
+	at(d, 2.0, "campaignFields", "tier")
+	answer, err := Import(context.Background(), db, owner, d, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tier, atAscension int
+	var waived bool
+	if err := db.QueryRow(context.Background(), `SELECT (build::jsonb->>'tier')::int, xp_at_ascension, package_waived
+		FROM actor_build JOIN actor ON actor.id = actor_id WHERE actor.campaign_id = $1`, *answer.CampaignID).Scan(
+		&tier, &atAscension, &waived); err != nil || tier != 1 || atAscension != 10 || !waived {
+		t.Errorf("made at Tier %d, from %d XP, waived %v: %v", tier, atAscension, waived, err)
+	}
+}
+
 // A dry run answers what it would make, and leaves nothing behind.
 func TestADryRunLeavesNothing(t *testing.T) {
 	db := dbtest.Open(t)
@@ -709,6 +766,15 @@ func TestARefusedDocumentNamesItsPathAndLeavesNothing(t *testing.T) {
 		{"an award for a session not in the document", "ledger", func(d map[string]any) {
 			at(d, 1.0, "actors", 0, "xpAwards", 0, "session")
 		}, "actors[0].xpAwards[0].session", "roomNoSuchSession"},
+		{"a character in play spending more XP than it earned", "ledger", func(d map[string]any) {
+			at(d, inPlay(d), "actors", 0, "build")
+			at(d, 2.0, "actors", 0, "fields", "xp")
+			at(d, 0.0, "actors", 0, "xpAtAscension")
+		}, "actors[0].build", "buildNotReady"},
+		{"a character in play with an XP that does not fit", "ledger", func(d map[string]any) {
+			at(d, inPlay(d), "actors", 0, "build")
+			at(d, "lots", "actors", 0, "fields", "xp")
+		}, "actors[0].fields.xp", "fieldInvalid"},
 		{"a dangling prepared line", "d20", func(d map[string]any) {
 			at(d, "00000000-0000-4000-8000-000000000999", "codex", 6, "prep", "reveals", 0, "entryId")
 		}, "codex[6].prep.reveals[0].entryId", "roomNoSuchEntry"},

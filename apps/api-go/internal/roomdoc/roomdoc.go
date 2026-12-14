@@ -647,6 +647,8 @@ func (im *importer) actorRows() error {
 				for _, x := range doc(a).list("items") {
 					delete(x, "fittedLine") // a line of the build that is not kept
 				}
+			} else if err := im.inPlay(i, id, a); err != nil {
+				return err
 			} else if _, err := im.run(map[string]any{"type": "build.save", "actorId": id, "build": build}, "actors", i, "build"); err != nil {
 				return err
 			}
@@ -769,6 +771,43 @@ func (im *importer) conditions(i int, a map[string]any) error {
 		}
 	}
 	return nil
+}
+
+// inPlay writes what a character the document has in play stands on before its build.save (house decision #74): the
+// XP it earned, and where its next advance counts from. Its first save is then priced against that XP (#64), not
+// against none, and keeps the purchase history the document gives. Its XP is set again through field.set after.
+func (im *importer) inPlay(i int, id string, a map[string]any) error {
+	rules, err := compiled.Load(im.ctx, im.tx, im.gm.CampaignID)
+	if err != nil || rules == nil || rules.Build == nil || rules.Ruleset.Build == nil || rules.Ruleset.Build.XP == nil {
+		return err
+	}
+	field := *rules.Ruleset.Build.XP
+	fields, _ := a["fields"].(map[string]any)
+	value, given := fields[field]
+	if !given {
+		return nil
+	}
+	// An XP that does not fit its field is refused as field.set would, not priced as none.
+	if entity := rules.Entities[rules.Build.Actor]; entity != nil {
+		if def, declared := entity.Def.Fields[field]; declared {
+			if bad := engine.CheckFieldValue(&def, value); bad != "" {
+				return problem("fieldInvalid", cs.Params{"label": def.Label, "detail": bad}, "actors", i, "fields", field)
+			}
+		}
+	}
+	xp, _ := value.(float64)
+	if xp <= 0 {
+		return nil
+	}
+	atAscension, _ := a["xpAtAscension"].(float64)
+	waived, _ := a["packageWaived"].(bool)
+	if _, err := im.tx.Exec(im.ctx, `INSERT INTO actor_build (actor_id, xp_at_ascension, package_waived) VALUES ($1, $2, $3)`,
+		id, int(atAscension), waived); err != nil {
+		return err
+	}
+	_, err = im.tx.Exec(im.ctx, `INSERT INTO actor_field (actor_id, field_id, ordinal, int_value) VALUES ($1, $2, 0, $3)`,
+		id, field, int(xp))
+	return err
 }
 
 // standing is what no action writes of an actor (#232): its status (a character whose seat went is retired) and where

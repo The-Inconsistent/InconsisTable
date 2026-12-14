@@ -97,6 +97,9 @@ func SaveBuild(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action, catalog
 		return cs.Result{}, err
 	}
 	roomTier, tierSet := campaign[rules.Ruleset.Build.Tier].(float64)
+	// Not made, yet in play: a room import writes the XP a character earned and its standing before its first save
+	// (house decision #74), which is priced against them; so is a hand-made sheet an Ascension gave a row.
+	inPlay := stored == nil && hasRow && xpEarned != nil
 	// A made character (one with a stored build; a draft makes none) keeps its Tier, and only the GM side changes its
 	// creation choices (house decision #64). A draft is held to the same, so a player cannot park a changed creation.
 	var made *schema.Obj
@@ -120,7 +123,8 @@ func SaveBuild(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action, catalog
 			}
 		}
 	} else if tier, isNumber := get(build, "tier").(float64); isNumber {
-		if !tierSet || roomTier != tier {
+		// One in play (see play below) may have been made at a Tier the room has since risen from.
+		if !tierSet || roomTier != tier && !(inPlay && tier < roomTier) {
 			var gameTier any = "unset"
 			if tierSet {
 				gameTier = roomTier
@@ -174,6 +178,10 @@ func SaveBuild(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action, catalog
 		if xpEarned != nil {
 			play.XPEarned = float64(*xpEarned)
 		}
+	} else if inPlay {
+		// The history stays as sent, as any first save's.
+		play = &ledger.Play{Tier: roomTier, XPEarned: float64(*xpEarned), XPAtAscension: new(float64(xpAtAscension)),
+			PackageWaived: packageWaived}
 	}
 	cat, err := catalogue(ctx, tx, cid, rules.Build)
 	if err != nil {

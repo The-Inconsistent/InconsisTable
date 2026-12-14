@@ -2849,6 +2849,29 @@ function followProblems({ kind, k, out }: { kind: string; k: CodexKindDef; out: 
     });
 }
 
+/** The lists of a kind's follow category (house decision #231): who may be given, fight as a foe, be run by a player. */
+export type FollowList = "give" | "foe" | "playerRuns";
+
+/**
+ * Whether an entry with these fields is in the follow list named (house decision #231): a kind without a category, an
+ * omitted list and an entry with no value in the field allow it; an empty list allows nobody. Go: `CodexFollow.Allowed`.
+ */
+export function followAllows({
+  follow,
+  fields,
+  list,
+}: {
+  follow: CodexKindDef["follow"];
+  fields: Record<string, unknown>;
+  list: FollowList;
+}): boolean {
+  const category = follow?.category;
+  if (category === undefined) return true;
+  const value = own(fields, category.field);
+  if (typeof value !== "string" || value === "") return true;
+  return category[list]?.includes(value) ?? true;
+}
+
 /** A field's roll names tables of the ruleset that are rolled, not dealt (house decision #97). */
 function rollProblems({
   roll,

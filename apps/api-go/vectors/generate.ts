@@ -67,7 +67,7 @@ import { FnName } from "../../../packages/rules-engine/src/expr/expr.ast.ts";
 import { evaluate } from "../../../packages/rules-engine/src/expr/expr.eval.ts";
 import { parseExpr } from "../../../packages/rules-engine/src/expr/expr.parser.ts";
 import { SAMPLE_PACK, SAMPLE_PACK_EFFECTS } from "../../../packages/rules-engine/src/fixtures/sample-pack.ts";
-import { keptValue, plainDice } from "../../../packages/rules-engine/src/manifest.ts";
+import { followAllows, keptValue, plainDice } from "../../../packages/rules-engine/src/manifest.ts";
 import { canonicalJson, contentHash, diffHashes, sha256Hex } from "../../../packages/rules-engine/src/pack-hash.ts";
 import type {
   ActorState,
@@ -2106,6 +2106,37 @@ function codexCrafted(): object[] {
       campaignFields: { era: { type: "enum", label: "E", values: ["a"], default: "a", notes: { b: "B" }, cite: "p1" } },
     },
   ];
+}
+
+// What `followAllows` answers (house decision #231) for each list, over declarations with and without a category, with
+// lists held, omitted and empty, and fields with a value in or out of a list, none, empty or not text.
+function followAllowsVectors() {
+  const follows = [
+    undefined,
+    {},
+    { category: { field: "stance" } },
+    { category: { field: "stance", give: ["a", "b"], foe: ["c"], playerRuns: [] } },
+    { category: { field: "stance", give: [] as string[], foe: ["a"] } },
+  ];
+  const fieldsList = [
+    {},
+    { stance: "a" },
+    { stance: "c" },
+    { stance: "z" },
+    { stance: "" },
+    { stance: 5 },
+    { other: "a" },
+  ];
+  return follows.flatMap((follow) =>
+    fieldsList.flatMap((fields) =>
+      (["give", "foe", "playerRuns"] as const).map((list) => ({
+        follow: follow ?? null,
+        fields,
+        list,
+        allowed: followAllows({ follow, fields, list }),
+      })),
+    ),
+  );
 }
 
 // A kind's follow (house decisions #229, #231): its stats name a ref field, its category an enum field and its values.
@@ -5769,6 +5800,7 @@ const vectors = {
   generatorManifests: GENERATOR_MANIFESTS,
   generatorRuns: generatorRunVectors(),
   views: viewVectors(),
+  followAllows: followAllowsVectors(),
   creationManifest: CREATION_MANIFEST,
   creationEntries: CREATION_ENTRIES,
   creation: creationVectors(),

@@ -8,15 +8,12 @@ import {
   type Combatant,
   type Encounter,
 } from "@inconsistable/core-schema";
-import type { CodexKindDef, Ruleset } from "@inconsistable/rules-engine";
+import { followAllows, type CodexKindDef, type Ruleset } from "@inconsistable/rules-engine";
 
 // What the GM's screens offer for allies and followers (house decisions #228 to #231), read from the snapshot, the codex
 // and the manifest alone. The server decides every rule: nothing here refuses, it only chooses what to offer.
 
 export type Follow = NonNullable<CodexKindDef["follow"]>;
-
-/** The lists of a kind's follow category (house decision #231): who may be given, fight as a foe, be run by a player. */
-export type FollowList = Exclude<keyof NonNullable<Follow["category"]>, "field">;
 
 /** The two sides a creature may join from the GM's screens: the opposing default, or the party side as an ally. */
 export const JOINS = ["foe", "ally"] as const;
@@ -25,26 +22,6 @@ export type Joins = (typeof JOINS)[number];
 /** The follow declaration of an entry's kind (house decision #229); undefined when it declares none. */
 export const followOf = ({ ruleset, kind }: { ruleset: Ruleset | null | undefined; kind: CodexEntry["kind"] }) =>
   ruleset?.codex?.kinds[kind]?.follow;
-
-/**
- * Whether the entry's category value is in one of the follow lists (house decision #231): a kind without a category, an
- * entry with no value and an omitted list allow it; an empty list allows nobody.
- */
-export function allows({
-  follow,
-  entry,
-  list,
-}: {
-  follow: Follow;
-  entry: Pick<CodexEntry, "fields">;
-  list: FollowList;
-}): boolean {
-  const category = follow.category;
-  if (category === undefined) return true;
-  const value = entry.fields[category.field];
-  if (typeof value !== "string" || value === "") return true;
-  return category[list]?.includes(value) ?? true;
-}
 
 /** The pack entry key the kind's `follow.stats` field holds on this entry; null when the kind names none or it is empty. */
 export function statsOf({ follow, entry }: { follow: Follow; entry: Pick<CodexEntry, "fields"> }): string | null {
@@ -103,9 +80,11 @@ export function fieldChoices({
   entry: Pick<CodexEntry, "fields" | "followsId">;
   party: string | null;
 }): FieldChoices {
-  const playerRuns = allows({ follow, entry, list: "playerRuns" });
+  const playerRuns = followAllows({ follow, fields: entry.fields, list: "playerRuns" });
   if (entry.followsId !== null) return { followed: true, joins: [], playerRuns };
-  const joins = JOINS.filter((j) => (j === "foe" ? allows({ follow, entry, list: "foe" }) : party !== null));
+  const joins = JOINS.filter((j) =>
+    j === "foe" ? followAllows({ follow, fields: entry.fields, list: "foe" }) : party !== null,
+  );
   return { followed: false, joins, playerRuns };
 }
 

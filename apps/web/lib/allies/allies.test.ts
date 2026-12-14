@@ -2,11 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Actor, CodexEntry, Combatant } from "@inconsistable/core-schema";
-import { Ruleset } from "@inconsistable/rules-engine";
+import { followAllows, Ruleset } from "@inconsistable/rules-engine";
 
 import { SAMPLE_D20 } from "../../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 import {
-  allows,
   allyChip,
   fieldAction,
   fieldChoices,
@@ -33,15 +32,15 @@ test("the sample's people declare a follow with a stat block and a stance (house
 test("a category list allows a value it holds; omitted, every value; empty, none; no value or no category, all", () => {
   const friend = entry("f", { fields: { stance: "friend" } });
   const guard = entry("g", { fields: { stance: "guard" } });
-  assert.equal(allows({ follow: npc, entry: friend, list: "give" }), true);
-  assert.equal(allows({ follow: npc, entry: guard, list: "give" }), false);
-  assert.equal(allows({ follow: npc, entry: friend, list: "foe" }), false);
-  assert.equal(allows({ follow: npc, entry: entry("x"), list: "foe" }), true); // no value: allowed everywhere
+  assert.equal(followAllows({ follow: npc, fields: friend.fields, list: "give" }), true);
+  assert.equal(followAllows({ follow: npc, fields: guard.fields, list: "give" }), false);
+  assert.equal(followAllows({ follow: npc, fields: friend.fields, list: "foe" }), false);
+  assert.equal(followAllows({ follow: npc, fields: {}, list: "foe" }), true); // no value: allowed everywhere
   const omitted: Follow = { category: { field: "stance" } };
-  assert.equal(allows({ follow: omitted, entry: guard, list: "foe" }), true);
+  assert.equal(followAllows({ follow: omitted, fields: guard.fields, list: "foe" }), true);
   const empty: Follow = { category: { field: "stance", give: [] } };
-  assert.equal(allows({ follow: empty, entry: friend, list: "give" }), false);
-  assert.equal(allows({ follow: {}, entry: guard, list: "playerRuns" }), true);
+  assert.equal(followAllows({ follow: empty, fields: friend.fields, list: "give" }), false);
+  assert.equal(followAllows({ follow: {}, fields: guard.fields, list: "playerRuns" }), true);
 });
 
 test("a stat block is the stats field's value; none when the kind names no field or the entry leaves it empty", () => {

@@ -91,6 +91,14 @@ describe("nextSeen", () => {
     assert.equal(nextSeen({ state: left, keys: ["a", "b", "c"], viewing: true }).fresh.size, 0);
   });
 
+  test("always watched (a phone's XP awards): seeded on first load, then each new key is fresh until marked", () => {
+    const seeded = nextSeen({ state: initialSeen(null), keys: ["a"], viewing: true });
+    assert.equal(seeded.fresh.size, 0);
+    const award = nextSeen({ state: seeded, keys: ["a", "b"], viewing: true });
+    assert.deepEqual([...award.fresh], ["b"]);
+    assert.equal(markAllSeen({ state: award, keys: ["a", "b"] }).fresh.size, 0);
+  });
+
   test("MARK ALL READ clears the baseline", () => {
     const open = nextSeen({ state: initialSeen(new Set(["a"])), keys: ["a", "b"], viewing: true });
     const read = markAllSeen({ state: open, keys: ["a", "b"] });

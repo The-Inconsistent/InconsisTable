@@ -104,6 +104,8 @@ export function PlayerApp({ me, view, quick = false }: PlayerAppProps) {
   });
   // XP the GM gave one of this phone's characters (house decision #233): always watched, so a new award is fresh until
   // its notice is dismissed; the first load on a device seeds, so a returning player is not flooded.
+  // ponytail: an award is stored as seen once it arrives, so a reload before its dismiss loses the notice; storing on the
+  // dismiss alone (a `viewing` that waits for it) is the upgrade.
   const awardsSeen = useSeen({
     storageKey: `it:seen:awards:${me.campaignId}`,
     keys: state

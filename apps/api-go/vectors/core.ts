@@ -8,9 +8,11 @@ import {
   canActOnMember,
   canGrantRole,
   canInCampaign,
+  ActorKind,
   AdminAction,
   CreateGame,
   gmPermOf,
+  isAlly,
   NOTICE_PARAMS,
   Permission,
   refusalBody,
@@ -134,6 +136,12 @@ writeFileSync(
     ),
     shapes,
     adminActions: AdminAction.options,
+    // An ally (house decision #228): every kind on the party side, another side, and with no party side.
+    allies: [null, "party", "heroes"].flatMap((party) =>
+      ["party", "heroes", "foe"].flatMap((side) =>
+        ActorKind.options.map((kind) => ({ party, side, kind, ally: isAlly({ party, side, kind }) })),
+      ),
+    ),
   }),
 );
 console.log(`core vectors: ${permissions.length} seats, ${shapes.length} shapes`);

@@ -1813,11 +1813,46 @@ test("a follower's stat block on its holder's phone, and fielded from the codex 
   assert.equal(hask.codexEntryId, friend);
   const joined = fought.encounter?.combatants.find((c) => c.actorId === hask.id);
   assert.deepEqual([joined?.side, joined?.visibility, joined?.controllerId], ["party", "full", anaHeld]);
+
+  // The GM hands the ally back to itself and to Ana again (house decision #230); a character is no ally to run.
+  const runner = (s: LiveState) => s.encounter?.combatants.find((c) => c.actorId === hask.id)?.controllerId;
+  ok(await owner.send({ type: "encounter.setController", combatantId: joined!.id, actorId: null }));
+  await owner.until((s) => runner(s) === null);
+  ok(await owner.send({ type: "encounter.setController", combatantId: joined!.id, actorId: anaHeld }));
+  await owner.until((s) => runner(s) === anaHeld);
+  refused(
+    await owner.send({ type: "encounter.add", actorIds: [anaHeld], side: "party", controllerId: anaHeld }),
+    "notAnAlly",
+  );
+  // A guard fights only beside the party and only the GM runs one; a place names no stat block (house decision #231).
+  const sentry = ok(
+    await owner.send({
+      type: "codex.save",
+      kind: "npc",
+      title: "Sentry",
+      fields: { stance: "guard", patron: "ember-wisp" },
+    }),
+  ).id!;
+  refused(await owner.send({ type: "actor.spawn", fromEntry: sentry, count: 1, side: "foe" }), "entryNotFoe");
+  ok(await owner.send({ type: "actor.spawn", fromEntry: sentry, count: 1, side: "party" }));
+  const guarded = await owner.until((s) => s.actors.some((a) => a.name === "Sentry"));
+  const sentryActor = guarded.actors.find((a) => a.name === "Sentry")!.id;
+  const sentryRow = guarded.encounter!.combatants.find((c) => c.actorId === sentryActor)!;
+  assert.deepEqual(
+    [sentryRow.side, sentryRow.controllerId],
+    ["party", null],
+    "a guard joins beside the party, the GM's",
+  );
+  refused(
+    await owner.send({ type: "encounter.setController", combatantId: sentryRow.id, actorId: anaHeld }),
+    "entryGMRuns",
+  );
+  const mill = ok(await owner.send({ type: "codex.save", kind: "location", title: "Mill", fields: {} })).id!;
+  refused(await owner.send({ type: "actor.spawn", fromEntry: mill, count: 1 }), "fieldNotDeclared");
+
   // Taken back, its ally is the GM's again, still an ally.
   ok(await owner.send({ type: "codex.unfollow", id: friend }));
-  const back = await owner.until(
-    (s) => s.encounter?.combatants.find((c) => c.actorId === hask.id)?.controllerId === null,
-  );
+  const back = await owner.until((s) => runner(s) === null);
   assert.equal(back.encounter?.combatants.find((c) => c.actorId === hask.id)?.side, "party");
   owner.socket.close();
 });

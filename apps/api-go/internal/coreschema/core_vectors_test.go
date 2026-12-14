@@ -36,7 +36,13 @@ type coreVectors struct {
 	} `json:"permissions"`
 	GMPerm       map[string]string `json:"gmPerm"`
 	AdminActions []string          `json:"adminActions"`
-	Shapes       []struct {
+	Allies       []struct {
+		Party *string `json:"party"`
+		Side  string  `json:"side"`
+		Kind  string  `json:"kind"`
+		Ally  bool    `json:"ally"`
+	} `json:"allies"`
+	Shapes []struct {
 		Shape  string `json:"shape"`
 		Input  any    `json:"input"`
 		Ok     bool   `json:"ok"`
@@ -72,6 +78,23 @@ func viaJSON(t *testing.T, v any) any {
 		t.Fatal(err)
 	}
 	return out
+}
+
+// IsAlly against isAlly in packages/core-schema/src/encounter.ts (house decision #228); a null party side is "".
+func TestIsAllyMatchesTypeScript(t *testing.T) {
+	v := load(t)
+	if len(v.Allies) == 0 {
+		t.Fatal("no ally vectors, so this test would prove nothing")
+	}
+	for _, x := range v.Allies {
+		party := ""
+		if x.Party != nil {
+			party = *x.Party
+		}
+		if got := IsAlly(party, x.Side, x.Kind); got != x.Ally {
+			t.Errorf("party %q side %q kind %s: want %v, got %v", party, x.Side, x.Kind, x.Ally, got)
+		}
+	}
 }
 
 func TestAdminActionsMatchTypeScript(t *testing.T) {

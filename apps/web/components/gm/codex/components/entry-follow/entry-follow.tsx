@@ -3,9 +3,9 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import type { ActionInput, CodexEntry, LiveState } from "@inconsistable/core-schema";
-import { partySide, type Ruleset } from "@inconsistable/rules-engine";
+import { followAllows, partySide, type Ruleset } from "@inconsistable/rules-engine";
 
-import { allows, fieldAction, fieldChoices, followOf, partyActors, statsOf, type Joins } from "@/lib/allies/allies";
+import { fieldAction, fieldChoices, followOf, partyActors, statsOf, type Joins } from "@/lib/allies/allies";
 import { defaultSideOf, sideLabel } from "@/lib/sides/sides";
 
 type EntryFollowProps = {
@@ -34,7 +34,7 @@ export function EntryFollow({ entry, ruleset, state, act, can }: EntryFollowProp
 
   const characters = partyActors(state.actors);
   const holder = characters.find((a) => a.id === entry.followsId);
-  const givable = allows({ follow, entry, list: "give" });
+  const givable = followAllows({ follow, fields: entry.fields, list: "give" });
   const party = partySide(ruleset?.initiative);
   const choices = fieldChoices({ follow, entry, party });
   const fieldable =

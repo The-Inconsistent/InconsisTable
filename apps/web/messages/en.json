@@ -3489,6 +3489,8 @@
     "inProgress": "In progress",
     "abandoned": "Ended without an award",
     "award": "+{xp} XP each",
+    "awarded": "+{xp} XP to single [character*]",
+    "awardedToo": "· +{xp} to single [character*]",
     "edit": "Edit",
     "editLabel": "Edit [session] {number}",
     "title": "Title",
@@ -3498,6 +3500,22 @@
     "notesLabel": "[gm] notes (never shown to [player*])",
     "save": "Save",
     "cancel": "Cancel"
+  },
+  "xpAwards": {
+    "title": "XP awards",
+    "none": "No single awards yet.",
+    "line": "+{xp} XP",
+    "lineWhy": "+{xp} XP · {reason}",
+    "session": "[Session] {number}",
+    "takeBack": "Take back",
+    "takeBackLabel": "Take back {xp} XP from {name}",
+    "amount": "XP",
+    "amountLabel": "XP to award {name}",
+    "less": "Less XP",
+    "more": "More XP",
+    "range": "1 to {max} XP",
+    "reason": "Reason (optional, the [player] reads it)",
+    "award": "Award {xp} XP"
   },
   "nextSession": {
     "heading": "Next [session]",

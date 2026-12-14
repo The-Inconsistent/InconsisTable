@@ -3489,6 +3489,8 @@
     "inProgress": "Đang diễn ra",
     "abandoned": "Kết thúc không thưởng",
     "award": "+{xp} XP mỗi người",
+    "awarded": "+{xp} XP cho riêng từng [character]",
+    "awardedToo": "· +{xp} cho riêng từng [character]",
     "edit": "Sửa",
     "editLabel": "Sửa [session] {number}",
     "title": "Tiêu đề",
@@ -3498,6 +3500,22 @@
     "notesLabel": "Ghi chú của [gm] (không bao giờ hiện cho [player])",
     "save": "Lưu",
     "cancel": "Hủy"
+  },
+  "xpAwards": {
+    "title": "XP thưởng riêng",
+    "none": "Chưa có lần thưởng riêng nào.",
+    "line": "+{xp} XP",
+    "lineWhy": "+{xp} XP · {reason}",
+    "session": "[Session] {number}",
+    "takeBack": "Thu lại",
+    "takeBackLabel": "Thu lại {xp} XP của {name}",
+    "amount": "XP",
+    "amountLabel": "XP thưởng cho {name}",
+    "less": "Bớt XP",
+    "more": "Thêm XP",
+    "range": "Từ 1 đến {max} XP",
+    "reason": "Lý do (không bắt buộc, [player] đọc được)",
+    "award": "Thưởng {xp} XP"
   },
   "nextSession": {
     "heading": "[Session] tới",

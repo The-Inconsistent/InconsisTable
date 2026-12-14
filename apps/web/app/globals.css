@@ -2194,6 +2194,11 @@ summary {
 .lb-award-field input {
   width: 6em;
 }
+/* AWARD XP on one character (house decision #233): the stepper's amount is typed as well as stepped. */
+.xp-awards .stepper input {
+  width: 5em;
+  text-align: center;
+}
 .lb-award-chosen {
   font-weight: 700;
 }

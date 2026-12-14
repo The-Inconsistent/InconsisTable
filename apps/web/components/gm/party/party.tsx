@@ -176,6 +176,8 @@ export function Party({ me, state, send, draftRecap, sheet, entries, autoQr = fa
       campaignId: state.campaign.id,
       requestPage: sheet.requestPage,
       builderHref: gmSideOf({ me, kind: a.kind }) ? `${buildHref}?step=advance` : null,
+      // AWARD XP (house decision #233): the session's runner, for a character the ruleset's XP and award reach.
+      award: can("session:run") && xp && rs.build?.award ? { max: rs.build.award.max } : null,
     };
     const member = memberOf(a.id);
     return (

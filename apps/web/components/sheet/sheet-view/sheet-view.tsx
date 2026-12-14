@@ -15,6 +15,7 @@ import { OverrideField } from "@/components/sheet/components/override-field/over
 import { SheetGuide } from "@/components/sheet/components/sheet-guide/sheet-guide";
 import { SpendList } from "@/components/sheet/components/spend-ask/components/spend-list/spend-list";
 import { SpendAsk } from "@/components/sheet/components/spend-ask/spend-ask";
+import { XpAwards } from "@/components/sheet/components/xp-awards/xp-awards";
 import { SheetWidget } from "@/components/sheet/widgets/sheet-widget/sheet-widget";
 import type { WidgetEnv } from "@/components/sheet/widgets/types";
 import { ActorPicture } from "@/components/ui/actor-picture/actor-picture";
@@ -74,6 +75,8 @@ type SheetViewProps = {
    * its items, conditions and rests (the drawer's STATUS has those); the whole sheet by default.
    */
   part?: SheetViewPart;
+  /** A seat with `session:run` (PARTY's dossier): AWARD XP to this character within `build.award` (house decision #233). */
+  award?: { max: number } | null;
 };
 
 // SHEET: one character as the ruleset's layout lays it out. Every value is the server's, already cut down to what this
@@ -93,6 +96,7 @@ export function SheetView({
   campaignId = null,
   readOnly = false,
   part = "all",
+  award = null,
 }: SheetViewProps) {
   const t = useTranslations("sheet");
   const tDuration = useTranslations("duration");
@@ -359,6 +363,9 @@ export function SheetView({
           built={ledger.build !== null}
           href={builderHref}
         />
+      )}
+      {award && (
+        <XpAwards actorId={actor.id} name={actor.name} awards={actor.xpAwards ?? []} award={award} send={send} />
       )}
 
       {whole && (

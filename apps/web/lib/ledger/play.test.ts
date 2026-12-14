@@ -7,8 +7,10 @@ import { lookupsOf, resolveDraft, stepsFor, type LedgerBuild } from "./ledger.ts
 import {
   ascensionRows,
   awardOf,
+  clampAward,
   playOpeningStep,
   rankOf,
+  singleAwardMax,
   startingAward,
   toSpend,
   type AscensionMember,
@@ -82,6 +84,14 @@ test("a typed award, committed on leaving the box or Enter, is a whole number fr
   assert.equal(awardOf({ text: "-1", max: 30 }), null);
   assert.equal(awardOf({ text: "2.5", max: 30 }), null);
   assert.equal(awardOf({ text: "", max: 30 }), null);
+});
+
+test("one character's award steps within 1 and the ruleset's max, never past the action's 1000", () => {
+  assert.equal(clampAward({ value: 0, max: 30 }), 1);
+  assert.equal(clampAward({ value: 4, max: 30 }), 4);
+  assert.equal(clampAward({ value: 31, max: 30 }), 30);
+  assert.equal(singleAwardMax(5000), 1000);
+  assert.equal(clampAward({ value: 1200, max: 5000 }), 1000);
 });
 
 test("a made character opens on the step a link asks for when the seat has it, else what it owes, else Advance", () => {

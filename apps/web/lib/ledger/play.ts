@@ -78,3 +78,11 @@ export function awardOf({ text, max }: { text: string; max: number }): number | 
   const n = Number(text.trim());
   return n <= max ? n : null;
 }
+
+// The most one award to a single character may be: the ruleset's `build.award.max`, within the action's 1000 (house
+// decision #233).
+export const singleAwardMax = (max: number) => Math.min(max, 1000);
+
+// AWARD XP's stepper: the amount stepped, held within 1 and the single award's most.
+export const clampAward = ({ value, max }: { value: number; max: number }) =>
+  Math.min(Math.max(Math.round(value), 1), singleAwardMax(max));

@@ -5336,7 +5336,40 @@ test("XP to one character: its reason reaches its holder and the GM only; Undo a
     kept.xpAwards?.map((a) => [a.id, a.amount, a.reason, a.session]),
     [[second, 2, null, 1]],
   );
-  for (const c of [owner, ana.c, ben.c]) c.socket.close();
+
+  // The room document carries them (#233): export, import, and the XP is what it was, not doubled.
+  ok(await owner.send(award(ana.held, 4, "Rescued the keeper")));
+  const before = await owner.until((x) => xpOf(x, ana.held) === 7);
+  const headers = { ...cookieOf(ownerDevice), "cf-connecting-ip": nextSocketIp() };
+  const exported = (await (await get(`/campaigns/${campaignId}/export`, headers)).json()) as RoomDocumentInput;
+  const shape = (s: LiveState, id: string) =>
+    [xpOf(s, id), actorIn(s, id)?.xpAwards?.map((a) => [a.amount, a.reason, a.session])] as const;
+  const named = (name: string) => exported.actors!.find((a) => a.name === name)!;
+  const anaName = actorIn(before, ana.held)!.name;
+  assert.deepEqual(
+    named(anaName).xpAwards?.map((a) => [a.amount, a.reason, a.session]),
+    [[4, "Rescued the keeper", 0]],
+  );
+  const copied = await me.post<RoomImportReply>("/campaigns/import", exported);
+  assert.equal(copied.status, 201);
+  const copy = connect({ auth: { campaignId: copied.body.campaignId!, cookie: ownerDevice } });
+  const copyState = await copy.until((x) => x.actors.some((a) => a.name === anaName));
+  const copyId = (name: string) => copyState.actors.find((a) => a.name === name)!.id;
+  assert.deepEqual(shape(copyState, copyId(anaName)), shape(before, ana.held));
+  assert.deepEqual(
+    shape(copyState, copyId(actorIn(before, ben.held)!.name)),
+    shape(before, ben.held),
+    "a session is kept by its place among the sessions",
+  );
+  // A session the document does not hold is refused by its path.
+  named(anaName).xpAwards![0]!.session = 5;
+  const bad = await me.post<RoomImportRefusal>("/campaigns/import", exported);
+  assert.equal(bad.status, 422);
+  assert.deepEqual(
+    [bad.body.path, bad.body.code],
+    [`actors[${exported.actors!.indexOf(named(anaName))}].xpAwards[0].session`, "roomNoSuchSession"],
+  );
+  for (const c of [owner, ana.c, ben.c, copy]) c.socket.close();
 });
 
 test("builder drafts: only their owner is sent one, a good build deletes it, and the size is capped", async () => {

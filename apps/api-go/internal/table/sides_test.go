@@ -207,6 +207,8 @@ func TestASidesRoundRunsFromPickToNewRoundAndWrapsOnItsOwnUnderAuto(t *testing.T
 		p.refused(gm, pick(r1), "wrongState")
 		p.send(gm, pick(w1))
 		p.wantCurrent(&w1)
+		// During a turn, the side shown is the one that picks once it ends (issue #325).
+		p.wantSideUp("raiders")
 		p.send(gm, sidesOp("next", map[string]any{}))
 		p.wantCurrent(nil)
 		p.wantSideUp("raiders")
@@ -426,7 +428,7 @@ func TestTheSnapshotCarriesTheSidesValuesAndAHiddenCombatantKeepsItsFlags(t *tes
 			whole.LastSide != nil {
 			t.Fatalf("the GM's encounter: %+v", whole.EncounterSides)
 		}
-		// w1 acts and w2 is still pending, so the Wardens stay up.
+		// w1 acts and the only raider takes no turn, so the Wardens pick again once w1 is done.
 		if !slices.ContainsFunc(whole.Combatants, func(c cs.Combatant) bool { return c.ActorID == r1 && c.Barred }) {
 			t.Fatal("the GM sees the raider's flags")
 		}

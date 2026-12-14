@@ -60,6 +60,18 @@ test("the side that is up alternates after each turn, and a side with nobody pen
   assert.equal(upNow(plain, at({ unable: ["r1", "r2", "b1", "b2"] })), null);
 });
 
+test("during a turn, the side up is the one that picks once it ends (issue #325)", () => {
+  let s = go(plain, "pick", at(), { id: "r1" });
+  assert.equal(upNow(plain, s), "blue");
+  s = go(plain, "pick", go(plain, "next", s), { id: "b1" });
+  assert.equal(upNow(plain, s), "red");
+  // The last pending member acting: nobody is up once they are done.
+  assert.equal(upNow(plain, at({ done: ["r1", "r2", "b1"], currentId: "b2", lastSide: "red" })), null);
+  // Nobody left once the acting member is done; the other side spent, their own side goes on.
+  assert.equal(upNow(plain, at({ done: ["b1", "b2", "r1"], currentId: "r2", lastSide: "blue" })), null);
+  assert.equal(upNow(plain, at({ done: ["b1", "b2"], currentId: "r1", lastSide: "blue" })), "red");
+});
+
 test("the round's first side: fixed keeps the first listed, rotate moves one place each round", () => {
   for (const [round, fixed, rotate] of [
     [1, "red", "red"],

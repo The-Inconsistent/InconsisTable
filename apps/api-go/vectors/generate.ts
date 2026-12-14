@@ -87,6 +87,7 @@ import { budgetOf, planSpawn, type SpawnRoom } from "../../../packages/rules-eng
 import { SAMPLE_SKIRMISH_PACK } from "../../../packages/rules-engine/src/fixtures/sample-skirmish-pack.ts";
 import { firstOf, nextFirst, sequence } from "../../../packages/rules-engine/src/primitives/initiative-seated.ts";
 import { poolSize } from "../../../packages/rules-engine/src/primitives/dice-pool-successes.ts";
+import { initiativeSides, sideUp } from "../../../packages/rules-engine/src/primitives/initiative-sides.ts";
 import { LAYOUT_TARGETS, WIDGETS } from "../../../packages/rules-engine/src/widgets.ts";
 import { moduleVectors } from "./module.ts";
 import { wordsVectors } from "./words.ts";
@@ -807,6 +808,9 @@ function breakInput(value: unknown): unknown {
   return { ...value, [key]: breakInput((value as Record<string, unknown>)[key]) };
 }
 
+const sidesUp = (p: unknown, state: RuleState): string | null =>
+  sideUp({ params: initiativeSides.params.parse(p), state });
+
 function opVectors() {
   const params: unknown[] = [];
   const cases: unknown[] = [];
@@ -835,6 +839,8 @@ function opVectors() {
       state,
       input,
       ok: r.ok,
+      // The side shown as up in that state (issue #325), for every sides case.
+      ...(primitive === "initiative.sides" ? { sideUp: sidesUp(p, STATES[state] as RuleState) } : {}),
       ...(r.ok
         ? { deltas: r.deltas, touches: r.touches, perm: r.perm }
         : { ...r.refusal, codeOnly: zodRefused || r.refusal.message.startsWith("no scoring band") }),

@@ -1067,7 +1067,7 @@
     "side": {
       "noTurn": "You take no [turn] this [round]",
       "setup": "The [fight] is being set up",
-      "sideUp": "Your side picks: you can act",
+      "sideUp": "Your side picks next: you can act",
       "done": "You have acted this [round]",
       "holding": "You are holding an action"
     },

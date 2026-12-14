@@ -5,7 +5,7 @@ import { SAMPLE_D20 } from "../../../../packages/rules-engine/src/fixtures/sampl
 import { Ruleset } from "@inconsistable/rules-engine";
 
 import type { RulesEntry } from "@/lib/library/library";
-import { appendPage, matching, rulesUrl, typeOptions } from "./rules-reader.ts";
+import { appendPage, matching, rulesUrl, typeLabel, typeOptions } from "./rules-reader.ts";
 
 const entry = (over: Partial<RulesEntry>): RulesEntry => ({
   pack: "p",
@@ -48,4 +48,12 @@ test("a text search ignores case and keeps all when empty", () => {
   const items = ["Dazed", "Braced"];
   assert.deepEqual(matching({ items, q: "daz", text: (s) => s }), ["Dazed"]);
   assert.deepEqual(matching({ items, q: "  ", text: (s) => s }), items);
+});
+
+test("a type shows the ruleset's label for it, and its id where the ruleset declares none", () => {
+  const ruleset = Ruleset.parse(SAMPLE_D20);
+  const first = ruleset.entities[0]!;
+  assert.equal(typeLabel({ ruleset, type: first.id }), first.label);
+  assert.equal(typeLabel({ ruleset, type: "spell" }), "spell");
+  assert.equal(typeLabel({ ruleset: null, type: "spell" }), "spell");
 });

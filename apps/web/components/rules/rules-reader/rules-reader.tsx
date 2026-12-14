@@ -10,7 +10,7 @@ import { Term } from "@/components/ui/term-card/term-card";
 import type { RequestPage } from "@/hooks/use-table/use-table";
 import { summaryOf } from "@/lib/builder/builder";
 import { RulesReply } from "@/lib/library/library";
-import { appendPage, matching, rulesUrl, typeOptions } from "@/lib/rules-reader/rules-reader";
+import { appendPage, matching, rulesUrl, typeLabel, typeOptions } from "@/lib/rules-reader/rules-reader";
 
 type RulesReaderProps = {
   campaignId: string;
@@ -86,7 +86,7 @@ export function RulesReader({ campaignId, ruleset, first, books, requestPage }: 
           <option value="">{t("allTypes")}</option>
           {typeOptions({ ruleset, entries }).map((o) => (
             <option key={o} value={o}>
-              {o}
+              {typeLabel({ ruleset, type: o })}
             </option>
           ))}
         </select>

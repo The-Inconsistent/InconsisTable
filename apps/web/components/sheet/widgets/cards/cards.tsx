@@ -1,9 +1,11 @@
 "use client";
 import { useTranslations } from "next-intl";
 
+import type { ActorItem } from "@inconsistable/core-schema";
+
 import { ItemLine } from "@/components/sheet/components/item-line/item-line";
 import { Cite } from "@/components/ui/cite/cite";
-import { withFitted } from "@/lib/items/items";
+import { fittedToLine, withFitted } from "@/lib/items/items";
 import type { WidgetModel } from "@/lib/sheet-widgets/sheet-widgets";
 
 import type { WidgetEnv } from "../types";
@@ -34,11 +36,30 @@ export function Cards({ model, env }: CardsProps) {
 function CardLines({ model, env }: CardsProps) {
   const t = useTranslations("sheet.ledger");
   const tw = useTranslations("sheet.widget");
+  const ti = useTranslations("sheet.items");
   const { lines, variant } = model;
   // A build line's numbers with what is fitted to it, as the server names a line (house decision #102).
   const fitted = <T extends Record<string, unknown>>(ref: string, card: T) =>
     withFitted({ card, fitted: (env.actor.items ?? []).filter((x) => x.fittedLine === ref) });
-  const withList = (by: readonly string[]) => (by.length > 0 ? tw("with", { list: by.join(", ") }) : null);
+  // Every item fitted to the line is named, whether or not it changed a number or Trait (a sight changes neither).
+  const onLine = (ref: string) => fittedToLine({ items: env.actor.items ?? [], ref });
+  const withList = (on: readonly { name: string }[]) =>
+    on.length > 0 ? tw("with", { list: on.map((x) => x.name).join(", ") }) : null;
+  const handleTakeOff = (x: ActorItem) => async () => {
+    const result = await env.send({ type: "item.fit", itemId: x.id, to: null });
+    env.onError(result.ok ? null : result.error);
+  };
+  const takeOffs = (on: readonly ActorItem[], host: string) =>
+    !env.readOnly &&
+    !env.still &&
+    on.map((x) => (
+      <span key={x.id} className="row small item-fitted">
+        <span>{ti("fitted", { name: x.name })}</span>
+        <button className="btn sm" onClick={handleTakeOff(x)} aria-label={ti("takeOffLabel", { name: x.name, host })}>
+          {ti("takeOff")}
+        </button>
+      </span>
+    ));
   const cite = (c: string | undefined) =>
     c && <Cite cite={c} ruleset={env.ruleset} books={env.books} requestPage={env.requestPage} />;
   if (variant === "weapons")
@@ -51,7 +72,9 @@ function CardLines({ model, env }: CardsProps) {
             <span role="columnheader">{tw("ap")}</span>
           </div>
           {lines.weapons.map((line, i) => {
-            const w = fitted(`weapons/${line.name}`, line);
+            const ref = `weapons/${line.name}`;
+            const on = onLine(ref);
+            const w = fitted(ref, line);
             return (
               <div key={i} role="row" className="w-cards-row">
                 <span role="rowheader" className="w-cards-name">
@@ -61,11 +84,12 @@ function CardLines({ model, env }: CardsProps) {
                       t("range", { range: w.range.join(" / ") }),
                       w.salvo !== undefined && w.salvo !== null ? t("salvo", { salvo: w.salvo }) : null,
                       ...w.traits,
-                      withList(w.by),
+                      withList(on),
                     ]
                       .filter((x) => x !== null)
                       .join(" · ")}
                   </span>
+                  {takeOffs(on, w.name)}
                 </span>
                 <span role="cell" className="w-cards-num">
                   {w.damage}
@@ -81,15 +105,18 @@ function CardLines({ model, env }: CardsProps) {
       )
     );
   if (variant === "armour") {
-    const a = lines.armour && fitted(`armour/${lines.armour.name}`, lines.armour);
+    const ref = lines.armour && `armour/${lines.armour.name}`;
+    const on = ref ? onLine(ref) : [];
+    const a = lines.armour && ref && fitted(ref, lines.armour);
     return (
       a && (
         <p className="w-kit">
           <b>{a.name}</b>
-          {[t("armour", { ar: a.ar }), ...a.traits, withList(a.by)]
+          {[t("armour", { ar: a.ar }), ...a.traits, withList(on)]
             .filter((x) => x !== null)
             .map((x) => ` · ${x}`)
             .join("")}
+          {takeOffs(on, a.name)}
         </p>
       )
     );

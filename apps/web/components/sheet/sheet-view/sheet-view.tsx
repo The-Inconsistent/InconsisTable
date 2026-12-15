@@ -41,6 +41,7 @@ import {
   restsOf,
   sectionsOf,
   showJump,
+  shownResource,
   stepsOf,
   timeLeft,
   type SheetRow,
@@ -160,7 +161,12 @@ export function SheetView({
             stat={row.id}
             label={row.label}
             title={<Term term={row} env={terms} />}
-            value={actor.resources[row.id] ?? 0}
+            value={shownResource({
+              ruleset,
+              resource: row.id,
+              value: actor.resources[row.id] ?? 0,
+              max: range(row.id)?.max,
+            })}
             range={range(row.id)}
             steps={readOnly ? { dec: false, inc: false } : stepsOf({ ruleset, resource: row.id, gm })}
             holder={actor.name}

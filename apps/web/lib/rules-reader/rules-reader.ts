@@ -33,6 +33,11 @@ export function typeOptions({ ruleset, entries }: { ruleset: Ruleset | null; ent
   return [...new Set([...(ruleset?.entities.map((e) => e.id) ?? []), ...entries.map((e) => e.type)])];
 }
 
+/** What the filter shows for a type: the ruleset's label for the entity type, else the id itself. */
+export function typeLabel({ ruleset, type }: { ruleset: Ruleset | null; type: string }) {
+  return ruleset?.entities.find((e) => e.id === type)?.label ?? type;
+}
+
 /** The next page after the ones shown; an entry already shown (the same pack and key) is not listed twice. */
 export function appendPage({ shown, next }: { shown: readonly RulesEntry[]; next: readonly RulesEntry[] }) {
   const seen = new Set(shown.map((e) => `${e.pack}/${e.type}/${e.key}`));

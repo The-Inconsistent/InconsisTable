@@ -11,7 +11,7 @@ import { CallForm } from "@/components/gm/tests/components/call-form/call-form";
 import { ResourceRow } from "@/components/ui/resource-row/resource-row";
 import type { Send } from "@/hooks/use-table/use-table";
 import { harmPadOf } from "@/lib/harm/harm";
-import { rangeOf, restsOf, stepAction, stepsOf } from "@/lib/sheet/sheet";
+import { rangeOf, restsOf, shownResource, stepAction, stepsOf } from "@/lib/sheet/sheet";
 
 import { Objectives } from "../objectives/objectives";
 
@@ -42,6 +42,8 @@ export function StatusTab({ actor, ruleset, compiled, state, send, act, gm, may,
   const rests = gm ? restsOf(ruleset) : [];
   const rangeFor = (resource: string) =>
     compiled ? rangeOf({ compiled, resource, actor, characters, campaign: state.campaign.fields }) : null;
+  const shownValue = (id: string) =>
+    shownResource({ ruleset, resource: id, value: actor.resources[id] ?? 0, max: rangeFor(id)?.max });
   const harm = gm ? harmPadOf({ ruleset, actor, combatant: { members: null } }) : null;
   // The hit pad's run: the action, and whether it went through.
   const run = async (a: ActionInput) => (await act(a)).ok;
@@ -62,7 +64,7 @@ export function StatusTab({ actor, ruleset, compiled, state, send, act, gm, may,
               key={r.id}
               stat={r.id}
               label={r.label}
-              value={actor.resources[r.id] ?? 0}
+              value={shownValue(r.id)}
               range={rangeFor(r.id)}
               steps={stepsOf({ ruleset, resource: r.id, gm })}
               holder={actor.name}

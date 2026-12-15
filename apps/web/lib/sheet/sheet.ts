@@ -263,3 +263,25 @@ export function timeLeft({ timers, id }: { timers: readonly ConditionTimer[]; id
   const t = timers.find((x) => x.id === id);
   return t ? leftOf({ left: t.expiresAfter, expiresOn: t.expiresOn }) : null;
 }
+
+/**
+ * The number shown for a resource: for a health-harm one (`health.harm.wounds` / `.shock`, which count up from nothing)
+ * what is left, its limit less the stored value and never below 0; any other resource, or no limit known, its value.
+ * Display only: the stored value is what the server clamps and what a hit or a heal moves.
+ */
+export function shownResource({
+  ruleset,
+  resource,
+  value,
+  max,
+}: {
+  ruleset: Ruleset;
+  resource: string;
+  value: number;
+  max: number | null | undefined;
+}): number {
+  const harm = ruleset.health.harm;
+  return max != null && harm && (resource === harm.wounds || resource === harm.shock)
+    ? Math.max(0, max - value)
+    : value;
+}

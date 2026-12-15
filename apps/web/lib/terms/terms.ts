@@ -15,7 +15,8 @@ import {
 /** One word for every term. */
 export type TermSet = Record<TermId, Term>;
 
-const TOKEN = /\[([A-Za-z]+)(\*?)\]/g;
+// An English article right before a token is captured too, so the writer can turn `a` into `an` ("a Agent").
+const TOKEN = /(\b[aA] )?\[([A-Za-z]+)(\*?)\]/g;
 
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
@@ -58,10 +59,14 @@ function pluralAt(message: string): boolean[] {
 /** One message with its terms written in. A token naming no term stays as it is. */
 export function fillTerms(message: string, words: TermSet): string {
   const counted = message.includes("{") ? pluralAt(message) : [];
-  return message.replace(TOKEN, (token, name: string, star: string, at: number) => {
+  return message.replace(TOKEN, (token, article: string | undefined, name: string, star: string, at: number) => {
     const found = tokenOf(name);
     if (found === null) return token;
-    return escapeIcu(found.write(termWord(words[found.id], star === "*")), { inPlural: counted[at] === true });
+    const word = found.write(termWord(words[found.id], star === "*"));
+    const lead = article ?? "";
+    // ponytail: vowel letters only ("an hour", "a unit" not handled), a per-term article in the ruleset if a game needs one
+    const written = lead && /^[aeiou]/i.test(word) ? `${lead.charAt(0)}n ` : lead;
+    return written + escapeIcu(word, { inPlural: counted[at + lead.length] === true });
   });
 }
 

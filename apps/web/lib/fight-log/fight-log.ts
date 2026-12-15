@@ -27,6 +27,8 @@ export type LogPart =
   | { kind: "follow"; entry: string | null; on: boolean; name: string | null }
   /** Who runs an ally now (house decision #230): the GM, or a character; `ally` and `name` as a follow's. */
   | { kind: "runner"; ally: string | null; gm: boolean; name: string | null }
+  /** An item row written: gained or lost by `owner` (null when unknown), fitted or taken off, or changed. */
+  | { kind: "item"; change: "gains" | "loses" | "fitted" | "takenOff" | "changed"; name: string; owner: string | null }
   /** HISTORY only: an action whose writes the log does not tell, by how many there were. */
   | { kind: "other"; count: number }
   | { kind: "warn"; name: string; text: string };
@@ -72,6 +74,28 @@ function partsOf({
     return [
       { kind: "runner", ally: named?.get(t.combatant) ?? null, gm: to === null, name: to === null ? null : name(to) },
     ];
+  if (t.item !== undefined) {
+    const row = (v: unknown) => (typeof v === "object" && v !== null ? (v as Record<string, unknown>) : null);
+    const before = row(w.before);
+    const after = row(w.after);
+    const at = after ?? before;
+    if (at === null) return [];
+    const itemName = typeof at.name === "string" ? at.name : "";
+    const owner = typeof at.actorId === "string" ? name(at.actorId) : null;
+    const host = (r: Record<string, unknown>) => `${String(r.fittedLine ?? "")}|${String(r.fittedTo ?? "")}`;
+    const attached = (r: Record<string, unknown>) => host(r) !== "|";
+    const change =
+      before === null
+        ? "gains"
+        : after === null
+          ? "loses"
+          : host(before) === host(after)
+            ? "changed"
+            : attached(after)
+              ? "fitted"
+              : "takenOff";
+    return [{ kind: "item", change, name: itemName, owner }];
+  }
   const resourceLabel = (id: string) => ruleset?.resources.find((r) => r.id === id)?.label ?? id;
   if (t.resource !== undefined || t.pool !== undefined) {
     const by = num(w.after) - num(w.before);

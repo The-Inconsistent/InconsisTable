@@ -2915,6 +2915,13 @@
     "unfollows": "{entry} không còn đi theo ai",
     "runs": "{name} giờ điều khiển {ally}",
     "gmRuns": "[GM] điều khiển {ally}",
+    "itemGains": "{owner} nhận {name}",
+    "itemLoses": "{owner} mất {name}",
+    "itemGainsPlain": "Đã thêm {name}",
+    "itemLosesPlain": "Đã bỏ {name}",
+    "itemFitted": "Đã lắp {name}",
+    "itemTakenOff": "Đã tháo {name}",
+    "itemChanged": "{name} đã đổi",
     "anEntry": "Một mục",
     "anAlly": "một [ally]",
     "someone": "ai đó"

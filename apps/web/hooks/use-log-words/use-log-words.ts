@@ -38,6 +38,14 @@ export function useLogWords(): (p: LogPart) => string {
         const ally = p.ally ?? t("anAlly");
         return p.gm ? t("gmRuns", { ally }) : t("runs", { ally, name: p.name ?? t("someone") });
       }
+      case "item":
+        return p.change === "gains" || p.change === "loses"
+          ? p.owner === null
+            ? t(p.change === "gains" ? "itemGainsPlain" : "itemLosesPlain", { name: p.name })
+            : t(p.change === "gains" ? "itemGains" : "itemLoses", { owner: p.owner, name: p.name })
+          : t(p.change === "fitted" ? "itemFitted" : p.change === "takenOff" ? "itemTakenOff" : "itemChanged", {
+              name: p.name,
+            });
       case "other":
         return t("other", { count: p.count });
       case "warn":

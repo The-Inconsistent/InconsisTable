@@ -249,3 +249,41 @@ test("a strike's outcome and a health state a hit brings an actor into warn in t
     ["set"],
   );
 });
+
+test("HISTORY words an item gained, lost, fitted, taken off and changed by the item's name and owner", () => {
+  const at = "2026-12-15T10:00:00.000Z";
+  const row = (extra: Record<string, unknown> = {}) => ({
+    actorId: "hal",
+    name: "Sight",
+    fittedLine: null,
+    fittedTo: null,
+    quantity: null,
+    ...extra,
+  });
+  const write = (before: unknown, after: unknown): FightLogLine["writes"] => [
+    { target: { item: "i1" }, kind: "set", before, after } as FightLogLine["writes"][number],
+  ];
+  const lines = historyLines({
+    history: [
+      { id: "gain", at, undone: false, writes: write(null, row()) },
+      { id: "lose", at, undone: false, writes: write(row(), null) },
+      { id: "fit", at, undone: false, writes: write(row(), row({ fittedLine: "weapons/Bolter" })) },
+      { id: "off", at, undone: false, writes: write(row({ fittedTo: "i2" }), row()) },
+      { id: "edit", at, undone: false, writes: write(row(), row({ note: "x" })) },
+      { id: "nobody", at, undone: false, writes: write(null, row({ actorId: "gone" })) },
+    ],
+    names,
+    ruleset,
+  });
+  assert.deepEqual(
+    lines.map((l) => l.parts),
+    [
+      [{ kind: "item", change: "gains", name: "Sight", owner: "Hal" }],
+      [{ kind: "item", change: "loses", name: "Sight", owner: "Hal" }],
+      [{ kind: "item", change: "fitted", name: "Sight", owner: "Hal" }],
+      [{ kind: "item", change: "takenOff", name: "Sight", owner: "Hal" }],
+      [{ kind: "item", change: "changed", name: "Sight", owner: "Hal" }],
+      [{ kind: "item", change: "gains", name: "Sight", owner: null }],
+    ],
+  );
+});

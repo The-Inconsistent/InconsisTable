@@ -41,7 +41,7 @@ test("the way the table sits and genre chips narrow the list", () => {
 });
 
 test("Freeform comes first, offered unimported when the library lacks it, and an old version is not offered", () => {
-  const v = (id: string) => ({ id, version: id, createdAt: "", modes: ["gm" as const], game: null });
+  const v = (id: string) => ({ id, version: id, createdAt: "", modes: ["gm" as const], game: null, ledger: false });
   const zed = { id: "r1", slug: "zed", title: "Zed", versions: [v("v2"), v("v1")] };
   assert.deepEqual(
     gameOptions([zed]).map((g) => [g.slug, g.versionId]),
@@ -61,7 +61,7 @@ test("Freeform comes first, offered unimported when the library lacks it, and an
 });
 
 test("a game module is offered after Freeform, in the place of the ruleset it plays; other rulesets stay", () => {
-  const v = (id: string) => ({ id, version: id, createdAt: "", modes: ["gm" as const], game: null });
+  const v = (id: string) => ({ id, version: id, createdAt: "", modes: ["gm" as const], game: null, ledger: false });
   const zed = { id: "r1", slug: "zed", title: "Zed", versions: [v("v2")] };
   const ace = { id: "r3", slug: "ace", title: "Ace", versions: [v("a1")] };
   const part = (slug: string, versionId: string) => ({ slug, versionId, version: "1.0.0" });

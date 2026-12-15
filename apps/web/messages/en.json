@@ -440,6 +440,7 @@
       "count": "{count} of {cap}",
       "full": "delete one to make room",
       "noRuleset": "Build a [character] here with a ruleset you imported; one saved from a room comes here too.",
+      "noneBuild": "None of your rulesets builds a [character] here.",
       "failed": "Couldn't reach your library. Try again."
     },
     "builder": {

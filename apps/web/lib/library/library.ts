@@ -60,11 +60,16 @@ export const RulesetList = z.array(
         modes: z.array(TableMode).default(["gm"]),
         /** The manifest's game block, for Choose game; null when the ruleset has none. */
         game: GameBlock.nullable().default(null),
+        /** Whether the manifest has a build block: the character library only takes such a ruleset. */
+        ledger: z.boolean().default(false),
       }),
     ),
   }),
 );
 export type RulesetList = z.infer<typeof RulesetList>;
+
+/** The rulesets whose newest version builds characters (the library refuses the rest). */
+export const buildable = (rulesets: RulesetList): RulesetList => rulesets.filter((r) => r.versions[0]?.ledger);
 
 export const PackList = z.object({
   packs: z.array(

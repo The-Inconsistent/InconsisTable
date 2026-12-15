@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ImportRefusal, PackImported, exportUrl, formatBytes, kindOf, parseErrorAt } from "./library.ts";
+import { ImportRefusal, PackImported, buildable, exportUrl, formatBytes, kindOf, parseErrorAt } from "./library.ts";
 
 test("a document is a pack, a ruleset or a World by its shape", () => {
   assert.equal(kindOf({ id: "p", entries: [] }), "pack");
@@ -56,4 +56,14 @@ test("the edit flow reads the export route of its kind", () => {
   assert.equal(exportUrl("ruleset", "abc"), "/api/rulesets/abc/export");
   assert.equal(exportUrl("pack", "abc"), "/api/packs/abc/export");
   assert.equal(exportUrl("module", "abc"), "/api/modules/abc/export");
+});
+
+test("buildable keeps the rulesets whose newest version has a build block", () => {
+  const v = (ledger: boolean) => ({ id: "v", version: "1", createdAt: "", modes: ["gm" as const], game: null, ledger });
+  const r = (slug: string, versions: ReturnType<typeof v>[]) => ({ id: slug, slug, title: slug, versions });
+  const list = [r("a", [v(true)]), r("b", [v(false)]), r("c", [v(false), v(true)]), r("d", [])];
+  assert.deepEqual(
+    buildable(list).map((x) => x.slug),
+    ["a"],
+  );
 });

@@ -169,6 +169,8 @@ type VersionInfo struct {
 	Modes []string `json:"modes"`
 	// Game is what the manifest says the game is, for the lobby's Choose game; null without a game block.
 	Game *GameInfo `json:"game"`
+	// Ledger is whether the manifest has a build block; only such a ruleset can start a library character (#104).
+	Ledger bool `json:"ledger"`
 }
 
 // GameInfo is the descriptive part of the manifest's game block (the cite stays in the manifest).
@@ -195,7 +197,7 @@ func List(ctx context.Context, conn core.Conn, userID string) ([]Listed, error) 
 	rows, err := conn.Query(ctx, `SELECT ruleset.id::text, ruleset.slug, ruleset.title, ruleset_version.id::text,
 			ruleset_version.version, ruleset_version.created_at,
 			coalesce(ruleset_version.manifest->'game'->'modes', '["gm"]'::jsonb),
-			ruleset_version.manifest->'game'
+			ruleset_version.manifest->'game', ruleset_version.manifest->'build' IS NOT NULL
 		FROM ruleset JOIN ruleset_version ON ruleset_version.ruleset_id = ruleset.id
 		WHERE ruleset.owner_user_id = $1 ORDER BY ruleset_version.created_at DESC, ruleset_version.id DESC`, userID)
 	if err != nil {
@@ -209,7 +211,7 @@ func List(ctx context.Context, conn core.Conn, userID string) ([]Listed, error) 
 		var v VersionInfo
 		var createdAt time.Time
 		var modes, game []byte
-		if err := rows.Scan(&id, &slug, &title, &v.ID, &v.Version, &createdAt, &modes, &game); err != nil {
+		if err := rows.Scan(&id, &slug, &title, &v.ID, &v.Version, &createdAt, &modes, &game, &v.Ledger); err != nil {
 			return nil, err
 		}
 		if game != nil {

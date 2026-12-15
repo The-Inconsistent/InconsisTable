@@ -21,13 +21,26 @@ type RefPickerProps = {
   /** What to show for the picked key: its name when this seat has read it; else the rules read names it. */
   name: string | null;
   disabled: boolean;
+  /** A further test on an entry of the type, for a type several kinds share (told apart by tag). */
+  accept?: (entry: RulesEntry) => boolean;
   onPick: (entry: RulesEntry | null) => void;
   onOpen: () => void;
 };
 
 // A ref field in the GM's editor: a search over the entries of the field's type in the room's packs, as this seat reads
 // them; the picked one shows with a way to open it and a way to clear it.
-export function RefPicker({ id, label, campaignId, entity, value, name, disabled, onPick, onOpen }: RefPickerProps) {
+export function RefPicker({
+  id,
+  label,
+  campaignId,
+  entity,
+  value,
+  name,
+  disabled,
+  accept,
+  onPick,
+  onOpen,
+}: RefPickerProps) {
   const t = useTranslations("entryFields");
   const tr = useRefusal();
   const [q, setQ] = useState("");
@@ -48,7 +61,8 @@ export function RefPicker({ id, label, campaignId, entity, value, name, disabled
       const url = rulesUrl({ campaignId, type: entity, q: text, offset: 0 });
       const entries = await readEntries({ url, fallback: t("readFailed"), tr });
       if (latest.current !== text) return;
-      setFound(entries.filter((x) => x.type === entity).slice(0, PICKER_ROWS));
+      // ponytail: the search reads one page of entries and filters after, so a common word may crowd out matches; upgrade path a tag filter on the rules endpoint.
+      setFound(entries.filter((x) => x.type === entity && (accept?.(x) ?? true)).slice(0, PICKER_ROWS));
       setError(null);
     } catch (err) {
       if (latest.current === text) setError(err instanceof Error ? err.message : t("readFailed"));

@@ -2,6 +2,8 @@
 import { useTranslations } from "next-intl";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 
+import { itemKindOf } from "@inconsistable/rules-engine";
+
 import { ItemLine } from "@/components/sheet/components/item-line/item-line";
 import type { WidgetEnv } from "@/components/sheet/widgets/types";
 import { RefPicker } from "@/components/gm/codex/components/entry-fields-form/components/ref-picker/ref-picker";
@@ -95,6 +97,7 @@ export function ItemsBox({ env, kinds, campaignId }: ItemsBoxProps) {
               value={entry?.key ?? null}
               name={entry?.name ?? null}
               disabled={false}
+              accept={(e) => itemKindOf({ items: env.ruleset.items, entry: e })?.id === picked.id}
               onPick={setEntry}
               onOpen={() => undefined}
             />

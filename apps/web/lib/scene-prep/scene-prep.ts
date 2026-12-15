@@ -62,7 +62,7 @@ export function revealedNames({ begin, entries }: { begin: LatestBegin; entries:
 }
 
 export type PrepWorld = {
-  state: Pick<LiveState, "testDefs" | "pools" | "actors" | "encounter" | "access" | "campaign">;
+  state: Pick<LiveState, "testDefs" | "pools" | "actors" | "encounter" | "access" | "campaign" | "session">;
   entries: readonly CodexEntry[];
   spawnable: Spawnable;
   // The manifest as the GM reads it: which rows fields a pick line may name (house decision #89).

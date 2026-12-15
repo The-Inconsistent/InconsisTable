@@ -72,6 +72,7 @@ const world = (over: Partial<PrepWorld["state"]> = {}, spawnable = SPAWNABLE): P
     encounter: {} as never,
     access: { members: [{ characterIds: [ANA] }], guests: [{ actorId: BEN }] } as never,
     campaign: { fields: {} } as never,
+    session: null,
     ...over,
   },
   entries: [entry(SCENE, "scene"), entry(NPC, "npc")],

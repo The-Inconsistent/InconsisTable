@@ -290,7 +290,14 @@ func seatRequests(requests []cs.SpendRequest, answers []cs.RequestAnswer, c cs.C
 	if sight.Requests {
 		return requests, answers
 	}
-	mine := func(userID string) bool { return c.UserID != nil && userID == *c.UserID }
+	held := HeldBy(c)
+	// A member's request is theirs by user; a guest's has no user and is its seat's by the character it holds (#43).
+	mine := func(userID, actorID *string) bool {
+		if c.UserID != nil {
+			return userID != nil && *userID == *c.UserID
+		}
+		return c.Seat.Kind == cs.SeatToken && userID == nil && actorID != nil && holds(held, *actorID)
+	}
 	onSeenPools := func(q cs.SpendRequest) bool {
 		if q.SpendID == nil || compiled == nil {
 			return false
@@ -313,12 +320,12 @@ func seatRequests(requests []cs.SpendRequest, answers []cs.RequestAnswer, c cs.C
 	}
 	outRequests, outAnswers := []cs.SpendRequest{}, []cs.RequestAnswer{}
 	for _, q := range requests {
-		if mine(q.UserID) || onSeenPools(q) {
+		if mine(q.UserID, q.ActorID) || onSeenPools(q) {
 			outRequests = append(outRequests, q)
 		}
 	}
 	for _, r := range answers {
-		if mine(r.UserID) {
+		if mine(r.UserID, r.ActorID) {
 			outAnswers = append(outAnswers, r)
 		}
 	}

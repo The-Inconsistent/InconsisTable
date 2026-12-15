@@ -261,7 +261,7 @@ export const Safety = z.object({ lines: SafetyList, veils: SafetyList, xCard: z.
 export type Safety = z.infer<typeof Safety>;
 export const SpendRequest = z.object({
   id: z.string(),
-  userId: z.string(),
+  userId: z.string().nullable(), // null for a guest's ask (house decision #43)
   actorId: z.string().nullable(),
   // A resource and an amount, or a spend of the ruleset and its inputs (house decision #84).
   resourceId: z.string().nullable(),
@@ -285,7 +285,7 @@ export type SpendRequest = z.infer<typeof SpendRequest>;
 // The GM side's answer to a request, sent to the player who asked so the phone can say so.
 export const RequestAnswer = z.object({
   id: z.string(),
-  userId: z.string(),
+  userId: z.string().nullable(),
   actorId: z.string().nullable(),
   resourceId: z.string().nullable(),
   amount: z.number().int().nullable(),

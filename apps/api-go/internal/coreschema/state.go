@@ -177,7 +177,7 @@ type (
 	// SpendRequest is a pending ask to spend from a resource (house decision #43). Note is "" when none.
 	SpendRequest struct {
 		ID      string  `json:"id"`
-		UserID  string  `json:"userId"`
+		UserID  *string `json:"userId"` // nil for a guest's ask (house decision #43)
 		ActorID *string `json:"actorId"`
 		// A resource and an amount, or a spend of the ruleset and its inputs (house decision #84).
 		ResourceID *string            `json:"resourceId"`
@@ -220,7 +220,7 @@ type (
 	// RequestAnswer is the GM's answer to a request, sent to the player who asked.
 	RequestAnswer struct {
 		ID         string  `json:"id"`
-		UserID     string  `json:"userId"`
+		UserID     *string `json:"userId"`
 		ActorID    *string `json:"actorId"`
 		ResourceID *string `json:"resourceId"`
 		Amount     *int    `json:"amount"`

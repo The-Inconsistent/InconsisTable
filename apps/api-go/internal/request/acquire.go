@@ -78,7 +78,7 @@ func sendAcquire(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action, max i
 	err := tx.QueryRow(ctx, `INSERT INTO spend_request (campaign_id, user_id, actor_id, acquire_type, acquire_key, acquire_host,
 			inputs, note)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id::text`,
-		c.CampaignID, *c.UserID, ask.ActorID, ask.Type, ask.Key, hostOf(ask), ask.Picks, a.Str("note")).Scan(&id)
+		c.CampaignID, c.UserID, ask.ActorID, ask.Type, ask.Key, hostOf(ask), ask.Picks, a.Str("note")).Scan(&id)
 	return cs.Done(id), err
 }
 

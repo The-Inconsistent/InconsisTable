@@ -987,6 +987,23 @@ test("clocks: the server clamps a tick, players and the screen see only the part
   tv.socket.close();
 });
 
+test("spend requests: a guest token asks for its character, the GM approves", async () => {
+  const { owner, bram, hero, campaignId } = await testRoom("GuestRequests");
+  await query("INSERT INTO actor_resource (actor_id, resource_id, value) VALUES ($1, 'tempHp', 5)", [hero]);
+  const tok = ok(await owner.send({ type: "token.issue", actorId: hero })).token!;
+  const guest = connect({ auth: { campaignId, token: tok } });
+  await guest.until((s) => s.actors.some((a) => a.id === hero));
+  refused(
+    await guest.send({ type: "request.send", actorId: bram, resourceId: "tempHp", amount: 1 }),
+    "notYourCharacter",
+  );
+  const id = ok(await guest.send({ type: "request.send", actorId: hero, resourceId: "tempHp", amount: 2 })).id!;
+  assert.equal((await guest.until((s) => s.requests.some((q) => q.id === id))).requests[0]?.userId, null);
+  ok(await owner.send({ type: "request.approve", id }));
+  await guest.until((s) => s.actors.find((a) => a.id === hero)?.resources.tempHp === 3);
+  guest.socket.close();
+});
+
 test("spend requests: a player asks, the GM approves or denies, nobody else sees or cancels it", async () => {
   const { owner, ana, ben, hero, bram, campaignId } = await testRoom("Requests");
   const spare = (state: { actors: { id: string; resources: Record<string, number> }[] }, id: string) =>

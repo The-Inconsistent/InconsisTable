@@ -440,9 +440,15 @@ const seatRequests = ({
     const charged = costs.flatMap((c) => (c.pool === undefined ? [] : [c.pool]));
     return charged.length > 0 && charged.every((pool) => seen.has(pool));
   };
+  const held = ctx.seat.kind === "admin" ? [] : ctx.seat.characterIds;
+  // A member's request is theirs by user; a guest's has no user and is its seat's by the character it holds (#43).
+  const mine = (r: { userId: string | null; actorId: string | null }) =>
+    ctx.userId !== null
+      ? r.userId === ctx.userId
+      : ctx.seat.kind === "token" && r.userId === null && r.actorId !== null && held.includes(r.actorId);
   return {
-    requests: requests.filter((q) => (ctx.userId !== null && q.userId === ctx.userId) || onSeenPools(q)),
-    requestAnswers: answers.filter((r) => ctx.userId !== null && r.userId === ctx.userId),
+    requests: requests.filter((q) => mine(q) || onSeenPools(q)),
+    requestAnswers: answers.filter(mine),
   };
 };
 

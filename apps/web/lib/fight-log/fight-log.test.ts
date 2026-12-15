@@ -271,6 +271,7 @@ test("HISTORY words an item gained, lost, fitted, taken off and changed by the i
       { id: "off", at, undone: false, writes: write(row({ fittedTo: "i2" }), row()) },
       { id: "edit", at, undone: false, writes: write(row(), row({ note: "x" })) },
       { id: "nobody", at, undone: false, writes: write(null, row({ actorId: "gone" })) },
+      { id: "packLost", at, undone: false, writes: write(row({ name: "", entryKey: "frag-grenade" }), null) },
     ],
     names,
     ruleset,
@@ -284,6 +285,45 @@ test("HISTORY words an item gained, lost, fitted, taken off and changed by the i
       [{ kind: "item", change: "takenOff", name: "Sight", owner: "Hal" }],
       [{ kind: "item", change: "changed", name: "Sight", owner: "Hal" }],
       [{ kind: "item", change: "gains", name: "Sight", owner: null }],
+      [{ kind: "item", change: "loses", name: "frag-grenade", owner: "Hal" }],
     ],
   );
+});
+
+test("HISTORY names a carried pack item, whose row keeps no name, by its served name", () => {
+  const carried = {
+    id: "i1",
+    kind: "grenade",
+    entry: "frag-grenade",
+    name: "Frag Grenade",
+    cite: null,
+    note: "",
+    quantity: 2,
+    fittedTo: null,
+    source: "hand" as const,
+    entryId: null,
+    rev: 1,
+    tags: [],
+    effects: [],
+  };
+  const lines = historyLines({
+    history: [
+      {
+        id: "gain",
+        at: "2026-12-15T10:00:00.000Z",
+        undone: false,
+        writes: [
+          {
+            target: { item: "i1" },
+            kind: "set",
+            before: null,
+            after: { actorId: "hal", name: "", entryKey: "frag-grenade", fittedLine: null, fittedTo: null },
+          },
+        ],
+      },
+    ],
+    names: new Map([["hal", { name: "Hal", items: [carried] }]]),
+    ruleset,
+  });
+  assert.deepEqual(lines[0]?.parts, [{ kind: "item", change: "gains", name: "Frag Grenade", owner: "Hal" }]);
 });

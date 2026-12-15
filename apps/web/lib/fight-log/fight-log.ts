@@ -42,7 +42,7 @@ export type LogRound = { round: number; turns: LogTurn[] };
 
 type Names = ReadonlyMap<
   string,
-  Pick<Actor, "name"> & Partial<Pick<Actor, "entity" | "fields" | "resources" | "derived">>
+  Pick<Actor, "name"> & Partial<Pick<Actor, "entity" | "fields" | "resources" | "derived" | "items">>
 >;
 
 /** Codex entries' titles and combatants' names by id, for the writes that name one rather than an actor. */
@@ -80,8 +80,13 @@ function partsOf({
     const after = row(w.after);
     const at = after ?? before;
     if (at === null) return [];
-    const itemName = typeof at.name === "string" ? at.name : "";
-    const owner = typeof at.actorId === "string" ? name(at.actorId) : null;
+    const actorId = typeof at.actorId === "string" ? at.actorId : undefined;
+    // A pack item's row keeps no name: its served name while it is still carried, else its entry's key (the api's Label).
+    const itemName =
+      (typeof at.name === "string" && at.name !== "" ? at.name : undefined) ??
+      (actorId === undefined ? undefined : names.get(actorId)?.items?.find((x) => x.id === t.item)?.name) ??
+      (typeof at.entryKey === "string" ? at.entryKey : "");
+    const owner = name(actorId);
     const host = (r: Record<string, unknown>) => `${String(r.fittedLine ?? "")}|${String(r.fittedTo ?? "")}`;
     const attached = (r: Record<string, unknown>) => host(r) !== "|";
     const change =

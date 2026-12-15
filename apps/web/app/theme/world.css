@@ -831,6 +831,11 @@ html:has([data-world]) {
   [data-gm-nav="rail"] .gm-shell {
     padding-inline-end: 112px;
   }
+  /* A sheet, a panel or a popover of the page ends at the rail's edge: the rail stays visible and tappable. */
+  [data-gm-nav="rail"] .gm-shell .bottom-sheet {
+    right: 112px;
+    width: min(100% - 112px, 960px); /* a percentage counts the viewport, not the space left of the rail */
+  }
   /* Beside the rail the GM's page takes the width left, as Auspex's GM body does, instead of the centred column. */
   [data-gm-nav="rail"] .gm-shell > .page {
     max-width: none;

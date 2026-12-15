@@ -534,6 +534,31 @@ fieldset {
   outline-offset: -4px;
   box-shadow: inset 0 0 0 6px var(--focus-halo);
 }
+/* The phone's bar shows every tab at once: they share the width, and a label wraps rather than runs off the edge. */
+.tabs-bottom {
+  overflow-x: hidden;
+  gap: 4px;
+  padding-inline: 6px;
+}
+.tabs-bottom .tab {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 4px 2px;
+  /* A label wraps only between words; the type shrinks on a narrow phone so the longest word ("NOTEBOOK") fits. */
+  font-size: clamp(10px, 2.9vw, 14px);
+  letter-spacing: 0;
+  line-height: 1.15;
+  overflow-wrap: normal;
+}
+.tabs-bottom .tab::before {
+  margin-right: 4px;
+  width: 6px;
+  height: 6px;
+}
+.tabs-bottom .tab-live,
+.tabs-bottom .tab-count {
+  margin-left: 4px;
+}
 
 /* ---------- Parchment cards: the shadow is on the element, the torn edge is clipped on ::before ---------- */
 .card,
@@ -712,6 +737,15 @@ fieldset {
 .seg .btn {
   flex: 1;
   white-space: nowrap; /* the pressed check would push a two-word label onto a second line */
+}
+/* The strike guide's kinds wrap within the panel (a long kind name cannot push the page wider). */
+.strike-guide .seg {
+  flex-wrap: wrap;
+}
+.strike-guide .seg .btn {
+  flex: 1 1 auto;
+  max-width: 100%;
+  white-space: normal;
 }
 
 /* Settings in the header band: a single small button that unfolds a card under it (the language and the Theme). */
@@ -5179,7 +5213,7 @@ textarea.mf-json {
 }
 .spotlight[open] {
   display: grid;
-  align-content: center;
+  align-content: safe center; /* a long entry starts at its top and scrolls, instead of overflowing both ways */
   justify-items: center;
   transition:
     opacity var(--dur-scene) var(--ease-out),
@@ -5343,6 +5377,7 @@ textarea.mf-json {
   z-index: 9;
   width: min(100%, 560px);
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* the column is the drawer's, not its widest line's */
   grid-template-rows: auto 1fr auto;
   color: var(--ink);
   background: var(--bg-card);
@@ -5369,6 +5404,27 @@ textarea.mf-json {
 }
 .side-drawer-head .tabs {
   margin: 8px -16px 0;
+}
+/* The drawer's tabs share its width and a long name wraps, so the last one is never cut or scrolled to. */
+.side-drawer-head .tab {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 4px 8px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+/* An objective's link select is as wide as its longest option unless told otherwise: it takes what its row has. */
+.side-drawer-body .list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.party-objective > .row {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.party-objective select {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 100%;
 }
 .side-drawer-body {
   overflow-y: auto;

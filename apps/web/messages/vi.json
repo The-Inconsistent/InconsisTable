@@ -2316,7 +2316,8 @@
     "empty": "Chưa có cuộc phiêu lưu nào. Đặt tên một cái rồi thêm các [scene].",
     "noScenes": "Chưa có [scene].",
     "loose": "[Scene] ngoài cuộc phiêu lưu",
-    "pickScene": "Chọn một [scene] trên bảng, rồi mở nó.",
+    "toBoard": "← Bảng",
+    "reorder": "Sắp xếp lại",
     "moveUp": "Đưa {title} lên",
     "moveDown": "Đưa {title} xuống",
     "testsCount": "{count, plural, other {# Test}}",
@@ -2450,10 +2451,9 @@
     "pickedRows": "Đã chọn {field}",
     "switchRow": "{label}: {row}",
     "board": {
-      "pick": "[Scene] {number}, {title}",
       "ready": "Sẵn sàng",
       "toFix": "Còn {count} việc",
-      "exit": "Tới {label}",
+      "exit": "→ {scene}",
       "nowhere": "{label} chẳng dẫn đi đâu",
       "moveUp": "Đưa {title} lên",
       "moveDown": "Đưa {title} xuống"
@@ -2472,7 +2472,6 @@
       "toFix": "Còn {count} việc cần sửa",
       "fixField": "Điền {label}",
       "fixExit": "Lối ra ''{label}'' chẳng dẫn đi đâu",
-      "open": "Mở",
       "run": "Chạy từ đây"
     },
     "page": {

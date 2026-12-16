@@ -70,9 +70,11 @@ export function Prep({
   onNav,
 }: PrepProps) {
   const t = useTranslations("prep");
-  // The board's selection is what the glance reads; the open scene (the address) is the page.
-  const [selectedId, setSelectedId] = useState<string | null>(openId);
-  const setOpenId = (scene: string) => onNav({ scene, mode });
+  // A scene chosen to work on: the address carries it, and its page takes the board's place.
+  const handleFlip = (scene: string) => onNav({ scene, mode });
+  // BACK TO THE BOARD, and a deleted scene.
+  const handleBoard = () => onNav({ scene: undefined, mode });
+  const [reordering, setReordering] = useState(false);
   const setMode = (next: PrepMode) => onNav({ scene: openId ?? undefined, mode: next });
   const [newAdventure, setNewAdventure] = useState("");
   const [sceneFor, setSceneFor] = useState<string | null>(null);
@@ -83,7 +85,6 @@ export function Prep({
   const [error, setError] = useState<string | null>(null);
   const entries = useMemo(() => codex?.entries ?? [], [codex]);
   const tree = useMemo(() => prepTree(entries), [entries]);
-  const selected = entries.find((e) => e.id === selectedId && e.kind === "scene") ?? null;
   const opened = entries.find((e) => e.id === openId && e.kind === "scene") ?? null;
   // The scenes beside the open one: its adventure's, else the loose ones.
   const siblings = opened
@@ -128,24 +129,12 @@ export function Prep({
     handleFlip(made.id);
   };
 
-  // A scene chosen to work on: selected on the board and its page opened.
-  const handleFlip = (id: string) => {
-    setSelectedId(id);
-    setOpenId(id);
-  };
-
   // UP / DOWN: one step among the siblings; the server renumbers them.
   const handleStep = async ({ siblings, id, step }: { siblings: readonly CodexEntry[]; id: string; step: -1 | 1 }) => {
     const to = stepIndex({ siblings, id, step });
     if (to === null) return;
     const parent = siblings.find((s) => s.id === id)?.parentId ?? null;
     await act({ type: "codex.move", id, parentId: parent, position: to });
-  };
-
-  // A deleted scene's page closes: off the board's selection and out of the address.
-  const handleDeleted = () => {
-    setSelectedId(null);
-    onNav({ scene: undefined, mode });
   };
 
   const stepButtons = (siblings: readonly CodexEntry[], e: CodexEntry) => (
@@ -170,33 +159,16 @@ export function Prep({
   );
 
   const adventureList = tree.adventures.map((a) => a.adventure);
-  // One adventure's board, with the glance beside it while the selected scene is one of its.
   const board = (scenes: readonly CodexEntry[]) => (
-    <div className="scene-board-wrap">
-      <div className="scene-board-body">
-        <SceneBoard
-          scenes={scenes}
-          entries={entries}
-          ruleset={ruleset}
-          secrets={secrets}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-          onStep={handleStep}
-        />
-        {selected && scenes.some((s) => s.id === selected.id) && (
-          <SceneGlance
-            key={selected.id}
-            scene={selected}
-            entries={entries}
-            secrets={secrets}
-            ruleset={ruleset}
-            act={act}
-            onOpen={() => setOpenId(selected.id)}
-            onPlay={onPlay}
-          />
-        )}
-      </div>
-    </div>
+    <SceneBoard
+      scenes={scenes}
+      entries={entries}
+      ruleset={ruleset}
+      secrets={secrets}
+      reordering={reordering}
+      onOpen={handleFlip}
+      onStep={handleStep}
+    />
   );
 
   return (
@@ -206,12 +178,64 @@ export function Prep({
           {error}
         </p>
       )}
-      {/* No page open: the board takes the full width, so the glance sits beside it; open, the page takes the other column. */}
-      <div
-        className="grid"
-        style={{ alignItems: "start", ...(opened ? {} : { gridTemplateColumns: "minmax(0, 1fr)" }) }}
-      >
+      {opened ? (
         <div className="stack" style={{ minWidth: 0 }}>
+          <div className="row">
+            <button className="btn" onClick={handleBoard}>
+              {t("toBoard")}
+            </button>
+            <span className="row" role="group" aria-label={t("mode.label")}>
+              {PREP_MODES.map((m) => (
+                <button key={m} className="btn" aria-pressed={mode === m} onClick={() => setMode(m)}>
+                  {t(`mode.${m}`)}
+                </button>
+              ))}
+            </span>
+            <PrintScene scene={opened} world={world} campaignId={me.campaignId} />
+          </div>
+          {mode === "run" ? (
+            <SceneRun
+              scene={opened}
+              world={world}
+              names={names}
+              act={act}
+              sided={ruleset?.initiative?.strategy === "sides"}
+              latestBegin={codex?.latestBegin ?? null}
+              onOpenScene={handleFlip}
+            />
+          ) : (
+            <ScenePage
+              key={opened.id}
+              scene={opened}
+              siblings={siblings}
+              entries={entries}
+              ruleset={ruleset}
+              world={world}
+              names={names}
+              testIds={state.testDefs.map((d) => d.id)}
+              canSecrets={secrets}
+              campaignId={me.campaignId}
+              known={known}
+              act={act}
+              onCall={onCall}
+              onOpenCodex={onOpenCodex}
+              onFlip={handleFlip}
+              glance={
+                <SceneGlance
+                  scene={opened}
+                  entries={entries}
+                  secrets={secrets}
+                  ruleset={ruleset}
+                  act={act}
+                  onPlay={onPlay}
+                />
+              }
+              onDeleted={handleBoard}
+            />
+          )}
+        </div>
+      ) : (
+        <>
           <form className="row" onSubmit={handleNewAdventure}>
             <input
               id="prep-new-adventure"
@@ -223,6 +247,16 @@ export function Prep({
               style={{ flex: 1, minWidth: 0 }}
             />
             <button className="btn primary">{t("newAdventure")}</button>
+            {entries.some((e) => e.kind === "scene" || e.kind === "adventure") && (
+              <button
+                type="button"
+                className="btn"
+                aria-pressed={reordering}
+                onClick={() => setReordering(!reordering)}
+              >
+                {t("reorder")}
+              </button>
+            )}
           </form>
           {canInCampaign({ ctx: me, perm: "codex:write" }) && (
             <ImportAdventure campaignId={me.campaignId} entries={entries} actors={state.actors} send={send} />
@@ -233,7 +267,7 @@ export function Prep({
               <div className="row between">
                 <h2 className="head">{adventure.title}</h2>
                 <PrintRunSheet adventure={adventure} scenes={scenes} world={world} gm={secrets} />
-                {stepButtons(adventureList, adventure)}
+                {reordering && stepButtons(adventureList, adventure)}
               </div>
               {scenes.length === 0 ? <p className="dim">{t("noScenes")}</p> : board(scenes)}
               {sceneFor === adventure.id ? (
@@ -283,53 +317,8 @@ export function Prep({
               {board(tree.loose)}
             </section>
           )}
-        </div>
-        {opened ? (
-          <div className="stack" style={{ minWidth: 0 }}>
-            <div className="row" role="group" aria-label={t("mode.label")}>
-              {PREP_MODES.map((m) => (
-                <button key={m} className="btn" aria-pressed={mode === m} onClick={() => setMode(m)}>
-                  {t(`mode.${m}`)}
-                </button>
-              ))}
-              <PrintScene scene={opened} world={world} campaignId={me.campaignId} />
-            </div>
-            {mode === "run" ? (
-              <SceneRun
-                scene={opened}
-                world={world}
-                names={names}
-                act={act}
-                sided={ruleset?.initiative?.strategy === "sides"}
-                latestBegin={codex?.latestBegin ?? null}
-                onOpenScene={handleFlip}
-              />
-            ) : (
-              <ScenePage
-                key={opened.id}
-                scene={opened}
-                siblings={siblings}
-                entries={entries}
-                ruleset={ruleset}
-                world={world}
-                names={names}
-                testIds={state.testDefs.map((d) => d.id)}
-                canSecrets={secrets}
-                campaignId={me.campaignId}
-                known={known}
-                act={act}
-                onCall={onCall}
-                onOpenCodex={onOpenCodex}
-                onFlip={handleFlip}
-                onStep={handleStep}
-                onDeleted={handleDeleted}
-              />
-            )}
-          </div>
-        ) : (
-          <p className="dim">{t("pickScene")}</p>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 }

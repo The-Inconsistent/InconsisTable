@@ -6,6 +6,7 @@ import type { PackInput } from "../pack.ts";
  */
 export const SAMPLE_PACK: PackInput = {
   id: "sample-bestiary",
+  name: "Sample Bestiary",
   version: "0.1.0",
   ruleset: { id: "sample-d20", range: "^0.1.0" },
   license: "private",

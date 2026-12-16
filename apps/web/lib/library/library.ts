@@ -71,11 +71,16 @@ export type RulesetList = z.infer<typeof RulesetList>;
 /** The rulesets whose newest version builds characters (the library refuses the rest). */
 export const buildable = (rulesets: RulesetList): RulesetList => rulesets.filter((r) => r.versions[0]?.ledger);
 
+/** What a screen calls a pack: its display name (house decision #239), else its id. */
+export const packLabel = (p: { slug: string; name?: string | null | undefined }): string => p.name ?? p.slug;
+
 export const PackList = z.object({
   packs: z.array(
     z.object({
       id: z.string(),
       slug: z.string(),
+      /** The newest version's display name; null when it has none. */
+      name: z.string().nullable().default(null),
       license: z.string(),
       attribution: z.string().nullable(),
       disabled: z.boolean(),
@@ -84,6 +89,7 @@ export const PackList = z.object({
         z.object({
           id: z.string(),
           version: z.string(),
+          name: z.string().nullable().default(null),
           entryCount: z.number(),
           bytes: z.number(),
           createdAt: z.string(),
@@ -103,7 +109,7 @@ export interface RulesTabData {
   packs: PackList;
   worlds: WorldList;
   pinned: { versionId: string; slug: string; version: string } | null;
-  attached: { id: string; slug: string; version: string; license: string }[];
+  attached: { id: string; slug: string; name?: string | null | undefined; version: string; license: string }[];
   /** The room's World while it is served, null without one. */
   world: { versionId: string; name: string; version: string } | null;
 }
@@ -133,6 +139,7 @@ export const RulesReply = z.object({
     z.object({
       id: z.string(),
       slug: z.string(),
+      name: z.string().nullable().default(null),
       version: z.string(),
       license: z.string(),
       attribution: z.string().nullable(),

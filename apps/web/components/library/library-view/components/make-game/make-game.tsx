@@ -7,6 +7,7 @@ import { ApiMessage, readJson } from "@/lib/api-reply/api-reply";
 import {
   ImportRefusal,
   ModuleImported,
+  packLabel,
   type ModuleList,
   type PackList,
   type Problem,
@@ -136,7 +137,7 @@ export function MakeGame({ rulesets, packs, worlds, modules, onClose, onSaved }:
                   checked={picked.includes(p.slug)}
                   onChange={(e) => handlePack(p.slug, e.target.checked)}
                 />
-                {p.slug} {p.version}
+                {packLabel(p)} {p.version}
                 {p.license === "private" && <span className="chip">{t("private")}</span>}
               </label>
             ))

@@ -7,7 +7,13 @@ import { isReady, resolveDraft, type LedgerBuild } from "@/lib/ledger/ledger";
 // The character library (house decision #104): a user's own characters outside any room, as GET /api/library and its
 // neighbours answer them (apps/api-go/internal/library), and what decides whether one can come into a room's builder.
 
-const Version = z.object({ slug: z.string(), version: z.string(), title: z.string().optional() });
+const Version = z.object({
+  slug: z.string(),
+  version: z.string(),
+  title: z.string().optional(),
+  /** A pack version's display name (house decision #239). */
+  name: z.string().optional(),
+});
 
 export const LibraryCard = z.object({
   id: z.string(),
@@ -40,7 +46,7 @@ export const LIBRARY_CAP = 20;
 export type NotHere =
   | { why: "notDone" }
   | { why: "otherGame"; slug: string }
-  | { why: "missingPack"; slug: string }
+  | { why: "missingPack"; slug: string; name?: string | undefined }
   | { why: "otherTier"; tier: number }
   | { why: "otherVersion"; version: string; detail: string };
 
@@ -74,7 +80,7 @@ export function notHere({
   if (!entry.done) return { why: "notDone" };
   if (entry.ruleset.slug !== room.slug) return { why: "otherGame", slug: entry.ruleset.slug };
   const missing = entry.packs.find((p) => !room.packs.includes(p.slug));
-  if (missing) return { why: "missingPack", slug: missing.slug };
+  if (missing) return { why: "missingPack", slug: missing.slug, ...(missing.name ? { name: missing.name } : {}) };
   // A new character is built at the room's Tier (house decision #63's buildTierMismatch).
   const build = buildOf(entry);
   if (typeof build?.tier === "number" && build.tier !== room.tier) return { why: "otherTier", tier: build.tier };

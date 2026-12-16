@@ -67,7 +67,7 @@ export function ImportFromLibrary({ room, params, catalogue, onLoad }: ImportFro
       : r.why === "otherGame"
         ? t("otherGame", { slug: r.slug })
         : r.why === "missingPack"
-          ? t("missingPack", { slug: r.slug })
+          ? t("missingPack", { slug: r.name ?? r.slug })
           : r.why === "otherTier"
             ? t("otherTier", { tier: r.tier })
             : t("otherVersion", { version: r.version, detail: r.detail });

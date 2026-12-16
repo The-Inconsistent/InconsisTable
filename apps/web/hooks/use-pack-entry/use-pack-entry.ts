@@ -6,8 +6,8 @@ import { useRefusal } from "@/hooks/use-refusal/use-refusal";
 import { ApiMessage, readJson } from "@/lib/api-reply/api-reply";
 import { RulesReply, type RulesEntry } from "@/lib/library/library";
 
-/** The entries a seat-scoped rules read answers. Throws the api's own words (or `fallback`) when it refuses. */
-export async function readEntries({
+/** The room's packs and the entries a seat-scoped rules read answers. Throws the api's own words (or `fallback`) when it refuses. */
+export async function readRules({
   url,
   fallback,
   tr,
@@ -15,13 +15,18 @@ export async function readEntries({
   url: string;
   fallback: string;
   tr: ReturnType<typeof useRefusal>;
-}): Promise<RulesEntry[]> {
+}): Promise<RulesReply> {
   const res = await fetch(url);
   const body = await readJson(res);
   const parsed = RulesReply.safeParse(body);
-  if (res.ok && parsed.success) return parsed.data.entries;
+  if (res.ok && parsed.success) return parsed.data;
   const refusal = ApiMessage.safeParse(body);
   throw new Error(refusal.success ? tr(refusal.data) : fallback);
+}
+
+/** The entries a seat-scoped rules read answers. Throws the api's own words (or `fallback`) when it refuses. */
+export async function readEntries(args: Parameters<typeof readRules>[0]): Promise<RulesEntry[]> {
+  return (await readRules(args)).entries;
 }
 
 /** A pack entry a ref field opened: the entry, or null when the room no longer serves it; or the read's error. */

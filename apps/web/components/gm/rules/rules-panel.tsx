@@ -9,7 +9,7 @@ import type { Ruleset } from "@inconsistable/rules-engine";
 import { CampaignSettings } from "@/components/gm/rules/campaign-settings/campaign-settings";
 import { RoomExport } from "@/components/gm/rules/room-export/room-export";
 import type { RequestPage, Send } from "@/hooks/use-table/use-table";
-import type { RulesTabData } from "@/lib/library/library";
+import { packLabel, type RulesTabData } from "@/lib/library/library";
 import { anchorId } from "@/lib/checklist/checklist";
 
 type RulesPanelProps = {
@@ -184,7 +184,7 @@ export function RulesPanel({ me, send, data, state, ruleset, books, requestPage,
           <ul className="list">
             {attached.map((p) => (
               <li key={p.id}>
-                <strong>{p.slug}</strong> <span className="chip">{p.version}</span>
+                <strong>{packLabel(p)}</strong> <span className="chip">{p.version}</span>
               </li>
             ))}
             {attached.length === 0 && <li className="dim">{t("noneAttached")}</li>}
@@ -204,7 +204,7 @@ export function RulesPanel({ me, send, data, state, ruleset, books, requestPage,
               return (
                 <li key={p.id} className="card">
                   <div className="row between">
-                    <strong>{p.slug}</strong>
+                    <strong>{packLabel(p)}</strong>
                     <span className="row">
                       <span className="chip">{p.license}</span>
                       {on && <span className="chip">{t("attached", { version: on.version })}</span>}
@@ -219,7 +219,9 @@ export function RulesPanel({ me, send, data, state, ruleset, books, requestPage,
                       <button
                         className="btn primary"
                         disabled={busy === p.id || p.disabled}
-                        aria-label={outdated ? t("updateLabel", { slug: p.slug }) : t("attachLabel", { slug: p.slug })}
+                        aria-label={
+                          outdated ? t("updateLabel", { slug: packLabel(p) }) : t("attachLabel", { slug: packLabel(p) })
+                        }
                         onClick={() =>
                           act({ key: p.id, action: { type: "campaign.attachPack", packVersionId: latest.id } })
                         }
@@ -231,7 +233,7 @@ export function RulesPanel({ me, send, data, state, ruleset, books, requestPage,
                       <button
                         className="btn"
                         disabled={busy === p.id}
-                        aria-label={t("detachLabel", { slug: p.slug })}
+                        aria-label={t("detachLabel", { slug: packLabel(p) })}
                         onClick={() =>
                           act({ key: p.id, action: { type: "campaign.detachPack", packVersionId: on.id } })
                         }

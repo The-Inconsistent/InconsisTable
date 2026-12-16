@@ -204,3 +204,62 @@ func TestServedEntriesComeInTheFilesOrder(t *testing.T) {
 		t.Fatalf("the export follows the file's order, got %+v, %v", exported, err)
 	}
 }
+
+func TestAPacksNameRoundTripsAndAPackWithoutOneListsNull(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	owner := newOwner(t, db)
+	if _, err := ruleset.Import(ctx, db, owner, fixture(t, "sample-d20.json")); err != nil {
+		t.Fatal(err)
+	}
+	listed := func() Listed {
+		lib, err := ListMine(ctx, db, owner)
+		if err != nil || len(lib.Packs) != 1 {
+			t.Fatalf("want one pack, got %+v, %v", lib, err)
+		}
+		return lib.Packs[0]
+	}
+
+	bare := fixture(t, "sample-pack.json")
+	first, err := Import(ctx, db, owner, bare)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l := listed(); l.Name != nil || l.Versions[0].Name != nil {
+		t.Fatalf("a pack without a name lists null, got %v and %v", l.Name, l.Versions[0].Name)
+	}
+	out, err := Export(ctx, db, owner, first.PackID)
+	if err != nil || out.Name != nil {
+		t.Fatalf("a pack without a name exports without one, got %+v, %v", out, err)
+	}
+
+	// The same file with a name is a new version: the name is in the hash.
+	named := fixture(t, "sample-pack.json")
+	named["name"] = "  Tidewater Bestiary "
+	second, err := Import(ctx, db, owner, named)
+	if err != nil || second.Unchanged || second.VersionID == first.VersionID {
+		t.Fatalf("want a new version, got %+v, %v", second, err)
+	}
+	l := listed()
+	if l.Name == nil || *l.Name != "Tidewater Bestiary" || l.Versions[0].Name == nil {
+		t.Fatalf("want the newest version's trimmed name, got %+v", l)
+	}
+	exported, err := Export(ctx, db, owner, second.PackID)
+	if err != nil || exported.Name == nil || *exported.Name != "Tidewater Bestiary" {
+		t.Fatalf("want the name exported, got %+v, %v", exported, err)
+	}
+
+	// Export, then import: the same version, so the same document.
+	raw, err := json.Marshal(exported)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	again, err := Import(ctx, db, owner, doc)
+	if err != nil || !again.Unchanged || again.VersionID != second.VersionID {
+		t.Fatalf("want the same version back, got %+v, %v", again, err)
+	}
+}

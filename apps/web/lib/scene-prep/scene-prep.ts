@@ -48,7 +48,7 @@ export const EMPTY_PREP: ScenePrep = { roster: [], tests: [], pools: [], exits: 
 
 /** The attached packs' spawnable entries the GM's page read, by pack slug and key; `complete` when none was cut off. */
 export type Spawnable = {
-  packs: { slug: string; id: string }[];
+  packs: { slug: string; id: string; name?: string | null | undefined }[];
   /** An entry's body is read for its spawn options and the budget (house decision #92); absent where not read. */
   entries: { pack: string; key: string; type: string; name: string; body?: Readonly<Record<string, unknown>> }[];
   complete: boolean;

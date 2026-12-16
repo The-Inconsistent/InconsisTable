@@ -29,6 +29,8 @@ type Version struct {
 	Slug    string `json:"slug"`
 	Version string `json:"version"`
 	Title   string `json:"title,omitempty"`
+	// Name is a pack version's display name (house decision #239), absent when it has none.
+	Name *string `json:"name,omitempty"`
 }
 
 // Card is a character as the list shows it.
@@ -111,7 +113,7 @@ func load(ctx context.Context, conn core.Conn, userID, id string) (*row, error) 
 		return nil, err
 	}
 	r.Card, r.UserID = card, userID
-	rows, err := conn.Query(ctx, `SELECT p.slug, v.version, p.owner_user_id = $2 AND p.disabled_at IS NULL FROM pack_version v
+	rows, err := conn.Query(ctx, `SELECT p.slug, v.version, v.name, p.owner_user_id = $2 AND p.disabled_at IS NULL FROM pack_version v
 		JOIN pack p ON p.id = v.pack_id WHERE v.id = ANY($1::uuid[]) ORDER BY p.slug`, r.packIDs, userID)
 	if err != nil {
 		return nil, err
@@ -119,9 +121,10 @@ func load(ctx context.Context, conn core.Conn, userID, id string) (*row, error) 
 	r.Packs = []Version{}
 	owned := rulesetOwner == userID
 	var slug, version string
+	var name *string
 	var mine bool
-	if _, err := pgx.ForEachRow(rows, []any{&slug, &version, &mine}, func() error {
-		r.Packs = append(r.Packs, Version{Slug: slug, Version: version})
+	if _, err := pgx.ForEachRow(rows, []any{&slug, &version, &name, &mine}, func() error {
+		r.Packs = append(r.Packs, Version{Slug: slug, Version: version, Name: name})
 		owned = owned && mine
 		return nil
 	}); err != nil {

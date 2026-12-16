@@ -208,6 +208,7 @@ export const DECISION_SPECS: Spec[] = [
 
 export const PACK_SPECS: Spec[] = [
   { key: "id", kind: "text" },
+  { key: "name", kind: "text", optional: true },
   { key: "version", kind: "text" },
   { key: "license", kind: "select", options: PackLicense.options },
   { key: "attribution", kind: "text", optional: true },

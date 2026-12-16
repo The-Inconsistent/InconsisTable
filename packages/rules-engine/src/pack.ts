@@ -84,6 +84,8 @@ export type PackEntry = z.infer<typeof PackEntry>;
 
 export const Pack = z.object({
   id: PackId,
+  /** What screens show in place of the id (house decision #239); one language. */
+  name: z.string().trim().min(1).max(80).optional(),
   version: SemVer,
   /** The ruleset this pack's entries are written for. */
   ruleset: z.object({ id: RulesetId, range: SemVerRange }),

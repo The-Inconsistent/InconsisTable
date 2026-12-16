@@ -27,7 +27,7 @@ import { pickableFields, rowName, rowsOf } from "@/lib/entry-fields/entry-fields
 import { MarkerPicker } from "@/components/ui/marker-swatch/marker-swatch";
 import { SpawnOptions } from "@/components/ui/spawn-options/spawn-options";
 import { canMob } from "@/lib/harm/harm";
-import type { RulesEntry } from "@/lib/library/library";
+import { packLabel, type RulesEntry } from "@/lib/library/library";
 import { poolLineFrom, type Spawnable } from "@/lib/scene-prep/scene-prep";
 import { optionsFor } from "@/lib/spawn/spawn";
 import { testWords } from "@/lib/test-inputs/test-inputs";
@@ -186,6 +186,7 @@ function RosterFields({ d, set, ruleset, spawnable }: FieldsProps & { ruleset: R
   const tVisibility = useTranslations("combatVisibility");
   const value = `${String(d.pack ?? "")}/${String(d.key ?? "")}`;
   const picked = spawnable.entries.find((e) => `${e.pack}/${e.key}` === value);
+  const packNames = new Map(spawnable.packs.map((p) => [p.slug, packLabel(p)]));
   const mobbable = picked !== undefined && canMob({ ruleset, type: picked.type });
   // The spawn options its type may take and its marker (house decision #92); an option's `when` is read when it is sent.
   const offered =
@@ -221,7 +222,7 @@ function RosterFields({ d, set, ruleset, spawnable }: FieldsProps & { ruleset: R
           {!picked && <option value={value}>{String(d.key ?? "")}</option>}
           {spawnable.entries.map((e) => (
             <option key={`${e.pack}/${e.key}`} value={`${e.pack}/${e.key}`}>
-              {e.name} · {e.pack}
+              {e.name} · {packNames.get(e.pack) ?? e.pack}
             </option>
           ))}
         </select>

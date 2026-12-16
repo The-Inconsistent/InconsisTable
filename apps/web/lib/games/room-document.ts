@@ -56,7 +56,7 @@ export type WizardGame = {
 };
 
 /** A pack the wizard offers for a game: ticked by the GM, or one the game module brings, which stays attached. */
-export type OfferedPack = { slug: string; version: string; fromModule: boolean };
+export type OfferedPack = { slug: string; name?: string | null | undefined; version: string; fromModule: boolean };
 /** What each game of Choose game asks, by its key, with the packs it may use. */
 export type WizardOptions = Record<string, WizardGame & { packs: OfferedPack[] }>;
 

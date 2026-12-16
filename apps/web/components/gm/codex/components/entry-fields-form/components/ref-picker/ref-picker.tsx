@@ -3,9 +3,9 @@ import { useTranslations } from "next-intl";
 import { useRef, useState, type ChangeEvent } from "react";
 
 import { RefName } from "@/components/ui/ref-name/ref-name";
-import { readEntries } from "@/hooks/use-pack-entry/use-pack-entry";
+import { readRules } from "@/hooks/use-pack-entry/use-pack-entry";
 import { useRefusal } from "@/hooks/use-refusal/use-refusal";
-import type { RulesEntry } from "@/lib/library/library";
+import { packLabel, type RulesEntry } from "@/lib/library/library";
 import { rulesUrl } from "@/lib/rules-reader/rules-reader";
 
 import { PICKER_ROWS } from "../../constants";
@@ -46,6 +46,8 @@ export function RefPicker({
   const [q, setQ] = useState("");
   const [found, setFound] = useState<RulesEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The found entries' pack names by pack slug (an entry holds its pack's slug).
+  const [packNames, setPackNames] = useState<ReadonlyMap<string, string>>(new Map());
   const latest = useRef("");
 
   // Typing searches the served entries of the type by name; an answer to an older search is dropped.
@@ -59,8 +61,9 @@ export function RefPicker({
     }
     try {
       const url = rulesUrl({ campaignId, type: entity, q: text, offset: 0 });
-      const entries = await readEntries({ url, fallback: t("readFailed"), tr });
+      const { entries, packs } = await readRules({ url, fallback: t("readFailed"), tr });
       if (latest.current !== text) return;
+      setPackNames(new Map(packs.map((p) => [p.slug, packLabel(p)])));
       // ponytail: the search reads one page of entries and filters after, so a common word may crowd out matches; upgrade path a tag filter on the rules endpoint.
       setFound(entries.filter((x) => x.type === entity && (accept?.(x) ?? true)).slice(0, PICKER_ROWS));
       setError(null);
@@ -119,7 +122,7 @@ export function RefPicker({
             <li key={`${x.pack}/${x.key}`}>
               <button type="button" className="found" onClick={handlePick(x)}>
                 <strong>{x.name}</strong>
-                <span className="small dim">{x.pack}</span>
+                <span className="small dim">{packNames.get(x.pack) ?? x.pack}</span>
               </button>
             </li>
           ))}

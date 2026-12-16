@@ -52,6 +52,7 @@ test("only the owner's packs for that ruleset are offered, at their newest versi
   const packs = [
     {
       slug: "a",
+      name: "Tidewater Bestiary",
       license: "homebrew",
       disabled: false,
       rulesetSlug: "sample-d20",
@@ -61,6 +62,6 @@ test("only the owner's packs for that ruleset are offered, at their newest versi
     { slug: "c", license: "private", disabled: true, rulesetSlug: "sample-d20", versions: [{ version: "1.0.0" }] },
   ] as unknown as PackList["packs"];
   assert.deepEqual(packsFor({ packs, rulesetSlug: "sample-d20" }), [
-    { slug: "a", version: "2.0.0", license: "homebrew" },
+    { slug: "a", name: "Tidewater Bestiary", version: "2.0.0", license: "homebrew" },
   ]);
 });

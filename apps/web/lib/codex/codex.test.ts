@@ -12,10 +12,12 @@ import {
   nameLinker,
   newestRevealed,
   parentOptions,
+  nested,
   questGroups,
   savePatch,
   treeRows,
   unfolded,
+  type Branch,
 } from "./codex.ts";
 
 const entry = (over: Partial<CodexEntry>): CodexEntry => ({
@@ -172,6 +174,31 @@ describe("the entry tree", () => {
   test("a folded entry stays, its inside goes", () => {
     assert.deepEqual(shape(unfolded({ rows, folded: new Set(["mid"]) })), ["top:0", "mid:1", "side:1", "lost:0"]);
     assert.deepEqual(shape(unfolded({ rows, folded: new Set(["top"]) })), ["top:0", "lost:0"]);
+  });
+  test("the rows nest again, a folded entry holding nothing", () => {
+    type Shape = [string, Shape[]];
+    const tree = (list: Branch[]): Shape[] => list.map((b) => [b.entry.id, tree(b.children)]);
+    const at = (folded: string[]) => tree(nested(unfolded({ rows, folded: new Set(folded) })));
+    assert.deepEqual(at([]), [
+      [
+        "top",
+        [
+          ["mid", [["leaf", []]]],
+          ["side", []],
+        ],
+      ],
+      ["lost", []],
+    ]);
+    assert.deepEqual(at(["mid"]), [
+      [
+        "top",
+        [
+          ["mid", []],
+          ["side", []],
+        ],
+      ],
+      ["lost", []],
+    ]);
   });
   test("the INSIDE picker leaves out the entry, its descendants and other kinds", () => {
     const all = [...tree, entry({ id: "npc" })];

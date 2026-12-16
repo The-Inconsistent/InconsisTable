@@ -195,7 +195,7 @@ func writeItem(ctx context.Context, tx core.Conn, w Write) (eventlog.Written, er
 	if after == nil {
 		return eventlog.Written{}, cs.Fail("cannotWrite")
 	}
-	// One row per codex entry: a put-back (Undo, Redo, Turn back) of an item given to someone else since is refused in words.
+	// An entry deleted since (or of another room) is left unlinked, as ON DELETE SET NULL would have; and one row per codex entry: a put-back (Undo, Redo, Turn back) of an item given to someone else since is refused in words.
 	if entry, _ := after["codexEntryId"].(string); entry != "" {
 		var title string
 		err := tx.QueryRow(ctx, `SELECT e.title FROM actor_item i JOIN actor ON actor.id = i.actor_id
@@ -210,7 +210,8 @@ func writeItem(ctx context.Context, tx core.Conn, w Write) (eventlog.Written, er
 	}
 	tag, err := tx.Exec(ctx, `INSERT INTO actor_item (id, actor_id, kind, entry_type, entry_key, name, note, quantity, fitted_to,
 			source, codex_entry_id, ordinal, fitted_line)
-		SELECT $2, actor.id, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14 FROM actor WHERE actor.id = $3 AND actor.campaign_id = $1
+		SELECT $2, actor.id, $4, $5, $6, $7, $8, $9, $10, $11,
+			(SELECT id FROM codex_entry WHERE id = $12 AND campaign_id = $1), $13, $14 FROM actor WHERE actor.id = $3 AND actor.campaign_id = $1
 		ON CONFLICT (id) DO UPDATE SET kind = EXCLUDED.kind, entry_type = EXCLUDED.entry_type, entry_key = EXCLUDED.entry_key,
 			name = EXCLUDED.name, note = EXCLUDED.note, quantity = EXCLUDED.quantity, fitted_to = EXCLUDED.fitted_to,
 			fitted_line = EXCLUDED.fitted_line,

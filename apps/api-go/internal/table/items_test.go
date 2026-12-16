@@ -168,6 +168,30 @@ func TestUndoOfATakeBackIsRefusedWhileTheItemIsHeldByAnother(t *testing.T) {
 	})
 }
 
+// Undo of a take-back after the codex entry was deleted puts the item back without its link, as ON DELETE SET NULL would.
+func TestUndoOfATakeBackAfterTheEntryWasDeletedKeepsTheItemUnlinked(t *testing.T) {
+	db := dbtest.Open(t)
+	lib := importLedger(t, db)
+	dbtest.Tx(t, db, func(tx pgx.Tx) {
+		r := newItemRoom(t, tx, lib)
+		rope := r.send(r.gm, map[string]any{"type": "codex.save", "kind": "item", "title": "A coil of rope"}).ID
+		r.send(r.gm, map[string]any{"type": "item.give", "entryId": rope, "actorId": r.hero})
+		r.send(r.gm, map[string]any{"type": "item.take", "entryId": rope})
+		tookBack := r.newest()
+		r.send(r.gm, map[string]any{"type": "codex.delete", "id": rope})
+		r.send(r.gm, undoLine(tookBack))
+		if got := r.line(r.hero); got != "A coil of rope" {
+			t.Fatalf("after the undo the hero holds %q", got)
+		}
+		if x := r.items(r.gm, r.hero)[0]; x.EntryID != nil {
+			t.Fatalf("the item still links %v", *x.EntryID)
+		}
+		// A neighbouring undo that compares the row with the logged value (the give).
+		// It refuses in words: the row's link (none) differs from the logged one.
+		r.refusedWith(r.gm, undo, "undoChanged")
+	})
+}
+
 // Issue #228: the ledger fixture's GIVE clears where the codex item lies; Undo puts it back, Redo clears it again.
 func TestAGiveClearsTheCodexItemsDeclaredFieldsAndUndoRestoresThem(t *testing.T) {
 	db := dbtest.Open(t)

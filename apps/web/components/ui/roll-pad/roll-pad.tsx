@@ -62,50 +62,54 @@ export function RollPad({ dice, allowAdvantage, who, onReport }: RollPadProps) {
   };
 
   return (
-    <div className="stack roll">
-      {allowAdvantage && (
-        <div className="row" role="group" aria-label={t("rollType", { who })}>
-          {AdvantageMode.options.map((m) => (
-            <button key={m} className="btn" aria-pressed={advantage === m} onClick={() => handleAdvantage(m)}>
-              {t(`advantage.${m}`)}
+    <div className="fit-grid roll">
+      <div className="stack">
+        {allowAdvantage && (
+          <div className="row" role="group" aria-label={t("rollType", { who })}>
+            {AdvantageMode.options.map((m) => (
+              <button key={m} className="btn" aria-pressed={advantage === m} onClick={() => handleAdvantage(m)}>
+                {t(`advantage.${m}`)}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="roll-slots" role="group" aria-label={t("diceRolledBy", { who })}>
+          {shown.map((face, i) => (
+            <button
+              key={i}
+              className="roll-slot"
+              aria-pressed={active === i}
+              aria-label={t("dieLabel", { index: i + 1, count, value: face === "" ? t("empty") : face })}
+              onClick={() => setActive(i)}
+            >
+              {face === "" ? "–" : face}
             </button>
           ))}
         </div>
-      )}
-      <div className="roll-slots" role="group" aria-label={t("diceRolledBy", { who })}>
-        {shown.map((face, i) => (
-          <button
-            key={i}
-            className="roll-slot"
-            aria-pressed={active === i}
-            aria-label={t("dieLabel", { index: i + 1, count, value: face === "" ? t("empty") : face })}
-            onClick={() => setActive(i)}
-          >
-            {face === "" ? "–" : face}
-          </button>
-        ))}
       </div>
-      <div className="roll-pad" role="group" aria-label={t("numberPad")}>
-        {PAD_DIGITS.map((d) => (
-          <button key={d} className="roll-key" onClick={() => handleDigit(d)}>
-            {d}
+      <div className="stack">
+        <div className="roll-pad" role="group" aria-label={t("numberPad")}>
+          {PAD_DIGITS.map((d) => (
+            <button key={d} className="roll-key" onClick={() => handleDigit(d)}>
+              {d}
+            </button>
+          ))}
+          <button className="roll-key" aria-label={t("deleteDigit")} onClick={handleDelete}>
+            {t("del")}
           </button>
-        ))}
-        <button className="roll-key" aria-label={t("deleteDigit")} onClick={handleDelete}>
-          {t("del")}
-        </button>
-        <button className="roll-key" onClick={() => handleDigit("0")}>
-          0
-        </button>
-        <button className="roll-key report" disabled={faces === null || busy} onClick={handleReport}>
-          {t("report")}
-        </button>
+          <button className="roll-key" onClick={() => handleDigit("0")}>
+            0
+          </button>
+          <button className="roll-key report" disabled={faces === null || busy} onClick={handleReport}>
+            {t("report")}
+          </button>
+        </div>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
       </div>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
     </div>
   );
 }

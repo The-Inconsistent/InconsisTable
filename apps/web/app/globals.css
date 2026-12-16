@@ -3608,6 +3608,17 @@ summary {
   justify-content: center;
   font-size: 20px;
 }
+/* The card's width goes to its takers side by side; the one being reported takes the row, its pad as wide as a hand. */
+.call-card [data-reporting] {
+  grid-column: 1 / -1;
+}
+.call-card .outcome-pad {
+  max-width: 480px;
+}
+.call-card .roll-line {
+  flex: 1 1 0; /* REPORT stays beside the name */
+  min-width: 0;
+}
 /* Cards and faces are dealt onto the table when they appear; the faces one after another. */
 .roll-card,
 .call-card {

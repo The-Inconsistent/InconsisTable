@@ -1725,6 +1725,8 @@
     "aCharacter": "a [character]",
     "changeLabel": "Change the roll of {name}",
     "reportLabel": "Report a roll for {name}",
+    "cancelLabel": "Stop reporting for {name}",
+    "cancel": "Cancel",
     "change": "Change",
     "report": "Report",
     "close": "Close",

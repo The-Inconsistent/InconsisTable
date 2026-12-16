@@ -1,5 +1,5 @@
 import type { TestDef, TestInputs, TestInputValue } from "@inconsistable/core-schema";
-import { ScalarType } from "@inconsistable/rules-engine";
+import { ScalarType, type Ruleset } from "@inconsistable/rules-engine";
 
 /** One input a Test declares: what the call form asks for. */
 export type TestInput = TestDef["inputs"][number];
@@ -56,6 +56,26 @@ export function testWords(def: Pick<TestDef, "id" | "label" | "inputLabels" | "i
     test: def.label ?? def.id,
     input: (id) => def.inputLabels?.[id] ?? id,
     value: (input, value) => (typeof value === "string" && def.inputOptionLabels?.[input]?.[value]) || String(value),
+  };
+}
+
+/**
+ * A called Test as its taker's phone names it: the Test's word with what it is of (each chosen option's word), and the
+ * marks the GM set. Only the ruleset's own words: nothing to show when the Test has none, never an id. `inputs` is the
+ * call's as the seat is sent it, so one a hidden number reads is not in it.
+ */
+export function calledWords({ test, inputs }: { test: Ruleset["tests"][string] | undefined; inputs: TestInputs }): {
+  title: string | null;
+  marks: string[];
+} {
+  if (!test?.label) return { title: null, marks: [] };
+  const of = Object.keys(test.inputs).flatMap((id) => {
+    const v = inputs[id];
+    return (typeof v === "string" && test.inputOptionLabels?.[id]?.[v]) || [];
+  });
+  return {
+    title: of.length > 0 ? `${test.label}: ${of.join(", ")}` : test.label,
+    marks: Object.entries(test.marks ?? {}).flatMap(([id, m]) => (inputs[id] === true ? [m.label] : [])),
   };
 }
 

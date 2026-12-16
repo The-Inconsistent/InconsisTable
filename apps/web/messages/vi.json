@@ -1095,6 +1095,8 @@
       "criticalSuccess": "Thành công lớn",
       "criticalFailure": "Thất bại lớn"
     },
+    "dn": "DN {target}",
+    "toBeat": "Cần đạt {target}",
     "label": "Test [gm] đã gọi",
     "yourCharacter": "[character] của bạn",
     "your": "của bạn",

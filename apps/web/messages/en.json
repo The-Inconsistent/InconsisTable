@@ -870,7 +870,9 @@
     "typeRefused": "A whole number, 1 to 100.",
     "setSize": "Set size",
     "set": "Set",
-    "addInjury": "One more {label} on {name}"
+    "addInjury": "One more {label} on {name}",
+    "restore": "Restore",
+    "restoreLabel": "Restore {name}: no longer {label}"
   },
   "doneButton": {
     "label": "Done: {name}"

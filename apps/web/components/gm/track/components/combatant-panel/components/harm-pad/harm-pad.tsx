@@ -74,6 +74,9 @@ export function HarmPad({ combatant: c, actor, pad, maxOf, run }: HarmPadProps) 
   // exists, and the GM's queue serialises it).
   const handleInjury = (field: string) => () =>
     run({ type: "field.set", actorId: c.actorId, field, value: injuries + 1 });
+
+  // RESTORE: takes back the hit that destroyed the actor outright (a mistyped one); its tracks stay as they stand.
+  const handleRestore = (field: string) => () => run({ type: "field.set", actorId: c.actorId, field, value: false });
   const tracks = [
     { key: "wounds" as const, ...pad.wounds, carried: true },
     ...(pad.shock ? [{ key: "shock" as const, ...pad.shock }] : []),
@@ -81,6 +84,19 @@ export function HarmPad({ combatant: c, actor, pad, maxOf, run }: HarmPadProps) 
 
   return (
     <div className="stack keypad harm-pad" role="group" aria-label={t("label", { name: c.name })}>
+      {pad.destroyed && actor.fields[pad.destroyed.id] === true && (
+        <div className="row">
+          <strong className="error">{pad.destroyed.label}</strong>
+          <button
+            type="button"
+            className="btn"
+            aria-label={t("restoreLabel", { label: pad.destroyed.label, name: c.name })}
+            onClick={handleRestore(pad.destroyed.id)}
+          >
+            {t("restore")}
+          </button>
+        </div>
+      )}
       {pad.members && c.members && (
         <div className="stack" style={{ gap: 2 }}>
           <span className="stat-label">{pad.members.label}</span>

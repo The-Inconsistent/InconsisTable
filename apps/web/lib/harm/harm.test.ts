@@ -39,6 +39,7 @@ test("the pad a combatant gets: its profile's tracks, labelled by the manifest",
     shock: { id: "strain", label: "Strain", carried: true },
     members: null,
     injuries: { id: "scars", label: "Scars" },
+    destroyed: { id: "gone", label: harm.entities.find((e) => e.id === "hero")!.fields["gone"]!.label },
   });
   const brute = { entity: "brute", resources: { wounds: 0 } };
   assert.deepEqual(harmPadOf({ ruleset: harm, actor: brute, combatant: { members: null } })?.shock, {
@@ -52,6 +53,7 @@ test("the pad a combatant gets: its profile's tracks, labelled by the manifest",
   assert.deepEqual(mob?.wounds, { id: "wounds", label: "Members" });
   assert.deepEqual(mob?.members, { id: "members", label: "Members" });
   assert.equal(mob?.injuries, null);
+  assert.equal(mob?.destroyed, null);
 });
 
 test("no harm pad without the block, a profile for the type, or an actor", () => {

@@ -600,6 +600,7 @@ const STATE = {
       label: "Check",
       inputLabels: { ability: "Ability" },
       inputOptionLabels: { ability: { str: "Strength" } },
+      inputDefaults: { dc: 12 },
     },
   ],
   encounter: {

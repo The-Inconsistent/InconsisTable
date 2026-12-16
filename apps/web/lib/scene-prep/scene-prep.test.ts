@@ -302,7 +302,8 @@ describe("a line is named by what it is", () => {
       inputLabels: { ability: "Ability", dc: "DC" },
       inputOptionLabels: { ability: { dex: "Dexterity" } },
     });
-    const line = { ...doc.tests[0]!, inputs: { dc: 12, ability: "dex" } };
+    // `gone` is an input an older version of the ruleset had: left out, as the call leaves it out.
+    const line = { ...doc.tests[0]!, inputs: { dc: 12, ability: "dex", gone: false } };
     assert.equal(
       lineName({ kind: "tests", line, names: lineNames(world({ testDefs: [worded] })), t }),
       `summary.testWith {"test":"Ability check","inputs":"Ability Dexterity, DC 12","who":"summary.party"}`,

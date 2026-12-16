@@ -535,6 +535,9 @@ const testWords = {
   inputOptionLabels: z.record(Id, z.record(z.string().min(1).max(60), Text(60))).optional(),
 };
 
+/** What the call form starts a whole-number input at (house decision #236); without one its box is empty. */
+const testDefaults = { inputDefaults: z.record(Id, z.int()).optional() };
+
 export const MAX_OFFERS = 10;
 export const MAX_MARKS = 10;
 export const MAX_CHOICES = 5;
@@ -592,6 +595,7 @@ const testBase = {
   inputs: z.record(Id, ScalarType).default({}),
   /** The allowed values of a text input; the call form shows a picker and the server refuses anything else. */
   inputOptions: z.record(Id, z.array(z.string().min(1).max(60)).min(1).max(50)).default({}),
+  ...testDefaults,
   entities: ActorTypes,
   cite: Cite.optional(),
   ...testWords,
@@ -674,6 +678,7 @@ export const ReportedTest = z.object({
   /** Values the caller supplies when the Test is called (a name the GM wants on the card), as for the other kinds. */
   inputs: z.record(Id, ScalarType).default({}),
   inputOptions: z.record(Id, z.array(z.string().min(1).max(60)).min(1).max(50)).default({}),
+  ...testDefaults,
   entities: ActorTypes,
   cite: Cite.optional(),
   ...testWords,
@@ -3776,6 +3781,10 @@ function semanticProblems(r: Ruleset): Problem[] {
     for (const key of Object.keys(t.inputOptions)) {
       if (t.inputs[key] !== "text")
         out.push({ path: `tests.${id}.inputOptions.${key}`, message: "options are only for text inputs" });
+    }
+    for (const key of Object.keys(t.inputDefaults ?? {}).sort()) {
+      if (t.inputs[key] !== "int")
+        out.push({ path: `tests.${id}.inputDefaults.${key}`, message: "defaults are only for int inputs" });
     }
     testWordProblems({ t, path: `tests.${id}`, out });
     testOutcomeProblems({ r, id, t, needCite, out });

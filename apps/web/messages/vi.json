@@ -2853,6 +2853,7 @@
       "naturalShift": "Mặt tự nhiên đổi kết quả",
       "inputs": "Đầu vào",
       "inputOptions": "Lựa chọn đầu vào",
+      "inputDefaults": "Giá trị đầu vào mặc định",
       "pool": "Nhóm xúc xắc",
       "die": "Số mặt",
       "shift": "Nhóm được dịch",

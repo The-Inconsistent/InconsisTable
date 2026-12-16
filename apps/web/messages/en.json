@@ -2853,6 +2853,7 @@
       "naturalShift": "Natural faces shift the result",
       "inputs": "Inputs",
       "inputOptions": "Input options",
+      "inputDefaults": "Input defaults",
       "pool": "Pool",
       "die": "Die sides",
       "shift": "Shiftable band",

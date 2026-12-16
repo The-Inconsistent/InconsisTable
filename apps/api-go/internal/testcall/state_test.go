@@ -33,7 +33,8 @@ func TestDefsOfCarriesTheTestsWordsOnlyWhenTheRulesetGivesThem(t *testing.T) {
 	label := "Ability check"
 	compiled := &engine.CompiledRuleset{Tests: map[string]*engine.CompiledTest{
 		"check": {Def: &engine.Test{
-			Kind: "sumVsTarget", Dice: "1d20", Inputs: map[string]string{"ability": "text"}, Label: &label,
+			Kind: "sumVsTarget", Dice: "1d20", Inputs: map[string]string{"ability": "text", "dc": "int"}, Label: &label,
+			InputDefaults:     map[string]int{"dc": 0},
 			InputLabels:       map[string]string{"ability": "Ability"},
 			InputOptionLabels: map[string]map[string]string{"ability": {"str": "Strength"}},
 		}},
@@ -42,7 +43,7 @@ func TestDefsOfCarriesTheTestsWordsOnlyWhenTheRulesetGivesThem(t *testing.T) {
 	for _, d := range DefsOf(compiled) {
 		raw, _ := json.Marshal(d)
 		worded := d.ID == "check"
-		for _, key := range []string{`"label"`, `"inputLabels"`, `"inputOptionLabels"`} {
+		for _, key := range []string{`"label"`, `"inputLabels"`, `"inputOptionLabels"`, `"inputDefaults":{"dc":0}`} {
 			if strings.Contains(string(raw), key) != worded {
 				t.Fatalf("%s: %s present = %v in %s", d.ID, key, !worded, raw)
 			}

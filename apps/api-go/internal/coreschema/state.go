@@ -544,6 +544,8 @@ type (
 		Label             string                       `json:"label,omitempty"`
 		InputLabels       map[string]string            `json:"inputLabels,omitempty"`
 		InputOptionLabels map[string]map[string]string `json:"inputOptionLabels,omitempty"`
+		// InputDefaults is what the call form starts an int input at (house decision #236); omitted when there is none.
+		InputDefaults map[string]int `json:"inputDefaults,omitempty"`
 		// Marks are the yes-or-no the GM sets when calling (house decision #80); omitted when the Test has none.
 		Marks []TestMarkDef `json:"marks,omitempty"`
 	}

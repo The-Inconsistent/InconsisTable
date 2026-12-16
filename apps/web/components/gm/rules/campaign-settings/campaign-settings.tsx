@@ -72,7 +72,7 @@ function FieldRow({ id, field, value, busy, canEdit, onSet, terms }: FieldRowPro
           </button>
         </form>
       ) : (
-        <span className="seg" role="group" aria-label={field.label}>
+        <span className="seg" role="group" aria-label={field.label} style={{ flexWrap: "wrap" }}>
           {(control.kind === "switch" ? [true, false] : control.options).map((o) => (
             <button
               key={String(o)}
@@ -108,7 +108,7 @@ export function CampaignSettings({ ruleset, state, send, canEdit, books, request
   };
 
   return (
-    <section className="stack" id={anchorId("settings")} tabIndex={-1}>
+    <section className="card" id={anchorId("settings")} tabIndex={-1}>
       <h2 className="head">{t("settings")}</h2>
       <p className="small dim">{t("settingsHint")}</p>
       {fields.map(([id, field]) => (

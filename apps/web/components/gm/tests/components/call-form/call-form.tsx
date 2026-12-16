@@ -23,7 +23,7 @@ type CallFormProps = {
 };
 
 // CALL A TEST: pick one of the ruleset's Tests, who rolls it and the number to beat. The target is hidden from the
-// table unless the GM unticks that (docs/house-decisions.md #21).
+// table unless the GM unticks that (docs/house-decisions.md #21). The title and the card are the caller's: a sheet has its own.
 export function CallForm({ state, send, initialTargets = [], initialTestId, onCalled }: CallFormProps) {
   const t = useTranslations("callForm");
   const [testId, setTestId] = useState(initialTestId ?? state.testDefs[0]?.id ?? "");
@@ -84,8 +84,7 @@ export function CallForm({ state, send, initialTargets = [], initialTestId, onCa
   }
   const words = testWords(def);
   return (
-    <form className="card" onSubmit={handleCall}>
-      <h2 className="head">{t("title")}</h2>
+    <form className="stack" onSubmit={handleCall}>
       <div className="row" style={{ alignItems: "end" }}>
         <label>
           {t("test")}

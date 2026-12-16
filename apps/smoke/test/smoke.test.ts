@@ -376,6 +376,22 @@ test("a private handout reaches only its listed reader, and hides when that read
   ana.socket.close();
 });
 
+test("a used invite still takes its own player back to the table, and nobody else", async () => {
+  const { owner, campaignId } = await newRoom("OldInvite");
+  const { id: actorId } = ok(await owner.send({ type: "actor.create", kind: "pc", name: "Lyra" }));
+  const code = ok(await owner.send({ type: "invite.create", mode: "character", actorId: actorId! })).token!;
+  const ana = cookieOf(await device("ana-old"));
+  assert.equal((await post(`/invites/${code}/accept`, {}, ana)).status, 200);
+  const back = await get(`/invites/${code}`, ana);
+  assert.equal(back.status, 200);
+  const preview = (await back.json()) as InvitePreview;
+  assert.deepEqual([preview.member, preview.campaignId, preview.openActors], [true, campaignId, []]);
+  const other = await get(`/invites/${code}`, cookieOf(await device("ben-old")));
+  assert.notEqual(other.status, 200);
+  assert.equal(((await other.json()) as { code: string }).code, "inviteExpired");
+  owner.socket.close();
+});
+
 test("a room invite makes only so many characters, and the refusal says why", { timeout: 30_000 }, async () => {
   const { owner } = await newRoom("InviteCap");
   const code = ok(await owner.send({ type: "invite.create", mode: "room" })).token!;

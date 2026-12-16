@@ -90,3 +90,44 @@ func TestARoomInviteMakesOnlySoManyCharacters(t *testing.T) {
 		refused(t, err, "gameCharacterLimit")
 	})
 }
+
+// A used, expired or revoked invite still shows its room to the room's own member (OPEN TABLE), without the characters
+// left to pick; anyone else is refused as for a code that never was.
+func TestADeadInviteOpensOnlyForItsRoomsMember(t *testing.T) {
+	db := dbtest.Open(t)
+	for name, kill := range map[string]string{
+		"used up": `UPDATE invite SET max_uses = 1, uses = 1 WHERE id = $1`,
+		"expired": `UPDATE invite SET expires_at = now() - interval '1 hour' WHERE id = $1`,
+		"revoked": `UPDATE invite SET revoked_at = now() WHERE id = $1`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			dbtest.Tx(t, db, func(tx pgx.Tx) {
+				ctx := context.Background()
+				room := dbtest.NewRoom(t, tx)
+				dbtest.Exec(t, tx, `INSERT INTO actor (campaign_id, kind, name) VALUES ($1, 'pc', 'Open One')`, room.ID)
+				member := &User{UserID: *seated(t, tx, room, "Ana", "player").UserID}
+				// A member of another room is a stranger here.
+				stranger := &User{UserID: *seated(t, tx, dbtest.NewRoom(t, tx), "Ben", "player").UserID}
+				invite := dbtest.Must[cs.Result](t)(InviteCreate(ctx, tx, room.GM(), cs.Action{
+					"type": "invite.create", "mode": "room", "role": "player", "allowGuests": true, "hours": 12.0,
+				}))
+				if p := dbtest.Must[InvitePreview](t)(PreviewInvite(ctx, tx, invite.Token, stranger)); p.Member || len(p.OpenActors) != 1 {
+					t.Fatalf("a live invite offers the open character: %+v", p)
+				}
+				dbtest.Exec(t, tx, kill, invite.ID)
+				p := dbtest.Must[InvitePreview](t)(PreviewInvite(ctx, tx, invite.Token, member))
+				if !p.Member || p.CampaignID != room.ID || len(p.OpenActors) != 0 {
+					t.Fatalf("the member gets the way back and nothing to pick: %+v", p)
+				}
+				for _, user := range []*User{stranger, nil} {
+					_, err := PreviewInvite(ctx, tx, invite.Token, user)
+					refused(t, err, "inviteExpired")
+				}
+				_, err := PreviewInvite(ctx, tx, "never-was", member)
+				refused(t, err, "inviteExpired")
+				_, _, err = AcceptInvite(ctx, tx, invite.Token, stranger, map[string]any{"newCharacterName": "Bo"})
+				refused(t, err, "inviteExpired")
+			})
+		})
+	}
+}

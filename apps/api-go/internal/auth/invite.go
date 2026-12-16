@@ -30,15 +30,26 @@ type liveInvite struct {
 	actorID                    *string
 	allowGuests                bool
 	uses                       int
+	// Not revoked, not expired, uses left.
+	live bool
 }
 
-// A live invite by its code: not revoked, not expired, uses left.
-func live(ctx context.Context, conn core.Conn, code string) (liveInvite, error) {
+// An invite by its code, live or not.
+func find(ctx context.Context, conn core.Conn, code string) (liveInvite, error) {
 	var inv liveInvite
-	err := conn.QueryRow(ctx, `SELECT id::text, campaign_id::text, mode, role, actor_id::text, allow_guests, uses FROM invite
-		WHERE code_hash = $1 AND revoked_at IS NULL AND expires_at > now() AND (max_uses IS NULL OR uses < max_uses)`,
-		Hash(code)).Scan(&inv.id, &inv.campaignID, &inv.mode, &inv.role, &inv.actorID, &inv.allowGuests, &inv.uses)
+	err := conn.QueryRow(ctx, `SELECT id::text, campaign_id::text, mode, role, actor_id::text, allow_guests, uses,
+		revoked_at IS NULL AND expires_at > now() AND (max_uses IS NULL OR uses < max_uses) FROM invite WHERE code_hash = $1`,
+		Hash(code)).Scan(&inv.id, &inv.campaignID, &inv.mode, &inv.role, &inv.actorID, &inv.allowGuests, &inv.uses, &inv.live)
 	if errors.Is(err, pgx.ErrNoRows) {
+		return inv, cs.Fail("inviteExpired")
+	}
+	return inv, err
+}
+
+// A live invite by its code.
+func live(ctx context.Context, conn core.Conn, code string) (liveInvite, error) {
+	inv, err := find(ctx, conn, code)
+	if err == nil && !inv.live {
 		return inv, cs.Fail("inviteExpired")
 	}
 	return inv, err
@@ -114,14 +125,26 @@ type InvitePreview struct {
 	Member       bool         `json:"member"`
 }
 
-// PreviewInvite is the invite behind a code, as the caller (nil: no user) would accept it.
+// PreviewInvite is the invite behind a code, as the caller (nil: no user) would accept it. A used, expired or revoked one
+// still takes its room's own member back to the table (OPEN TABLE); anyone else is refused as for an unknown code.
 func PreviewInvite(ctx context.Context, conn core.Conn, code string, user *User) (InvitePreview, error) {
-	inv, err := live(ctx, conn, code)
+	inv, err := find(ctx, conn, code)
 	if err != nil {
 		return InvitePreview{}, err
 	}
+	member := false
+	if user != nil {
+		m, err := memberOf(ctx, conn, inv.campaignID, user.UserID)
+		if err != nil {
+			return InvitePreview{}, err
+		}
+		member = m != nil
+	}
+	if !inv.live && !member {
+		return InvitePreview{}, cs.Fail("inviteExpired")
+	}
 	out := InvitePreview{CampaignID: inv.campaignID, CampaignName: "?", Mode: inv.mode, Role: inv.role, OpenActors: []ActorBrief{},
-		AllowGuests: inv.allowGuests, SignedIn: user != nil}
+		AllowGuests: inv.allowGuests, SignedIn: user != nil, Member: member}
 	if err := conn.QueryRow(ctx, `SELECT name FROM campaign WHERE id = $1`, inv.campaignID).Scan(&out.CampaignName); err != nil &&
 		!errors.Is(err, pgx.ErrNoRows) {
 		return out, err
@@ -135,17 +158,10 @@ func PreviewInvite(ctx context.Context, conn core.Conn, code string, user *User)
 			out.Actor = &pcs[i]
 		}
 	}
-	if inv.mode == "room" && inv.role == "player" {
+	if inv.live && inv.mode == "room" && inv.role == "player" {
 		if out.OpenActors, err = unclaimed(ctx, conn, inv.campaignID); err != nil {
 			return out, err
 		}
-	}
-	if user != nil {
-		m, err := memberOf(ctx, conn, inv.campaignID, user.UserID)
-		if err != nil {
-			return out, err
-		}
-		out.Member = m != nil
 	}
 	return out, nil
 }

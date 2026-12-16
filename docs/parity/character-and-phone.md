@@ -195,7 +195,7 @@ The source draws the whole sheet from one component (wc/ui/book-sheet/book-sheet
 | 125 | Room QR (168 h), per-character single-use invite, guests allowed or accounts only | api/auth/access.actions.ts:34-57; room-invite.tsx:15-49 | HAS: `invite.create` (ca:168), tw/invite/invite-accept/invite-accept.tsx:18-126 | none | – |
 | 126 | Claim an open Agent, or start a new one by name (room invites) | api/auth/invite.service.ts:104-146 | HAS: invite-accept | none | – |
 | 127 | Guest QR per character (no account; httpOnly cookie), REVOKE GUEST QR | seat-tab.tsx:16-112; S/apps/web/app/join/[token]/route.ts | HAS: `token.issue/revoke` (ca:187), T/apps/web/app/join/[token]/route.ts | none | – |
-| 128 | Seated player reopens an expired link into OPEN TABLE | invite.service.ts:80 | not checked | – | – |
+| 128 | Seated player reopens an expired link into OPEN TABLE | invite.service.ts:80 | HAS: the api previews a dead invite to its room's member (HD#234) | – | – |
 | 129 | Invite preview "READ" of a character's sheet before claiming (a guest gets names only) | invite.service.ts:59-72; wc/invite/invite-accept/components/agent-card | MISSING (Decision 10) | – | – |
 | 130 | Leave a seat (Agent returns to reserve; guest tokens revoked) and return (cookie or membership) | access.actions.ts:96-115; player-app.tsx:61-69 | HAS: `seat.leave` (ca:186), T/apps/web/app/leave/route.ts | none | – |
 | 131 | Table TV screen token | more-panel.tsx:24-80 | HAS: `screen.issue/revoke`, tw/screen | none | – |

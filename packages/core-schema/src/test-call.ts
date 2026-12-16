@@ -49,6 +49,8 @@ export const TestDef = z.object({
   label: z.string().optional(),
   inputLabels: z.record(z.string(), z.string()).optional(),
   inputOptionLabels: z.record(z.string(), z.record(z.string(), z.string())).optional(),
+  /** What the call form starts an int input at, by input id (house decision #236); absent when the ruleset gives none. */
+  inputDefaults: z.record(z.string(), z.int()).optional(),
   /** The yes-or-no the GM sets when calling, by id with its word (house decision #80); absent when there is none. */
   marks: z.array(z.object({ id: z.string(), label: z.string() })).optional(),
 });

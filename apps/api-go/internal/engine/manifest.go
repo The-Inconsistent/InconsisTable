@@ -341,6 +341,8 @@ type (
 		Target       string            `json:"target"`
 		Inputs       map[string]string `json:"inputs"`
 		InputOptions map[string]any    `json:"inputOptions"`
+		// InputDefaults is what the call form starts an int input at (house decision #236); nil when absent.
+		InputDefaults map[string]int `json:"inputDefaults"`
 		// Label, InputLabels and InputOptionLabels are what the screens call the Test, its inputs and an input's
 		// options (house decision #77); without one the id shows.
 		Label             *string                      `json:"label"`
@@ -1976,6 +1978,11 @@ func (r *Ruleset) semanticProblems() problems {
 		for _, key := range sortedKeys(t.InputOptions) {
 			if t.Inputs[key] != "text" {
 				p.add(path+".inputOptions."+key, "options are only for text inputs")
+			}
+		}
+		for _, key := range sortedKeys(t.InputDefaults) {
+			if t.Inputs[key] != "int" {
+				p.add(path+".inputDefaults."+key, "defaults are only for int inputs")
 			}
 		}
 		p.testWords(&t, path)

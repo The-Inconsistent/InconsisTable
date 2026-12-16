@@ -25,6 +25,7 @@ test("every spec key and raw field has a label in en and vi", () => {
     "resetOn",
     "inputs",
     "inputOptions",
+    "inputDefaults",
     "special",
     "tiebreak",
     "tiebreaks",

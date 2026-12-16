@@ -67,6 +67,7 @@ const world: PrepWorld = {
     encounter: null,
     access: { members: [], guests: [] } as never,
     campaign: { fields: {} } as never,
+    session: null,
   },
   entries,
   spawnable: { packs: [], entries: [], complete: true },

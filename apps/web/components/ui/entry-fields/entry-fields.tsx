@@ -256,7 +256,7 @@ export function EntryFields({
                   {target.title}
                 </button>
               ) : (
-                <strong style={{ minWidth: 0, overflowWrap: "anywhere", textAlign: "end" }}>{target.title}</strong>
+                <strong className="entry-value">{target.title}</strong>
               )}
             </div>
           ))}
@@ -278,7 +278,7 @@ export function EntryFields({
                   )}
                 </RefName>
               ) : (
-                <strong style={{ minWidth: 0, overflowWrap: "anywhere", textAlign: "end" }}>{row.text}</strong>
+                <strong className="entry-value">{row.text}</strong>
               )}
             </div>
           ))}

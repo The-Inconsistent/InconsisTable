@@ -13,15 +13,13 @@ type SceneGlanceProps = {
   /** The seat holds `codex:read_secret`: only then do `gm` fields count as fixes. */
   secrets: boolean;
   act: (a: ActionInput) => Promise<ActionResult>;
-  /** OPEN: the scene's page. */
-  onOpen: () => void;
   /** RUN FROM HERE began the scene: the shell goes to the SCENE tab. */
   onPlay: () => void;
 };
 
-// The selected scene at a glance (house decision #107): what it holds, what is shown the moment it begins, what is left
-// to fix before the table, and the two ways on: open its page, or begin it and go to the SCENE tab.
-export function SceneGlance({ scene, entries, ruleset, secrets, act, onOpen, onPlay }: SceneGlanceProps) {
+// The open scene at a glance, beside its page (house decisions #107, #235): what it holds, what is shown the moment it
+// begins, what is left to fix before the table, and RUN FROM HERE, which begins it and goes to the SCENE tab.
+export function SceneGlance({ scene, entries, ruleset, secrets, act, onPlay }: SceneGlanceProps) {
   const t = useTranslations("prep.glance");
   const tCodex = useTranslations("codex");
   const glance = sceneGlance({ scene, entries });
@@ -42,7 +40,6 @@ export function SceneGlance({ scene, entries, ruleset, secrets, act, onOpen, onP
 
   return (
     <aside className="card stack scene-glance" aria-label={t("label", { title: scene.title })}>
-      <h3 className="head">{scene.title}</h3>
       {counts.length === 0 ? (
         <p className="dim">{t("empty")}</p>
       ) : (
@@ -81,9 +78,6 @@ export function SceneGlance({ scene, entries, ruleset, secrets, act, onOpen, onP
         )}
       </div>
       <div className="row">
-        <button className="btn" onClick={onOpen}>
-          {t("open")}
-        </button>
         <button className="btn primary" onClick={handleRun}>
           {t("run")}
         </button>

@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 
 import {
   CodexKind,
@@ -18,10 +18,8 @@ import { GeneratorSheet } from "@/components/gm/codex/components/generator-sheet
 import { PackAdder } from "@/components/gm/codex/components/pack-adder/pack-adder";
 import { VisibilityBadge } from "@/components/gm/codex/components/visibility-badge/visibility-badge";
 import { EntryFieldChips } from "@/components/ui/entry-fields/entry-fields";
-import { RevealSwitch } from "@/components/ui/reveal-switch/reveal-switch";
-import { ShowButton } from "@/components/gm/codex/components/show-button/show-button";
 import type { RequestPage, Send } from "@/hooks/use-table/use-table";
-import { byKind, filterEntries, treeRows, unfolded, type KindFilter } from "@/lib/codex/codex";
+import { byKind, filterEntries, nested, treeRows, unfolded, type Branch, type KindFilter } from "@/lib/codex/codex";
 import { fromKinds } from "@/lib/entry-fields/entry-fields";
 import { generatorsFor } from "@/lib/generators/generators";
 import type { RulesEntry } from "@/lib/library/library";
@@ -100,9 +98,8 @@ export function Codex({
   const can = (perm: Parameters<typeof canInCampaign>[0]["perm"]) => canInCampaign({ ctx: me, perm });
   const entries = useMemo(() => codex?.entries ?? [], [codex]);
   const shown = useMemo(() => filterEntries({ entries, kind, query }), [entries, kind, query]);
-  const rows = useMemo(() => unfolded({ rows: treeRows(shown), folded }), [shown, folded]);
+  const branches = useMemo(() => nested(unfolded({ rows: treeRows(shown), folded })), [shown, folded]);
   const open = entries.find((e) => e.id === openId) ?? null;
-  const names = useMemo(() => new Map(state.actors.map((a) => [a.id, a.name])), [state.actors]);
   const searching = query.trim() !== "";
   const characters = useMemo(() => state.actors.filter((a) => a.kind === "pc"), [state.actors]);
   const box = useRef<HTMLInputElement>(null);
@@ -163,8 +160,17 @@ export function Codex({
     }
   };
 
-  // Deleted entries close the editor.
-  const handleDeleted = () => setOpenId(null);
+  // CLOSE, Escape and a deleted entry put the drawer away, with no refusal left over.
+  const handleClose = () => {
+    setError(null);
+    setOpenId(null);
+  };
+
+  // A card: opens its drawer, or puts it away when it is the one open.
+  const handleOpen = (id: string) => {
+    setError(null);
+    setOpenId(openId === id ? null : id);
+  };
 
   // The fold button: hides or shows what sits inside an entry.
   const handleFold = (id: string) => () => {
@@ -173,9 +179,46 @@ export function Codex({
     setFolded(next);
   };
 
+  // An entry as a card that opens its drawer. One with entries showing inside it takes the row, with them as cards under it.
+  const branchOf = ({ entry: e, inside, children }: Branch): ReactNode => (
+    <li key={e.id} data-branch={children.length > 0 || undefined}>
+      <div className="codex-cell">
+        {/* The title on top (two lines at most, the whole of it in the name and on hover), then one line of chips. */}
+        <button
+          className="btn codex-row"
+          aria-haspopup="dialog"
+          aria-pressed={openId === e.id}
+          onClick={() => handleOpen(e.id)}
+          title={e.title}
+        >
+          <span className="codex-row-text">
+            <strong className="codex-row-title">{e.title}</strong>
+            <span className="codex-row-meta small">
+              <span>{t(`kind.${e.kind}`)}</span>
+              <EntryFieldChips ruleset={ruleset} entry={e} />
+              {e.status && <span className="chip">{t(`status.${e.status}`)}</span>}
+              <VisibilityBadge entry={e} />
+            </span>
+          </span>
+        </button>
+        {inside > 0 && (
+          <button
+            className="btn sm"
+            aria-expanded={!folded.has(e.id)}
+            aria-label={t(folded.has(e.id) ? "unfold" : "fold", { count: inside, title: e.title })}
+            onClick={handleFold(e.id)}
+          >
+            {folded.has(e.id) ? "▸" : "▾"} {t("inside", { count: inside })}
+          </button>
+        )}
+      </div>
+      {children.length > 0 && <ul className="codex-grid tree-child">{children.map(branchOf)}</ul>}
+    </li>
+  );
+
   return (
     <div className="stack" style={{ gap: 16 }}>
-      {error && (
+      {error && !(open && !generating) && (
         <p className="error" role="alert">
           {error}
         </p>
@@ -267,111 +310,68 @@ export function Codex({
           </button>
         ))}
       </div>
-      <div className="codex-layout">
-        {searching ? (
-          <div className="stack codex-hits">
-            {shown.length === 0 && <p className="dim">{t("noMatch")}</p>}
-            {byKind(shown).map((group) => (
-              <section key={group.kind} className="stack" style={{ gap: 4 }}>
-                <h3 className="w-label">{t("hits", { kind: t(`kind.${group.kind}`), count: group.entries.length })}</h3>
-                <ul className="list">
-                  {group.entries.map((e) => (
-                    <li key={e.id}>
-                      <button
-                        className="btn codex-row"
-                        aria-label={t("hitLabel", { title: e.title })}
-                        onClick={() => (onPeek ?? setOpenId)(e.id)}
-                      >
-                        <span className="codex-row-text">
-                          <strong className="codex-row-title">{e.title}</strong>
-                          <span className="codex-row-meta small">
-                            <EntryFieldChips ruleset={ruleset} entry={e} />
-                            <VisibilityBadge entry={e} />
-                          </span>
+      {searching ? (
+        <div className="stack">
+          {shown.length === 0 && <p className="dim">{t("noMatch")}</p>}
+          {byKind(shown).map((group) => (
+            <section key={group.kind} className="stack" style={{ gap: 4 }}>
+              <h3 className="w-label">{t("hits", { kind: t(`kind.${group.kind}`), count: group.entries.length })}</h3>
+              <ul className="codex-grid">
+                {group.entries.map((e) => (
+                  <li key={e.id}>
+                    <button
+                      className="btn codex-row"
+                      aria-label={t("hitLabel", { title: e.title })}
+                      onClick={() => (onPeek ?? setOpenId)(e.id)}
+                    >
+                      <span className="codex-row-text">
+                        <strong className="codex-row-title">{e.title}</strong>
+                        <span className="codex-row-meta small">
+                          <EntryFieldChips ruleset={ruleset} entry={e} />
+                          <VisibilityBadge entry={e} />
                         </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </div>
-        ) : (
-          <ul className="list codex-list">
-            {shown.length === 0 && <li className="dim">{entries.length === 0 ? t("empty") : t("noMatch")}</li>}
-            {rows.map(({ entry: e, depth, inside }) => (
-              <li
-                key={e.id}
-                className={depth > 0 ? "tree-child" : undefined}
-                style={{ marginInlineStart: Math.max(0, depth - 1) * 12 }}
-              >
-                {/* The title on top (two lines at most, the whole of it in the name and on hover), then one line of chips. */}
-                <button
-                  className="btn codex-row"
-                  aria-pressed={openId === e.id}
-                  onClick={() => setOpenId(openId === e.id ? null : e.id)}
-                  title={e.title}
-                >
-                  <span className="codex-row-text">
-                    <strong className="codex-row-title">{e.title}</strong>
-                    <span className="codex-row-meta small">
-                      <span>{t(`kind.${e.kind}`)}</span>
-                      <EntryFieldChips ruleset={ruleset} entry={e} />
-                      {e.status && <span className="chip">{t(`status.${e.status}`)}</span>}
-                    </span>
-                  </span>
-                </button>
-                {inside > 0 && (
-                  <button
-                    className="btn sm"
-                    aria-expanded={!folded.has(e.id)}
-                    aria-label={t(folded.has(e.id) ? "unfold" : "fold", { count: inside, title: e.title })}
-                    onClick={handleFold(e.id)}
-                  >
-                    {folded.has(e.id) ? "▸" : "▾"} {t("inside", { count: inside })}
-                  </button>
-                )}
-                {/* Who reads it (a listed reach opens the names) and the one-tap reveal (#218). */}
-                <span className="codex-row-acts small">
-                  <VisibilityBadge entry={e} names={e.audience.flatMap((id) => names.get(id) ?? [])} />
-                  {can("codex:reveal") && !state.campaign.archived && (
-                    <>
-                      <RevealSwitch entry={e} act={act} onListed={() => setOpenId(e.id)} />
-                      <ShowButton entry={e} characters={characters} act={act} />
-                    </>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {open && (
-          <EntryEditor
-            key={open.id}
-            campaignId={me.campaignId}
-            entry={open}
-            characters={state.actors.filter((a) => a.kind === "pc")}
-            entries={entries}
-            onOpenEntry={setOpenId}
-            can={{
-              write: can("codex:write"),
-              secrets: can("codex:read_secret"),
-              reveal: can("codex:reveal"),
-              give: can("character:edit:any"),
-              field: can("encounter:run"),
-            }}
-            state={state}
-            act={act}
-            onDeleted={handleDeleted}
-            ruleset={ruleset}
-            known={known}
-            campaign={state.campaign.fields}
-            books={books}
-            requestPage={requestPage}
-            spawnable={spawnable}
-          />
-        )}
-      </div>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      ) : shown.length === 0 ? (
+        <p className="dim">{entries.length === 0 ? t("empty") : t("noMatch")}</p>
+      ) : (
+        <ul className="codex-grid">{branches.map(branchOf)}</ul>
+      )}
+      {/* GENERATE's drawer stands in the same place: one at a time. */}
+      {open && !generating && (
+        <EntryEditor
+          key={open.id}
+          campaignId={me.campaignId}
+          entry={open}
+          characters={characters}
+          entries={entries}
+          onOpenEntry={setOpenId}
+          can={{
+            write: can("codex:write"),
+            secrets: can("codex:read_secret"),
+            reveal: can("codex:reveal"),
+            give: can("character:edit:any"),
+            field: can("encounter:run"),
+          }}
+          state={state}
+          act={act}
+          error={error}
+          onClose={handleClose}
+          onDeleted={handleClose}
+          ruleset={ruleset}
+          known={known}
+          campaign={state.campaign.fields}
+          books={books}
+          requestPage={requestPage}
+          spawnable={spawnable}
+        />
+      )}
     </div>
   );
 }

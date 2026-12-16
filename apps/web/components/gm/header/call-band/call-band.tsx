@@ -18,7 +18,7 @@ export function CallBand({ state, send, onMore }: CallBandProps) {
   if (shown.length === 0) return null;
   return (
     <section className="stack call-band" aria-label={t("openCalls")}>
-      <div className="grid">
+      <div className="fit-grid">
         {shown.map((c) => (
           <CallCard key={c.id} call={c} def={state.testDefs.find((d) => d.id === c.testId)} names={names} send={send} />
         ))}

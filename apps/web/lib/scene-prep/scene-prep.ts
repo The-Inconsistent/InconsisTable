@@ -418,6 +418,8 @@ export function lineSummary({
     const order = def?.inputs.map((i) => i.id) ?? [];
     const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
     const inputs = Object.entries(line.inputs)
+      // One the Test no longer declares (the ruleset changed since) is not sent, so it is not named either.
+      .filter(([k]) => !def || order.includes(k) || def.marks?.some((m) => m.id === k))
       .sort(([a], [b]) => rank(a) - rank(b))
       // A mark (house decision #80) is kept only while on, and reads as its word.
       .map(([k, v]) => def?.marks?.find((m) => m.id === k)?.label ?? `${words.input(k)} ${words.value(k, v)}`)

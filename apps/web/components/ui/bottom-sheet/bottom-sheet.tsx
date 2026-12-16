@@ -14,6 +14,7 @@ export function BottomSheet({ title, onClose, children, closeRef }: SheetProps) 
   const handleKey = (e: KeyboardEvent) => {
     if (e.key !== "Escape") return;
     e.stopPropagation(); // a sheet opened from inside another (a page from a term card) goes alone
+    e.preventDefault(); // and so does one over the side drawer, which listens on the document
     onClose();
   };
   return (

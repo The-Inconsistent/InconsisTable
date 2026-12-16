@@ -179,7 +179,7 @@ export function SceneEditor({
             {tCodex("body")}
             <MentionTextarea
               id="scene-body"
-              rows={5}
+              rows={12}
               value={draft.body}
               onChange={(body) => setDraft({ ...draft, body })}
               entries={entries}
@@ -197,7 +197,7 @@ export function SceneEditor({
               {tCodex("gmNotes")}
               <textarea
                 id="scene-gm-notes"
-                rows={4}
+                rows={10}
                 value={draft.gmNotes}
                 onChange={handleField("gmNotes")}
                 maxLength={20_000}

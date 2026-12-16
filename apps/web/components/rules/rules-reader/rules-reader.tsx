@@ -71,7 +71,7 @@ export function RulesReader({ campaignId, ruleset, first, books, requestPage }: 
     ) : null;
 
   return (
-    <div className="stack" style={{ gap: 24, maxWidth: 640 }}>
+    <div className="stack" style={{ gap: 24 }}>
       <form className="row" role="search" onSubmit={handleSearch}>
         <input
           id="rules-search"
@@ -103,7 +103,7 @@ export function RulesReader({ campaignId, ruleset, first, books, requestPage }: 
       {conditions.length > 0 && (
         <section className="stack">
           <h2 className="head">{t("conditions")}</h2>
-          <ul className="list">
+          <ul className="list fit-grid">
             {conditions.map((c) => (
               <li key={c.id}>
                 <span className="stack" style={{ gap: 2 }}>
@@ -122,7 +122,7 @@ export function RulesReader({ campaignId, ruleset, first, books, requestPage }: 
       {decisions.length > 0 && (
         <section className="stack">
           <h2 className="head">{t("decisions")}</h2>
-          <ul className="list">
+          <ul className="list fit-grid">
             {decisions.map((d) => (
               <li key={d.id}>
                 <span className="stack" style={{ gap: 2 }}>
@@ -140,7 +140,7 @@ export function RulesReader({ campaignId, ruleset, first, books, requestPage }: 
         {entries.length === 0 ? (
           <p className="dim">{first.packs.length === 0 ? t("noPack") : t("noMatch")}</p>
         ) : (
-          <ul className="list">
+          <ul className="list fit-grid">
             {entries.map((e) => (
               <li key={`${e.pack}/${e.type}/${e.key}`}>
                 <span className="stack" style={{ gap: 2 }}>

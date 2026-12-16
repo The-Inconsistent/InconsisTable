@@ -42,7 +42,8 @@ export function SideDrawer({ label, head, children, actions, closeLabel, onClose
   });
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !pausedRef.current) closeRef.current();
+      // What is open over the drawer (a sheet, the @ picker) took this Escape.
+      if (e.key === "Escape" && !e.defaultPrevented && !pausedRef.current) closeRef.current();
     };
     document.addEventListener("keydown", handleKey);
     return () => document.removeEventListener("keydown", handleKey);

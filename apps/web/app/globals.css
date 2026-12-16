@@ -613,6 +613,27 @@ fieldset {
     var(--wood-0)
   );
 }
+/* Cards that share the whole width however few they are: unlike .grid, an empty track is given to the cards there. */
+.fit-grid {
+  display: grid;
+  gap: calc(var(--gap) * 1.6);
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.fit-grid > * {
+  min-width: 0;
+}
+/* BOOKS: what this device serves beside the books from 768px, above them on a phone. */
+.book-shelf {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+@media (min-width: 768px) {
+  .book-shelf {
+    grid-template-columns: minmax(280px, 2fr) minmax(0, 3fr);
+  }
+}
 .grid > .card:nth-child(odd) {
   transform: rotate(-0.3deg);
 }

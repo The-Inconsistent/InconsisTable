@@ -15,18 +15,25 @@ type TestsProps = { state: LiveState; send: Send; /** A Test to preselect (PREP'
 // on the table; this tablet only records what the players read off them (docs/design.md §6.3).
 export function Tests({ state, send, testId }: TestsProps) {
   const t = useTranslations("tests");
+  const tForm = useTranslations("callForm");
   const names = useMemo(() => new Map(state.actors.map((a) => [a.id, a.name])), [state.actors]);
   const defs = useMemo(() => new Map(state.testDefs.map((d) => [d.id, d])), [state.testDefs]);
   const open = state.tests.filter((c) => c.status === "open");
   const closed = state.tests.filter((c) => c.status === "closed");
   return (
     <div className="stack" style={{ gap: 24 }}>
-      <CallForm
-        key={`${testId ?? ""}${state.testDefs.map((d) => d.id).join()}`}
-        state={state}
-        send={send}
-        initialTestId={testId}
-      />
+      {/* An archived room with no ruleset has no Test to call and nothing to say about it. */}
+      {(state.testDefs.length > 0 || !state.campaign.archived) && (
+        <section className="card">
+          <h2 className="head">{tForm("title")}</h2>
+          <CallForm
+            key={`${testId ?? ""}${state.testDefs.map((d) => d.id).join()}`}
+            state={state}
+            send={send}
+            initialTestId={testId}
+          />
+        </section>
+      )}
       <section className="stack" id={anchorId("open")} tabIndex={-1}>
         <h2 className="head">{t("open")}</h2>
         {open.length === 0 && <p className="dim">{t("noneOpen")}</p>}

@@ -33,7 +33,7 @@ export function BookShelf({ server, sources }: BookShelfProps) {
 
   if (sources.length === 0) return <p className="dim">{t("none")}</p>;
   return (
-    <div className="stack" style={{ gap: 20, maxWidth: 720 }}>
+    <div className="book-shelf">
       <section className="card stack">
         <div className="row">
           <button
@@ -49,11 +49,11 @@ export function BookShelf({ server, sources }: BookShelfProps) {
         <p className="small">{t("intro")}</p>
       </section>
       <input ref={picker} type="file" accept="application/pdf" hidden onChange={handleFile} />
-      <ul className="list rise-list" aria-label={t("listLabel")}>
+      <ul className="fit-grid library-list rise-list" aria-label={t("listLabel")}>
         {sources.map((s, i) => {
           const file = files[s.id];
           return (
-            <li key={s.id} style={{ "--i": i } as CSSProperties}>
+            <li key={s.id} className="card" style={{ "--i": i } as CSSProperties}>
               <span className="stack" style={{ gap: 2, minWidth: 0 }}>
                 <strong>{s.title}</strong>
                 <span className="small dim" style={{ overflowWrap: "anywhere" }}>

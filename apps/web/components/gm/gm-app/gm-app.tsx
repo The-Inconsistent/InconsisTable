@@ -1,7 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { canInCampaign, type Me } from "@inconsistable/core-schema";
 import type { ChecklistAnchor, ChecklistStep, Ruleset } from "@inconsistable/rules-engine";
@@ -45,6 +45,7 @@ import { pictureCount } from "@/lib/room-export/room-export";
 import type { RulesView } from "@/lib/rules-reader/rules-reader";
 import type { Spawnable } from "@/lib/scene-prep/scene-prep";
 import { resourceLabels } from "@/lib/spend-request/spend-request";
+import { localizeTests } from "@/lib/test-inputs/localize-state";
 
 type GmAppProps = {
   me: Me;
@@ -61,7 +62,7 @@ export function GmApp({ me, rules, view, spawnable, quick = false }: GmAppProps)
   const tTable = useTranslations("table");
   const tStatus = useTranslations("status");
   const {
-    state,
+    state: served,
     codex,
     online,
     send,
@@ -75,6 +76,11 @@ export function GmApp({ me, rules, view, spawnable, quick = false }: GmAppProps)
     history,
     watchHistory,
   } = useTable(me.campaignId);
+  // The api words Tests without a language; the page has the ruleset in the reader's.
+  const state = useMemo(
+    () => localizeTests({ state: served, ruleset: view?.ruleset ?? null }),
+    [served, view?.ruleset],
+  );
   const sources = view?.ruleset?.sources ?? NO_SOURCES;
   // Mounted here, not in BOOKS, so serving goes on while the GM is on another tab.
   const bookServer = useBookServer({ serveBooks, sources });

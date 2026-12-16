@@ -56,6 +56,8 @@ export type HarmPad = {
   members: Track | null;
   /** The int field counting injuries, when the profile has one. */
   injuries: Track | null;
+  /** The yes-or-no field one huge hit sets (`destroyed`), when the profile has one: RESTORE takes it back. */
+  destroyed: Track | null;
 };
 
 export function harmPadOf({
@@ -74,12 +76,15 @@ export function harmPadOf({
   const track = (id: string): Track => ({ id, label: ruleset.resources.find((r) => r.id === id)?.label ?? id });
   const members = harm.mob && combatant.members !== null ? track(harm.mob.members) : null;
   const injuries = profile.felled?.injuries;
-  const field = injuries ? ruleset.entities.find((e) => e.id === actor.entity)?.fields[injuries] : undefined;
+  const fields = ruleset.entities.find((e) => e.id === actor.entity)?.fields;
+  const fieldOf = (id: string | undefined): Track | null =>
+    id === undefined ? null : { id, label: fields?.[id]?.label ?? id };
   return {
     wounds: members ? { id: harm.wounds, label: members.label } : track(harm.wounds),
     shock: harm.shock ? { ...track(harm.shock), carried: harm.shock in actor.resources } : null,
     members,
-    injuries: injuries ? { id: injuries, label: field?.label ?? injuries } : null,
+    injuries: fieldOf(injuries),
+    destroyed: fieldOf(profile.destroyed?.field),
   };
 }
 

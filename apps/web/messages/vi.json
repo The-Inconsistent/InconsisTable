@@ -870,7 +870,9 @@
     "typeRefused": "Một số nguyên, từ 1 đến 100.",
     "setSize": "Đặt số lượng",
     "set": "Đặt",
-    "addInjury": "Thêm một {label} cho {name}"
+    "addInjury": "Thêm một {label} cho {name}",
+    "restore": "Khôi phục",
+    "restoreLabel": "Khôi phục {name}: không còn {label}"
   },
   "doneButton": {
     "label": "Xong: {name}"

@@ -162,3 +162,46 @@ func TestALoneNamedCreatureTakesItsNameBare(t *testing.T) {
 		}
 	})
 }
+
+// A spawn reads as one line in HISTORY and in the fight's log (house decision #238): what was spawned and how many, with
+// none of the creatures' own starting writes; Undo still reads the whole log and takes them back.
+func TestASpawnIsOneLineInTheLogs(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		p := newHealthPlay(t, tx)
+		gm := p.room.GM()
+		version := p.attachPack()
+		p.send(gm, map[string]any{"type": "encounter.start"})
+		made := p.send(gm, map[string]any{"type": "actor.spawn", "packVersionId": version, "key": "wolf", "count": 2.0, "name": "Sample Goblin"}).ID
+		ids := []string{p.spawned("Sample Goblin 1"), p.spawned("Sample Goblin 2")}
+		wrote := func() int {
+			return dbtest.Scalar[int](t, tx, `SELECT count(*)::int FROM session_event WHERE campaign_id = $1 AND type = 'delta'
+				AND action_id = $2 AND payload->'target'->>'actorId' = ANY($3::text[])`, p.room.ID, made, ids)
+		}
+		if wrote() == 0 {
+			t.Fatalf("the spawn logged no starting writes: the test would prove nothing")
+		}
+		history := dbtest.Must[[]cs.HistoryLine](t)(ReadHistory(t.Context(), tx, gm))
+		fight := p.seatView(gm).State.Encounter.Log
+		if len(history) == 0 || history[0].ID != made || len(fight) == 0 || fight[0].ID != made {
+			t.Fatalf("the spawn is not the newest line: %+v / %+v", history, fight)
+		}
+		if s := history[0].Spawn; s == nil || s.Name != "Sample Goblin" || s.Count != 2 || len(history[0].Writes) != 0 {
+			t.Fatalf("HISTORY: spawn %+v, %d writes", history[0].Spawn, len(history[0].Writes))
+		}
+		if s := fight[0].Spawn; s == nil || s.Name != "Sample Goblin" || s.Count != 2 || len(fight[0].Writes) != 0 {
+			t.Fatalf("the fight's log: spawn %+v, %d writes", fight[0].Spawn, len(fight[0].Writes))
+		}
+
+		p.send(gm, map[string]any{"type": "event.undo", "actionId": made})
+		if n := dbtest.Scalar[int](t, tx, `SELECT count(*)::int FROM session_event WHERE campaign_id = $1 AND action_id = $2
+			AND type = 'delta' AND undone_by IS NULL`, p.room.ID, made); n != 0 {
+			t.Fatalf("after Undo %d writes of the spawn stand", n)
+		}
+		if n := dbtest.Scalar[int](t, tx, `SELECT count(*)::int FROM actor_field WHERE actor_id::text = ANY($1::text[])`, ids); n != 0 {
+			t.Fatalf("after Undo the creatures keep %d field rows", n)
+		}
+		if h := dbtest.Must[[]cs.HistoryLine](t)(ReadHistory(t.Context(), tx, gm)); !h[0].Undone || h[0].Spawn == nil {
+			t.Fatalf("the spawn's line after Undo: %+v", h[0])
+		}
+	})
+}

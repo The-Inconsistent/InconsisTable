@@ -2924,6 +2924,7 @@
     "gmRuns": "The [gm] runs {ally}",
     "itemGains": "{owner} gains {name}",
     "itemLoses": "{owner} loses {name}",
+    "spawn": "{count, plural, =1 {{name} added} other {# × {name} added}}",
     "itemGainsPlain": "{name} added",
     "itemLosesPlain": "{name} removed",
     "itemFitted": "{name} fitted",

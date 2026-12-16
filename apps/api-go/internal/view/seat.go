@@ -94,7 +94,7 @@ func seatHistory(whole, seat cs.LiveState, codex cs.Codex, compiled *engine.Comp
 				cut.Writes = append(cut.Writes, w)
 			}
 		}
-		if len(cut.Writes) > 0 || cut.Strike != nil {
+		if len(cut.Writes) > 0 || cut.Strike != nil || cut.Spawn != nil {
 			out = append(out, cut)
 		}
 	}

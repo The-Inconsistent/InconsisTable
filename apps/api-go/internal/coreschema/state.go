@@ -357,6 +357,11 @@ type (
 		Wounds     float64 `json:"wounds"`
 		Shock      float64 `json:"shock"`
 	}
+	// FightLogSpawn is what an action spawned (house decision #238): the name its creatures took and how many.
+	FightLogSpawn struct {
+		Name  string `json:"name"`
+		Count int    `json:"count"`
+	}
 	// FightLogLine is one logged action of the running fight (house decision #100): the round and the actor acting it
 	// left, whether Undo or TURN BACK took it back, the strike it was, and its writes.
 	FightLogLine struct {
@@ -365,6 +370,7 @@ type (
 		ActorID *string         `json:"actorId"`
 		Undone  bool            `json:"undone"`
 		Strike  *FightLogStrike `json:"strike,omitempty"`
+		Spawn   *FightLogSpawn  `json:"spawn,omitempty"`
 		Writes  []FightLogWrite `json:"writes"`
 	}
 	// HistoryLine is one logged action of the running session, for HISTORY (house decision #133): when it was taken,
@@ -374,6 +380,7 @@ type (
 		At     string          `json:"at"`
 		Undone bool            `json:"undone"`
 		Strike *FightLogStrike `json:"strike,omitempty"`
+		Spawn  *FightLogSpawn  `json:"spawn,omitempty"`
 		Writes []FightLogWrite `json:"writes"`
 	}
 	// HP is a combatant's health numbers.

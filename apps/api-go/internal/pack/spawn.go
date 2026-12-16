@@ -2,6 +2,7 @@ package pack
 
 import (
 	"context"
+	"encoding/json"
 	"maps"
 	"regexp"
 	"slices"
@@ -11,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/actor"
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/campaign/eventlog"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core"
 	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/encounter"
@@ -217,6 +219,9 @@ func Spawn(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result,
 	if err != nil {
 		return cs.Result{}, err
 	}
+	if err := logSpawn(ctx, tx, c, id, base, made); err != nil {
+		return cs.Result{}, err
+	}
 	if fight != nil {
 		// Its runner as an ally too (house decision #230); with no fight it is dropped. A followed entry, joining the party
 		// side, is run by the character it follows unless one is named or its category keeps it the GM's (#231).
@@ -235,4 +240,21 @@ func Spawn(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result,
 		}
 	}
 	return cs.Done(id), nil
+}
+
+// logSpawn writes what was spawned as an event of its own beside the creatures' starting writes, under the same action
+// (house decision #238): not a delta, so Undo never reads it; HISTORY and the fight's log word it as one line and leave
+// out the writes of these actors.
+func logSpawn(ctx context.Context, tx core.Conn, c cs.Ctx, actionID, name string, actorIDs []string) error {
+	sessionID, err := eventlog.RunningSessionID(ctx, tx, c.CampaignID)
+	if err != nil {
+		return err
+	}
+	body, err := json.Marshal(map[string]any{"name": name, "count": len(actorIDs), "actorIds": actorIDs})
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO session_event (campaign_id, session_id, type, action_id, seat_user_id, payload)
+		VALUES ($1, $2, 'spawn', $3, $4, $5)`, c.CampaignID, sessionID, actionID, c.UserID, body)
+	return err
 }

@@ -2924,6 +2924,7 @@
     "gmRuns": "[GM] điều khiển {ally}",
     "itemGains": "{owner} nhận {name}",
     "itemLoses": "{owner} mất {name}",
+    "spawn": "{count, plural, =1 {Thêm {name}} other {Thêm # × {name}}}",
     "itemGainsPlain": "Đã thêm {name}",
     "itemLosesPlain": "Đã bỏ {name}",
     "itemFitted": "Đã lắp {name}",

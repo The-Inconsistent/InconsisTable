@@ -1727,6 +1727,8 @@
     "aCharacter": "a [character]",
     "changeLabel": "Change the roll of {name}",
     "reportLabel": "Report a roll for {name}",
+    "cancelLabel": "Stop reporting for {name}",
+    "cancel": "Cancel",
     "change": "Change",
     "report": "Report",
     "close": "Close",
@@ -2316,7 +2318,8 @@
     "empty": "No adventures yet. Name one, then add its [scene*].",
     "noScenes": "No [scene*] yet.",
     "loose": "[Scene*] outside an adventure",
-    "pickScene": "Pick a [scene] on the board, then open it.",
+    "toBoard": "← Board",
+    "reorder": "Reorder",
     "moveUp": "Move {title} up",
     "moveDown": "Move {title} down",
     "testsCount": "{count, plural, one {# Test} other {# Tests}}",
@@ -2450,10 +2453,9 @@
     "pickedRows": "Picked {field}",
     "switchRow": "{label}: {row}",
     "board": {
-      "pick": "[Scene] {number}, {title}",
       "ready": "Ready",
       "toFix": "{count} to fix",
-      "exit": "To {label}",
+      "exit": "→ {scene}",
       "nowhere": "{label} leads nowhere",
       "moveUp": "Move {title} up",
       "moveDown": "Move {title} down"
@@ -2472,7 +2474,6 @@
       "toFix": "{count, plural, one {# thing to fix} other {# things to fix}}",
       "fixField": "Fill {label}",
       "fixExit": "Exit ''{label}'' leads nowhere",
-      "open": "Open",
       "run": "Run from here"
     },
     "page": {
@@ -2854,6 +2855,7 @@
       "naturalShift": "Natural faces shift the result",
       "inputs": "Inputs",
       "inputOptions": "Input options",
+      "inputDefaults": "Input defaults",
       "pool": "Pool",
       "die": "Die sides",
       "shift": "Shiftable band",

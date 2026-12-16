@@ -5,7 +5,7 @@ import type { TestDef } from "@inconsistable/core-schema";
 import { compileRuleset, Ruleset } from "@inconsistable/rules-engine";
 import { SAMPLE_D20 } from "../../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 
-import { calledWords, draftOf, missingInputs, testWords, toInputs } from "./test-inputs.ts";
+import { calledWords, draftOf, missingInputs, startDraft, testWords, toInputs } from "./test-inputs.ts";
 
 // The invented d20 fixture's `check` as the GM's state carries it: a choice of ability and a whole-number target.
 const rules = Ruleset.parse(SAMPLE_D20);
@@ -67,6 +67,12 @@ test("a mark is sent only when it is on (house decision #80)", () => {
     ok: true,
     inputs: { ability: "str", dc: 10 },
   });
+});
+
+test("the call form starts on each picker's first option and the ruleset's numbers (house decision #236)", () => {
+  assert.deepEqual(startDraft(withSwitch), { ability: "str" });
+  const start = startDraft({ ...check, inputDefaults: { dc: 0 } });
+  assert.deepEqual(toInputs({ def: check, draft: start }), { ok: true, inputs: { ability: "str", dc: 0 } });
 });
 
 test("the call form's reading: a whole number, a filled text, extras dropped", () => {

@@ -60,75 +60,26 @@ export function RulesPanel({ me, send, data, state, ruleset, books, requestPage,
   const mine = pinned ? data.packs.packs.filter((p) => p.rulesetSlug === pinned.slug) : [];
 
   return (
-    <div className="stack" style={{ gap: 24, maxWidth: 640 }}>
-      <section className="stack">
-        <h2 className="head">{t("ruleset")}</h2>
-        {pinned ? (
-          <p>
-            <strong>{pinned.slug}</strong> <span className="chip">{pinned.version}</span>
-          </p>
-        ) : (
-          <p className="dim">{t("noRuleset")}</p>
-        )}
-        {canEdit &&
-          (versions.length === 0 ? (
-            <p className="dim">{t.rich("importFirst", { link: (chunks) => <a href="/library">{chunks}</a> })}</p>
+    <div className="stack" style={{ gap: 24 }}>
+      <div className="fit-grid">
+        <section className="card">
+          <h2 className="head">{t("ruleset")}</h2>
+          {pinned ? (
+            <p>
+              <strong>{pinned.slug}</strong> <span className="chip">{pinned.version}</span>
+            </p>
           ) : (
-            <div className="row" style={{ alignItems: "end" }}>
-              <label>
-                {t("myRulesets")}
-                <select id="rules-pick" value={pick} onChange={handlePick}>
-                  {versions.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                className="btn primary"
-                disabled={busy === "pin" || pick === pinned?.versionId}
-                onClick={() => act({ key: "pin", action: { type: "campaign.setRuleset", rulesetVersionId: pick } })}
-              >
-                {pinned ? t("switchTo") : t("pin")}
-              </button>
-              {pinned && (
-                <button
-                  className="btn"
-                  disabled={busy === "pin"}
-                  onClick={() => act({ key: "pin", action: { type: "campaign.unpinRuleset" } })}
-                >
-                  {t("unpin")}
-                </button>
-              )}
-            </div>
-          ))}
-        {errors.pin && (
-          <p className="error" role="alert">
-            {errors.pin}
-          </p>
-        )}
-      </section>
-
-      <section className="stack" id={anchorId("world")} tabIndex={-1}>
-        <h2 className="head">{t("world")}</h2>
-        {world ? (
-          <p>
-            <strong>{world.name}</strong> {canEdit && <span className="chip">{world.version}</span>}
-          </p>
-        ) : (
-          <p className="dim">{t("noWorld")}</p>
-        )}
-        {canEdit && (
-          <div className="row" style={{ alignItems: "end" }}>
-            {worldVersions.length === 0 ? (
-              <p className="dim">{t.rich("importWorldFirst", { link: (chunks) => <a href="/library">{chunks}</a> })}</p>
+            <p className="dim">{t("noRuleset")}</p>
+          )}
+          {canEdit &&
+            (versions.length === 0 ? (
+              <p className="dim">{t.rich("importFirst", { link: (chunks) => <a href="/library">{chunks}</a> })}</p>
             ) : (
-              <>
+              <div className="row" style={{ alignItems: "end" }}>
                 <label>
-                  {t("myWorlds")}
-                  <select id="world-pick" value={worldPick} onChange={handleWorldPick}>
-                    {worldVersions.map((v) => (
+                  {t("myRulesets")}
+                  <select id="rules-pick" value={pick} onChange={handlePick}>
+                    {versions.map((v) => (
                       <option key={v.id} value={v.id}>
                         {v.label}
                       </option>
@@ -137,41 +88,94 @@ export function RulesPanel({ me, send, data, state, ruleset, books, requestPage,
                 </label>
                 <button
                   className="btn primary"
-                  disabled={busy === "world" || worldPick === world?.versionId}
-                  onClick={() =>
-                    act({ key: "world", action: { type: "campaign.setWorld", worldVersionId: worldPick } })
-                  }
+                  disabled={busy === "pin" || pick === pinned?.versionId}
+                  onClick={() => act({ key: "pin", action: { type: "campaign.setRuleset", rulesetVersionId: pick } })}
                 >
-                  {t("wearWorld")}
+                  {pinned ? t("switchTo") : t("pin")}
                 </button>
-              </>
-            )}
-            {state.campaign.worldVersionId !== null && (
-              <button
-                className="btn"
-                disabled={busy === "world"}
-                onClick={() => act({ key: "world", action: { type: "campaign.unsetWorld" } })}
-              >
-                {t("takeOffWorld")}
-              </button>
-            )}
-          </div>
-        )}
-        {errors.world && (
-          <p className="error" role="alert">
-            {errors.world}
-          </p>
-        )}
-      </section>
+                {pinned && (
+                  <button
+                    className="btn"
+                    disabled={busy === "pin"}
+                    onClick={() => act({ key: "pin", action: { type: "campaign.unpinRuleset" } })}
+                  >
+                    {t("unpin")}
+                  </button>
+                )}
+              </div>
+            ))}
+          {errors.pin && (
+            <p className="error" role="alert">
+              {errors.pin}
+            </p>
+          )}
+        </section>
 
-      <CampaignSettings
-        ruleset={ruleset}
-        state={state}
-        send={send}
-        canEdit={canInCampaign({ ctx: me, perm: "campaign:update" })}
-        books={books}
-        requestPage={requestPage}
-      />
+        <section className="card" id={anchorId("world")} tabIndex={-1}>
+          <h2 className="head">{t("world")}</h2>
+          {world ? (
+            <p>
+              <strong>{world.name}</strong> {canEdit && <span className="chip">{world.version}</span>}
+            </p>
+          ) : (
+            <p className="dim">{t("noWorld")}</p>
+          )}
+          {canEdit && (
+            <div className="row" style={{ alignItems: "end" }}>
+              {worldVersions.length === 0 ? (
+                <p className="dim">
+                  {t.rich("importWorldFirst", { link: (chunks) => <a href="/library">{chunks}</a> })}
+                </p>
+              ) : (
+                <>
+                  <label>
+                    {t("myWorlds")}
+                    <select id="world-pick" value={worldPick} onChange={handleWorldPick}>
+                      {worldVersions.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    className="btn primary"
+                    disabled={busy === "world" || worldPick === world?.versionId}
+                    onClick={() =>
+                      act({ key: "world", action: { type: "campaign.setWorld", worldVersionId: worldPick } })
+                    }
+                  >
+                    {t("wearWorld")}
+                  </button>
+                </>
+              )}
+              {state.campaign.worldVersionId !== null && (
+                <button
+                  className="btn"
+                  disabled={busy === "world"}
+                  onClick={() => act({ key: "world", action: { type: "campaign.unsetWorld" } })}
+                >
+                  {t("takeOffWorld")}
+                </button>
+              )}
+            </div>
+          )}
+          {errors.world && (
+            <p className="error" role="alert">
+              {errors.world}
+            </p>
+          )}
+        </section>
+
+        <CampaignSettings
+          ruleset={ruleset}
+          state={state}
+          send={send}
+          canEdit={canInCampaign({ ctx: me, perm: "campaign:update" })}
+          books={books}
+          requestPage={requestPage}
+        />
+      </div>
 
       <section className="stack" id={anchorId("packs")} tabIndex={-1}>
         <h2 className="head">{t("packs")}</h2>
@@ -192,7 +196,7 @@ export function RulesPanel({ me, send, data, state, ruleset, books, requestPage,
           </p>
         )}
         {pinned && canEdit && (
-          <ul className="stack library-list">
+          <ul className="fit-grid library-list">
             {mine.map((p) => {
               const latest = p.versions[0];
               const on = attached.find((a) => a.slug === p.slug);

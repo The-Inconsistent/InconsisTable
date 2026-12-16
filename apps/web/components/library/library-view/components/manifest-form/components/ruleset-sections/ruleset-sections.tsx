@@ -231,6 +231,7 @@ function TestBody({ path }: { path: Path }) {
     <>
       <RawField path={path} field="inputs" />
       <RawField path={path} field="inputOptions" />
+      <RawField path={path} field="inputDefaults" />
     </>
   );
   if (kind === "sumVsTarget") {

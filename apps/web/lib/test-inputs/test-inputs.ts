@@ -27,6 +27,19 @@ function readInput(input: TestInput, v: string | boolean | undefined): Read {
   return { ok: true, value: v.trim() };
 }
 
+/**
+ * What the call form holds before the GM touches it (house decision #236): every picker on its first option, in every
+ * ruleset, and a whole number at the ruleset's default. A prepared line never starts so: its blank means "ask at send".
+ */
+export function startDraft(def: TestDef): InputDraft {
+  const out: InputDraft = {};
+  for (const { id, options } of def.inputs) {
+    const start = options?.[0] ?? def.inputDefaults?.[id];
+    if (start !== undefined) out[id] = String(start);
+  }
+  return out;
+}
+
 /** Every input the Test declares, read from the draft; the first one that can't be sent stops it. */
 export function toInputs({ def, draft }: { def: TestDef; draft: InputDraft }): Filled {
   const out: TestInputs = {};

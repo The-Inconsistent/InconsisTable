@@ -54,8 +54,24 @@ export function newestRevealed(entries: readonly CodexEntry[]): CodexEntry[] {
   return [...entries].sort((a, b) => (b.revealedAt ?? "").localeCompare(a.revealedAt ?? ""));
 }
 
+/** The rows as a tree again, for a list that draws each entry with what is inside it. */
+export function nested(rows: readonly TreeRow[]): Branch[] {
+  const roots: Branch[] = [];
+  const path: Branch[] = [];
+  for (const row of rows) {
+    const branch = { ...row, children: [] };
+    path.length = row.depth;
+    (path.at(-1)?.children ?? roots).push(branch);
+    path.push(branch);
+  }
+  return roots;
+}
+
 /** One row of a drawn tree: the entry, how deep it sits (0 for a root) and how many entries sit anywhere inside it. */
 export type TreeRow = { entry: CodexEntry; depth: number; inside: number };
+
+/** A row with the rows drawn inside it (none while it is folded). */
+export type Branch = TreeRow & { children: Branch[] };
 
 // The entries as a tree, depth first: each under its parent, siblings by position. An entry whose parent is not among
 // them (hidden from the seat, or filtered out) is a root; roots keep the order given (house decision #69).

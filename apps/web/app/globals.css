@@ -193,32 +193,36 @@ span.mention {
   border-inline-start: 1px dotted var(--line);
   padding-inline-start: 8px;
 }
-/* The GM's codex: the list beside the open entry from 768px (two fifths of the width, never under 280px), stacked on a
-   phone. A row reads in two lines in the common case: the title (two lines at most, cut between words), then the kind,
-   the field chips and the visibility as one line that wraps as a group. */
-.codex-layout {
+/* The GM's codex: entries as cards across the width, each opening the side drawer. A card reads in two lines in the
+   common case: the title (two lines at most, cut between words), then the kind, the field chips and the visibility as
+   one line that wraps as a group. An entry with others showing inside it takes the row, its own under it. */
+.codex-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
-  gap: calc(var(--gap) * 1.6);
-  align-items: start;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
 }
-@media (min-width: 768px) {
-  .codex-layout {
-    grid-template-columns: minmax(280px, 2fr) minmax(0, 3fr);
-  }
+.codex-grid.tree-child {
+  margin-block-start: 8px;
+  padding-inline-start: 12px;
 }
-.codex-layout > * {
+.codex-grid > li {
   min-width: 0;
 }
-.codex-list > li {
-  flex-wrap: wrap;
+.codex-grid > li[data-branch] {
+  grid-column: 1 / -1;
 }
-/* Under a row: who reads it and the one-tap reveal (#218), on a line of their own. */
-.codex-row-acts {
-  flex: 1 0 100%;
+.codex-grid > li:not([data-branch]) > .codex-cell,
+.codex-grid > li > .codex-row {
+  width: 100%;
+  height: 100%;
+}
+.codex-cell {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
+  gap: 8px;
+  align-items: stretch;
 }
 .reach-chip {
   min-height: 32px;
@@ -612,6 +616,27 @@ fieldset {
     var(--wax) 55%,
     var(--wood-0)
   );
+}
+/* Cards that share the whole width however few they are: unlike .grid, an empty track is given to the cards there. */
+.fit-grid {
+  display: grid;
+  gap: calc(var(--gap) * 1.6);
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.fit-grid > * {
+  min-width: 0;
+}
+/* BOOKS: what this device serves beside the books from 768px, above them on a phone. */
+.book-shelf {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+@media (min-width: 768px) {
+  .book-shelf {
+    grid-template-columns: minmax(280px, 2fr) minmax(0, 3fr);
+  }
 }
 .grid > .card:nth-child(odd) {
   transform: rotate(-0.3deg);
@@ -2321,6 +2346,11 @@ summary {
   border-bottom: 1px dotted var(--line);
   font-size: calc(var(--fs-body) + 1px);
 }
+.entry-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
 .sheet-row:last-child {
   border-bottom: 0;
 }
@@ -3586,6 +3616,17 @@ summary {
   min-height: 56px;
   justify-content: center;
   font-size: 20px;
+}
+/* The card's width goes to its takers side by side; the one being reported takes the row, its pad as wide as a hand. */
+.call-card [data-reporting] {
+  grid-column: 1 / -1;
+}
+.call-card .outcome-pad {
+  max-width: 480px;
+}
+.call-card .roll-line {
+  flex: 1 1 0; /* REPORT stays beside the name */
+  min-width: 0;
 }
 /* Cards and faces are dealt onto the table when they appear; the faces one after another. */
 .roll-card,
@@ -4879,49 +4920,27 @@ textarea.mf-json {
 .scene-strip .btn[aria-current] {
   font-weight: 800;
 }
-/* PREP's scene board: scenes on a spine in play order; the glance sits beside it from 1024px, under it below. */
-.scene-board-wrap {
-  container-type: inline-size;
+/* An outline, since a World may give its buttons their own shadow. */
+.scene-strip .btn[aria-current]:not(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
-.scene-board-wrap > .scene-board-body {
-  display: grid;
-  gap: calc(var(--gap) * 1.4);
-  min-width: 0;
-}
-/* Beside the board once the column holds both (the full width while no scene page is open), under it otherwise. */
-@container (min-width: 40rem) {
-  .scene-board-body:has(.scene-glance) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
-    align-items: start;
-  }
-}
+/* PREP's scene board: an adventure's scenes as cards across the width, read left to right in play order. */
 .scene-board {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   gap: var(--gap);
-  position: relative;
-}
-.scene-board::before {
-  content: "";
-  position: absolute;
-  left: 15px;
-  top: 8px;
-  bottom: 8px;
-  width: 2px;
-  background: var(--line);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
 }
 .scene-card {
-  position: relative;
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto;
-  gap: 8px;
-  align-items: start;
+  grid-template-rows: 1fr auto;
+  gap: 6px;
   min-width: 0;
 }
 .scene-node {
-  z-index: 1;
   display: grid;
   place-items: center;
   width: 32px;
@@ -4931,37 +4950,68 @@ textarea.mf-json {
   background: var(--paper);
   font-weight: 700;
 }
-.scene-card[data-selected] .scene-node {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
-}
 .scene-pick {
   display: grid;
-  gap: 4px;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 6px 10px;
+  align-content: start;
+  align-items: center;
   min-width: 0;
   min-height: var(--tap);
-  padding: 8px 10px;
-  text-align: left;
+  padding: 10px;
+  font: inherit;
+  text-align: start;
   color: var(--ink);
   background: transparent;
   border: 1px solid var(--line);
   border-radius: var(--radius-btn);
+  cursor: pointer;
 }
-.scene-card[data-selected] .scene-pick {
-  border-color: var(--accent);
-  box-shadow: inset 4px 0 0 var(--accent);
+/* Under the number and the title, every line has the card's width. */
+.scene-pick > :nth-child(n + 3) {
+  grid-column: 1 / -1;
 }
 .scene-title,
-.scene-tagline {
+.scene-tagline,
+.scene-to {
   overflow-wrap: anywhere;
 }
-.scene-steps {
-  flex-wrap: nowrap;
+.scene-title {
+  font-size: var(--fs-name);
 }
-.chip[data-exit="nowhere"] {
-  border-style: dashed;
+.scene-to {
+  font-weight: 700;
+}
+.scene-to[data-exit="nowhere"] {
+  justify-self: start;
+  padding: 2px 8px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
   font-weight: 800;
+}
+/* PREP's scene page: a declared field is read as prose under its label, not as a number at the row's end. */
+.scene-main {
+  min-width: 0;
+}
+.scene-main > .scene-part:first-child,
+.scene-side .scene-part:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.scene-page .sheet-row[data-field="value"] {
+  display: grid;
+  gap: 2px;
+  justify-content: start;
+  min-height: 0;
+}
+.scene-page .sheet-row[data-field="value"] > span {
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+}
+.scene-page .sheet-row[data-field="value"] > .entry-value {
+  max-width: 68ch;
+  font-weight: 400;
+  text-align: start;
 }
 .scene-glance ul.row {
   list-style: none;

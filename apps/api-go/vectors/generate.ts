@@ -2938,6 +2938,25 @@ const CRAFTED: object[] = [
       },
     },
   },
+  // What the call form starts an int input at (house decision #236): whole numbers, int inputs only, no cite asked.
+  {
+    tests: {
+      t: { ...sumTest, inputs: { dc: "int", bonus: "int" }, inputDefaults: { dc: 3, bonus: 0 } },
+      p: { ...poolTest, inputs: { dc: "int" }, inputDefaults: { dc: -1 } },
+      r: { ...reportedTest(["a", "b"]), inputs: { n: "int" }, inputDefaults: { n: 2 } },
+    },
+  },
+  {
+    tests: {
+      t: {
+        ...sumTest,
+        inputs: { dc: "int", on: "bool", kind: "text" },
+        inputDefaults: { on: 1, kind: 2, gone: 3, dc: 4 },
+      },
+    },
+  },
+  { tests: { t: { ...sumTest, inputs: { dc: "int" }, inputDefaults: { dc: 1.5 } } } },
+  { tests: { t: { ...sumTest, inputs: { dc: "int" }, inputDefaults: { dc: "3" } } } },
   {
     sources: [{ id: "s", title: "T", license: "private" }],
     tests: { t: { ...reportedTest(["a", "b"]), cite: "p.1" } },

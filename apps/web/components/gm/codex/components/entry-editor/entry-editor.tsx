@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 
 import {
   HandoutLayout,
@@ -24,6 +24,7 @@ import { EntryFollow } from "@/components/gm/codex/components/entry-follow/entry
 import { ItemGive } from "@/components/gm/codex/components/item-give/item-give";
 import { RevealForm } from "@/components/gm/codex/components/reveal-form/reveal-form";
 import { RollInto } from "@/components/gm/codex/components/roll-into/roll-into";
+import { ShowButton } from "@/components/gm/codex/components/show-button/show-button";
 import { PrintEntry } from "@/components/print/print-entry/print-entry";
 import { Cite } from "@/components/ui/cite/cite";
 import { EntryFields, EntryReminders } from "@/components/ui/entry-fields/entry-fields";
@@ -33,6 +34,8 @@ import { HandoutDoc } from "@/components/ui/handout-doc/handout-doc";
 import { MentionText } from "@/components/ui/mention-text/mention-text";
 import { MentionTextarea } from "@/components/ui/mention-textarea/mention-textarea";
 import { PictureField } from "@/components/ui/picture-field/picture-field";
+import { RevealSwitch } from "@/components/ui/reveal-switch/reveal-switch";
+import { SideDrawer } from "@/components/ui/side-drawer/side-drawer";
 import { VisibilityBadge } from "@/components/gm/codex/components/visibility-badge/visibility-badge";
 import { useRoomHandouts } from "@/components/ui/room-handouts/room-handouts";
 import type { RequestPage } from "@/hooks/use-table/use-table";
@@ -52,9 +55,12 @@ type EntryEditorProps = {
   /** `give`: GIVE and TAKE BACK a follower (`character:edit:any`); `field`: ADD TO FIGHT (`encounter:run`). */
   can: { write: boolean; secrets: boolean; reveal: boolean; give: boolean; field: boolean };
   /** The room's characters and its fight, for a follower's GIVE and ADD TO FIGHT (house decisions #229, #231). */
-  state: Pick<LiveState, "actors" | "encounter">;
+  state: Pick<LiveState, "actors" | "campaign" | "encounter">;
   act: (a: ActionInput) => Promise<ActionResult>;
   onDeleted: () => void;
+  /** The last action's refusal, said in the drawer. */
+  error: string | null;
+  onClose: () => void;
   /** The manifest as this seat reads it: the entry's declared fields (house decision #71). */
   ruleset: Ruleset | null;
   /** Pack entries this seat already read, to name a ref. */
@@ -68,13 +74,27 @@ type EntryEditorProps = {
   spawnable?: Spawnable | null;
 };
 
-// One entry open: its title, where it sits, its declared fields, a handout's layout and header, body and (for a seat that
+// One entry open, in the side drawer: who reads it and the reveal in the head, SAVE in the foot; its title, where it sits, its declared fields, a handout's layout and header, body and (for a seat that
 // may read them) GM notes, who sees it, and delete.
 export function EntryEditor(props: EntryEditorProps) {
-  const { entry, characters, entries, onOpenEntry, can, act, onDeleted, ruleset, campaignId, known, campaign } = props;
+  const {
+    entry,
+    characters,
+    entries,
+    onOpenEntry,
+    can,
+    act,
+    onDeleted,
+    onClose,
+    ruleset,
+    campaignId,
+    known,
+    campaign,
+  } = props;
   const titleRoll = ruleset?.codex?.kinds[entry.kind]?.titleRoll;
   const t = useTranslations("codex");
   const tHandout = useTranslations("handout");
+  const tSheet = useTranslations("bottomSheet");
   const handouts = useRoomHandouts();
   const [draft, setDraft] = useState<EntryDraft>({
     title: entry.title,
@@ -94,6 +114,13 @@ export function EntryEditor(props: EntryEditorProps) {
   const hasMention = splitMentions(draft.body).some((p) => "id" in p);
   const dirty = (Object.keys(patch).length > 0 || fields !== null) && draft.title.trim() !== "";
   const parents = parentOptions({ entries, entry });
+
+  const archived = props.state.campaign.archived;
+  const reveal = useRef<HTMLDivElement>(null);
+  const readers = props.state.actors.filter((a) => entry.audience.includes(a.id)).map((a) => a.name);
+
+  // READERS: a chosen reach is changed in the reveal form, never by the one-tap switch.
+  const handleReaders = () => reveal.current?.scrollIntoView({ block: "nearest" });
 
   // A text field of the draft.
   const handleField =
@@ -142,222 +169,255 @@ export function EntryEditor(props: EntryEditorProps) {
   };
 
   return (
-    <section className="card stack" aria-label={entry.title} style={{ minWidth: 0 }}>
-      <div className="row between">
-        <span className="dim small">{t(`kind.${entry.kind}`)}</span>
-        <VisibilityBadge entry={entry} />
-      </div>
-      <EntryPath entries={entries} entry={entry} onOpen={onOpenEntry} />
-      {entry.status && (
-        <label className="stack">
-          {t("statusLabel")}
-          <select id="codex-status" value={entry.status} onChange={handleStatus} disabled={!can.write}>
-            {QuestStatus.options.map((s) => (
-              <option key={s} value={s}>
-                {t(`status.${s}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <label className="stack">
-        {t("titleLabel")}
-        <input
-          id="codex-title"
-          value={draft.title}
-          onChange={handleField("title")}
-          maxLength={200}
-          disabled={!can.write}
-        />
-      </label>
-      {titleRoll && can.write && (
-        <RollInto
-          key={rollFor({ roll: titleRoll, fields: fieldsDraft }).tables.join()}
-          roll={rollFor({ roll: titleRoll, fields: fieldsDraft })}
-          ruleset={ruleset}
-          label={t("titleLabel")}
-          act={act}
-          disabled={false}
-          onRolled={(title) => title && setDraft({ ...draft, title: title.slice(0, 200) })}
-        />
-      )}
-      {entry.source && (
-        <p className="row small dim" data-field="source">
-          <span>{t("madeFrom", { key: entry.source.key })}</span>
-          {entry.source.cite && <Cite cite={entry.source.cite} />}
-        </p>
-      )}
-      {(parents.length > 0 || entry.parentId !== null) && (
-        <label className="stack">
-          {t("insideLabel")}
-          <select id="codex-parent" value={entry.parentId ?? ""} onChange={handleParent} disabled={!can.write}>
-            <option value="">{t("insideNone")}</option>
-            {parents.map(({ entry: p, depth }) => (
-              <option key={p.id} value={p.id}>
-                {" ".repeat(depth * 3)}
-                {p.title}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {can.write && <EntryReminders ruleset={ruleset} entry={entry} campaign={campaign} />}
-      {can.write ? (
-        <EntryFieldsForm
-          ruleset={ruleset}
-          fields={declared}
-          draft={fieldsDraft}
-          onChange={handleDeclared}
-          campaignId={campaignId}
-          known={known}
-          disabled={false}
-          entryId={entry.id}
-          entries={entries}
-          onOpenEntry={onOpenEntry}
-          act={act}
-          campaign={campaign}
-          terms={
-            ruleset && props.books && props.requestPage
-              ? { ruleset, books: props.books, requestPage: props.requestPage }
-              : undefined
-          }
-        />
-      ) : (
-        <EntryFields
-          ruleset={ruleset}
-          entry={entry}
-          campaignId={campaignId}
-          known={known}
-          entries={entries}
-          onOpenEntry={onOpenEntry}
-        />
-      )}
-      {draft.layout !== undefined && (
+    <SideDrawer
+      label={entry.title}
+      closeLabel={tSheet("closeLabel", { title: entry.title })}
+      onClose={onClose}
+      // Escape never throws away what was typed: with something to save, only CLOSE puts the drawer away.
+      paused={dirty}
+      actions={
+        can.write && (
+          <button className="btn primary" disabled={!dirty} onClick={handleSave}>
+            {t("save")}
+          </button>
+        )
+      }
+      head={
         <>
+          <h2 className="head">{entry.title}</h2>
+          {/* Who reads it (a listed reach opens the names) and the one-tap reveal (house decision #137). */}
+          <div className="row small">
+            <span className="dim">{t(`kind.${entry.kind}`)}</span>
+            <VisibilityBadge entry={entry} names={readers} />
+            {can.reveal && !archived && (
+              <>
+                <RevealSwitch entry={entry} act={act} onListed={handleReaders} />
+                <ShowButton entry={entry} characters={characters} act={act} />
+              </>
+            )}
+          </div>
+        </>
+      }
+    >
+      <div className="side-drawer-body stack">
+        {props.error && (
+          <p className="error" role="alert">
+            {props.error}
+          </p>
+        )}
+        <EntryPath entries={entries} entry={entry} onOpen={onOpenEntry} />
+        {entry.status && (
           <label className="stack">
-            {tHandout("layoutLabel")}
-            <select id="codex-layout" value={draft.layout} onChange={handleLayout} disabled={!can.write}>
-              {offeredLayouts({ handouts, current: entry.layout }).map((l) => (
-                <option key={l} value={l}>
-                  {handouts?.names[l] ?? tHandout(`layout.${l}`)}
+            {t("statusLabel")}
+            <select id="codex-status" value={entry.status} onChange={handleStatus} disabled={!can.write}>
+              {QuestStatus.options.map((s) => (
+                <option key={s} value={s}>
+                  {t(`status.${s}`)}
                 </option>
               ))}
             </select>
           </label>
-          <label className="stack">
-            {tHandout("headerLabel")}
-            <input
-              id="codex-header"
-              value={draft.header ?? ""}
-              onChange={handleField("header")}
-              maxLength={120}
-              disabled={!can.write}
-            />
-          </label>
-        </>
-      )}
-      <label className="stack">
-        {t("body")}
-        <MentionTextarea
-          id="codex-body"
-          rows={6}
-          value={draft.body}
-          onChange={(body) => setDraft({ ...draft, body })}
-          entries={entries}
-          selfId={entry.id}
-          maxLength={20_000}
-          disabled={!can.write}
-        />
-      </label>
-      {draft.layout !== undefined ? (
-        <section className="stack" aria-label={tHandout("preview")}>
-          <span className="dim small">{tHandout("preview")}</span>
-          <HandoutDoc
-            layout={draft.layout}
-            header={draft.header ?? ""}
-            title={draft.title}
-            body={draft.body}
-            entries={entries}
-            onOpen={onOpenEntry}
+        )}
+        <label className="stack">
+          {t("titleLabel")}
+          <input
+            id="codex-title"
+            value={draft.title}
+            onChange={handleField("title")}
+            maxLength={200}
+            disabled={!can.write}
           />
-        </section>
-      ) : (
-        hasMention && (
-          <p className="dim" style={{ whiteSpace: "pre-wrap" }}>
-            <MentionText body={draft.body} entries={entries} onOpen={onOpenEntry} />
+        </label>
+        {titleRoll && can.write && (
+          <RollInto
+            key={rollFor({ roll: titleRoll, fields: fieldsDraft }).tables.join()}
+            roll={rollFor({ roll: titleRoll, fields: fieldsDraft })}
+            ruleset={ruleset}
+            label={t("titleLabel")}
+            act={act}
+            disabled={false}
+            onRolled={(title) => title && setDraft({ ...draft, title: title.slice(0, 200) })}
+          />
+        )}
+        {entry.source && (
+          <p className="row small dim" data-field="source">
+            <span>{t("madeFrom", { key: entry.source.key })}</span>
+            {entry.source.cite && <Cite cite={entry.source.cite} />}
           </p>
-        )
-      )}
-      {can.secrets && (
-        <label className="stack sealed">
-          {t("gmNotes")}
-          <textarea
-            id="codex-gm-notes"
-            rows={4}
-            value={draft.gmNotes}
-            onChange={handleField("gmNotes")}
+        )}
+        {(parents.length > 0 || entry.parentId !== null) && (
+          <label className="stack">
+            {t("insideLabel")}
+            <select id="codex-parent" value={entry.parentId ?? ""} onChange={handleParent} disabled={!can.write}>
+              <option value="">{t("insideNone")}</option>
+              {parents.map(({ entry: p, depth }) => (
+                <option key={p.id} value={p.id}>
+                  {" ".repeat(depth * 3)}
+                  {p.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {can.write && <EntryReminders ruleset={ruleset} entry={entry} campaign={campaign} />}
+        {can.write ? (
+          <EntryFieldsForm
+            ruleset={ruleset}
+            fields={declared}
+            draft={fieldsDraft}
+            onChange={handleDeclared}
+            campaignId={campaignId}
+            known={known}
+            disabled={false}
+            entryId={entry.id}
+            entries={entries}
+            onOpenEntry={onOpenEntry}
+            act={act}
+            campaign={campaign}
+            terms={
+              ruleset && props.books && props.requestPage
+                ? { ruleset, books: props.books, requestPage: props.requestPage }
+                : undefined
+            }
+          />
+        ) : (
+          <EntryFields
+            ruleset={ruleset}
+            entry={entry}
+            campaignId={campaignId}
+            known={known}
+            entries={entries}
+            onOpenEntry={onOpenEntry}
+          />
+        )}
+        {draft.layout !== undefined && (
+          <>
+            <label className="stack">
+              {tHandout("layoutLabel")}
+              <select id="codex-layout" value={draft.layout} onChange={handleLayout} disabled={!can.write}>
+                {offeredLayouts({ handouts, current: entry.layout }).map((l) => (
+                  <option key={l} value={l}>
+                    {handouts?.names[l] ?? tHandout(`layout.${l}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="stack">
+              {tHandout("headerLabel")}
+              <input
+                id="codex-header"
+                value={draft.header ?? ""}
+                onChange={handleField("header")}
+                maxLength={120}
+                disabled={!can.write}
+              />
+            </label>
+          </>
+        )}
+        <label className="stack">
+          {t("body")}
+          <MentionTextarea
+            id="codex-body"
+            rows={6}
+            value={draft.body}
+            onChange={(body) => setDraft({ ...draft, body })}
+            entries={entries}
+            selfId={entry.id}
             maxLength={20_000}
             disabled={!can.write}
           />
         </label>
-      )}
-      {can.write && (
-        <div className="row">
-          <button className="btn primary" disabled={!dirty} onClick={handleSave}>
-            {t("save")}
-          </button>
-          {confirming ? (
-            <>
-              {withScenes && (
-                <input
-                  aria-label={t("typeToDeleteScenes")}
-                  placeholder={entry.title}
-                  value={typedTitle}
-                  onChange={(e) => setTypedTitle(e.target.value)}
-                />
-              )}
-              <button
-                className="btn"
-                disabled={withScenes && typedTitle.trim() !== entry.title.trim()}
-                onClick={handleDelete}
-              >
-                {t("confirmDelete", { title: entry.title })}
+        {draft.layout !== undefined ? (
+          <section className="stack" aria-label={tHandout("preview")}>
+            <span className="dim small">{tHandout("preview")}</span>
+            <HandoutDoc
+              layout={draft.layout}
+              header={draft.header ?? ""}
+              title={draft.title}
+              body={draft.body}
+              entries={entries}
+              onOpen={onOpenEntry}
+            />
+          </section>
+        ) : (
+          hasMention && (
+            <p className="dim" style={{ whiteSpace: "pre-wrap" }}>
+              <MentionText body={draft.body} entries={entries} onOpen={onOpenEntry} />
+            </p>
+          )
+        )}
+        {can.secrets && (
+          <label className="stack sealed">
+            {t("gmNotes")}
+            <textarea
+              id="codex-gm-notes"
+              rows={4}
+              value={draft.gmNotes}
+              onChange={handleField("gmNotes")}
+              maxLength={20_000}
+              disabled={!can.write}
+            />
+          </label>
+        )}
+        {can.write && (
+          <div className="row">
+            {confirming ? (
+              <>
+                {withScenes && (
+                  <input
+                    aria-label={t("typeToDeleteScenes")}
+                    placeholder={entry.title}
+                    value={typedTitle}
+                    onChange={(e) => setTypedTitle(e.target.value)}
+                  />
+                )}
+                <button
+                  className="btn"
+                  disabled={withScenes && typedTitle.trim() !== entry.title.trim()}
+                  onClick={handleDelete}
+                >
+                  {t("confirmDelete", { title: entry.title })}
+                </button>
+                <button className="btn" onClick={() => setConfirming(false)}>
+                  {t("cancel")}
+                </button>
+              </>
+            ) : (
+              <button className="btn" onClick={() => setConfirming(true)}>
+                {t("delete")}
               </button>
-              <button className="btn" onClick={() => setConfirming(false)}>
-                {t("cancel")}
-              </button>
-            </>
-          ) : (
-            <button className="btn" onClick={() => setConfirming(true)}>
-              {t("delete")}
-            </button>
-          )}
-        </div>
-      )}
-      <PictureField
-        imageId={entry.imageId}
-        shown={entry.imageRevealed}
-        preview={<EntryPicture campaignId={campaignId} entry={entry} />}
-        uploadUrl={`/api/campaigns/${encodeURIComponent(campaignId)}/images`}
-        can={can}
-        onAttach={(imageId) => act({ type: "codex.save", id: entry.id, kind: entry.kind, imageId })}
-        onShow={(imageRevealed) => act({ type: "codex.reveal", id: entry.id, imageRevealed })}
-      />
-      <PrintEntry campaignId={campaignId} entry={entry} entries={entries} ruleset={ruleset} />
-      {entry.kind === "item" && can.write && ruleset?.items?.give && (
-        <ItemGive entry={entry} characters={characters} act={act} />
-      )}
-      <EntryFollow
-        entry={entry}
-        ruleset={ruleset}
-        state={props.state}
-        act={act}
-        can={{ give: can.give, field: can.field }}
-      />
-      {can.write && props.spawnable && (
-        <AddToScene entry={entry} entries={entries} spawnable={props.spawnable} act={act} />
-      )}
-      {can.reveal && <RevealForm entry={entry} characters={characters} act={act} />}
-    </section>
+            )}
+          </div>
+        )}
+        <PictureField
+          imageId={entry.imageId}
+          shown={entry.imageRevealed}
+          preview={<EntryPicture campaignId={campaignId} entry={entry} />}
+          uploadUrl={`/api/campaigns/${encodeURIComponent(campaignId)}/images`}
+          can={can}
+          onAttach={(imageId) => act({ type: "codex.save", id: entry.id, kind: entry.kind, imageId })}
+          onShow={(imageRevealed) => act({ type: "codex.reveal", id: entry.id, imageRevealed })}
+        />
+        <PrintEntry campaignId={campaignId} entry={entry} entries={entries} ruleset={ruleset} />
+        {entry.kind === "item" && can.write && ruleset?.items?.give && (
+          <ItemGive entry={entry} characters={characters} act={act} />
+        )}
+        <EntryFollow
+          entry={entry}
+          ruleset={ruleset}
+          state={props.state}
+          act={act}
+          can={{ give: can.give, field: can.field }}
+        />
+        {can.write && props.spawnable && (
+          <AddToScene entry={entry} entries={entries} spawnable={props.spawnable} act={act} />
+        )}
+        {can.reveal && (
+          <div ref={reveal}>
+            <RevealForm entry={entry} characters={characters} act={act} />
+          </div>
+        )}
+      </div>
+    </SideDrawer>
   );
 }

@@ -7,7 +7,7 @@ import type { LiveState } from "@inconsistable/core-schema";
 import { MarkSwitches } from "@/components/gm/tests/components/mark-switches/mark-switches";
 import { TestInputField } from "@/components/gm/tests/components/test-input/test-input";
 import type { Send } from "@/hooks/use-table/use-table";
-import { testWords, toInputs, type InputDraft } from "@/lib/test-inputs/test-inputs";
+import { startDraft, testWords, toInputs, type InputDraft } from "@/lib/test-inputs/test-inputs";
 
 import { keepTakers, takers } from "./takers";
 
@@ -23,11 +23,12 @@ type CallFormProps = {
 };
 
 // CALL A TEST: pick one of the ruleset's Tests, who rolls it and the number to beat. The target is hidden from the
-// table unless the GM unticks that (docs/house-decisions.md #21).
+// table unless the GM unticks that (docs/house-decisions.md #21). The title and the card are the caller's: a sheet has its own.
 export function CallForm({ state, send, initialTargets = [], initialTestId, onCalled }: CallFormProps) {
   const t = useTranslations("callForm");
   const [testId, setTestId] = useState(initialTestId ?? state.testDefs[0]?.id ?? "");
-  const [draft, setDraft] = useState<InputDraft>({});
+  // What the GM changed; the rest reads as the Test starts (house decision #236).
+  const [edits, setEdits] = useState<InputDraft>({});
   // The header's sheet and the TESTS tab can both draw this form.
   const uid = useId();
   const [targets, setTargets] = useState<string[]>(() =>
@@ -41,12 +42,13 @@ export function CallForm({ state, send, initialTargets = [], initialTestId, onCa
   const [showOutcome, setShowOutcome] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const def = state.testDefs.find((d) => d.id === testId) ?? state.testDefs[0];
+  const draft: InputDraft = def ? { ...startDraft(def), ...edits } : edits;
   const roster = useMemo(() => takers({ actors: state.actors, def }), [state.actors, def]);
 
   // TEST: switching Test clears what was filled in for the old one, and who can't take the new one.
   const handleTest = (e: ChangeEvent<HTMLSelectElement>) => {
     setTestId(e.target.value);
-    setDraft({});
+    setEdits({});
     setTargets((cur) =>
       keepTakers({ picked: cur, actors: state.actors, def: state.testDefs.find((d) => d.id === e.target.value) }),
     );
@@ -75,6 +77,7 @@ export function CallForm({ state, send, initialTargets = [], initialTestId, onCa
     setError(r.ok ? null : r.error);
     if (r.ok) {
       setTargets([]);
+      setEdits({}); // the next call starts clean: no bonus or mark left over
       onCalled?.();
     }
   };
@@ -84,8 +87,7 @@ export function CallForm({ state, send, initialTargets = [], initialTestId, onCa
   }
   const words = testWords(def);
   return (
-    <form className="card" onSubmit={handleCall}>
-      <h2 className="head">{t("title")}</h2>
+    <form className="stack" onSubmit={handleCall}>
       <div className="row" style={{ alignItems: "end" }}>
         <label>
           {t("test")}
@@ -104,14 +106,14 @@ export function CallForm({ state, send, initialTargets = [], initialTestId, onCa
             input={input}
             words={words}
             value={draft[input.id]}
-            onChange={(v) => setDraft({ ...draft, [input.id]: v })}
+            onChange={(v) => setEdits({ ...edits, [input.id]: v })}
           />
         ))}
       </div>
       <MarkSwitches
         marks={def.marks ?? []}
         on={(id) => draft[id] === true}
-        onChange={(id, on) => setDraft({ ...draft, [id]: on })}
+        onChange={(id, on) => setEdits({ ...edits, [id]: on })}
         idPrefix="call-mark"
       />
       <div className="stack">

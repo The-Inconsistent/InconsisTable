@@ -195,6 +195,19 @@ func writeItem(ctx context.Context, tx core.Conn, w Write) (eventlog.Written, er
 	if after == nil {
 		return eventlog.Written{}, cs.Fail("cannotWrite")
 	}
+	// One row per codex entry: a put-back (Undo, Redo, Turn back) of an item given to someone else since is refused in words.
+	if entry, _ := after["codexEntryId"].(string); entry != "" {
+		var title string
+		err := tx.QueryRow(ctx, `SELECT e.title FROM actor_item i JOIN actor ON actor.id = i.actor_id
+			JOIN codex_entry e ON e.id = i.codex_entry_id
+			WHERE actor.campaign_id = $1 AND i.codex_entry_id = $2 AND i.id <> $3`, w.CampaignID, entry, id).Scan(&title)
+		if err == nil {
+			return eventlog.Written{}, cs.Fail("itemGiven", cs.Params{"item": title})
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return eventlog.Written{}, err
+		}
+	}
 	tag, err := tx.Exec(ctx, `INSERT INTO actor_item (id, actor_id, kind, entry_type, entry_key, name, note, quantity, fitted_to,
 			source, codex_entry_id, ordinal, fitted_line)
 		SELECT $2, actor.id, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14 FROM actor WHERE actor.id = $3 AND actor.campaign_id = $1

@@ -336,7 +336,7 @@ export function PlayerApp({ me, view, quick = false }: PlayerAppProps) {
           )}
           <TurnBanner encounter={state.encounter} held={held} />
           <DoneButton encounter={state.encounter} held={held} send={send} />
-          <TestPrompt state={state} send={send} />
+          <TestPrompt state={state} ruleset={seatRuleset} send={send} />
           <h1 className="title sheet-name">{character?.name ?? t("noCharacter")}</h1>
           {character && buildEntry && (
             <a

@@ -1097,6 +1097,8 @@
       "criticalSuccess": "Critical success",
       "criticalFailure": "Critical failure"
     },
+    "dn": "DN {target}",
+    "toBeat": "{target} to beat",
     "label": "Tests called by the [gm]",
     "yourCharacter": "your [character]",
     "your": "your",

@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
 import type { LiveState, TestCall, TestChoiceValues, TestTargetState } from "@inconsistable/core-schema";
-import type { AdvantageMode } from "@inconsistable/rules-engine";
+import type { AdvantageMode, Ruleset } from "@inconsistable/rules-engine";
 
 import { OutcomePad } from "@/components/ui/outcome-pad/outcome-pad";
 import { PoolOutcome } from "@/components/ui/pool-outcome/pool-outcome";
@@ -12,15 +12,16 @@ import { RollPad } from "@/components/ui/roll-pad/roll-pad";
 import type { Send } from "@/hooks/use-table/use-table";
 import { outcomeLabel } from "@/lib/outcome-label/outcome-label";
 import { outcomeClass, outcomeKey, signed } from "@/lib/roll-slots/roll-slots";
+import { calledWords } from "@/lib/test-inputs/test-inputs";
 
 import { ReportChoices } from "./components/report-choices/report-choices";
 
-type TestPromptProps = { state: LiveState; send: Send };
+type TestPromptProps = { state: LiveState; ruleset: Ruleset | null; send: Send };
 
 // The phone's Test prompt: sits at the top of the page when the GM calls a Test on one of this seat's characters. It
 // asks for the number on the physical die and nothing else, and never moves the player off the table (no sound, no
 // modal). The state is already this seat's own: a hidden target number is not in it.
-export function TestPrompt({ state, send }: TestPromptProps) {
+export function TestPrompt({ state, ruleset, send }: TestPromptProps) {
   const t = useTranslations("testPrompt");
   const tA = useTranslations("sheet.acquire");
   const names = useMemo(() => new Map(state.actors.map((a) => [a.id, a.name])), [state.actors]);
@@ -53,6 +54,13 @@ export function TestPrompt({ state, send }: TestPromptProps) {
     const key = outcomeKey(report.outcome);
     parts.push(key ? t(`outcome.${key}`) : call.status === "open" ? t("waiting") : t("closed"));
     return parts.join(" · ");
+  };
+
+  // What was called: the Test and what it is of, the number to beat when this seat is told it, and the marks set on it.
+  const titleText = ({ call, target }: { call: TestCall; target: TestTargetState }): string => {
+    const { title, marks } = calledWords({ test: ruleset?.tests[call.testId], inputs: call.inputs });
+    const number = target.target === null ? null : t(call.pool ? "dn" : "toBeat", { target: target.target });
+    return [title, number, ...marks].filter((x) => x !== null).join(" · ");
   };
 
   // REPORT POOL: the dice counted per band and the special dice's faces; the server counts and resolves the outcome.
@@ -99,8 +107,10 @@ export function TestPrompt({ state, send }: TestPromptProps) {
       {open.flatMap((call) =>
         call.targets.map((target) => {
           const who = names.get(target.actorId) ?? t("yourCharacter");
+          const title = titleText({ call, target });
           return (
             <div key={`${call.id}-${target.actorId}`} className="card roll-card">
+              {title !== "" && <p className="roll-result">{title}</p>}
               <h2 className="roll-title">
                 {call.outcomes
                   ? t("pickResult", { who })

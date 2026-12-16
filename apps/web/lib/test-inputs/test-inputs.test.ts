@@ -5,7 +5,7 @@ import type { TestDef } from "@inconsistable/core-schema";
 import { compileRuleset, Ruleset } from "@inconsistable/rules-engine";
 import { SAMPLE_D20 } from "../../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 
-import { draftOf, missingInputs, startDraft, testWords, toInputs } from "./test-inputs.ts";
+import { calledWords, draftOf, missingInputs, startDraft, testWords, toInputs } from "./test-inputs.ts";
 
 // The invented d20 fixture's `check` as the GM's state carries it: a choice of ability and a whole-number target.
 const rules = Ruleset.parse(SAMPLE_D20);
@@ -125,4 +125,30 @@ test("a Test with no words, or one the room no longer has, reads as its ids", ()
     assert.equal(w.input("ability"), "ability");
     assert.equal(w.value("ability", "dex"), "dex");
   }
+});
+
+test("a phone names a called Test by its word, what it is of and the marks set on it; never by an id", () => {
+  const worded = Ruleset.parse({
+    ...SAMPLE_D20,
+    tests: {
+      check: {
+        ...SAMPLE_D20.tests!["check"]!,
+        label: "Ability Test",
+        inputOptionLabels: { ability: { dex: "Dexterity" } },
+        marks: { dread: { label: "Dread", cite: "Sample p.21" } },
+      },
+    },
+  }).tests["check"]!;
+  const words = (inputs: Parameters<typeof calledWords>[0]["inputs"]) => calledWords({ test: worded, inputs });
+  assert.deepEqual(words({ ability: "dex", dc: 14, dread: true }), {
+    title: "Ability Test: Dexterity",
+    marks: ["Dread"],
+  });
+  // A mark that is off, an option with no word, and an input the seat was not sent say nothing.
+  assert.deepEqual(words({ ability: "str", dread: false }), { title: "Ability Test", marks: [] });
+  assert.deepEqual(words({}), { title: "Ability Test", marks: [] });
+  // No word of the ruleset's, or no such Test: nothing to show.
+  const { label: _, ...bare } = worded;
+  assert.deepEqual(calledWords({ test: bare, inputs: { ability: "dex" } }), { title: null, marks: [] });
+  assert.deepEqual(calledWords({ test: undefined, inputs: {} }), { title: null, marks: [] });
 });

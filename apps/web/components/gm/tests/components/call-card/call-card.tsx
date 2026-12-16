@@ -129,9 +129,9 @@ export function CallCard({ call, def, names, send }: CallCardProps) {
           {!call.showTarget && ` ${t("hiddenTarget")}`}
         </p>
       )}
-      <ul className="list">
+      <ul className="list fit-grid">
         {call.targets.map((target) => (
-          <li key={target.actorId}>
+          <li key={target.actorId} data-reporting={(open && reporting === target.actorId) || undefined}>
             <span className="roll-line">
               <strong>{names.get(target.actorId) ?? "?"}</strong>{" "}
               <span className="dim">
@@ -156,14 +156,14 @@ export function CallCard({ call, def, names, send }: CallCardProps) {
             {open && (
               <button
                 className="btn sm"
-                aria-label={
-                  target.report
-                    ? t("changeLabel", { name: names.get(target.actorId) ?? t("aCharacter") })
-                    : t("reportLabel", { name: names.get(target.actorId) ?? t("aCharacter") })
-                }
+                aria-expanded={reporting === target.actorId}
+                aria-label={t(
+                  reporting === target.actorId ? "cancelLabel" : target.report ? "changeLabel" : "reportLabel",
+                  { name: names.get(target.actorId) ?? t("aCharacter") },
+                )}
                 onClick={() => setReporting(reporting === target.actorId ? null : target.actorId)}
               >
-                {target.report ? t("change") : t("report")}
+                {t(reporting === target.actorId ? "cancel" : target.report ? "change" : "report")}
               </button>
             )}
             {target.offers && target.offers.length > 0 && (

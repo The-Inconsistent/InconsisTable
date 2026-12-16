@@ -37,7 +37,7 @@ export function Tests({ state, send, testId }: TestsProps) {
       <section className="stack" id={anchorId("open")} tabIndex={-1}>
         <h2 className="head">{t("open")}</h2>
         {open.length === 0 && <p className="dim">{t("noneOpen")}</p>}
-        <div className="grid">
+        <div className="fit-grid">
           {open.map((c) => (
             <CallCard key={c.id} call={c} def={defs.get(c.testId)} names={names} send={send} />
           ))}
@@ -46,7 +46,7 @@ export function Tests({ state, send, testId }: TestsProps) {
       {closed.length > 0 && (
         <section className="stack">
           <h2 className="head">{t("closedThisSession")}</h2>
-          <div className="grid">
+          <div className="fit-grid">
             {closed.map((c) => (
               <CallCard key={c.id} call={c} def={defs.get(c.testId)} names={names} send={send} />
             ))}

@@ -1725,6 +1725,8 @@
     "aCharacter": "một [character]",
     "changeLabel": "Sửa kết quả đổ của {name}",
     "reportLabel": "Báo kết quả cho {name}",
+    "cancelLabel": "Thôi báo kết quả cho {name}",
+    "cancel": "Huỷ",
     "change": "Sửa",
     "report": "Báo",
     "close": "Đóng",

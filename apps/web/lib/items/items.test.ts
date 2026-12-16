@@ -5,7 +5,17 @@ import type { ActorItem } from "@inconsistable/core-schema";
 import { compileRuleset, type Ruleset } from "@inconsistable/rules-engine";
 
 import { SAMPLE_LEDGER_RULESET } from "../../../../packages/rules-engine/src/fixtures/sample-ledger-ruleset.ts";
-import { boxKinds, buildLines, cardKinds, hostsOf, itemEntries, itemLines, lineHostsOf, withFitted } from "./items.ts";
+import {
+  boxKinds,
+  buildLines,
+  cardKinds,
+  hostsOf,
+  itemEntries,
+  itemLines,
+  lineHostsOf,
+  withFitted,
+  fittedToLine,
+} from "./items.ts";
 
 const ruleset = (() => {
   const r = compileRuleset(SAMPLE_LEDGER_RULESET);
@@ -122,4 +132,13 @@ test("a card's numbers take what is fitted to it, naming what changed them", () 
     by: ["Sight"],
   });
   assert.deepEqual(withFitted({ card: { ed: "1d3" }, fitted: [sharp] }), { ed: "1d3", by: ["Sight"] });
+});
+
+test("every item fitted to a build line is found, whatever it changes", () => {
+  const sight = { ...item("sight", "fittings"), fittedLine: "weapons/Staff" };
+  const other = { ...item("other", "fittings"), fittedLine: "armour/Plate" };
+  assert.deepEqual(
+    fittedToLine({ items: [sight, other, item("bow", "arms")], ref: "weapons/Staff" }).map((x) => x.id),
+    ["sight"],
+  );
 });

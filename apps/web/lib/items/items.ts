@@ -34,6 +34,10 @@ export function itemLines({
     }));
 }
 
+/** The items fitted to a line of the saved build (`weapons/<name>`, house decision #102), whatever they change. */
+export const fittedToLine = ({ items, ref }: { items: readonly ActorItem[]; ref: string }): ActorItem[] =>
+  items.filter((x) => x.fittedLine === ref);
+
 /** The kinds a `cards` variant draws. */
 export const cardKinds = ({ ruleset, variant }: { ruleset: Ruleset; variant: string }): Set<string> =>
   new Set((ruleset.items?.kinds ?? []).filter((k) => k.card === variant).map((k) => k.id));

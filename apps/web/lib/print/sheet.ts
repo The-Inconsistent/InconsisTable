@@ -1,7 +1,7 @@
 import type { Actor } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
-import { boxKinds, itemLines, withFitted, type ItemLine } from "../items/items.ts";
+import { boxKinds, fittedToLine, itemLines, withFitted, type ItemLine } from "../items/items.ts";
 import { sheetLinesOf, type LedgerSheetLines } from "../ledger/table.ts";
 import { printValue, sectionsOf, type SheetRow } from "../sheet/sheet.ts";
 import {
@@ -85,8 +85,12 @@ function cardBlocks({
 }): PrintBlock[] {
   const { t, actor } = env;
   const fitted = <T extends Record<string, unknown>>(ref: string, card: T) =>
-    withFitted({ card, fitted: (actor.items ?? []).filter((x) => x.fittedLine === ref) });
-  const by = (names: readonly string[]) => (names.length > 0 ? [t("with", { list: names.join(", ") })] : []);
+    withFitted({ card, fitted: fittedToLine({ items: actor.items ?? [], ref }) });
+  // Names every item fitted to the line, not only those that changed a number or Trait.
+  const by = (ref: string) => {
+    const names = fittedToLine({ items: actor.items ?? [], ref }).map((x) => x.name);
+    return names.length > 0 ? [t("with", { list: names.join(", ") })] : [];
+  };
   if (variant === "weapons") {
     if (lines.weapons.length === 0) return [];
     const rows = lines.weapons.map((line) => {
@@ -95,7 +99,7 @@ function cardBlocks({
         t("range", { range: w.range.join(" / ") }),
         ...(w.salvo !== undefined && w.salvo !== null ? [t("salvo", { salvo: w.salvo })] : []),
         ...w.traits,
-        ...by(w.by),
+        ...by(`weapons/${line.name}`),
       ];
       return [
         w.count && w.count > 1 ? t("count", { name: w.name, count: w.count }) : w.name,
@@ -110,7 +114,11 @@ function cardBlocks({
     const a = lines.armour && fitted(`armour/${lines.armour.name}`, lines.armour);
     return a
       ? list(label ?? t("armourTitle"), [
-          { name: a.name, detail: [t("armour", { ar: a.ar }), ...a.traits, ...by(a.by)].join(" · "), cite: null },
+          {
+            name: a.name,
+            detail: [t("armour", { ar: a.ar }), ...a.traits, ...by(`armour/${a.name}`)].join(" · "),
+            cite: null,
+          },
         ])
       : [];
   }

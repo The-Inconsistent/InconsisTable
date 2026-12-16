@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { useId, useState, type ChangeEvent } from "react";
 
 import type { Actor, LiveState, SpendRequest } from "@inconsistable/core-schema";
-import type { CompiledRuleset, Ruleset } from "@inconsistable/rules-engine";
+import { itemKindOf, type CompiledRuleset, type Ruleset } from "@inconsistable/rules-engine";
 
 import { RefPicker } from "@/components/gm/codex/components/entry-fields-form/components/ref-picker/ref-picker";
 import { useRefusal } from "@/hooks/use-refusal/use-refusal";
@@ -126,6 +126,7 @@ export function AcquireBox({ ruleset, compiled, actor, table, characters, reques
               value={entry?.key ?? null}
               name={entry?.name ?? null}
               disabled={false}
+              accept={(e) => itemKindOf({ items: ruleset.items, entry: e })?.id === kind.id}
               onPick={setEntry}
               onOpen={() => undefined}
             />

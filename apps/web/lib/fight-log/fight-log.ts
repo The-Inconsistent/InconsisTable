@@ -27,6 +27,8 @@ export type LogPart =
   | { kind: "follow"; entry: string | null; on: boolean; name: string | null }
   /** Who runs an ally now (house decision #230): the GM, or a character; `ally` and `name` as a follow's. */
   | { kind: "runner"; ally: string | null; gm: boolean; name: string | null }
+  /** An item row written: gained or lost by `owner` (null when unknown), fitted or taken off, or changed. */
+  | { kind: "item"; change: "gains" | "loses" | "fitted" | "takenOff" | "changed"; name: string; owner: string | null }
   /** HISTORY only: an action whose writes the log does not tell, by how many there were. */
   | { kind: "other"; count: number }
   | { kind: "warn"; name: string; text: string };
@@ -40,7 +42,7 @@ export type LogRound = { round: number; turns: LogTurn[] };
 
 type Names = ReadonlyMap<
   string,
-  Pick<Actor, "name"> & Partial<Pick<Actor, "entity" | "fields" | "resources" | "derived">>
+  Pick<Actor, "name"> & Partial<Pick<Actor, "entity" | "fields" | "resources" | "derived" | "items">>
 >;
 
 /** Codex entries' titles and combatants' names by id, for the writes that name one rather than an actor. */
@@ -72,6 +74,33 @@ function partsOf({
     return [
       { kind: "runner", ally: named?.get(t.combatant) ?? null, gm: to === null, name: to === null ? null : name(to) },
     ];
+  if (t.item !== undefined) {
+    const row = (v: unknown) => (typeof v === "object" && v !== null ? (v as Record<string, unknown>) : null);
+    const before = row(w.before);
+    const after = row(w.after);
+    const at = after ?? before;
+    if (at === null) return [];
+    const actorId = typeof at.actorId === "string" ? at.actorId : undefined;
+    // A pack item's row keeps no name: its served name while it is still carried, else its entry's key (the api's Label).
+    const itemName =
+      (typeof at.name === "string" && at.name !== "" ? at.name : undefined) ??
+      (actorId === undefined ? undefined : names.get(actorId)?.items?.find((x) => x.id === t.item)?.name) ??
+      (typeof at.entryKey === "string" ? at.entryKey : "");
+    const owner = name(actorId);
+    const host = (r: Record<string, unknown>) => `${String(r.fittedLine ?? "")}|${String(r.fittedTo ?? "")}`;
+    const attached = (r: Record<string, unknown>) => host(r) !== "|";
+    const change =
+      before === null
+        ? "gains"
+        : after === null
+          ? "loses"
+          : host(before) === host(after)
+            ? "changed"
+            : attached(after)
+              ? "fitted"
+              : "takenOff";
+    return [{ kind: "item", change, name: itemName, owner }];
+  }
   const resourceLabel = (id: string) => ruleset?.resources.find((r) => r.id === id)?.label ?? id;
   if (t.resource !== undefined || t.pool !== undefined) {
     const by = num(w.after) - num(w.before);

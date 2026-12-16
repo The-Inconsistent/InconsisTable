@@ -11,7 +11,6 @@ import type { RulesEntry } from "@/lib/library/library";
 type PackAdderProps = {
   /** The kinds the ruleset makes from pack entries, and the types each is made from (`fromKinds`). */
   kinds: readonly { kind: CodexKind; entities: readonly string[] }[];
-  initialKind?: CodexKind;
   /** The entry the new one goes under: a scene's adventure. */
   parentId?: string;
   campaignId: string;
@@ -24,11 +23,9 @@ type PackAdderProps = {
 
 // ADD FROM A PACK (house decision #97): a search over the room's served entries of a type the kind is made from; the
 // picked one becomes an entry, with the ones inside it and a scene's prepared lines, made by the server as one action.
-export function PackAdder({ kinds, initialKind, parentId, campaignId, ruleset, act, onMade, onClose }: PackAdderProps) {
+export function PackAdder({ kinds, parentId, campaignId, ruleset, act, onMade, onClose }: PackAdderProps) {
   const t = useTranslations("codex");
-  const [kind, setKind] = useState<CodexKind>(
-    kinds.find((k) => k.kind === initialKind)?.kind ?? kinds[0]?.kind ?? "npc",
-  );
+  const [kind, setKind] = useState<CodexKind>(kinds[0]?.kind ?? "npc");
   const entities = kinds.find((k) => k.kind === kind)?.entities ?? [];
   const [entity, setEntity] = useState(entities[0] ?? "");
   const [made, setMade] = useState<{ name: string; inside: number } | null>(null);

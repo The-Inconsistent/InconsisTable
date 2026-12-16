@@ -49,6 +49,41 @@ export function byKind(entries: readonly CodexEntry[]): { kind: CodexKind; entri
   });
 }
 
+/**
+ * CODEX's tabs, in Auspex's order: who and what the GM looks up at the table first, then what PREP and the phones also
+ * list (house decision #237).
+ */
+export const KIND_TABS = [
+  "npc",
+  "location",
+  "handout",
+  "faction",
+  "item",
+  "quest",
+  "lore",
+  "adventure",
+  "scene",
+] as const satisfies readonly CodexKind[];
+
+/** The tab shown when the address names none: the open entry's, else the first one holding an entry. */
+export function tabOf({ entries, openId }: { entries: readonly CodexEntry[]; openId: string | null }): CodexKind {
+  const open = entries.find((e) => e.id === openId);
+  return open?.kind ?? KIND_TABS.find((k) => entries.some((e) => e.kind === k)) ?? KIND_TABS[0];
+}
+
+/** Who can read an entry, in words: gm, party or public, and how many when only chosen characters do. */
+export function reachWords({
+  entry,
+  t,
+}: {
+  entry: CodexEntry;
+  t: (key: `visibility.${CodexEntry["visibility"]}` | "listed", values?: { count: number }) => string;
+}): string {
+  const reach = t(`visibility.${entry.visibility}`);
+  const listed = entry.visibility !== "gm" && entry.audienceMode === "listed";
+  return listed ? `${reach} · ${t("listed", { count: entry.audience.length })}` : reach;
+}
+
 /** The entries newest revealed first (house decision #86); one with no time (revealed before it was kept) goes last. */
 export function newestRevealed(entries: readonly CodexEntry[]): CodexEntry[] {
   return [...entries].sort((a, b) => (b.revealedAt ?? "").localeCompare(a.revealedAt ?? ""));

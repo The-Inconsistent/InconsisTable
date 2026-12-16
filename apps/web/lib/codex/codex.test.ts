@@ -14,7 +14,9 @@ import {
   parentOptions,
   nested,
   questGroups,
+  reachWords,
   savePatch,
+  tabOf,
   treeRows,
   unfolded,
   type Branch,
@@ -83,6 +85,24 @@ describe("filterEntries", () => {
     assert.deepEqual(ids(filterEntries({ entries: tagged, kind: "all", query: "WARY" })), ["t"]);
     assert.deepEqual(ids(filterEntries({ entries: tagged, kind: "all", query: "secret" })), []);
   });
+});
+
+test("tabOf: the open entry's kind, else the first tab holding an entry, else the first tab", () => {
+  assert.equal(tabOf({ entries, openId: "c" }), "lore");
+  assert.equal(tabOf({ entries, openId: "gone" }), "npc");
+  assert.equal(tabOf({ entries: entries.slice(1), openId: null }), "location");
+  assert.equal(tabOf({ entries: [], openId: null }), "npc");
+});
+
+test("reachWords: a listed reach says how many, a sealed entry never does", () => {
+  const t = (key: string, values?: { count: number }) => (values ? `${key} ${values.count}` : key);
+  const listed = { audienceMode: "listed", audience: ["p1", "p2"] } as const;
+  assert.equal(reachWords({ entry: entry({ visibility: "party" }), t }), "visibility.party");
+  assert.equal(
+    reachWords({ entry: entry({ visibility: "party", ...listed, audience: [...listed.audience] }), t }),
+    "visibility.party · listed 2",
+  );
+  assert.equal(reachWords({ entry: entry({ ...listed, audience: [...listed.audience] }), t }), "visibility.gm");
 });
 
 describe("byKind", () => {

@@ -39,6 +39,7 @@ Given(
 When("{string} shows {string} to the table", async ({ table }, gm: string, title: string) => {
   const page = table.page(gm);
   await page.getByRole("tab", { name: "Codex" }).click();
+  await page.getByRole("button", { name: new RegExp(`^${title}`) }).click();
   await page.getByRole("button", { name: `Show ${title} to the table` }).click();
   await page.getByRole("button", { name: "Everyone", exact: true }).click();
 });

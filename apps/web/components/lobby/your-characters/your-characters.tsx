@@ -13,13 +13,14 @@ import {
   type LibraryCard,
 } from "@/lib/character-library/character-library";
 import { forgetLocal } from "@/lib/library-draft/library-draft";
-import type { RulesetList } from "@/lib/library/library";
+import { buildable, type RulesetList } from "@/lib/library/library";
 
 // YOUR CHARACTERS (house decision #104): the user's library, the last edited first, each with its line (#187), its
 // ruleset, whether it is ready and when it was last edited; NEW with one of the user's own rulesets opens the builder
 // outside a room; DELETE asks once more. A user who keeps no library (no account on a deployment that signs in) is told
 // why.
-export function YourCharacters({ rulesets }: { rulesets: RulesetList }) {
+export function YourCharacters({ rulesets: all }: { rulesets: RulesetList }) {
+  const rulesets = buildable(all);
   const t = useTranslations("characterLibrary.lobby");
   const tr = useRefusal();
   const format = useFormatter();
@@ -125,7 +126,7 @@ export function YourCharacters({ rulesets }: { rulesets: RulesetList }) {
           </span>
         </form>
       )}
-      {cards && rulesets.length === 0 && <p className="small dim">{t("noRuleset")}</p>}
+      {cards && rulesets.length === 0 && <p className="small dim">{t(all.length ? "noneBuild" : "noRuleset")}</p>}
     </section>
   );
 }

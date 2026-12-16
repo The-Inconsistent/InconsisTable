@@ -440,6 +440,7 @@
       "count": "{count} trên {cap}",
       "full": "xóa bớt một để có chỗ",
       "noRuleset": "Dựng [character] ở đây với một bộ luật bạn đã nhập; [character] lưu từ một phòng cũng về đây.",
+      "noneBuild": "Không bộ luật nào của bạn dựng được [character] ở đây.",
       "failed": "Không kết nối được thư viện của bạn. Hãy thử lại."
     },
     "builder": {

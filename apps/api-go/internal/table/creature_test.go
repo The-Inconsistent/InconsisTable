@@ -371,20 +371,43 @@ func TestACreatureNeedsARuleset(t *testing.T) {
 	})
 }
 
-// Without a GM no seat reads a `gm` entry, so the owner may write a creature there but nobody reads or places it.
-func TestWithoutAGMAnOwnCreatureIsWrittenButNotRead(t *testing.T) {
+// Without a GM no seat reads a `gm` entry and everyone runs the creatures, so one written there is the party's.
+func TestWithoutAGMAnOwnCreatureIsThePartys(t *testing.T) {
 	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
 		p := newCreaturePlay(t, tx)
 		dbtest.Exec(t, tx, `UPDATE campaign SET table_mode = 'gmless' WHERE id = $1`, p.room.ID)
 		owner := p.room.GM()
 		owner.TableMode, owner.Seat.Role = cs.TableModeGMLess, "player"
-		made := p.send(owner, bruteSave("Ogre", 5, nil)).Entry
+		made := p.send(owner, bruteSave("Ogre", 5, nil, claw(1))).Entry
+		for key, e := range p.own() {
+			if e.Visibility != "party" {
+				t.Fatalf("%s is %s", key, e.Visibility)
+			}
+		}
 		version := dbtest.Scalar[string](t, tx, `SELECT v.id::text FROM campaign_pack cp JOIN pack_version v ON v.id = cp.pack_version_id
 			WHERE cp.campaign_id = $1 AND v.own`, p.room.ID)
-		p.refused(owner, map[string]any{"type": "actor.spawn", "packVersionId": version, "key": made.Key, "count": 1.0}, "entryNotInPack")
+		p.send(owner, map[string]any{"type": "actor.spawn", "packVersionId": version, "key": made.Key, "count": 1.0})
 		got := dbtest.Must[*pack.Rules](t)(pack.ReadRules(context.Background(), tx, owner, pack.RulesQuery{Limit: 200}))
-		if len(got.Entries) != 0 || len(got.Packs) != 1 || got.Packs[0].Own {
+		if len(got.Entries) != 2 {
 			t.Fatalf("the owner reads %+v", got)
+		}
+	})
+}
+
+// A weapon of the pack that no creature names goes when a creature left it behind, and stays when the GM imported it so.
+// One weapon sent in two places is two weapons.
+func TestALooseWeaponTheGMImportedStays(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		p := newCreaturePlay(t, tx)
+		made := p.send(p.room.GM(), bruteSave("Ogre", 5, nil, claw(1))).Entry
+		dbtest.Exec(t, tx, `INSERT INTO pack_entry (pack_version_id, key, type, name, tags, visibility, content_hash, body)
+			SELECT pack_version_id, v.key, type, name, tags, visibility, content_hash, body FROM pack_entry, (VALUES ('spare-claw'), ('own-gone.claw')) AS v(key)
+			WHERE pack_entry.key = $1`, made.Key+".claw")
+		again := map[string]any{"pack": made.Pack, "key": made.Key}
+		p.send(p.room.GM(), bruteSave("Ogre", 6, again, keyed(claw(1), made.Key+".claw"), keyed(claw(2), made.Key+".claw")))
+		own := p.own()
+		if _, ok := own["spare-claw"]; !ok || len(own) != 4 || len(own[made.Key].Arms) != 2 || own[made.Key].Arms[0] == own[made.Key].Arms[1] {
+			t.Fatalf("the pack holds %+v", own)
 		}
 	})
 }

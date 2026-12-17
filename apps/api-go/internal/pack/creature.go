@@ -230,6 +230,7 @@ func (p *ownPack) named(e exportedEntry) []string {
 }
 
 // prune drops the parts nothing needs any more: no entry of the pack names them and no actor of the room holds them.
+// Only a part's own kind of key, "<creature>.<part>": an entry of that type the GM imported by itself stays.
 func (p *ownPack) prune() {
 	needed := maps.Clone(p.held)
 	if needed == nil {
@@ -240,7 +241,7 @@ func (p *ownPack) prune() {
 			needed[k] = true
 		}
 	}
-	p.doc.Entries = slices.DeleteFunc(p.doc.Entries, func(e exportedEntry) bool { return p.isPart(e.Type) && !needed[e.Key] })
+	p.doc.Entries = slices.DeleteFunc(p.doc.Entries, func(e exportedEntry) bool { return p.isPart(e.Type) && strings.Contains(e.Key, ".") && !needed[e.Key] })
 }
 
 // SaveCreature is creature.save.
@@ -267,7 +268,11 @@ func SaveCreature(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.
 	for _, e := range p.doc.Entries {
 		taken[e.Key] = true
 	}
+	// A room without a GM has no seat that reads a gm entry: there everyone runs the creatures.
 	creature := exportedEntry{Type: entity, Visibility: "gm"}
+	if !c.HasGM() {
+		creature.Visibility = "party"
+	}
 	if at >= 0 {
 		creature = p.doc.Entries[at]
 	} else {
@@ -320,6 +325,7 @@ func SaveCreature(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.
 		}
 	}
 	added := []exportedEntry{}
+	used := map[string]bool{} // the stored parts already sent, in any of its lists
 	for _, field := range slices.Sorted(maps.Keys(fields)) {
 		keys := []any{}
 		for _, x := range listOf(sent[field]) {
@@ -327,10 +333,11 @@ func SaveCreature(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.
 			partName, _ := in["name"].(string)
 			partKey, _ := in["key"].(string)
 			values, _ := in["body"].(map[string]any)
-			part := exportedEntry{Type: fields[field], Cite: creature.Cite, Visibility: "gm", Tags: []string{}}
+			part := exportedEntry{Type: fields[field], Cite: creature.Cite, Visibility: creature.Visibility, Tags: []string{}}
 			was := -1
 			// A key this creature does not hold, or sent twice, is no part of it: what it carries is a part of its own.
-			if slices.Contains(stored, partKey) && !slices.Contains(keys, any(partKey)) {
+			if slices.Contains(stored, partKey) && !used[partKey] {
+				used[partKey] = true
 				was = slices.IndexFunc(p.doc.Entries, func(e exportedEntry) bool { return e.Key == partKey && e.Type == part.Type })
 			}
 			if was >= 0 {

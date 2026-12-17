@@ -9,10 +9,14 @@
     "test": "bun test lib"
   },
   "dependencies": {
+    "@iconify-icons/game-icons": "^2.0.0",
+    "@iconify/react": "^6.0.5",
     "@inconsistable/auth": "workspace:*",
     "@inconsistable/core-schema": "workspace:*",
     "@inconsistable/rules-engine": "workspace:*",
     "@react-pdf/renderer": "^4.9.0",
+    "lucide-react": "^1.94.0",
+    "motion": "^15.0.3",
     "next": "^16.4.6",
     "next-intl": "^4.14.9",
     "pdfjs-dist": "^6.3.289",

@@ -35,7 +35,6 @@ export function LinesField({ path, def, items, onChange }: LinesFieldProps) {
   return (
     <section className="creature-list wide" aria-label={def.label}>
       <h3 className="creature-list-head">{def.label}</h3>
-      <p className="small dim">{tForm("summaryHint")}</p>
       {items.map((line, i) => {
         const at = fieldPath(path, line.id);
         const name = line.name.trim() || t("unnamed", { number: i + 1 });
@@ -70,6 +69,7 @@ export function LinesField({ path, def, items, onChange }: LinesFieldProps) {
                 <textarea
                   {...box}
                   rows={2}
+                  placeholder={tForm("summaryHint")}
                   value={line.text}
                   onChange={(e) => change(line.id, { text: e.target.value })}
                 />

@@ -103,7 +103,12 @@ export type FieldDraft =
   | { as: "parts"; items: PartDraft[] };
 
 /** Values of a type's fields, and the stored ones this seat's ruleset does not declare. */
-type Values = { fields: Record<string, FieldDraft>; kept: Record<string, FieldValueInput> };
+type Values = {
+  fields: Record<string, FieldDraft>;
+  kept: Record<string, FieldValueInput>;
+  /** Its stored values hold its name too (`NAME_FIELD`), so a save writes the name there as well. */
+  named: boolean;
+};
 
 export type CreatureDraft = {
   type: string;
@@ -119,9 +124,15 @@ const own = <T>(rec: Readonly<Record<string, T>>, key: string): T | undefined =>
   Object.hasOwn(rec, key) ? rec[key] : undefined;
 const listOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
-/** An entity type's fields as this seat's manifest declares them, in the order it gives them. */
-export function fieldsOf({ ruleset, type }: { ruleset: Ruleset; type: string }): Record<string, FieldDef> {
-  return ruleset.entities.find((e) => e.id === type)?.fields ?? {};
+/** The text field some rulesets keep an entry's own name in again: the form's Name is the one box for both. */
+const NAME_FIELD = "name";
+const declared = ({ ruleset, type }: { ruleset: Ruleset; type: string }) =>
+  ruleset.entities.find((e) => e.id === type)?.fields ?? {};
+const namesItself = (of: { ruleset: Ruleset; type: string }) => declared(of)[NAME_FIELD]?.type === "text";
+
+/** An entity type's fields the form draws, in the order this seat's manifest gives them. */
+export function fieldsOf(of: { ruleset: Ruleset; type: string }): Record<string, FieldDef> {
+  return Object.fromEntries(Object.entries(declared(of)).filter(([id]) => id !== NAME_FIELD || !namesItself(of)));
 }
 
 function fieldDraft({ def, value, parts }: { def: FieldDef; value: unknown; parts: PartDraft[] }): FieldDraft {
@@ -137,19 +148,26 @@ function fieldDraft({ def, value, parts }: { def: FieldDef; value: unknown; part
 
 function valuesDraft({
   defs,
+  names,
   body,
   partsIn,
 }: {
   defs: Record<string, FieldDef>;
+  /** `namesItself` of the type. */
+  names: boolean;
   body: Readonly<Record<string, unknown>>;
   partsIn: (field: string) => PartDraft[];
 }): Values {
+  const named = names && typeof own(body, NAME_FIELD) === "string";
   return {
+    named,
     fields: Object.fromEntries(
       Object.entries(defs).map(([id, def]) => [id, fieldDraft({ def, value: own(body, id), parts: partsIn(id) })]),
     ),
     kept: Object.fromEntries(
-      Object.entries(body).filter(([id, v]) => !Object.hasOwn(defs, id) && v !== null && v !== undefined),
+      Object.entries(body).filter(
+        ([id, v]) => !Object.hasOwn(defs, id) && !(named && id === NAME_FIELD) && v !== null && v !== undefined,
+      ),
     ) as Record<string, FieldValueInput>,
   };
 }
@@ -167,7 +185,11 @@ export function partFieldsOf({ ruleset, type }: { ruleset: Ruleset; type: string
 
 /** A part nobody wrote yet. */
 export function blankPart({ ruleset, type, id }: { ruleset: Ruleset; type: string; id: number }): PartDraft {
-  return { id, name: "", ...valuesDraft({ defs: partFieldsOf({ ruleset, type }), body: {}, partsIn: () => [] }) };
+  return {
+    id,
+    name: "",
+    ...valuesDraft({ defs: partFieldsOf({ ruleset, type }), names: false, body: {}, partsIn: () => [] }),
+  };
 }
 
 /** The next free id among a form's lines or parts: ids only tell rows apart on the screen. */
@@ -176,7 +198,7 @@ export const nextId = (items: readonly { id: number }[]): number => Math.max(-1,
 /** A creature nobody wrote yet. */
 export function blankDraft({ ruleset, type }: { ruleset: Ruleset; type: string }): CreatureDraft {
   const defs = fieldsOf({ ruleset, type });
-  const values = valuesDraft({ defs, body: {}, partsIn: () => [] });
+  const values = valuesDraft({ defs, names: false, body: {}, partsIn: () => [] });
   return { type, name: "", level: "", tags: "", stored: null, copyOf: null, ...values };
 }
 
@@ -194,6 +216,7 @@ export function draftOf({
   const types = new Map(partsFields({ ruleset, type: entry.type }).map((p) => [p.field, p.type]));
   const values = valuesDraft({
     defs: fieldsOf({ ruleset, type: entry.type }),
+    names: namesItself({ ruleset, type: entry.type }),
     body: entry.body,
     partsIn: (field) =>
       (parts[field] ?? []).map((part, id) => ({
@@ -202,6 +225,7 @@ export function draftOf({
         name: part.name,
         ...valuesDraft({
           defs: partFieldsOf({ ruleset, type: types.get(field) ?? "" }),
+          names: namesItself({ ruleset, type: types.get(field) ?? "" }),
           body: part.body,
           partsIn: () => [],
         }),
@@ -304,12 +328,13 @@ function bodyOf({
   problems,
 }: {
   defs: Record<string, FieldDef>;
-  values: Values;
+  values: Values & { name: string };
   keeps: boolean;
   at: (field: string) => string;
   problems: Problems;
 }): Record<string, FieldValueInput> {
   const body: Record<string, FieldValueInput> = keeps ? { ...values.kept } : {};
+  if (values.named) body[NAME_FIELD] = values.name.trim();
   for (const [id, def] of Object.entries(defs)) {
     const draft = values.fields[id];
     if (draft === undefined) continue;
@@ -465,7 +490,9 @@ function groupTitle({
   const layouts = [ruleset.layout[type], ...Object.values(ruleset.layout)];
   for (const section of layouts.flatMap((l) => l?.sections ?? [])) {
     const first = section.show[0];
-    const path = typeof first === "string" ? first : first && Object.values(first.bind).flat()[0];
+    // A grid's own values are its ratings: the rest are beside them (a Skill's Attribute).
+    const path =
+      typeof first === "string" ? first : first && [first.bind.ratings ?? Object.values(first.bind)].flat(2)[0];
     if (path?.startsWith(`${prefix}.`)) return section.label;
   }
   const defs = fieldsOf({ ruleset, type });

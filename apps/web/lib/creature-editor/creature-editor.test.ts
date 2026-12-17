@@ -11,6 +11,7 @@ import {
   blankPart,
   draftOf,
   fieldGroups,
+  fieldsOf,
   filledIn,
   isOwn,
   nextId,
@@ -151,6 +152,27 @@ describe("a creature is read whole, or not at all", () => {
 });
 
 describe("the form gives back the creature it was opened on", () => {
+  test("a name kept among the values has no box of its own, and is renamed with the creature", async () => {
+    const twice = Ruleset.parse({
+      ...SAMPLE_HARM,
+      entities: SAMPLE_HARM.entities.map((e) =>
+        e.id === "brute" ? { ...e, fields: { ...e.fields, name: { type: "text", label: "Name" } } } : e,
+      ),
+    });
+    assert.ok(!("name" in fieldsOf({ ruleset: twice, type: "brute" })));
+    for (const [body, name] of [
+      [{ hide: 3, name: "Ogre" }, "Troll"],
+      [{ hide: 3 }, undefined], // an unset one is not filled: a field may be public where the creature's name is not
+    ] as const) {
+      const read = await readCreature({ start: OPEN, ruleset: twice, read: serve([{ ...OGRE, body }]) });
+      assert.ok(read.ok);
+      const draft = { ...draftOf({ ruleset: twice, from: "edit", read }), name: "Troll" };
+      assert.deepEqual(undrawn(draft), []);
+      const r = saveAction({ ruleset: twice, draft, keeps: false });
+      assert.ok(r.ok);
+      assert.equal(r.action.body.name, name);
+    }
+  });
   test("an untouched edit sends every value, and every part with its key", async () => {
     const read = await readOf([OGRE, arm("claw"), arm("maul")]);
     const action = save(draftOf({ ruleset: rules, from: "edit", read }));

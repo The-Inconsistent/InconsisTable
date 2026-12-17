@@ -15,7 +15,7 @@ import {
 type FieldGroupProps = {
   group: Group;
   defs: Record<string, FieldDef>;
-  values: Pick<CreatureDraft, "fields" | "kept">;
+  values: Pick<CreatureDraft, "fields" | "kept" | "named">;
   onChange: (id: string, value: FieldDraft) => void;
 };
 

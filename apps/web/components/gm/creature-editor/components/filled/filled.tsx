@@ -5,7 +5,7 @@ import { filledIn, type CreatureDraft } from "@/lib/creature-editor/creature-edi
 type FilledProps = {
   defs: Record<string, FieldDef>;
   fields: readonly string[];
-  values: Pick<CreatureDraft, "fields" | "kept">;
+  values: Pick<CreatureDraft, "fields" | "kept" | "named">;
 };
 
 // The numbers and choices a folded block holds, on its line; hidden while it is open (the stylesheet's part).

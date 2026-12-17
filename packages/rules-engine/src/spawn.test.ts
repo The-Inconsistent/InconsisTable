@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { compileRuleset } from "./compile.ts";
 import { deriveValues, applyBaseEffects, type FieldValue } from "./derived.ts";
+import { SAMPLE_LEDGER_RULESET } from "./fixtures/sample-ledger-ruleset.ts";
 import { SAMPLE_SKIRMISH } from "./fixtures/sample-skirmish.ts";
 import { SAMPLE_SKIRMISH_PACK } from "./fixtures/sample-skirmish-pack.ts";
 import type { RulesetInput } from "./manifest.ts";
@@ -127,4 +128,22 @@ test("the validator checks options, adjustments and the budget", () => {
     "spawn.budget.lines[0].budget",
     "spawn.budget.switches[0].by",
   ]);
+});
+
+test("a budget's cost need not read the ledger builder's character, which is never spawned", () => {
+  const beast = { id: "beast", label: "Beast", base: "actor", fields: { menace: { type: "int", label: "Menace" } } };
+  const problems = (cost: string) => {
+    const r = compileRuleset({
+      ...SAMPLE_LEDGER_RULESET,
+      // Built by the ledger alone: a creation step would name the hero as made already.
+      creation: [],
+      build: { ...SAMPLE_LEDGER_RULESET.build!, first: undefined },
+      entities: [...SAMPLE_LEDGER_RULESET.entities, beast],
+      spawn: { budget: { cite: "Base p.1", lines: [{ id: "a", label: "A", cost, budget: "1" }] } },
+    } as RulesetInput);
+    return r.ok ? [] : r.problems.map((p) => p.path);
+  };
+  assert.deepEqual(problems("menace * ctx.count"), []);
+  // A value only the hero has is still refused: no beast has it.
+  assert.deepEqual(problems("derived.guard"), ["spawn.budget.lines[0].cost"]);
 });

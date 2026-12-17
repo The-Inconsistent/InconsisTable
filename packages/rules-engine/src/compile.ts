@@ -868,7 +868,8 @@ class Compiler {
     });
     const b = spawn.budget;
     if (b === undefined) return;
-    const built = new Set(this.r.creation.map((s) => s.actor));
+    // A character is made, never spawned: by creation steps, or by the ledger builder (`build.actor`).
+    const built = new Set([...this.r.creation.map((s) => s.actor), this.r.build?.actor]);
     const spawned = this.actorEntities().filter((e) => !built.has(e.id));
     const costScopes = (spawned.length > 0 ? spawned : this.actorEntities()).map((e) => scopeOf(e, BUDGET_COST_CTX));
     b.lines.forEach((l, i) => {

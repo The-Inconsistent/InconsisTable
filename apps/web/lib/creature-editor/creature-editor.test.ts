@@ -339,6 +339,23 @@ describe("the form's layout", () => {
       layout: { brute: { sections: [{ id: "body", label: "The body", show: ["body.brawn"] }] } },
     });
     assert.equal(fieldGroups({ ruleset: named, type: "brute" })[1]?.title, "The body");
+    // Another type's grid of Skills names the body as their links, and the served manifest puts `link` first.
+    const linked = Ruleset.parse({
+      ...rules,
+      layout: {
+        hero: {
+          sections: [
+            {
+              id: "crafts",
+              label: "Crafts",
+              show: [{ widget: "grid", bind: { link: ["body.brawn"], ratings: ["craft.climb"] } }],
+            },
+          ],
+        },
+      },
+    });
+    const titles = fieldGroups({ ruleset: linked, type: "brute" }).map((g) => g.title);
+    assert.deepEqual([titles[1], titles[2]], ["Brawn … Wits", "Crafts"]);
   });
   test("a long group mostly empty starts folded and names what it holds", () => {
     const [, body, craft] = groups;

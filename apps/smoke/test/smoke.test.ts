@@ -6987,6 +6987,14 @@ test("creature.save and creature.delete: a GM's own creature, its weapons, and w
   read = await rules();
   assert.deepEqual(entry(copy.key)?.body, { hide: 9, arms: ["own-big-ogre.claw"] });
   assert.deepEqual([entry(copy.key)?.cite, entry("own-big-ogre.claw")?.cite], ["Sample p.20", "Sample p.20"]);
+  // Several keys are one read, and the 51st is refused.
+  const keyed = (keys: string[]) =>
+    me.get<OwnRules>(`/campaigns/${campaignId}/rules?${keys.map((k) => `key=${k}`).join("&")}`);
+  assert.deepEqual((await keyed([copy.key, "own-big-ogre.claw", "no-such"])).body.entries.map((e) => e.key).sort(), [
+    "own-big-ogre",
+    "own-big-ogre.claw",
+  ]);
+  assert.equal((await keyed(Array.from({ length: 51 }, (_, i) => `k${i}`))).status, 400);
 
   // Spawned, then its claw changed: the one standing strikes with the old claw, a new one with the new.
   const hero = (await owner.until((s) => s.actors.some((a) => a.kind === "pc"))).actors.find(

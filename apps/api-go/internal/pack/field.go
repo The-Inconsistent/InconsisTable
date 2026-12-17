@@ -63,7 +63,7 @@ func fieldFrom(ctx context.Context, conn core.Conn, c cs.Ctx, rules *engine.Rule
 	case f.Key == "":
 		return nil, "", cs.Fail("fieldNoStats", cs.Params{"entry": f.Title})
 	}
-	served, err := ReadRules(ctx, conn, c, RulesQuery{Type: f.Entity, Key: f.Key, Limit: 1})
+	served, err := ReadRules(ctx, conn, c, RulesQuery{Type: f.Entity, Keys: []string{f.Key}, Limit: 1})
 	if err != nil {
 		return nil, "", err
 	}

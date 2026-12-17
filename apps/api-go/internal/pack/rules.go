@@ -24,13 +24,15 @@ import (
 const (
 	maxRulesPage     = 500
 	defaultRulesPage = 200
+	maxRulesKeys     = 50
 )
 
 var rulesQuery = schema.Object(
 	schema.Opt("type", schema.String().Min(1).Max(64)),
 	schema.Opt("q", schema.String().Min(1).Max(100)),
-	// key finds the entry a codex ref field names (house decision #71).
-	schema.Opt("key", schema.String().Min(1).Max(120)),
+	// key finds the entry a codex ref field names (house decision #71); given more than once, every entry named, so a
+	// creature's weapons are one read.
+	schema.Opt("key", schema.Array(schema.String().Min(1).Max(120)).Max(maxRulesKeys)),
 	// follower finds the stat block of a codex entry that follows a character (house decision #231).
 	schema.Opt("follower", schema.UUID()),
 	schema.Def("limit", schema.Int().Min(1).Max(maxRulesPage), float64(defaultRulesPage)),
@@ -39,18 +41,26 @@ var rulesQuery = schema.Object(
 
 // RulesQuery is the filter and page of a rules read.
 type RulesQuery struct {
-	Type, Q, Key, Follower string
-	Limit, Offset          int
+	Type, Q, Follower string
+	Keys              []string
+	Limit, Offset     int
 }
 
 // parseRulesQuery reads the query string the way z.coerce.number() did: a number written in text is a number.
 func parseRulesQuery(r *http.Request) (RulesQuery, error) {
 	raw := map[string]any{}
 	q := r.URL.Query()
-	for _, key := range []string{"type", "q", "key", "follower"} {
+	for _, key := range []string{"type", "q", "follower"} {
 		if q.Has(key) {
 			raw[key] = q.Get(key)
 		}
+	}
+	if q.Has("key") {
+		keys := []any{}
+		for _, key := range q["key"] {
+			keys = append(keys, key)
+		}
+		raw["key"] = keys
 	}
 	for _, key := range []string{"limit", "offset"} {
 		if !q.Has(key) {
@@ -71,7 +81,10 @@ func parseRulesQuery(r *http.Request) (RulesQuery, error) {
 	result := RulesQuery{Limit: int(parsed["limit"].(float64)), Offset: int(parsed["offset"].(float64))}
 	result.Type, _ = parsed["type"].(string)
 	result.Q, _ = parsed["q"].(string)
-	result.Key, _ = parsed["key"].(string)
+	keys, _ := parsed["key"].([]any)
+	for _, key := range keys {
+		result.Keys = append(result.Keys, key.(string))
+	}
 	result.Follower, _ = parsed["follower"].(string)
 	return result, nil
 }
@@ -235,7 +248,7 @@ func ReadRules(ctx context.Context, conn core.Conn, c cs.Ctx, query RulesQuery) 
 		if f == nil || f.Key == "" || (!holder && !view.SightOf(c).Secrets) {
 			return out, nil
 		}
-		query.Type, query.Key = f.Entity, f.Key
+		query.Type, query.Keys = f.Entity, []string{f.Key}
 		if holder {
 			args[1] = []string{"public", "party", "gm"}
 		}
@@ -248,9 +261,9 @@ func ReadRules(ctx context.Context, conn core.Conn, c cs.Ctx, query RulesQuery) 
 		args = append(args, likePattern(query.Q))
 		where += fmt.Sprintf(" AND pack_entry.name ILIKE $%d", len(args))
 	}
-	if query.Key != "" {
-		args = append(args, query.Key)
-		where += fmt.Sprintf(" AND pack_entry.key = $%d", len(args))
+	if len(query.Keys) > 0 {
+		args = append(args, query.Keys)
+		where += fmt.Sprintf(" AND pack_entry.key = ANY($%d)", len(args))
 	}
 	if err := conn.QueryRow(ctx, `SELECT count(*)::int FROM pack_entry WHERE `+where, args...).Scan(&out.Total); err != nil {
 		return nil, err

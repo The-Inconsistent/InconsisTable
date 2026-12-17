@@ -219,8 +219,11 @@ func Spawn(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result,
 	if err != nil {
 		return cs.Result{}, err
 	}
-	if err := logSpawn(ctx, tx, c, id, base, made); err != nil {
-		return cs.Result{}, err
+	// Creatures that start with nothing set (one the GM only named) wrote nothing, so there is no action to log or undo.
+	if id != "" {
+		if err := logSpawn(ctx, tx, c, id, base, made); err != nil {
+			return cs.Result{}, err
+		}
 	}
 	if fight != nil {
 		// Its runner as an ally too (house decision #230); with no fight it is dropped. A followed entry, joining the party

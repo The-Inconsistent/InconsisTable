@@ -411,3 +411,15 @@ func TestALooseWeaponTheGMImportedStays(t *testing.T) {
 		}
 	})
 }
+
+// A creature the GM only named, whose every track starts at 0, writes no starting value: it is placed all the same.
+func TestACreatureOfANameAloneIsPlaced(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		p := newCreaturePlay(t, tx)
+		made := p.send(p.room.GM(), bruteSave("Shade", 0, map[string]any{"body": map[string]any{}})).Entry
+		id := p.spawnOwn(made.Key, "Shade")
+		if n := dbtest.Scalar[int](t, tx, `SELECT count(*)::int FROM session_event WHERE payload::text LIKE '%' || $1 || '%' AND type = 'delta'`, id); n != 0 {
+			t.Fatalf("it wrote %d starting values, so this tests nothing", n)
+		}
+	})
+}

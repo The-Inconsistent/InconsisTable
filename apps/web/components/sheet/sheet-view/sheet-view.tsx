@@ -223,7 +223,7 @@ export function SheetView({
           <NamedLines lines={named} />
         ) : (
           <strong className="sheet-num sheet-text">
-            {printValue({ value: actor.fields[row.id], yes: t("yes"), no: t("no") })}
+            {printValue({ value: actor.fields[row.id], words: row.words, yes: t("yes"), no: t("no") })}
           </strong>
         )}
       </div>

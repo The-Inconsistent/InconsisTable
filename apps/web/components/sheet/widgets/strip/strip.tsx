@@ -14,7 +14,7 @@ type StripProps = { title: SheetRow | null; values: readonly SheetRow[]; env: Wi
 export function Strip({ title, values, env }: StripProps) {
   const t = useTranslations("sheet");
   const print = (row: SheetRow) =>
-    printValue({ value: valueOf({ actor: env.actor, row }), yes: t("yes"), no: t("no") });
+    printValue({ value: valueOf({ actor: env.actor, row }), words: row.words, yes: t("yes"), no: t("no") });
   return (
     <div className="w-strip">
       {title && (

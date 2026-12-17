@@ -129,11 +129,23 @@ export const JUMP_FROM = 4;
 /** Whether a sheet is long enough for the strip of links to its sections. */
 export const showJump = (sections: readonly SheetSection[]): boolean => sections.length >= JUMP_FROM;
 
-/** A field value as the sheet prints it. */
-export function printValue({ value: v, yes, no }: { value: FieldValue | undefined; yes: string; no: string }): string {
+/** A field value as the sheet prints it: a choice in the ruleset's `words` for it. */
+export function printValue({
+  value: v,
+  words,
+  yes,
+  no,
+}: {
+  value: FieldValue | undefined;
+  words: SheetRow["words"];
+  yes: string;
+  no: string;
+}): string {
   if (v === null || v === undefined || v === "") return "—";
   if (typeof v === "boolean") return v ? yes : no;
-  return Array.isArray(v) ? (v.length ? v.join(", ") : "—") : String(v);
+  if (Array.isArray(v)) return v.length ? v.join(", ") : "—";
+  const id = String(v);
+  return words && Object.hasOwn(words, id) ? words[id]! : id;
 }
 
 /** Which of the − and + a resource gets: the GM's seat both, a player's by the resource's `editableBy`. */

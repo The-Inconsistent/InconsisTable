@@ -44,7 +44,7 @@ type Env = { ruleset: Ruleset; actor: PrintActor; t: PrintWords; maxOf: (resourc
 const valueText = ({ actor, row, t }: Pick<Env, "actor" | "t"> & { row: SheetRow }): string =>
   row.kind === "derived"
     ? String(actor.derived[row.id] ?? 0)
-    : printValue({ value: actor.fields[row.id], yes: t("yes"), no: t("no") });
+    : printValue({ value: actor.fields[row.id], words: row.words, yes: t("yes"), no: t("no") });
 
 /** A value row as a box: a resource blank for pencil, with its limit when the formulas give one. */
 function cellOf(env: Env, row: SheetRow): PrintCell {

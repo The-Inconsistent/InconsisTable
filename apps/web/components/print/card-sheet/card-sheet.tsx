@@ -18,7 +18,7 @@ const nameSize = (name: string) => (name.length <= 14 ? PT.tent : name.length <=
 
 function Stats({ stats, columns }: { stats: CardStat[]; columns: number }) {
   return (
-    <View style={{ ...s.row, flexShrink: 0 }}>
+    <View style={s.row}>
       {stats.map((st, i) => (
         <View key={i} style={{ width: `${100 / columns}%`, alignItems: "center", marginBottom: "1.5mm" }}>
           <Text style={{ ...s.label, textAlign: "center" }}>{st.label}</Text>
@@ -61,12 +61,12 @@ function Face({ card }: { card: Exclude<PrintCard, { kind: "tent" }> }) {
     <View style={{ padding: "3mm", height: "100%" }}>
       <Text style={s.cardTitle}>{card.name}</Text>
       {card.kind === "creature" && card.tags.length > 0 && <Text style={s.small}>{card.tags.join(", ")}</Text>}
-      <View style={{ marginTop: "2mm" }}>
+      <View style={{ marginTop: "2mm", flexShrink: 0 }}>
         <Stats stats={card.stats} columns={2} />
       </View>
       {card.kind === "creature" &&
         card.lines.map((l, i) => (
-          <Text key={i} style={s.small}>
+          <Text key={i} style={{ ...s.small, flexShrink: 0 }}>
             <Text style={s.bold}>{l.name}</Text>
             {l.text !== "" && ` ${l.text}`}
           </Text>

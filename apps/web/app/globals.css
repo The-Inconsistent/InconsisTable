@@ -2693,6 +2693,7 @@ summary {
   overflow-wrap: anywhere;
 }
 .w-pairs-link {
+  grid-column: 2;
   max-width: 6em;
   overflow: hidden;
   font-size: 12px;
@@ -2701,10 +2702,12 @@ summary {
   white-space: nowrap;
 }
 .w-pairs-rating {
+  grid-column: 3;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 .w-pairs-total {
+  grid-column: 4;
   display: flex;
   justify-content: flex-end;
 }

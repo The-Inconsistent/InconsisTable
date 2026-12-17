@@ -14,6 +14,7 @@ import {
   CARD_STATS,
   CARDS_PER_SHEET,
   CREATURE_STATS,
+  CREATURE_STATS_TEXT,
   ITEM_TEXT_MAX,
 } from "./constants.ts";
 import { fieldText, seenByAll } from "./run-sheet.ts";
@@ -84,7 +85,7 @@ export function tentCard({
       ? String(maxOf(r.id) ?? actor.resources[r.id] ?? 0)
       : r.kind === "derived"
         ? String(actor.derived[r.id] ?? 0)
-        : printValue({ value: actor.fields[r.id], yes: t("yes"), no: t("no") });
+        : printValue({ value: actor.fields[r.id], words: r.words, yes: t("yes"), no: t("no") });
   return {
     kind: "tent",
     name: actor.name,
@@ -117,18 +118,20 @@ export function creatureCard({ ruleset, entry }: { ruleset: Ruleset; entry: Crea
     const v = Object.hasOwn(body, id) ? body[id] : undefined;
     return typeof v === "number" ? [{ label: f.label ?? id, value: String(v) }] : [];
   });
-  const shown = stats.slice(0, CREATURE_STATS);
-  const rows = Array.from({ length: Math.ceil(shown.length / 2) }, (_, i) => shown.slice(i * 2, i * 2 + 2));
-  const wraps = (s: CardStat) => s.label.length > CARD_LABEL_CHARS;
   const lines = Object.entries(fields).flatMap(([id, f]) =>
     isLines(f) && Object.hasOwn(body, id) ? linesOf(body[id]) : [],
   );
+  const shown = stats.slice(0, lines.length > 0 ? CREATURE_STATS_TEXT : CREATURE_STATS);
+  const rows = Array.from({ length: Math.ceil(shown.length / 2) }, (_, i) => shown.slice(i * 2, i * 2 + 2));
+  const wraps = (s: CardStat) => s.label.length > CARD_LABEL_CHARS;
+  // A wrapped label and the cite at the foot take a line each.
+  const taken = rows.filter((r) => r.some(wraps)).length + (entry.cite ? 1 : 0);
   return {
     kind: "creature",
     name: entry.name,
     tags: [...(entry.tags ?? [])],
     stats: shown,
-    lines: fitLines({ lines, room: (CARD_LINES[rows.length] ?? 0) - rows.filter((r) => r.some(wraps)).length }),
+    lines: fitLines({ lines, room: (CARD_LINES[rows.length] ?? 0) - taken }),
     cite: entry.cite ?? null,
   };
 }

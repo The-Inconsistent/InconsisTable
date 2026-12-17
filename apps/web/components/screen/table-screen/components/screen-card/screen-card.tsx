@@ -59,6 +59,7 @@ export function ScreenCard({ actor, ruleset, rows, range, send, requestPage }: S
         <strong className="sheet-num sheet-text">
           {printValue({
             value: row.kind === "derived" ? actor.derived[row.id] : actor.fields[row.id],
+            words: row.words,
             yes: t("yes"),
             no: t("no"),
           })}

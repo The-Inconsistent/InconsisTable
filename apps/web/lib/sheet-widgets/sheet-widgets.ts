@@ -1,5 +1,5 @@
 import type { Actor, HeldRecord } from "@inconsistable/core-schema";
-import type { Ruleset, WidgetRow, WidgetVariant } from "@inconsistable/rules-engine";
+import type { FieldDef, Ruleset, WidgetRow, WidgetVariant } from "@inconsistable/rules-engine";
 
 import { isLines, isParts } from "../creature-lines/creature-lines.ts";
 import { cardKinds, itemLines, type ItemLine } from "../items/items.ts";
@@ -53,7 +53,11 @@ export type SheetRow = {
   summary: string | null;
   /** A list whose items are drawn one by one, name over text (house decision #242); absent for every other value. */
   lines?: true;
+  /** A choice's words by its values, where the ruleset gives them. */
+  words?: Readonly<Record<string, string>>;
 };
+
+const wordsOf = (def: FieldDef | undefined) => (def?.type === "enum" && def.labels ? { words: def.labels } : {});
 
 /**
  * The value a layout path names for this character. `derived.x` and `res.x` name those kinds outright; a bare path is
@@ -79,6 +83,7 @@ export function rowFor({
           cite: def.fields[path]?.cite ?? null,
           summary: def.fields[path]?.summary ?? null,
           ...(isLines(def.fields[path]) ? { lines: true as const } : {}),
+          ...wordsOf(def.fields[path]),
         }
       : null;
   const derived = (id: string) => {

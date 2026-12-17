@@ -6900,6 +6900,175 @@ test("health.harm: hit down, scarred, healed, destroyed, a mob thinned and muste
   for (const c of [owner, ana, screen]) c.socket.close();
 });
 
+// The GM's own creatures (house decision #241): written blank, copied with their weapons, edited, and deleted, into a
+// private pack only the GM side is told of. A creature on the table strikes with the weapon it was spawned with.
+test("creature.save and creature.delete: a GM's own creature, its weapons, and who is told of it", async () => {
+  const ownerDevice = await device("owner-Own");
+  const me = caller(ownerDevice);
+  const rs = await me.post<RulesetReply>("/rulesets", {
+    ...SAMPLE_HARM,
+    codex: { kinds: { npc: { fields: { block: { type: "ref", label: "Stat block", entity: "brute" } } } } },
+  });
+  const pk = await me.post<PackReply>("/packs", {
+    ...HARM_PACK,
+    entries: [{ ...HARM_PACK.entries[0]!, body: { hide: 3, arms: ["claw"] } }, ...SAMPLE_HARM_ARMS],
+  });
+  assert.deepEqual([rs.status, pk.status], [201, 201]);
+  const { campaignId } = (
+    await me.post<{ campaignId: string }>("/campaigns", { name: "Own", rulesetVersionId: rs.body.versionId })
+  ).body;
+  const owner = connect({ auth: { campaignId, cookie: ownerDevice } });
+  await owner.until(() => true);
+  ok(await owner.send({ type: "campaign.attachPack", packVersionId: pk.body.versionId }));
+  const anaDevice = await seatPlayer(owner, "ana-Own");
+  const ana = connect({ auth: { campaignId, cookie: anaDevice } });
+  const screenToken = ok(await owner.send({ type: "screen.issue" })).token!;
+  const screen = connect({ auth: { campaignId, token: screenToken } });
+  const code = ok(await owner.send({ type: "invite.create", mode: "room", role: "gm", allowGuests: false })).token!;
+  const benDevice = await device("ben-Own");
+  assert.equal((await post(`/invites/${code}/accept`, {}, cookieOf(benDevice))).status, 200);
+  const ben = connect({ auth: { campaignId, cookie: benDevice } });
+  await Promise.all([ana, screen, ben].map((c) => c.until(() => true)));
+
+  type OwnRules = {
+    packs: { id: string; slug: string; own: boolean; version: string }[];
+    entries: {
+      pack: string;
+      key: string;
+      name: string;
+      cite: string | null;
+      body: { hide?: number; arms?: string[] };
+    }[];
+  };
+  const rules = async () => (await me.get<OwnRules>(`/campaigns/${campaignId}/rules?limit=200`)).body;
+  const slug = `own-${campaignId}`;
+  const save = { type: "creature.save", entity: "brute" } as const;
+  const claw = (pierce: number) => ({ name: "Claw", body: { damage: 3, pierce, close: true } });
+
+  // Blank: no page, its own pack, `own` to the GM.
+  const grik = ok(
+    await owner.send({ ...save, name: "Grik", body: { hide: 4, feats: ["Roar\nAll who hear it step back"] } }),
+  );
+  assert.deepEqual(grik.entry, { pack: slug, key: "own-grik" });
+  let read = await rules();
+  assert.deepEqual(
+    read.packs.map((p) => [p.slug, p.own]),
+    [
+      [slug, true],
+      [HARM_PACK.id, false],
+    ],
+  );
+  const entry = (key: string) => read.entries.find((e) => e.pack === slug && e.key === key);
+  assert.equal(entry("own-grik")?.cite, null);
+
+  // Copied: the page comes along, and the claw is its own.
+  const copy = ok(
+    await owner.send({
+      ...save,
+      copyOf: { pack: HARM_PACK.id, key: "ogre" },
+      name: "Big ogre",
+      body: { hide: 9 },
+      parts: { arms: [claw(-1)] },
+    }),
+  ).entry!;
+  read = await rules();
+  assert.deepEqual(entry(copy.key)?.body, { hide: 9, arms: ["own-big-ogre.claw"] });
+  assert.deepEqual([entry(copy.key)?.cite, entry("own-big-ogre.claw")?.cite], ["Sample p.20", "Sample p.20"]);
+
+  // Spawned, then its claw changed: the one standing strikes with the old claw, a new one with the new.
+  const hero = (await owner.until((s) => s.actors.some((a) => a.kind === "pc"))).actors.find(
+    (a) => a.kind === "pc",
+  )!.id;
+  await equip(hero, "hero", { fields: { grit: 2 }, resources: { wounds: 0, strain: 0 } }); // toughness 3
+  ok(await owner.send({ type: "actor.rename", id: hero, name: "Hal" }));
+  const versionOf = () => read.packs.find((p) => p.own)!;
+  const spawn = async (name: string) => {
+    ok(await owner.send({ type: "actor.spawn", packVersionId: versionOf().id, key: copy.key, count: 1, name }));
+    return (await owner.until((s) => s.actors.some((a) => a.name === name))).actors.find((a) => a.name === name)!.id;
+  };
+  ok(await owner.send({ type: "session.start" }));
+  ok(await owner.send({ type: "encounter.start" }));
+  ok(await owner.send({ type: "encounter.add", actorIds: [hero], side: "party", visibility: "full" }));
+  const old = await spawn("Old ogre");
+  const edit = { ...save, ...copy, name: "Bigger ogre", body: { hide: 9 } };
+  ok(await owner.send({ ...edit, parts: { arms: [{ key: "own-big-ogre.claw", ...claw(-3) }] } }));
+  read = await rules();
+  assert.equal(entry(copy.key)?.name, "Bigger ogre"); // renamed, under the key it had
+  assert.deepEqual(entry(copy.key)?.body.arms, ["own-big-ogre.claw-2"]);
+  const young = await spawn("Young ogre");
+  const strike = (attackerId: string, ref: string) =>
+    ({
+      type: "strike.apply",
+      strikeId: "blow",
+      attackerId,
+      means: { source: 0, ref },
+      targetId: hero,
+      inputs: {},
+      total: 6,
+    }) as ActionInput;
+  ok(await owner.send(strike(old, "own-big-ogre.claw")));
+  await owner.until((s) => actorIn(s, hero)?.resources.wounds === 4);
+  ok(await owner.send({ type: "event.undo" }));
+  await owner.until((s) => actorIn(s, hero)?.resources.wounds === 0);
+  ok(await owner.send(strike(young, "own-big-ogre.claw-2")));
+  await owner.until((s) => actorIn(s, hero)?.resources.wounds === 6);
+
+  // Refused, and nothing changed: another GM, a player, another pack's creature, a value the ruleset does not take.
+  const before = versionOf();
+  for (const c of [ben, ana]) {
+    refused(await c.send(edit), "noPermission");
+    refused(await c.send({ type: "creature.delete", ...copy }), "noPermission");
+  }
+  refused(await owner.send({ ...edit, pack: HARM_PACK.id, key: "ogre" }), "notOwnCreature");
+  const bad = await owner.send({ ...edit, body: { hide: 0 } });
+  refused(bad, "creatureRefused");
+  assert.deepEqual(bad.ok ? null : bad.params, { field: "Hide", detail: "below the minimum of 1" });
+  read = await rules();
+  assert.deepEqual(versionOf(), before);
+
+  // Neither a player nor the TV is told of the pack, by the rules read or by the room's state.
+  const version = ok(await owner.send({ type: "encounter.end" })) && (await owner.until((s) => s.encounter === null));
+  for (const [c, cookie] of [
+    [ana, cookieOf(anaDevice)],
+    [screen, { cookie: `it_token=${screenToken}` }],
+  ] as const) {
+    const res = await get(`/campaigns/${campaignId}/rules`, cookie);
+    assert.equal(res.status, 200);
+    const told = JSON.stringify([await res.json(), await c.until((s) => s.stateVersion >= version.stateVersion)]);
+    assert.ok(!told.includes(slug) && !told.includes("own-") && !told.includes("Bigger ogre"));
+  }
+
+  // Named by a prepared line, then by an entry's stat block, it stays; then it goes.
+  const gone = { type: "creature.delete", ...copy } as const;
+  const roster = [{ id: "r1", pack: copy.pack, key: copy.key, count: 2 }];
+  const scene = ok(
+    await owner.send({ type: "codex.save", kind: "scene", title: "The gate", prep: { roster } } as ActionInput),
+  ).id!;
+  const npc = ok(
+    await owner.send({ type: "codex.save", kind: "npc", title: "Brak", fields: { block: copy.key } } as ActionInput),
+  ).id!;
+  const used = await owner.send(gone);
+  refused(used, "creatureInUse");
+  assert.deepEqual(used.ok ? null : used.params, { name: "Bigger ogre", where: "Brak, The gate" });
+  ok(await owner.send({ type: "codex.delete", id: scene }));
+  refused(await owner.send(gone), "creatureInUse");
+  ok(await owner.send({ type: "codex.delete", id: npc }));
+  ok(await owner.send(gone));
+  read = await rules();
+  assert.deepEqual(
+    read.entries
+      .filter((e) => e.pack === slug)
+      .map((e) => e.key)
+      .sort(),
+    [
+      "own-big-ogre.claw", // still in the hands of the two on the table
+      "own-big-ogre.claw-2",
+      "own-grik",
+    ],
+  );
+  for (const c of [owner, ana, screen, ben]) c.socket.close();
+});
+
 // Strikes (house decision #99) on sample-harm's blow: the GM picks the arm and the target, types the total the dice
 // made, and the server works out what it does: a creature takes the total over its soak as wounds, a swarm loses one
 // member; a tie on a brute applies nothing; a player's seat is refused; Undo takes a strike back.

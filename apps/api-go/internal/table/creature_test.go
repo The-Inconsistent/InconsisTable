@@ -370,3 +370,21 @@ func TestACreatureNeedsARuleset(t *testing.T) {
 		p.refused(p.room.GM(), bruteSave("Ogre", 5, nil), "noRuleset")
 	})
 }
+
+// Without a GM no seat reads a `gm` entry, so the owner may write a creature there but nobody reads or places it.
+func TestWithoutAGMAnOwnCreatureIsWrittenButNotRead(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		p := newCreaturePlay(t, tx)
+		dbtest.Exec(t, tx, `UPDATE campaign SET table_mode = 'gmless' WHERE id = $1`, p.room.ID)
+		owner := p.room.GM()
+		owner.TableMode, owner.Seat.Role = cs.TableModeGMLess, "player"
+		made := p.send(owner, bruteSave("Ogre", 5, nil)).Entry
+		version := dbtest.Scalar[string](t, tx, `SELECT v.id::text FROM campaign_pack cp JOIN pack_version v ON v.id = cp.pack_version_id
+			WHERE cp.campaign_id = $1 AND v.own`, p.room.ID)
+		p.refused(owner, map[string]any{"type": "actor.spawn", "packVersionId": version, "key": made.Key, "count": 1.0}, "entryNotInPack")
+		got := dbtest.Must[*pack.Rules](t)(pack.ReadRules(context.Background(), tx, owner, pack.RulesQuery{Limit: 200}))
+		if len(got.Entries) != 0 || len(got.Packs) != 1 || got.Packs[0].Own {
+			t.Fatalf("the owner reads %+v", got)
+		}
+	})
+}

@@ -6931,6 +6931,7 @@ test("creature.save and creature.delete: a GM's own creature, its weapons, and w
   await Promise.all([ana, screen, ben].map((c) => c.until(() => true)));
 
   type OwnRules = {
+    ruleset: { manifest: { entities: { id: string; fields: Record<string, { parts?: string; lines?: boolean }> }[] } };
     packs: { id: string; slug: string; own: boolean; version: string }[];
     entries: {
       pack: string;
@@ -6960,6 +6961,18 @@ test("creature.save and creature.delete: a GM's own creature, its weapons, and w
   );
   const entry = (key: string) => read.entries.find((e) => e.pack === slug && e.key === key);
   assert.equal(entry("own-grik")?.cite, null);
+  const fields = read.ruleset.manifest.entities.find((e) => e.id === "brute")!.fields;
+  assert.deepEqual([fields.arms?.parts, fields.feats?.lines], ["arm", true]); // what an editor reads the form from
+  const blank = {
+    type: "actor.spawn",
+    packVersionId: read.packs[0]!.id,
+    key: "own-grik",
+    count: 1,
+    name: "Grik",
+  } as const;
+  ok(await owner.send(blank));
+  const stood = await owner.until((s) => s.actors.some((a) => a.name === "Grik"));
+  assert.deepEqual(stood.actors.find((a) => a.name === "Grik")?.fields.feats, ["Roar\nAll who hear it step back"]);
 
   // Copied: the page comes along, and the claw is its own.
   const copy = ok(

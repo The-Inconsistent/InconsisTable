@@ -5,7 +5,7 @@ import type { Actor, LiveState } from "@inconsistable/core-schema";
 import { compileRuleset } from "@inconsistable/rules-engine";
 
 import { SAMPLE_SKIRMISH } from "../../../../packages/rules-engine/src/fixtures/sample-skirmish.ts";
-import { costText, inputsText, nextTable, offersOf, shown, usedUp } from "./spends.ts";
+import { costText, inputsText, nextTable, offersOf, shown, spentKey, thenInputs, usedUp } from "./spends.ts";
 
 const compiled = (() => {
   const r = compileRuleset(SAMPLE_SKIRMISH);
@@ -65,6 +65,23 @@ test("a spend used up this round stays shown, disabled, until the round moves on
   assert.ok(free && free.plan !== null && shown(free) && !usedUp(free));
   const spent = channel(fight(2, ["channel"]));
   assert.ok(spent && spent.plan === null && shown(spent) && usedUp(spent));
+});
+
+test("a spend used up opens its table with what it was taken with, not what is picked now", () => {
+  const channel = compiled.ruleset.spends?.find((s) => s.id === "channel");
+  assert.ok(channel);
+  const usedThisRound = { spend: channel, refusal: { code: "usedThisRound" as const, message: "" } };
+  const read = (offer: Parameters<typeof thenInputs>[0]["offer"], actorId = "a") =>
+    thenInputs({
+      offer,
+      actorId,
+      picked: { push: 0 },
+      spent: { [spentKey({ actorId: "a", spendId: "channel" })]: { push: 2 } },
+    });
+  assert.deepEqual(read(usedThisRound), { push: 2 });
+  // Free again next round, or another actor's: what is picked.
+  assert.deepEqual(read({ spend: channel, refusal: null }), { push: 0 });
+  assert.deepEqual(read(usedThisRound, "b"), { push: 0 });
 });
 
 test("a cost and an ask's inputs read in the ruleset's words", () => {

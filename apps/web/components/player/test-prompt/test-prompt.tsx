@@ -42,7 +42,7 @@ export function TestPrompt({ state, ruleset, send }: TestPromptProps) {
   // What a reported roll says to the player: what they read, and the rest only if the call lets the server say it.
   const resultText = ({ call, target }: { call: TestCall; target: TestTargetState }): string => {
     const report = target.report;
-    if (!report) return t("waiting");
+    if (!report) return call.status === "open" ? t("waiting") : t("closed");
     if (call.outcomes) {
       const label = outcomeLabel({ outcomes: call.outcomes, id: report.outcome });
       if (label !== null) return t("reportedResult", { label });

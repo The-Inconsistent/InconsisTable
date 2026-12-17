@@ -7,6 +7,7 @@ import {
   canInCampaign,
   type ActionInput,
   type BookSource,
+  type CodexEntry,
   type Codex as CodexSnapshot,
   type LiveState,
   type Me,
@@ -18,8 +19,19 @@ import { GeneratorSheet } from "@/components/gm/codex/components/generator-sheet
 import { PackAdder } from "@/components/gm/codex/components/pack-adder/pack-adder";
 import { VisibilityBadge } from "@/components/gm/codex/components/visibility-badge/visibility-badge";
 import { EntryFieldChips } from "@/components/ui/entry-fields/entry-fields";
+import { RevealSwitch } from "@/components/ui/reveal-switch/reveal-switch";
 import type { RequestPage, Send } from "@/hooks/use-table/use-table";
-import { byKind, filterEntries, nested, treeRows, unfolded, type Branch, type KindFilter } from "@/lib/codex/codex";
+import {
+  byKind,
+  filterEntries,
+  KIND_TABS,
+  nested,
+  reachWords,
+  tabOf,
+  treeRows,
+  unfolded,
+  type Branch,
+} from "@/lib/codex/codex";
 import { fromKinds } from "@/lib/entry-fields/entry-fields";
 import { generatorsFor } from "@/lib/generators/generators";
 import type { RulesEntry } from "@/lib/library/library";
@@ -30,8 +42,8 @@ type CodexProps = {
   state: LiveState;
   codex: CodexSnapshot | null;
   send: Send;
-  /** The address (house decision #111): the kind listed and the entry open; null is "all" and none. A change goes to
-   *  `onNav`, one step of the browser's history. Without `onNav` (the phone's) the Codex keeps them itself. */
+  /** The address (house decision #111): the kind listed and the entry open; a null kind is worked out (`tabOf`). A change
+   *  goes to `onNav`, one step of the browser's history. Without `onNav` (the phone's) the Codex keeps them itself. */
   kind?: CodexKind | null;
   openId?: string | null;
   onNav?: (patch: { kind?: CodexKind; entry?: string }) => void;
@@ -69,16 +81,17 @@ export function Codex({
 }: CodexProps) {
   const t = useTranslations("codex");
   const [own, setOwn] = useState<{ kind?: CodexKind; entry?: string }>({});
-  const addressKind = givenNav ? givenKind : (own.kind ?? null);
+  const entries = useMemo(() => codex?.entries ?? [], [codex]);
   const openId = givenNav ? givenOpenId : (own.entry ?? null);
   const onNav = givenNav ?? setOwn;
-  const kind: KindFilter = addressKind ?? "all";
+  const kind = (givenNav ? givenKind : own.kind) ?? tabOf({ entries, openId });
   const [query, setQuery] = useState("");
-  // Opens an entry, or closes the open one (null); the kind listed stays.
-  const setOpenId = (entry: string | null) => onNav({ kind: addressKind ?? undefined, entry: entry ?? undefined });
+  // Opens an entry on its own kind's tab, or closes the open one (null); the tab then stays.
+  const setOpenId = (entry: string | null) =>
+    onNav({ kind: entries.find((e) => e.id === entry)?.kind ?? kind, entry: entry ?? undefined });
   const [adding, setAdding] = useState(false);
   const [fromPack, setFromPack] = useState(false);
-  const packKinds = useMemo(() => fromKinds(ruleset), [ruleset]);
+  const packKinds = useMemo(() => fromKinds(ruleset).filter((k) => k.kind === kind), [ruleset, kind]);
   // GENERATE's sheet (house decisions #98, #226): the generators making the kind filtered; the served manifest carries
   // them to the GM side only.
   const generators = useMemo(() => generatorsFor({ generators: ruleset?.generators ?? [], kind }), [ruleset, kind]);
@@ -90,17 +103,19 @@ export function Codex({
     setGeneratingKind(kind);
     setGenerating(false);
   }
-  const [newKind, setNewKind] = useState<CodexKind>("npc");
   const [newTitle, setNewTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
   // Entries whose insides are hidden; every branch starts open.
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
   const can = (perm: Parameters<typeof canInCampaign>[0]["perm"]) => canInCampaign({ ctx: me, perm });
-  const entries = useMemo(() => codex?.entries ?? [], [codex]);
-  const shown = useMemo(() => filterEntries({ entries, kind, query }), [entries, kind, query]);
+  const searching = query.trim() !== "";
+  // A search reads every kind; its hits take the place of the tab's list.
+  const shown = useMemo(
+    () => filterEntries({ entries, kind: searching ? "all" : kind, query }),
+    [entries, kind, searching, query],
+  );
   const branches = useMemo(() => nested(unfolded({ rows: treeRows(shown), folded })), [shown, folded]);
   const open = entries.find((e) => e.id === openId) ?? null;
-  const searching = query.trim() !== "";
   const characters = useMemo(() => state.actors.filter((a) => a.kind === "pc"), [state.actors]);
   const box = useRef<HTMLInputElement>(null);
 
@@ -128,34 +143,25 @@ export function Codex({
     return r;
   };
 
-  // Filter chips: "All" or one kind.
-  const handleKind = (k: KindFilter) => () => onNav({ kind: k === "all" ? undefined : k, entry: openId ?? undefined });
+  // A tab: its kind's list, with the search cleared.
+  const handleKind = (k: CodexKind) => () => {
+    setQuery("");
+    onNav({ kind: k, entry: openId ?? undefined });
+  };
 
   // Search box: filters the list as the GM types.
   const handleQuery = (e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value);
-
-  // NEW ENTRY opens the form with the active filter as the kind, when it is one.
-  const handleAdding = () => {
-    if (kind !== "all") setNewKind(kind);
-    setAdding(true);
-  };
-
-  // New entry's kind picker; only a kind from the closed set is taken.
-  const handleNewKind = (e: ChangeEvent<HTMLSelectElement>) => {
-    const k = CodexKind.safeParse(e.target.value);
-    if (k.success) setNewKind(k.data);
-  };
 
   // Creates the entry (a save without an id) and opens it for editing.
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
-    const r = await act({ type: "codex.save", kind: newKind, title: newTitle.trim() });
+    const r = await act({ type: "codex.save", kind, title: newTitle.trim() });
     if (!r.ok) return;
     setNewTitle("");
     setAdding(false);
     if (r.id) {
-      onNav({ entry: r.id });
+      onNav({ kind, entry: r.id });
       setQuery("");
     }
   };
@@ -166,7 +172,7 @@ export function Codex({
     setOpenId(null);
   };
 
-  // A card: opens its drawer, or puts it away when it is the one open.
+  // A row: opens its drawer, or puts it away when it is the one open.
   const handleOpen = (id: string) => {
     setError(null);
     setOpenId(openId === id ? null : id);
@@ -179,40 +185,47 @@ export function Codex({
     setFolded(next);
   };
 
-  // An entry as a card that opens its drawer. One with entries showing inside it takes the row, with them as cards under it.
+  // What stands at a row's end: the fields' chips, the status and who reads it, one tap to change where the seat may.
+  const endOf = (e: CodexEntry) => (
+    <>
+      <EntryFieldChips ruleset={ruleset} entry={e} />
+      {e.status && <span className="chip">{t(`status.${e.status}`)}</span>}
+      {can("codex:reveal") && !state.campaign.archived ? (
+        <RevealSwitch entry={e} act={act} words={reachWords({ entry: e, t })} onListed={() => setOpenId(e.id)} />
+      ) : (
+        <VisibilityBadge entry={e} />
+      )}
+    </>
+  );
+
+  // An entry as a row across the width: its title, which opens the drawer, then what is inside it and its end. The
+  // entries inside follow it, indented from the start only, so every row ends on one line.
   const branchOf = ({ entry: e, inside, children }: Branch): ReactNode => (
-    <li key={e.id} data-branch={children.length > 0 || undefined}>
-      <div className="codex-cell">
-        {/* The title on top (two lines at most, the whole of it in the name and on hover), then one line of chips. */}
+    <li key={e.id}>
+      <div className="codex-line" data-open={openId === e.id || undefined}>
         <button
-          className="btn codex-row"
+          className="codex-open"
           aria-haspopup="dialog"
           aria-pressed={openId === e.id}
           onClick={() => handleOpen(e.id)}
-          title={e.title}
         >
-          <span className="codex-row-text">
-            <strong className="codex-row-title">{e.title}</strong>
-            <span className="codex-row-meta small">
-              <span>{t(`kind.${e.kind}`)}</span>
-              <EntryFieldChips ruleset={ruleset} entry={e} />
-              {e.status && <span className="chip">{t(`status.${e.status}`)}</span>}
-              <VisibilityBadge entry={e} />
-            </span>
-          </span>
+          {e.title}
         </button>
-        {inside > 0 && (
-          <button
-            className="btn sm"
-            aria-expanded={!folded.has(e.id)}
-            aria-label={t(folded.has(e.id) ? "unfold" : "fold", { count: inside, title: e.title })}
-            onClick={handleFold(e.id)}
-          >
-            {folded.has(e.id) ? "▸" : "▾"} {t("inside", { count: inside })}
-          </button>
-        )}
+        <span className="codex-end">
+          {inside > 0 && (
+            <button
+              className="btn sm"
+              aria-expanded={!folded.has(e.id)}
+              aria-label={t(folded.has(e.id) ? "unfold" : "fold", { count: inside, title: e.title })}
+              onClick={handleFold(e.id)}
+            >
+              {folded.has(e.id) ? "▸" : "▾"} {t("inside", { count: inside })}
+            </button>
+          )}
+          {endOf(e)}
+        </span>
       </div>
-      {children.length > 0 && <ul className="codex-grid tree-child">{children.map(branchOf)}</ul>}
+      {children.length > 0 && <ul className="codex-list tree-child">{children.map(branchOf)}</ul>}
     </li>
   );
 
@@ -223,6 +236,13 @@ export function Codex({
           {error}
         </p>
       )}
+      <div className="kind-tabs" role="group" aria-label={t("filter")}>
+        {KIND_TABS.map((k) => (
+          <button key={k} aria-pressed={kind === k && !searching} onClick={handleKind(k)}>
+            {t(`kinds.${k}`)} <span className="small">{entries.filter((e) => e.kind === k).length}</span>
+          </button>
+        ))}
+      </div>
       <div className="row between">
         <input
           id="codex-search"
@@ -236,8 +256,8 @@ export function Codex({
           style={{ flex: 1, minWidth: 0 }}
         />
         {can("codex:write") && (
-          <button className="btn primary" onClick={handleAdding} aria-expanded={adding}>
-            {t("newEntry")}
+          <button className="btn primary" onClick={() => setAdding(!adding)} aria-expanded={adding}>
+            {t("newOf", { kind: t(`kind.${kind}`) })}
           </button>
         )}
         {can("codex:write") && packKinds.length > 0 && (
@@ -267,10 +287,10 @@ export function Codex({
           onClose={() => setGenerating(false)}
         />
       )}
-      {fromPack && (
+      {fromPack && packKinds.length > 0 && (
         <PackAdder
+          key={kind}
           kinds={packKinds}
-          initialKind={kind === "all" ? undefined : kind}
           campaignId={me.campaignId}
           ruleset={ruleset}
           act={act}
@@ -280,13 +300,6 @@ export function Codex({
       )}
       {adding && (
         <form className="card row" onSubmit={handleCreate}>
-          <select id="codex-new-kind" aria-label={t("kindLabel")} value={newKind} onChange={handleNewKind}>
-            {CodexKind.options.map((k) => (
-              <option key={k} value={k}>
-                {t(`kind.${k}`)}
-              </option>
-            ))}
-          </select>
           <input
             id="codex-new-title"
             aria-label={t("titleLabel")}
@@ -303,35 +316,23 @@ export function Codex({
           </button>
         </form>
       )}
-      <div className="row" role="group" aria-label={t("filter")}>
-        {(["all", ...CodexKind.options] as const).map((k) => (
-          <button key={k} className="btn sm" aria-pressed={kind === k} onClick={handleKind(k)}>
-            {k === "all" ? t("all") : t(`kind.${k}`)}
-          </button>
-        ))}
-      </div>
       {searching ? (
         <div className="stack">
           {shown.length === 0 && <p className="dim">{t("noMatch")}</p>}
           {byKind(shown).map((group) => (
             <section key={group.kind} className="stack" style={{ gap: 4 }}>
               <h3 className="w-label">{t("hits", { kind: t(`kind.${group.kind}`), count: group.entries.length })}</h3>
-              <ul className="codex-grid">
+              <ul className="codex-list">
                 {group.entries.map((e) => (
-                  <li key={e.id}>
+                  <li key={e.id} className="codex-line">
                     <button
-                      className="btn codex-row"
+                      className="codex-open"
                       aria-label={t("hitLabel", { title: e.title })}
                       onClick={() => (onPeek ?? setOpenId)(e.id)}
                     >
-                      <span className="codex-row-text">
-                        <strong className="codex-row-title">{e.title}</strong>
-                        <span className="codex-row-meta small">
-                          <EntryFieldChips ruleset={ruleset} entry={e} />
-                          <VisibilityBadge entry={e} />
-                        </span>
-                      </span>
+                      {e.title}
                     </button>
+                    <span className="codex-end">{endOf(e)}</span>
                   </li>
                 ))}
               </ul>
@@ -339,9 +340,9 @@ export function Codex({
           ))}
         </div>
       ) : shown.length === 0 ? (
-        <p className="dim">{entries.length === 0 ? t("empty") : t("noMatch")}</p>
+        <p className="dim">{t(entries.length === 0 ? "empty" : "emptyKind")}</p>
       ) : (
-        <ul className="codex-grid">{branches.map(branchOf)}</ul>
+        <ul className="codex-list">{branches.map(branchOf)}</ul>
       )}
       {/* GENERATE's drawer stands in the same place: one at a time. */}
       {open && !generating && (

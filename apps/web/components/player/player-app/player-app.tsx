@@ -56,6 +56,7 @@ import { entrySeenKey } from "@/lib/seen/seen";
 import { followersOf } from "@/lib/runs/runs";
 import { rangeOf } from "@/lib/sheet/sheet";
 import { dismissKey, spotlitEntry, xcardUp } from "@/lib/spotlight/spotlight";
+import { localizeTests } from "@/lib/test-inputs/localize-state";
 
 type PlayerAppProps = { me: Me; view: RulesView | null; quick?: boolean };
 
@@ -68,8 +69,24 @@ export function PlayerApp({ me, view, quick = false }: PlayerAppProps) {
   const tSpot = useTranslations("spotlight");
   const tStatus = useTranslations("status");
   const tXp = useTranslations("ledgerBuilder.play.xp");
-  const { state, codex, online, send, draftRecap, books, requestPage, serveBooks, xcard, notices, dismissNotices } =
-    useTable(me.campaignId, view?.ruleset);
+  const {
+    state: served,
+    codex,
+    online,
+    send,
+    draftRecap,
+    books,
+    requestPage,
+    serveBooks,
+    xcard,
+    notices,
+    dismissNotices,
+  } = useTable(me.campaignId, view?.ruleset);
+  // The api words Tests without a language; the page has the ruleset in the reader's.
+  const state = useMemo(
+    () => localizeTests({ state: served, ruleset: view?.ruleset ?? null }),
+    [served, view?.ruleset],
+  );
   // Without a GM the owner's device serves the books (house decision #147); it lives here so it outlasts RUN's tabs.
   const bookServer = useBookServer({ serveBooks, sources: view?.ruleset?.sources ?? NO_SOURCES });
   useWorldRefresh({ rendered: view?.first.world?.versionId ?? null, live: state?.campaign.worldVersionId });

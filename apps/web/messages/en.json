@@ -2175,7 +2175,7 @@
   },
   "codex": {
     "search": "Search title and text",
-    "newEntry": "New entry",
+    "newOf": "New {kind}",
     "fromPack": "Add from a pack",
     "generate": "Generate…",
     "fromPackType": "Type",
@@ -2187,9 +2187,9 @@
     "create": "Create",
     "cancel": "Cancel",
     "filter": "Filter by kind",
-    "all": "All",
     "empty": "No entries yet. Start with an NPC, a place or a [handout].",
     "noMatch": "No entry matches.",
+    "emptyKind": "Nothing here yet.",
     "body": "Text the table sees once revealed",
     "gmNotes": "[gm] notes (never shown to [player*])",
     "save": "Save",
@@ -2237,6 +2237,17 @@
       "handout": "[Handout]",
       "quest": "Quest",
       "lore": "Lore"
+    },
+    "kinds": {
+      "npc": "NPCs",
+      "location": "Locations",
+      "handout": "[Handout*]",
+      "faction": "Factions",
+      "item": "Items",
+      "quest": "Quests",
+      "lore": "Lore",
+      "adventure": "Adventures",
+      "scene": "[Scene*]"
     },
     "visibility": {
       "gm": "[gm] only",

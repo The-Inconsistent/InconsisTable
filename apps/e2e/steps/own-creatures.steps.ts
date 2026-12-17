@@ -61,7 +61,7 @@ const saved = async (page: Page) => {
 };
 const pickOwn = async (page: Page, name: string) => {
   await page
-    .getByRole("group", { name: "Your creatures" })
+    .getByRole("group", { name: "Own creatures" })
     .getByRole("button", { name: new RegExp(`^${name}`) })
     .click();
 };
@@ -196,6 +196,22 @@ When(
 
 When("{string} sets its {string} to {string}", async ({ table }, gm: string, label: string, value: string) => {
   await field(table.page(gm), label).fill(value);
+});
+
+When("{string} presses Escape", async ({ table }, gm: string) => {
+  await table.page(gm).keyboard.press("Escape");
+});
+
+Then("{string} still has {string} in the open creature", async ({ table }, gm: string, name: string) => {
+  await expect(nameField(table.page(gm))).toHaveValue(name);
+});
+
+When("{string} looks at running the table", async ({ table }, name: string) => {
+  await table.page(name).getByRole("tab", { name: "Run the table" }).click();
+});
+
+Then("{string} is offered no new creature", async ({ table }, name: string) => {
+  await expect(table.page(name).getByRole("button", { name: "New creature" })).toHaveCount(0);
 });
 
 When("{string} taps Save", async ({ table }, gm: string) => {

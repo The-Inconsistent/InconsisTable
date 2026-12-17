@@ -43,7 +43,9 @@ Feature: The GM's own creatures
     And "Gwen" taps Save
     Then "Gwen" is at the field "Name"
     When "Gwen" names the creature "Reed troll"
-    And "Gwen" taps Save
+    And "Gwen" presses Escape
+    Then "Gwen" still has "Reed troll" in the open creature
+    When "Gwen" taps Save
     Then "Gwen" is at the field "Hide"
     When "Gwen" sets its "Hide" to "4"
     And "Gwen" saves the creature
@@ -82,10 +84,15 @@ Feature: The GM's own creatures
   Scenario: The owner of a room without a GM writes one too
     Given "Olga" owns a room "Hearthfen" with the sample harm rules and no GM
     And the sample foes are attached to the room
+    And "Ana" plays "Lyra"
     And "Olga" opens the table on her phone
+    And "Ana" opens the table on her phone
     When "Olga" starts a session
     And "Olga" starts a fight on her phone
-    And "Olga" starts a new creature, a Brute
+    And "Ana" looks at running the table
+    Then "Ana" sees "Add creatures"
+    And "Ana" is offered no new creature
+    When "Olga" starts a new creature, a Brute
     And "Olga" names the creature "Reed troll"
     And "Olga" saves the creature
     Then the room holds "Reed troll" with no arms

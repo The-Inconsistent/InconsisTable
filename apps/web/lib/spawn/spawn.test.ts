@@ -6,7 +6,7 @@ import { Ruleset } from "@inconsistable/rules-engine";
 
 import { SAMPLE_SKIRMISH } from "../../../../packages/rules-engine/src/fixtures/sample-skirmish.ts";
 import { SAMPLE_SKIRMISH_PACK } from "../../../../packages/rules-engine/src/fixtures/sample-skirmish-pack.ts";
-import { entryValues, fightPicks, optionsFor, rosterPicks, spawnRoom, toggled } from "./spawn.ts";
+import { entryValues, fightPicks, optionsFor, placedBody, rosterPicks, spawnRoom, toggled } from "./spawn.ts";
 
 const ruleset = Ruleset.parse(SAMPLE_SKIRMISH);
 const body = (key: string) => SAMPLE_SKIRMISH_PACK.entries.find((e) => e.key === key)?.body ?? {};
@@ -71,4 +71,26 @@ test("the budget counts the opposition only: an ally on the party side is left o
   assert.deepEqual(fightPicks({ ruleset: null, encounter: ranked, actors }), [
     { values: { kind: "brute" }, count: 1, mob: false },
   ]);
+});
+
+test("a stat block shows what its creature has when placed, at the campaign's tier (house decision #243)", () => {
+  const adjust = [
+    { entities: ["creature"], when: "has(grudge)", add: { grudge: "2 * campaign.peril" }, cite: "Sample p.1" },
+    { entities: ["creature"], add: { grudge: "100 * party.seated + 100" }, cite: "Sample p.1" },
+    { option: "scaled", entities: ["creature"], add: { grudge: "50" }, cite: "Sample p.1" },
+  ];
+  const rules = { ...ruleset, spawn: { ...ruleset.spawn, adjust } } as Ruleset;
+  const shown = (over: object) =>
+    placedBody({
+      ruleset: rules,
+      type: "creature",
+      body: { grudge: 3, kind: "brute" },
+      campaign: { peril: 2 },
+      ...over,
+    });
+  assert.deepEqual(shown({}), { grudge: 7, kind: "brute" }, "the party's count and a chosen option are left out");
+  assert.deepEqual(shown({ body: { kind: "brute" } }), { kind: "brute" }, "a number it does not have stays absent");
+  assert.equal(shown({ campaign: undefined }).grudge, 3);
+  assert.equal(shown({ ruleset: null }).grudge, 3);
+  assert.equal(shown({ type: "character" }).grudge, 3);
 });

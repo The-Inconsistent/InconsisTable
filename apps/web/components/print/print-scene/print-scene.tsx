@@ -33,7 +33,9 @@ export function PrintScene({ scene, world, campaignId }: PrintSceneProps) {
   // The scene's cards as they stand now.
   const handleCards = async ({ paper }: PrintOptions) => {
     const cards = [
-      ...(ruleset ? creatures.map((entry) => creatureCard({ ruleset, entry })) : []),
+      ...(ruleset
+        ? creatures.map((entry) => creatureCard({ ruleset, entry, campaign: world.state.campaign.fields }))
+        : []),
       ...items.map((entry) => itemCard({ ruleset, entry, entries: world.entries, t: words })),
     ];
     const blob = await cardsBlob({ cards, paper, title: scene.title });

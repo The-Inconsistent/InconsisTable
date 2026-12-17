@@ -6,6 +6,7 @@ import { shownFields } from "../entry-fields/entry-fields.ts";
 import { transcriptLines, type TranscriptLine } from "../handout/handout.ts";
 import { SHARED_LAYOUT, printValue } from "../sheet/sheet.ts";
 import { rowFor, type SheetActor, type SheetRow } from "../sheet-widgets/sheet-widgets.ts";
+import { placedBody } from "../spawn/spawn.ts";
 
 import {
   CARD_LABEL_CHARS,
@@ -111,9 +112,18 @@ function fitLines({ lines, room }: { lines: readonly NamedLine[]; room: number }
  * A creature's card: its name, tags, the numbers its entry holds for the type's fields, then its abilities (a list of
  * `lines`, house decision #242) cut to the room the numbers leave, and its cite.
  */
-export function creatureCard({ ruleset, entry }: { ruleset: Ruleset; entry: CreatureSource }): PrintCard {
+export function creatureCard({
+  ruleset,
+  entry,
+  campaign,
+}: {
+  ruleset: Ruleset;
+  entry: CreatureSource;
+  /** The campaign's values, which some of a creature's numbers follow (house decision #243). */
+  campaign?: Readonly<Record<string, string | number | boolean>>;
+}): PrintCard {
   const fields = ruleset.entities.find((e) => e.id === entry.type)?.fields ?? {};
-  const body = entry.body ?? {};
+  const body = placedBody({ ruleset, type: entry.type, body: entry.body ?? {}, campaign });
   const stats = Object.entries(fields).flatMap(([id, f]) => {
     const v = Object.hasOwn(body, id) ? body[id] : undefined;
     return typeof v === "number" ? [{ label: f.label ?? id, value: String(v) }] : [];

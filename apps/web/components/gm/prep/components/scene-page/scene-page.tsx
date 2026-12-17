@@ -180,6 +180,7 @@ export function ScenePage({
                   known={known}
                   entries={entries}
                   onOpenEntry={onOpenCodex}
+                  campaign={world.state.campaign.fields}
                 />
               ),
             )}

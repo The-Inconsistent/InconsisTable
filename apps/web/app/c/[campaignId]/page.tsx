@@ -84,22 +84,31 @@ export async function generateViewport({ params }: Pick<TableProps, "params">): 
 
 // The most entries of one creature type a read of the rules route answers (the api's own page limit).
 const SPAWNABLE_PAGE = 500;
+const SPAWNABLE_PAGES = 4;
 
 // What a scene's roster lines are resolved against (house decision #73): the attached packs and their creatures, read
 // once here as the creature search reads them. Null when a read fails, so no line is called broken for it.
-// ponytail: 500 creatures of a type, beyond them a line is sendable unchecked (complete: false); a key filter on the
-// rules route when a pack holds more.
+// ponytail: SPAWNABLE_PAGES reads of a type, beyond them a line is sendable unchecked (complete: false); a key filter on
+// the rules route when a room holds more.
 async function spawnable(campaignId: string, ruleset: Ruleset | null): Promise<Spawnable | null> {
   if (!ruleset) return { packs: [], entries: [], complete: true };
   try {
     const replies = await Promise.all(
       creatureTypes(ruleset).map(async (type) => {
-        const res = await apiGet(
-          `/api/campaigns/${campaignId}/rules?type=${encodeURIComponent(type)}&limit=${SPAWNABLE_PAGE}`,
+        const read = async (offset: number) => {
+          const res = await apiGet(
+            `/api/campaigns/${campaignId}/rules?type=${encodeURIComponent(type)}&limit=${SPAWNABLE_PAGE}&offset=${offset}`,
+          );
+          const parsed = RulesReply.safeParse(res.ok ? await res.json() : null);
+          if (!parsed.success) throw new Error("rules read failed");
+          return parsed.data;
+        };
+        const first = await read(0);
+        const pages = Math.min(Math.ceil(first.total / SPAWNABLE_PAGE), SPAWNABLE_PAGES);
+        const rest = await Promise.all(
+          Array.from({ length: Math.max(0, pages - 1) }, (_, i) => read((i + 1) * SPAWNABLE_PAGE)),
         );
-        const parsed = RulesReply.safeParse(res.ok ? await res.json() : null);
-        if (!parsed.success) throw new Error("rules read failed");
-        return parsed.data;
+        return { ...first, entries: [first, ...rest].flatMap((r) => r.entries) };
       }),
     );
     const packs = replies[0]?.packs ?? [];

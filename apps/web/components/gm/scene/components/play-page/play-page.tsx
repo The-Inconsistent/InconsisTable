@@ -55,7 +55,15 @@ export function PlayPage({
   const tCodex = useTranslations("codex");
   const { open, closed } = pageFields({ ruleset, entry: scene });
   const kind = tCodex(`kind.${scene.kind}`);
-  const fieldProps = { ruleset, entry: scene, entries, known, campaignId, onOpenEntry };
+  const fieldProps = {
+    ruleset,
+    entry: scene,
+    entries,
+    known,
+    campaignId,
+    onOpenEntry,
+    campaign: world.state.campaign.fields,
+  };
   return (
     <article className="card stack scene-page" aria-label={scene.title} style={{ minWidth: 0 }}>
       <p className="small dim">

@@ -14,6 +14,8 @@ type FieldBlocksProps = {
   known: readonly RulesEntry[];
   campaignId: string;
   onOpenEntry?: (entryId: string) => void;
+  /** The campaign fields in play, which a reminder and an opened stat block read. */
+  campaign: Readonly<Record<string, string | number | boolean>>;
   /** True once, on the open fields: the entry's reminder lines are drawn there. */
   reminders?: boolean;
 };
@@ -28,6 +30,7 @@ export function FieldBlocks({
   known,
   campaignId,
   onOpenEntry,
+  campaign,
   reminders = false,
 }: FieldBlocksProps) {
   const texts = fields.filter((f) => f.def.type === "text");
@@ -49,6 +52,7 @@ export function FieldBlocks({
         onOpenEntry={onOpenEntry}
         fields={rest}
         reminders={reminders}
+        campaign={campaign}
       />
     </>
   );

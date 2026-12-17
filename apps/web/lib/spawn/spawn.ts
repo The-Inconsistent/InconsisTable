@@ -22,6 +22,38 @@ export function entryValues(body: Readonly<Record<string, unknown>>): Record<str
   return out;
 }
 
+/**
+ * An entry's body with the numbers it has when placed now: what the ruleset always adds to its type, read against the
+ * campaign's values, such as a tier (house decision #243). An adjustment that counts the party is left out: it is known
+ * only when the creature is placed.
+ */
+export function placedBody({
+  ruleset,
+  type,
+  body,
+  campaign,
+}: {
+  ruleset: Ruleset | null;
+  type: string;
+  body: Readonly<Record<string, unknown>>;
+  campaign: SpawnRoom["campaign"] | undefined;
+}): Readonly<Record<string, unknown>> {
+  const spawn = ruleset?.spawn;
+  const adjust = (spawn?.adjust ?? []).filter(
+    (a) => a.option === undefined && !/\bparty\./.test([a.when ?? "", ...Object.values(a.add)].join(" ")),
+  );
+  if (!ruleset || !campaign || adjust.length === 0) return body;
+  const plan = planSpawn({
+    ruleset: { ...ruleset, spawn: { ...spawn, adjust } },
+    entity: type,
+    values: entryValues(body),
+    options: [],
+    room: { campaign, characters: 0, seated: 0 },
+    mob: false,
+  });
+  return "code" in plan ? body : { ...body, ...plan.fields };
+}
+
 type Room = Pick<LiveState, "actors" | "access" | "campaign">;
 
 /** What a spawn reads of the room: its values, its active characters, and those a member's seat holds. */

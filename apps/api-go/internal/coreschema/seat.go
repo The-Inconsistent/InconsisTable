@@ -50,6 +50,9 @@ type Ctx struct {
 	CampaignID string `json:"campaignId"`
 	// UserID is nil for token seats and the admin key.
 	UserID *string `json:"userId"`
+	// Creator says whether the user may import rulesets and packs, as auth.DeviceUser decides it (house decision #33);
+	// false for token seats and the admin key.
+	Creator bool `json:"-"`
 	// CampaignOwnerID is nil while an owner-less room waits for an admin.
 	CampaignOwnerID *string `json:"campaignOwnerId"`
 	// TableMode is how the room sits: gm, gmless or solo (docs/adr/0009-table-modes.md). The server reads it from the

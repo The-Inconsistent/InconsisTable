@@ -97,6 +97,11 @@ export const REFUSALS = {
   entryNotInPack: "That entry isn't in a pack attached to this game",
   entryUnreadable: "That entry can't be read",
   notPlaceable: "{name} isn't something that takes a place at the table",
+  // The GM's own creatures (house decision #241). {field} is the field the first problem is on, or nothing.
+  notOwnCreature: "Only the one whose pack it is can change this creature",
+  ownCreaturesFull: "At most {max} creatures of your own in a room",
+  creatureRefused: "This creature can't be saved\n{field} {detail}",
+  creatureInUse: "{name} is still used by {where}",
   // Characters and values
   characterNotFound: "Character not found",
   noSuchEntity: 'This ruleset has no "{entity}" to create',

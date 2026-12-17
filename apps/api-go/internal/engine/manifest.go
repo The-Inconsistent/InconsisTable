@@ -844,6 +844,14 @@ func idsOf[T any](items []T, id func(T) string) []string {
 	return out
 }
 
+// IsCreature says whether the entity type is one the table places as a creature: an actor that neither creation steps
+// nor the ledger builder makes. The web's twin is lib/creatures creatureTypes.
+func (r *Ruleset) IsCreature(id string) bool {
+	e := r.entity(id)
+	return e != nil && e.Base == "actor" && (r.Build == nil || r.Build.Actor != id) &&
+		!slices.ContainsFunc(r.Creation, func(s CreationStep) bool { return s.Actor == id })
+}
+
 func (r *Ruleset) entity(id string) *EntityType {
 	for i := range r.Entities {
 		if r.Entities[i].ID == id {

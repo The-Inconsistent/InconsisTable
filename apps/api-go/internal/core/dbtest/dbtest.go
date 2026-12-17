@@ -82,10 +82,10 @@ type Room struct {
 	Owner string
 }
 
-// GM is the owner's seat.
+// GM is the owner's seat, a creator as whoever made a room is.
 func (r Room) GM() cs.Ctx {
 	owner := r.Owner
-	return cs.Ctx{CampaignID: r.ID, UserID: &owner, CampaignOwnerID: &owner, Seat: cs.Seat{Kind: cs.SeatMember, Role: "gm"}}
+	return cs.Ctx{CampaignID: r.ID, UserID: &owner, Creator: true, CampaignOwnerID: &owner, Seat: cs.Seat{Kind: cs.SeatMember, Role: "gm"}}
 }
 
 // User makes an app user and returns its id.

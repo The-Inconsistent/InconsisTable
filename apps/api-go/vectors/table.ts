@@ -1412,6 +1412,21 @@ const VALID: Record<string, Record<string, unknown>> = {
   "campaign.setField": { fieldId: "danger", value: 3 },
   "campaign.attachPack": { packVersionId: ID },
   "campaign.detachPack": { packVersionId: ID },
+  "creature.save": {
+    entity: "brute",
+    copyOf: { pack: "sample-foes", key: "ogre" },
+    name: " Grik ",
+    level: 3,
+    tags: ["big"],
+    body: { hide: 3, feats: ["Roar\nAll hear it"], note: null },
+    parts: {
+      arms: [
+        { key: "own-grik.maul", name: "Maul", body: { damage: 4 } },
+        { name: " Claw ", body: {} },
+      ],
+    },
+  },
+  "creature.delete": { pack: "own-x", key: "own-grik" },
   "campaign.setWorld": { worldVersionId: ID },
   "campaign.unsetWorld": {},
   "session.start": { title: " Night " },
@@ -1592,6 +1607,31 @@ for (const [type, sample] of Object.entries(VALID)) {
   }
 }
 for (const junk of [null, 1, "x", [], {}, { type: "nope" }, { type: 1 }]) record("Action", junk);
+// creature.save (house decision #241): a pack and a key come together, and never with copyOf; a part's own shape.
+for (const over of [
+  { pack: "own-x", key: "own-grik" },
+  { pack: "own-x" },
+  { key: "own-grik" },
+  { copyOf: { pack: "a", key: "b" } },
+  { copyOf: { pack: "a", key: "b" }, pack: "own-x", key: "own-grik" },
+  { copyOf: { pack: "a" } },
+  { name: "n".repeat(121) },
+  { level: 101 },
+  { tags: Array.from({ length: 21 }, () => "t") },
+  { tags: ["t".repeat(41)] },
+  { body: { hide: 1.5 } },
+  { body: { hide: ["a", 1] } },
+  { body: { hide: { a: 1 } } },
+  { body: { "": 1 } },
+  { body: { ["f".repeat(121)]: 1 } },
+  { parts: { arms: Array.from({ length: 50 }, () => ({ name: "A", body: {} })) } },
+  { parts: { arms: Array.from({ length: 51 }, () => ({ name: "A", body: {} })) } },
+  { parts: { arms: [{ name: " ", body: {} }] } },
+  { parts: { arms: [{ name: "A" }] } },
+  { parts: { arms: [{ key: "", name: "A", body: {} }] } },
+]) {
+  record("Action", { type: "creature.save", entity: "brute", name: "Grik", body: {}, ...over });
+}
 // The lines and veils stop at 30 items of 1 to 80 characters.
 for (const n of [29, 30, 31]) {
   record("Action", { type: "campaign.setSafety", lines: Array.from({ length: n }, () => "a"), veils: [], xCard: true });

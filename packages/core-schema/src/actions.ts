@@ -47,6 +47,10 @@ export type StrikeMeansPick = z.infer<typeof StrikeMeansPick>;
 /** The total the table typed for a strike: the engine's bounds (rules-engine STRIKE_TOTAL_MIN, STRIKE_TOTAL_MAX). */
 export const StrikeTotal = z.int().min(-1000).max(1000);
 
+// A creature's name, or its part's, and their values by field id (house decision #241); the pack validator checks both.
+const CreatureName = z.string().trim().min(1).max(120);
+const CreatureBody = z.record(z.string().min(1).max(120), FieldValue);
+
 /**
  * One step's answer in a generator's run (house decision #98): a roll's lines (its table's, then each line's `next`), a
  * pick's key, or a value set by hand; the server reads the one its step's kind takes.
@@ -109,6 +113,34 @@ export const Action = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("campaign.attachPack"), packVersionId: id }),
   z.object({ type: z.literal("campaign.detachPack"), packVersionId: id }),
+  // A creature written at the table into a pack of the GM's own (house decision #241): `pack` and `key` name the one
+  // edited, `copyOf` the entry a new one started from (only its cite is read from there). The whole creature is sent:
+  // `parts` holds, by list field, the entries that belong to it, a `key` on each one already stored. Answers `entry`.
+  z
+    .object({
+      type: z.literal("creature.save"),
+      entity: z.string().min(1).max(64),
+      pack: z.string().min(1).max(64).optional(),
+      key: z.string().min(1).max(80).optional(),
+      copyOf: z.object({ pack: z.string().min(1).max(64), key: z.string().min(1).max(80) }).optional(),
+      name: CreatureName,
+      level: z.int().min(0).max(100).optional(),
+      tags: z.array(z.string().min(1).max(40)).max(20).optional(),
+      body: CreatureBody,
+      parts: z
+        .record(
+          z.string().min(1).max(120),
+          z
+            .array(z.object({ key: z.string().min(1).max(80).optional(), name: CreatureName, body: CreatureBody }))
+            .max(50),
+        )
+        .optional(),
+    })
+    .refine(
+      (a) => (a.pack === undefined) === (a.key === undefined) && (a.copyOf === undefined || a.key === undefined),
+      "Edit a creature by its pack and key, or start a new one, copied or not: one of the two",
+    ),
+  z.object({ type: z.literal("creature.delete"), pack: z.string().min(1).max(64), key: z.string().min(1).max(80) }),
   // The room's World (house decision #65): a version the caller imported, pinned in a room they run. Independent of the
   // ruleset (design D4), so it changes at any time, mid-session too.
   z.object({ type: z.literal("campaign.setWorld"), worldVersionId: id }),
@@ -537,6 +569,8 @@ export const ACTION_PERMS: Record<ActionType, Permission | null> = {
   "campaign.setField": "campaign:update",
   "campaign.attachPack": "campaign:ruleset",
   "campaign.detachPack": "campaign:ruleset",
+  "creature.save": "campaign:ruleset", // and a creator who runs the room (house decision #241)
+  "creature.delete": "campaign:ruleset",
   "campaign.setWorld": "campaign:ruleset",
   "campaign.unsetWorld": "campaign:ruleset",
   "session.start": "session:run",
@@ -734,6 +768,16 @@ export type Notice = z.infer<typeof Notice>;
 
 /** What `table.roll` drew or read and `table.apply` applied (house decision #87): the line, the dice, and the total. */
 export type RollAnswer = { entryId: string; value: number; total: number };
-// `ids`: every entry codex.fromPack or codex.generate made, root first (house decisions #97, #98).
+// `ids`: every entry codex.fromPack or codex.generate made, root first (house decisions #97, #98). `entry`: the pack
+// (slug) and key creature.save wrote (house decision #241).
 export type ActionResult =
-  { ok: true; id?: string; ids?: string[]; token?: string; notices?: Notice[]; roll?: RollAnswer } | Refused;
+  | {
+      ok: true;
+      id?: string;
+      ids?: string[];
+      entry?: { pack: string; key: string };
+      token?: string;
+      notices?: Notice[];
+      roll?: RollAnswer;
+    }
+  | Refused;

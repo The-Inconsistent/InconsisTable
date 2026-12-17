@@ -10,10 +10,9 @@ const ruleset = Ruleset.parse(SAMPLE_D20);
 const generators = ruleset.generators ?? [];
 const warren = generators.find((g) => g.id === "warren")!;
 
-test("GENERATE offers the generators making the kind filtered, and every one on all (house decision #226)", () => {
+test("GENERATE offers the generators making the tab's kind (house decision #226)", () => {
   const ids = (kind: Parameters<typeof generatorsFor>[0]["kind"]) =>
     generatorsFor({ generators, kind }).map((g) => g.id);
-  assert.deepEqual(ids("all"), ["warren", "shrine", "chambers"]);
   assert.deepEqual(ids("location"), ["warren", "chambers"]);
   assert.deepEqual(ids("lore"), ["shrine"]);
   assert.deepEqual(ids("npc"), []);

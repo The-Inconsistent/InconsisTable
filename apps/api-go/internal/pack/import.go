@@ -119,8 +119,8 @@ func Import(ctx context.Context, db *pgxpool.Pool, userID string, input any) (*I
 }
 
 // ImportTx is Import inside the caller's transaction. checkAgainst, when given, is the one version of the owner's
-// ruleset the pack is checked against (a game module's), in place of the newest.
-func ImportTx(ctx context.Context, tx pgx.Tx, userID string, input any, checkAgainst string) (*Imported, error) {
+// ruleset the pack is checked against (a game module's, or the one a room pins), in place of the newest.
+func ImportTx(ctx context.Context, tx core.Conn, userID string, input any, checkAgainst string) (*Imported, error) {
 	ref, issues := schema.Parse(rulesetRef, input)
 	if len(issues) > 0 {
 		return nil, &ruleset.Refused{Problems: []engine.Problem{{Path: "ruleset.id", Message: "name the ruleset the pack is written for"}}}
@@ -292,7 +292,7 @@ func ImportTx(ctx context.Context, tx pgx.Tx, userID string, input any, checkAga
 
 // insertEntries writes entries, the first at position from of the file: each keeps its place in the file as its
 // ordinal, the book's order (house decision #201).
-func insertEntries(ctx context.Context, tx pgx.Tx, versionID string, from int, entries []normalizedEntry) error {
+func insertEntries(ctx context.Context, tx core.Conn, versionID string, from int, entries []normalizedEntry) error {
 	var sql strings.Builder
 	sql.WriteString(`INSERT INTO pack_entry (pack_version_id, key, type, name, level, tags, visibility, cite, content_hash, body, effects, record, ordinal) VALUES `)
 	args := make([]any, 0, len(entries)*13)

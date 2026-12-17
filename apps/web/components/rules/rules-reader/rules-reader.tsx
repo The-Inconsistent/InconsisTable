@@ -80,7 +80,7 @@ export function RulesReader({ campaignId, ruleset, first, books, requestPage }: 
           placeholder={t("searchPlaceholder")}
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          style={{ flex: 1, minWidth: 0 }}
+          style={{ flex: "1 1 14rem", minWidth: 0 }}
         />
         <select id="rules-type" aria-label={t("typeLabel")} value={type} onChange={handleType}>
           <option value="">{t("allTypes")}</option>

@@ -905,6 +905,8 @@ input[type="number"] {
 /* A select drops its native look for a caret painted in the text colour, with room so the text never runs under it. */
 select {
   appearance: none;
+  /* Its longest option never pushes the line it stands in past the panel. */
+  max-width: 100%;
   padding-right: 38px;
   background-image:
     linear-gradient(45deg, transparent 50%, currentColor 50%),
@@ -1335,6 +1337,9 @@ label {
 .clock-form {
   width: 100%;
   text-align: start;
+}
+.clock-form .row {
+  min-width: 0;
 }
 .clocks-panel > .card {
   padding: var(--pad-card);
@@ -2633,6 +2638,9 @@ summary {
   .w-grid-halves {
     display: grid;
   }
+  .w-grid-head > span {
+    letter-spacing: -0.04em;
+  }
 }
 .w-grid-row[data-row="bonus"] > span {
   color: var(--accent);
@@ -2759,6 +2767,17 @@ summary {
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }
+/* Three cells on a phone: capitals only where they are written, so a long word ("Determination") stays whole. */
+@media (max-width: 480px) {
+  .w-cell {
+    padding-inline: 2px;
+  }
+  .w-cell-label {
+    letter-spacing: 0;
+    text-transform: none;
+    hyphens: auto;
+  }
+}
 .w-cell-num {
   font-family: var(--font-display);
   font-variation-settings: var(--display-axes);
@@ -2881,6 +2900,7 @@ summary {
   color: var(--ink-2);
 }
 .w-kits {
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2925,6 +2945,9 @@ summary {
 .item-line > .stack {
   flex: 1 1 12rem;
   min-width: 0;
+}
+.item-actions {
+  max-width: 100%;
 }
 .item-actions,
 .item-fitted,
@@ -5135,13 +5158,14 @@ textarea.mf-json {
   list-style: none;
 }
 .phone-strip[data-folded="true"] {
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
   align-items: center;
   gap: 10px;
   padding-block: 4px;
 }
 .phone-strip[data-folded="true"] .phone-strip-name {
   font-size: 17px;
+  line-height: 1.15;
 }
 /* Folded, each value is its label then its number on one line, the values apart by a gap and a rule, wrapping. */
 .phone-strip[data-folded="true"] .value-cells {

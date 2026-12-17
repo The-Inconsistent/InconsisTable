@@ -270,6 +270,7 @@ var refusals = map[string]string{
 	"nothingToRedo":             "Nothing to redo: that step is not undone.",
 	"redoLaterFirst":            "Can't redo: a later step changed {target}. Undo that step first.",
 	"cantRedoKind":              "Can't redo a step that made codex entries: undo deleted them.",
+	"cantRedoSpawn":             "Can't redo adding creatures: undo removed them. Add them again.",
 	"requestAnsweredSince":      "Can't redo: the ask it approved was answered or withdrawn since.",
 	"changedUnseen":             "Can't take this back: something you don't see changed since. The GM can.",
 	"redoClamped":               "Can't redo: the undo was held at a limit of {target}, so a redo would not put back what the step did.",

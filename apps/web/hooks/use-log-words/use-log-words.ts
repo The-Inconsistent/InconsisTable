@@ -8,6 +8,8 @@ export function useLogWords(): (p: LogPart) => string {
   const t = useTranslations("fightLog");
   return (p) => {
     switch (p.kind) {
+      case "spawn":
+        return t("spawn", { count: p.count, name: p.name });
       case "strike":
         return p.means === null
           ? t("strike", { attacker: p.attacker, target: p.target, outcome: p.outcome, total: p.total })

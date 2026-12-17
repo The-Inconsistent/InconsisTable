@@ -38,6 +38,8 @@ type undoEvent struct {
 	Deltas   []eventlog.Written `json:"deltas"`
 	Skipped  []skipped          `json:"skipped"`
 	Reopened []string           `json:"reopened,omitempty"`
+	// Removed are the creatures a spawn's undo deleted (house decision #238); a redo of it is refused, they are gone.
+	Removed []string `json:"removed,omitempty"`
 }
 
 const sessionDeltas = `campaign_id = $1 AND session_id = $2 AND type = 'delta'`
@@ -155,6 +157,9 @@ func Redo(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, 
 	// The undo wrote newest first; its writes are taken back oldest first, which is the order the action wrote them.
 	logged := slices.Clone(undone.Deltas)
 	slices.Reverse(logged)
+	if len(undone.Removed) > 0 {
+		return cs.Result{}, cs.Fail("cantRedoSpawn")
+	}
 	for _, w := range logged {
 		if w.Target.Entry != "" {
 			return cs.Result{}, cs.Fail("cantRedoKind")
@@ -309,6 +314,12 @@ func laterFirst(ctx context.Context, tx core.Conn, ask laterAsk) error {
 	if err != nil {
 		return err
 	}
+	return laterRefusal(ask.code, blocker, payload)
+}
+
+// laterRefusal is the refusal naming the later live action `blocker` and the write of it (payload) that stands in the
+// way, so the GM undoes that first.
+func laterRefusal(code, blocker string, payload []byte) error {
 	w, err := eventlog.Parse(payload)
 	if err != nil {
 		return err
@@ -323,13 +334,61 @@ func laterFirst(ctx context.Context, tx core.Conn, ask laterAsk) error {
 			}
 		}
 	}
-	out := cs.Fail(ask.code, cs.Params{"target": eventlog.DescribeTarget(t), "actionId": blocker})
+	out := cs.Fail(code, cs.Params{"target": eventlog.DescribeTarget(t), "actionId": blocker})
 	about, err := eventlog.LogWrite(w)
 	if err != nil {
 		return err
 	}
 	out.Write = &about
 	return out
+}
+
+// spawnedHere reads the spawn event of an action (house decision #238) and keeps the creatures that are still in the
+// room; the ones already gone (a temporary creature after the fight) are passed over. None when it spawned nothing.
+func spawnedHere(ctx context.Context, tx core.Conn, cid, sessionID, actionID string) ([]string, error) {
+	var payload []byte
+	err := tx.QueryRow(ctx, `SELECT payload FROM session_event WHERE campaign_id = $1 AND session_id = $2 AND type = 'spawn'
+		AND action_id = $3 LIMIT 1`, cid, sessionID, actionID).Scan(&payload)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	_, ids, err := eventlog.ReadSpawn(payload)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `SELECT id::text FROM actor WHERE campaign_id = $1 AND id::text = ANY($2::text[])`, cid, ids)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+// laterUses refuses when a later live action of the session involves one of these creatures (house decision #238): it
+// wrote to one, a turn step or a runner or a follow names it, an item row belongs to it, or its strike was the creature's.
+// Nothing is removed under a later step; the GM undoes that first.
+func laterUses(ctx context.Context, tx core.Conn, cid, sessionID, actionID string, ids []string) error {
+	var blocker string
+	var payload []byte
+	err := tx.QueryRow(ctx, `SELECT e.action_id::text, e.payload FROM session_event e
+		WHERE e.campaign_id = $1 AND e.session_id = $2 AND e.type = 'delta' AND e.undone_by IS NULL AND e.action_id <> $3
+		AND (e.created_at, e.id) > (SELECT created_at, id FROM session_event WHERE campaign_id = $1 AND action_id = $3
+			ORDER BY created_at DESC, id DESC LIMIT 1)
+		AND (e.payload->'target'->>'actorId' = ANY($4::text[])
+			OR e.payload->'before' ?| $4::text[] OR e.payload->'after' ?| $4::text[] -- a bare id, or a list of them
+			OR e.payload->'before'->>'actorId' = ANY($4::text[]) OR e.payload->'after'->>'actorId' = ANY($4::text[])
+			OR EXISTS (SELECT 1 FROM session_event s WHERE s.campaign_id = $1 AND s.action_id = e.action_id AND s.type = 'strike'
+				AND s.payload->>'attackerId' = ANY($4::text[])))
+		ORDER BY e.created_at, e.id LIMIT 1`, cid, sessionID, actionID, ids).Scan(&blocker, &payload)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return laterRefusal("undoLaterFirst", blocker, payload)
 }
 
 // undoAction takes back one logged action of the running session, its writes in reverse order, and records the undo.
@@ -364,6 +423,17 @@ func undoAction(ctx context.Context, tx core.Conn, c cs.Ctx, sessionID, actionID
 			return err
 		}
 	}
+	// The creatures it added go (house decision #238): their own starting writes are not inverted.
+	spawned, err := spawnedHere(ctx, tx, cid, sessionID, actionID)
+	if err != nil {
+		return err
+	}
+	if len(spawned) > 0 {
+		if err := laterUses(ctx, tx, cid, sessionID, actionID, spawned); err != nil {
+			return err
+		}
+		logged = slices.DeleteFunc(logged, func(w eventlog.Written) bool { return slices.Contains(spawned, w.Target.ActorID) })
+	}
 	if len(read) > 0 {
 		if err := laterFirst(ctx, tx, laterAsk{cid: cid, sessionID: sessionID, actionID: actionID, since: read[0].ID,
 			logged: logged, code: "undoLaterFirst"}); err != nil {
@@ -379,7 +449,15 @@ func undoAction(ctx context.Context, tx core.Conn, c cs.Ctx, sessionID, actionID
 	if err != nil {
 		return err
 	}
-	payload, err := json.Marshal(undoEvent{Undone: actionID, Deltas: written, Skipped: passed, Reopened: reopened})
+	for _, id := range spawned {
+		if err := encounter.RemoveActor(ctx, tx, c, id); err != nil {
+			return err
+		}
+		if _, err := actor.Delete(ctx, tx, c, cs.Action{"type": "actor.delete", "id": id}); err != nil {
+			return err
+		}
+	}
+	payload, err := json.Marshal(undoEvent{Undone: actionID, Deltas: written, Skipped: passed, Reopened: reopened, Removed: spawned})
 	if err != nil {
 		return err
 	}

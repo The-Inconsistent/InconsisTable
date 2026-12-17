@@ -22,7 +22,7 @@ func FightLog(ctx context.Context, conn core.Conn, campaignID string) ([]cs.Figh
 	}
 	rows, err := conn.Query(ctx, `SELECT e.type, e.action_id::text, e.undone_by IS NOT NULL, e.payload FROM session_event e
 		JOIN encounter x ON x.campaign_id = e.campaign_id AND x.active
-		WHERE e.campaign_id = $1 AND e.session_id = $2 AND e.type IN ('delta', 'strike') AND e.action_id IS NOT NULL
+		WHERE e.campaign_id = $1 AND e.session_id = $2 AND e.type IN ('delta', 'strike', 'spawn') AND e.action_id IS NOT NULL
 		AND e.created_at >= x.created_at ORDER BY e.created_at, e.id`, campaignID, *sessionID)
 	if err != nil {
 		return nil, err
@@ -30,6 +30,7 @@ func FightLog(ctx context.Context, conn core.Conn, campaignID string) ([]cs.Figh
 	defer rows.Close()
 	lines := []cs.FightLogLine{}
 	at := map[string]int{}
+	spawned := map[string][]string{}
 	round, acting := 1, (*string)(nil)
 	for rows.Next() {
 		var kind, actionID string
@@ -51,6 +52,12 @@ func FightLog(ctx context.Context, conn core.Conn, campaignID string) ([]cs.Figh
 				return nil, err
 			}
 			line.Strike = &s
+			continue
+		}
+		if kind == "spawn" {
+			if line.Spawn, spawned[actionID], err = ReadSpawn(payload); err != nil {
+				return nil, err
+			}
 			continue
 		}
 		var w cs.FightLogWrite
@@ -76,6 +83,9 @@ func FightLog(ctx context.Context, conn core.Conn, campaignID string) ([]cs.Figh
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
+	}
+	for i := range lines {
+		lines[i].Writes = WithoutActors(lines[i].Writes, spawned[lines[i].ID])
 	}
 	out := []cs.FightLogLine{}
 	for i := len(lines) - 1; i >= 0 && len(out) < MaxFightLog; i-- {

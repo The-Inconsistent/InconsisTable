@@ -235,7 +235,7 @@ export function seatView({
  * `encounter:run`), and of each action only the writes of values the seat sees: an actor's field, resource or condition
  * by the ruleset's visibility as that seat sees that actor; a pool, a clock or a codex entry it is sent; the turn; a
  * Test's value to the session side or a table without a GM. An item row, an XP award (its reason may name a secret,
- * house decision #233) and anything else stay home (fail-closed). A condition row goes without its source. An action left with no write and no strike is dropped; with none left the key
+ * house decision #233) and anything else stay home (fail-closed). A condition row goes without its source. An action left with no write, no strike and no spawn is dropped; with none left the key
  * is absent. The api fills `history` only for the `session:history` read, never in a pushed state.
  */
 function seatHistory({
@@ -318,7 +318,7 @@ function seatHistory({
       .filter(sees)
       .map((w) => (w.target.condition ? { ...w, before: shown(w.before), after: shown(w.after) } : w));
     const cut = { ...line, writes };
-    return cut.writes.length > 0 || cut.strike !== undefined ? [cut] : [];
+    return cut.writes.length > 0 || cut.strike !== undefined || cut.spawn !== undefined ? [cut] : [];
   });
   return history.length > 0 ? history : undefined;
 }

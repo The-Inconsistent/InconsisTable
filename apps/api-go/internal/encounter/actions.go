@@ -2,6 +2,7 @@ package encounter
 
 import (
 	"context"
+	"errors"
 	"slices"
 
 	"github.com/jackc/pgx/v5"
@@ -220,6 +221,22 @@ func add(ctx context.Context, tx core.Conn, cid string, a cs.Action) (cs.Result,
 	}
 	_, err = tx.Exec(ctx, `UPDATE encounter SET first_combatant_id = $1 WHERE id = $2`, top, e.ID)
 	return cs.Done(""), err
+}
+
+// RemoveActor takes an actor's combatant out of the running fight as encounter.remove does, for the undo of a spawn
+// (house decision #238); an actor not in the fight is left as it is.
+func RemoveActor(ctx context.Context, tx core.Conn, c cs.Ctx, actorID string) error {
+	var id string
+	err := tx.QueryRow(ctx, `SELECT cb.id::text FROM combatant cb JOIN encounter e ON e.id = cb.encounter_id
+		WHERE e.campaign_id = $1 AND e.active AND cb.actor_id = $2`, c.CampaignID, actorID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	_, err = remove(ctx, tx, c, id)
+	return err
 }
 
 func remove(ctx context.Context, tx core.Conn, c cs.Ctx, combatantID string) (cs.Result, error) {

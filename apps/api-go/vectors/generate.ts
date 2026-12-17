@@ -3132,6 +3132,17 @@ const CRAFTED: object[] = [
     { adjust: [{ add: {}, cite: "p.1" }], budget: { lines: [], switches: [{ id: "Bad", label: "", by: "1" }] } },
     { options: [{ id: "x", label: "X", cite: "p.1", entities: [] }], adjust: [{ add: { a: "1" }, extra: 1 }] },
   ].map((spawn) => ({ ...SAMPLE_SKIRMISH, spawn })),
+  // The ledger builder's character is never spawned, so a budget's cost reads the other actor types only.
+  ...["menace * ctx.count", "derived.guard"].map((cost) => ({
+    ...SAMPLE_LEDGER_RULESET,
+    creation: [],
+    build: { ...SAMPLE_LEDGER_RULESET.build!, first: undefined },
+    entities: [
+      ...SAMPLE_LEDGER_RULESET.entities,
+      { id: "beast", label: "Beast", base: "actor", fields: { menace: { type: "int", label: "Menace" } } },
+    ],
+    spawn: { budget: { cite: "Base p.1", lines: [{ id: "a", label: "A", cost, budget: "1" }] } },
+  })),
   ...itemCrafted(),
   ...entryFromCrafted(),
   ...generatorCrafted(),

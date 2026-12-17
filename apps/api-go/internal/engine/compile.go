@@ -843,6 +843,10 @@ func (c *compiler) spawn() {
 	for _, step := range c.r.Creation {
 		built[step.Actor] = true
 	}
+	// A character is made, never spawned: by creation steps, or by the ledger builder.
+	if c.r.Build != nil {
+		built[c.r.Build.Actor] = true
+	}
 	var spawned []*EntityType
 	for _, e := range c.actorEntities() {
 		if !built[e.ID] {

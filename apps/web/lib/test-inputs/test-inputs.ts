@@ -72,6 +72,18 @@ export function testWords(def: Pick<TestDef, "id" | "label" | "inputLabels" | "i
   };
 }
 
+/** The inputs a prepared line leaves blank, in the Test's own words (an input without a label keeps its id). */
+export function askedInputs({
+  def,
+  missing,
+}: {
+  def: Pick<TestDef, "id" | "label" | "inputLabels" | "inputOptionLabels"> | undefined;
+  missing: TestInput[];
+}): string {
+  const words = testWords(def ?? { id: "" });
+  return missing.map((i) => words.input(i.id)).join(", ");
+}
+
 /**
  * A called Test as its taker's phone names it: the Test's word with what it is of (each chosen option's word), and the
  * marks the GM set. Only the ruleset's own words: nothing to show when the Test has none, never an id. `inputs` is the

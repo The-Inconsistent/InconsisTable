@@ -8,7 +8,19 @@ import { spendThenHolds, type CompiledRuleset, type Ruleset } from "@inconsistab
 import type { Send } from "@/hooks/use-table/use-table";
 import { resourceLabels } from "@/lib/spend-request/spend-request";
 import type { OpenedTable } from "@/components/gm/track/constants";
-import { costText, defaultInputs, inputMax, nextTable, offersOf, shown, spendWorld, usedUp } from "@/lib/spends/spends";
+import {
+  costText,
+  defaultInputs,
+  inputMax,
+  nextTable,
+  offersOf,
+  shown,
+  spendWorld,
+  thenInputs,
+  usedUp,
+  type Spent,
+  type SpentInputs,
+} from "@/lib/spends/spends";
 
 type SpendButtonsProps = {
   ruleset: Ruleset;
@@ -18,12 +30,24 @@ type SpendButtonsProps = {
   send: Send;
   /** Opens a spend's next table in the tables panel for this actor (house decision #91); absent where there is none. */
   onTable?: (open: Omit<OpenedTable, "n">) => void;
+  /** What each spend was last taken with, so one used up still opens its table with those numbers; `onSpent` adds one. */
+  spent?: SpentInputs;
+  onSpent?: (spent: Spent) => void;
 };
 
 // The GM side's one-tap spends for one character (house decision #84): each spend the server would take now, with its
 // cost, and a number for each input. A tap is spend.do: the cost and the effect as one action, which Undo takes back.
 // A spend used up this round stays, disabled with the reason; one that opens a table next offers it (house decision #91).
-export function SpendButtons({ ruleset, compiled, state, actor, send, onTable }: SpendButtonsProps) {
+export function SpendButtons({
+  ruleset,
+  compiled,
+  state,
+  actor,
+  send,
+  onTable,
+  spent = {},
+  onSpent,
+}: SpendButtonsProps) {
   const t = useTranslations("spendRequest");
   const id = useId();
   const [picked, setPicked] = useState<Record<string, Record<string, number>>>({});
@@ -41,6 +65,7 @@ export function SpendButtons({ ruleset, compiled, state, actor, send, onTable }:
   const handleSpend = async (spendId: string, inputs: Record<string, number>) => {
     const r = await send({ type: "spend.do", spendId, actorId: actor.id, inputs });
     setError(r.ok ? null : r.error);
+    if (r.ok) onSpent?.({ actorId: actor.id, spendId, inputs });
   };
   // INPUT: keeps the number picked for one input of one spend.
   const handleInput = (spendId: string, name: string, value: string) =>
@@ -55,7 +80,10 @@ export function SpendButtons({ ruleset, compiled, state, actor, send, onTable }:
           const plan = chosen.find((o) => o.spend.id === spend.id)?.plan ?? null;
           const cost = plan === null ? "" : costText({ costs: plan.costs, labels });
           // A `then` with its own `if` is offered only while that holds (house decision #169).
-          const next = spendThenHolds({ spend, ...world, inputs }) ? nextTable({ ruleset, spend, inputs }) : null;
+          const took = thenInputs({ offer, actorId: actor.id, picked: inputs, spent });
+          const next = spendThenHolds({ spend, ...world, inputs: took })
+            ? nextTable({ ruleset, spend, inputs: took })
+            : null;
           const openNext = next && onTable && (
             <button
               className="btn sm"

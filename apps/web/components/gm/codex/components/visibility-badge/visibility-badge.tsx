@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import type { CodexEntry } from "@inconsistable/core-schema";
 
+import { reachWords } from "@/lib/codex/codex";
+
 type VisibilityBadgeProps = {
   entry: CodexEntry;
   /** The names of the characters a listed entry reaches; given, the badge opens them (#218). */
@@ -17,7 +19,7 @@ export function VisibilityBadge({ entry, names }: VisibilityBadgeProps) {
   const locale = useLocale();
   const [open, setOpen] = useState(false);
   const listed = entry.visibility !== "gm" && entry.audienceMode === "listed";
-  const words = `${t(`visibility.${entry.visibility}`)}${listed ? ` · ${t("listed", { count: entry.audience.length })}` : ""}`;
+  const words = reachWords({ entry, t });
   if (!listed || names === undefined) return <span className="chip">{words}</span>;
   return (
     <>

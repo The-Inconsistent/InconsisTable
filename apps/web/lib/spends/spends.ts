@@ -110,6 +110,24 @@ export const usedUp = (o: { refusal: Refusal | null }) => o.refusal?.code === "u
 export const defaultInputs = (spend: Spend): Record<string, number> =>
   Object.fromEntries(Object.entries(spend.inputs ?? {}).map(([name, def]) => [name, def.min]));
 
+/** The inputs each spend was last taken with, by actor and spend: tapped by the GM side, or asked and approved. */
+export type SpentInputs = Readonly<Record<string, Readonly<Record<string, number>>>>;
+export type Spent = { actorId: string; spendId: string; inputs: Readonly<Record<string, number>> };
+export const spentKey = ({ actorId, spendId }: Pick<Spent, "actorId" | "spendId">) => `${actorId}/${spendId}`;
+
+/** The inputs a spend's next table reads: once it is used up, those it was taken with, else those picked now. */
+export const thenInputs = ({
+  offer,
+  actorId,
+  picked,
+  spent,
+}: {
+  offer: { spend: Spend; refusal: Refusal | null };
+  actorId: string;
+  picked: Readonly<Record<string, number>>;
+  spent: SpentInputs;
+}) => (usedUp(offer) ? (spent[spentKey({ actorId, spendId: offer.spend.id })] ?? picked) : picked);
+
 /**
  * The table a spend opens next (house decision #91), with each spend input its `then` names carried onto the table's
  * input: a number on a stepper, held to its bounds, or a switch, on when not 0. Null without one.

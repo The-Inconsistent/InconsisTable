@@ -140,6 +140,13 @@ export const FieldDef = z.discriminatedUnion("type", [
     picks: z
       .union([z.object({ entity: Id }), z.object({ from: z.literal("ledger"), lines: z.enum(STRIKE_LEDGER_LINES) })])
       .optional(),
+    /**
+     * House decision #242: the list holds keys of pack entries of this entity type that belong to this entry (a
+     * creature's own weapons), so whoever edits, copies or deletes the entry does it with them.
+     */
+    parts: Id.optional(),
+    /** House decision #242: each item is a line of its own, its first line a name and the rest the writer's own text. */
+    lines: z.boolean().optional(),
   }),
 ]);
 export type FieldDef = Localized<z.infer<typeof FieldDef>>;
@@ -3382,11 +3389,22 @@ function spendProblems({
       }
     }
   });
-  // A list's quick picks name an entity type (house decision #91).
+  // A list's parts name an entity type that is no actor, and it is read one way (house decision #242); its quick picks
+  // name an entity type (house decision #91).
   r.entities.forEach((e, i) => {
     for (const id of Object.keys(e.fields).sort()) {
       const f = e.fields[id];
-      if (f?.type !== "list" || f.picks === undefined) continue;
+      if (f?.type !== "list") continue;
+      const at = `entities[${i}].fields.${id}`;
+      if (f.parts !== undefined) {
+        const of = r.entities.find((x) => x.id === f.parts);
+        if (of === undefined) out.push({ path: `${at}.parts`, message: `unknown entity "${f.parts}"` });
+        else if (of.base === "actor") out.push({ path: `${at}.parts`, message: "parts cannot be actors" });
+      }
+      if (f.lines && f.parts !== undefined)
+        out.push({ path: `${at}.lines`, message: "a list takes parts or lines, not both" });
+      if (f.lines && f.chips) out.push({ path: `${at}.lines`, message: "a list takes lines or chips, not both" });
+      if (f.picks === undefined) continue;
       if ("from" in f.picks) {
         if (r.build === undefined)
           out.push({ path: `entities[${i}].fields.${id}.picks`, message: "the ruleset has no build" });

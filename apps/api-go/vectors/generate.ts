@@ -4300,6 +4300,26 @@ function spendCrafted(): object[] {
         })),
       })),
     ),
+    // House decision #242: a list's parts and its lines, then each refusal.
+    ...[
+      { parts: "arm" },
+      { parts: "arm", lines: false },
+      { lines: true },
+      { lines: true, maxItems: 3 },
+      { parts: "nope" },
+      { parts: "Not An Id" },
+      { parts: "brute" },
+      { parts: "arm", lines: true },
+      { lines: true, chips: true },
+      { parts: "arm", lines: true, chips: true, picks: { entity: "nope" } },
+      { lines: "yes" },
+    ].map((over) => ({
+      ...SAMPLE_HARM,
+      entities: SAMPLE_HARM.entities.map((e) => ({
+        ...e,
+        fields: { ...e.fields, held: { type: "list", label: "H", ...over } },
+      })),
+    })),
     { ...SAMPLE_SKIRMISH, requests: { max: 0 } },
     { ...SAMPLE_SKIRMISH, spends: [...(SAMPLE_SKIRMISH.spends ?? []), ...(SAMPLE_SKIRMISH.spends ?? []).slice(0, 1)] },
   ];
@@ -5735,6 +5755,15 @@ function packVectors() {
   one(3, growths([{ ...growth, effects: [{ path: "derived.nope", mode: "add", value: "1", phase: "derived" }] }]));
   one(3, growths([{ ...growth, effects: [{ path: "hide", mode: "add", value: "1" }] }]));
   one(3, growths([{ ...growth, type: "nope" }]));
+  // The lines of a `lines` list in a private pack (house decision #242): each item's own words, once per field.
+  const ogre = (feats: unknown) =>
+    growths([{ key: "ogre", type: "brute", name: "Ogre", cite: "Sample p.21", body: { arms: ["a"], feats } }]);
+  for (const n of [280, 281]) {
+    one(3, ogre([`Roar\n${"é".repeat(n)}`, `Bite\n${"😀".repeat(n)}`]));
+    one(3, ogre(["w".repeat(n)]));
+    one(3, { ...ogre([`Roar\n${"x".repeat(n)}`]), license: "original" });
+  }
+  one(3, ogre([`Two\nlines\nhere`, ""]));
   // Effects of an entry type an item kind holds (house decision #95), checked against the holders.
   const items = (effects: unknown[]) => ({
     id: "items",

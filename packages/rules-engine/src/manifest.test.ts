@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { compileRuleset } from "./compile.ts";
 import { SAMPLE_D20_0_1_9 as SAMPLE_D20 } from "./fixtures/sample-d20.ts";
+import { SAMPLE_HARM } from "./fixtures/sample-harm.ts";
 import { SAMPLE_NO_ORDER } from "./fixtures/sample-no-order.ts";
 import { SAMPLE_SKIRMISH } from "./fixtures/sample-skirmish.ts";
 import {
@@ -491,4 +492,27 @@ test("a summary is trimmed, never blank, and at most 300 characters (house decis
   assert.ok(validateRuleset(withSummary("x".repeat(300))).ok);
   hasProblem(problems(withSummary("x".repeat(301))), "resources[0].summary", /300/);
   hasProblem(problems(withSummary("   ")), "resources[0].summary", /.+/);
+});
+
+test("a list's parts name an entity type that is no actor, and a list is read one way (house decision #242)", () => {
+  const found = (over: object) => {
+    const r = validateRuleset({
+      ...SAMPLE_HARM,
+      entities: SAMPLE_HARM.entities.map((e) =>
+        e.id === "swarm" ? { ...e, fields: { ...e.fields, own: { type: "list", label: "Own", ...over } } } : e,
+      ),
+    });
+    return r.ok ? [] : r.problems;
+  };
+  const at = `entities[${SAMPLE_HARM.entities.findIndex((e) => e.id === "swarm")}].fields.own`;
+  assert.deepEqual(found({ parts: "arm" }), []);
+  assert.deepEqual(found({ lines: true }), []);
+  assert.deepEqual(found({ parts: "nope" }), [{ path: `${at}.parts`, message: 'unknown entity "nope"' }]);
+  assert.deepEqual(found({ parts: "brute" }), [{ path: `${at}.parts`, message: "parts cannot be actors" }]);
+  assert.deepEqual(found({ parts: "arm", lines: true }), [
+    { path: `${at}.lines`, message: "a list takes parts or lines, not both" },
+  ]);
+  assert.deepEqual(found({ lines: true, chips: true }), [
+    { path: `${at}.lines`, message: "a list takes lines or chips, not both" },
+  ]);
 });

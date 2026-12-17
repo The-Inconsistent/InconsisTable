@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/ledger"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/schema"
@@ -157,6 +158,28 @@ type Pack struct {
 	Entries []PackEntry `json:"entries"`
 }
 
+// textsOf is the free text a checked value holds: a text field's, and of a `lines` list (house decision #242) what
+// follows each item's name. An item of one line is read whole, so text pasted without a name is measured too.
+func textsOf(def *FieldDef, value any) []string {
+	if text, ok := value.(string); ok && def.Type == "text" {
+		return []string{text}
+	}
+	items, _ := value.([]any)
+	if def.Type != "list" || !def.Lines {
+		return nil
+	}
+	out := make([]string, len(items))
+	for i, item := range items {
+		line, _ := item.(string)
+		_, rest, named := strings.Cut(line, "\n")
+		if !named {
+			rest = line
+		}
+		out[i] = rest
+	}
+	return out
+}
+
 func (p *Pack) semanticProblems(r *Ruleset) (found, warnings problems) {
 	// ponytail: the ruleset's version is not matched against ruleset.range (the range is only shape-checked, like the
 	// manifest's core); matching comes with the importer's version pinning.
@@ -213,9 +236,12 @@ func (p *Pack) semanticProblems(r *Ruleset) (found, warnings problems) {
 			value := entry.Body[field]
 			if why := CheckFieldValue(&def, value); why != "" {
 				found.add(path, "%s", why)
-			} else if text, isText := value.(string); isText && p.License == "private" && def.Type == "text" {
-				if size := unitLength(text); size > privateTextWarnChars {
-					warnings.add(path, "%d characters: summarise in your own words, with the page, instead of copying the book", size)
+			} else if p.License == "private" {
+				for _, text := range textsOf(&def, value) {
+					if size := unitLength(text); size > privateTextWarnChars {
+						warnings.add(path, "%d characters: summarise in your own words, with the page, instead of copying the book", size)
+						break
+					}
 				}
 			}
 		}

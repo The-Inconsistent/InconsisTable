@@ -8,6 +8,7 @@ import {
   byteSize,
   Cite,
   Effect,
+  type FieldDef,
   FieldId,
   Id,
   LEDGER_KINDS,
@@ -106,6 +107,14 @@ function citeExempt({ pack, ruleset }: { pack: Pack; ruleset: Ruleset }): boolea
   return pack.license === "original" || ruleset.sources.every((s) => s.license === "homebrew");
 }
 
+/** The free text a checked value holds: a `text` field's, and of a `lines` list what follows each item's name. */
+function textsOf({ def, value }: { def: FieldDef; value: FieldValueInput }): string[] {
+  if (def.type === "text" && typeof value === "string") return [value];
+  // An item of one line is read whole, so text pasted without a name is measured too.
+  if (def.type === "list" && def.lines && Array.isArray(value)) return value.map((x) => x.slice(x.indexOf("\n") + 1));
+  return [];
+}
+
 function semanticProblems({ pack, ruleset }: { pack: Pack; ruleset: Ruleset }): {
   problems: Problem[];
   warnings: Problem[];
@@ -151,11 +160,12 @@ function semanticProblems({ pack, ruleset }: { pack: Pack; ruleset: Ruleset }): 
       }
       const why = checkFieldValue({ def, value });
       if (why !== null) problems.push({ path: `${at}.body.${field}`, message: why });
-      else if (pack.license === "private" && typeof value === "string" && def.type === "text") {
-        if (value.length > PRIVATE_TEXT_WARN_CHARS)
+      else if (pack.license === "private") {
+        const long = textsOf({ def, value }).find((text) => text.length > PRIVATE_TEXT_WARN_CHARS);
+        if (long !== undefined)
           warnings.push({
             path: `${at}.body.${field}`,
-            message: `${value.length} characters: summarise in your own words, with the page, instead of copying the book`,
+            message: `${long.length} characters: summarise in your own words, with the page, instead of copying the book`,
           });
       }
     }

@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 
 import { SAMPLE_D20 } from "./fixtures/sample-d20.ts";
+import { SAMPLE_HARM } from "./fixtures/sample-harm.ts";
 import { SAMPLE_PACK } from "./fixtures/sample-pack.ts";
 import { validateRuleset, type Ruleset } from "./manifest.ts";
 import {
@@ -238,4 +239,30 @@ test("diffPack lists added, changed and removed keys, sorted", () => {
   });
   // The importer diffs the hashes it stored, without loading bodies.
   assert.deepEqual(diffHashes({ prev: new Map([["k", "1"]]), next: new Map([["k", "2"]]) }).changed, ["k"]);
+});
+
+test("a line whose own words run long in a private pack is one warning for its field (house decision #242)", () => {
+  const made = validateRuleset(SAMPLE_HARM);
+  assert.ok(made.ok);
+  const warned = (feats: string[]) => {
+    const input = {
+      id: "brutes",
+      version: "0.1.0",
+      ruleset: { id: "sample-harm", range: "^0.1.0" },
+      license: "private",
+      entries: [{ key: "ogre", type: "brute", name: "Ogre", cite: "Sample p.21", body: { feats } }],
+    };
+    const r = validatePack({ input, ruleset: made.ruleset });
+    assert.ok(r.ok, JSON.stringify(r));
+    return r.warnings;
+  };
+  const long = "w".repeat(PRIVATE_TEXT_WARN_CHARS + 1);
+  assert.deepEqual(warned([`Roar\n${long.slice(1)}`, "Stomp"]), []); // the name is not counted
+  const two = warned(["Stomp", `Roar\n${long}`, `Bite\n${long}w`]);
+  assert.deepEqual(
+    two.map((w) => w.path),
+    ["entries[0].body.feats"],
+  );
+  assert.match(two[0]!.message, /^281 characters: /);
+  assert.equal(warned([long]).length, 1); // pasted without a name
 });

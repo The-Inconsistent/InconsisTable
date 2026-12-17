@@ -85,7 +85,7 @@ var fieldDefSchema = schema.Union("type",
 		schema.Opt("picks", schema.AnyOf(
 			schema.Object(schema.Req("entity", idSchema)),
 			schema.Object(schema.Req("from", schema.Literal("ledger")), schema.Req("lines", schema.Enum(StrikeLedgerLines...))),
-		))),
+		)), schema.Opt("parts", idSchema), schema.Opt("lines", schema.Bool())),
 )
 
 func codexFieldVariant(tag string, extra ...schema.Field) schema.Variant {

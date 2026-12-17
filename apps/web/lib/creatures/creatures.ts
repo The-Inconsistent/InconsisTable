@@ -5,6 +5,7 @@ import type { Ruleset } from "@inconsistable/rules-engine";
 // a player (a character is built, a monster is spawned from a pack entry).
 export function creatureTypes(ruleset: Ruleset): string[] {
   const built = new Set(ruleset.creation.map((s) => s.actor));
+  if (ruleset.build?.actor) built.add(ruleset.build.actor);
   return ruleset.entities.filter((e) => e.base === "actor" && !built.has(e.id)).map((e) => e.id);
 }
 

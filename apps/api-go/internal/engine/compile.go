@@ -843,6 +843,9 @@ func (c *compiler) spawn() {
 	for _, step := range c.r.Creation {
 		built[step.Actor] = true
 	}
+	if c.r.Build != nil && c.r.Build.Actor != "" {
+		built[c.r.Build.Actor] = true
+	}
 	var spawned []*EntityType
 	for _, e := range c.actorEntities() {
 		if !built[e.ID] {

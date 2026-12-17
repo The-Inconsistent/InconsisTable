@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/ledger"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/schema"
@@ -37,6 +38,7 @@ var packEntrySchema = schema.Object(
 var packSchema = schema.Object(
 	schema.Req("id", rulesetID),
 	schema.Opt("name", schema.String().Trim().Min(1).Max(80)),
+	schema.Opt("own", schema.Literal(true)),
 	schema.Req("version", semVer),
 	schema.Req("ruleset", schema.Object(schema.Req("id", rulesetID), schema.Req("range", semVerRange))),
 	schema.Req("license", schema.Enum("private", "srd", "cc-by", "orc", "original")),
@@ -142,9 +144,11 @@ func orderedRecord(v any) *schema.Obj {
 type Pack struct {
 	Normalized map[string]any `json:"-"`
 
-	ID      string  `json:"id"`
-	Name    *string `json:"name"`
-	Version string  `json:"version"`
+	ID   string  `json:"id"`
+	Name *string `json:"name"`
+	// Own is a pack the GM writes at the table (house decision #241): a room may edit it, and its entries need no cite.
+	Own     bool   `json:"own"`
+	Version string `json:"version"`
 	Ruleset struct {
 		ID    string `json:"id"`
 		Range string `json:"range"`
@@ -157,6 +161,28 @@ type Pack struct {
 	Entries []PackEntry `json:"entries"`
 }
 
+// textsOf is the free text a checked value holds: a text field's, and of a `lines` list (house decision #242) what
+// follows each item's name. An item of one line is read whole, so text pasted without a name is measured too.
+func textsOf(def *FieldDef, value any) []string {
+	if text, ok := value.(string); ok && def.Type == "text" {
+		return []string{text}
+	}
+	items, _ := value.([]any)
+	if def.Type != "list" || !def.Lines {
+		return nil
+	}
+	out := make([]string, len(items))
+	for i, item := range items {
+		line, _ := item.(string)
+		_, rest, named := strings.Cut(line, "\n")
+		if !named {
+			rest = line
+		}
+		out[i] = rest
+	}
+	return out
+}
+
 func (p *Pack) semanticProblems(r *Ruleset) (found, warnings problems) {
 	// ponytail: the ruleset's version is not matched against ruleset.range (the range is only shape-checked, like the
 	// manifest's core); matching comes with the importer's version pinning.
@@ -167,7 +193,7 @@ func (p *Pack) semanticProblems(r *Ruleset) (found, warnings problems) {
 		found.add("attribution", "a %s pack must name its attribution", p.License)
 	}
 	// Rule entries need a printed page, unless nothing printed backs them (the pack is the author's own).
-	exempt := p.License == "original"
+	exempt := p.Own || p.License == "original"
 	if !exempt {
 		exempt = true
 		for _, s := range r.Sources {
@@ -213,9 +239,12 @@ func (p *Pack) semanticProblems(r *Ruleset) (found, warnings problems) {
 			value := entry.Body[field]
 			if why := CheckFieldValue(&def, value); why != "" {
 				found.add(path, "%s", why)
-			} else if text, isText := value.(string); isText && p.License == "private" && def.Type == "text" {
-				if size := unitLength(text); size > privateTextWarnChars {
-					warnings.add(path, "%d characters: summarise in your own words, with the page, instead of copying the book", size)
+			} else if p.License == "private" {
+				for _, text := range textsOf(&def, value) {
+					if size := unitLength(text); size > privateTextWarnChars {
+						warnings.add(path, "%d characters: summarise in your own words, with the page, instead of copying the book", size)
+						break
+					}
 				}
 			}
 		}

@@ -114,6 +114,12 @@ var (
 		schema.Array(schema.String().Max(1_000)).Max(500),
 		schema.Null(),
 	)
+	// creature.save's pack slug, entry key, name, and values by field id (house decision #241); the pack validator checks
+	// the last two.
+	packSlug     = schema.String().Min(1).Max(64)
+	entryKey     = schema.String().Min(1).Max(80)
+	creatureName = schema.String().Trim().Min(1).Max(120)
+	creatureBody = schema.Record(schema.String().Min(1).Max(120), fieldValue)
 	// codexFieldValue is a codex entry field's value (core-schema CodexFieldValue, house decision #89): a field value, or
 	// a rows field's rows, whose shape the ruleset's declaration checks.
 	codexFieldValue = schema.AnyOf(fieldValue, schema.Array(schema.Record(schema.String(), schema.Unknown())).Max(30))
@@ -159,6 +165,29 @@ var ActionSchema = schema.Union("type",
 	),
 	variant("campaign.attachPack", schema.Req("packVersionId", id)),
 	variant("campaign.detachPack", schema.Req("packVersionId", id)),
+	// A creature written at the table into a pack of the GM's own (house decision #241; actions.ts says what each is).
+	schema.Variant{Tag: "creature.save", Schema: schema.Object(
+		schema.Req("type", schema.Literal("creature.save")),
+		schema.Req("entity", schema.String().Min(1).Max(64)),
+		schema.Opt("pack", packSlug),
+		schema.Opt("key", entryKey),
+		schema.Opt("copyOf", schema.Object(schema.Req("pack", packSlug), schema.Req("key", entryKey))),
+		schema.Req("name", creatureName),
+		schema.Opt("level", schema.Int().Min(0).Max(100)),
+		schema.Opt("tags", schema.Array(schema.String().Min(1).Max(40)).Max(20)),
+		schema.Req("body", creatureBody),
+		schema.Opt("parts", schema.Record(schema.String().Min(1).Max(120), schema.Array(schema.Object(
+			schema.Opt("key", entryKey),
+			schema.Req("name", creatureName),
+			schema.Req("body", creatureBody),
+		)).Max(50))),
+	).Refine(func(a map[string]any) bool {
+		_, pack := a["pack"]
+		_, key := a["key"]
+		_, copied := a["copyOf"]
+		return pack == key && !(copied && key)
+	}, "Edit a creature by its pack and key, or start a new one, copied or not: one of the two")},
+	variant("creature.delete", schema.Req("pack", packSlug), schema.Req("key", entryKey)),
 	// The room's World (house decision #65).
 	variant("campaign.setWorld", schema.Req("worldVersionId", id)),
 	variant("campaign.unsetWorld"),
@@ -488,6 +517,8 @@ var ActionPerms = map[string]string{
 	"campaign.setField":       "campaign:update",
 	"campaign.attachPack":     "campaign:ruleset",
 	"campaign.detachPack":     "campaign:ruleset",
+	"creature.save":           "campaign:ruleset",
+	"creature.delete":         "campaign:ruleset",
 	"campaign.setWorld":       "campaign:ruleset",
 	"campaign.unsetWorld":     "campaign:ruleset",
 	"session.start":           "session:run",

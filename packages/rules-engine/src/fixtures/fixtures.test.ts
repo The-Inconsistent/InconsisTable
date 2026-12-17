@@ -39,6 +39,7 @@ import {
   SAMPLE_HARM_0_1_12,
   SAMPLE_HARM_0_1_13,
   SAMPLE_HARM_0_1_14,
+  SAMPLE_HARM_0_1_15,
   SAMPLE_HARM_BEFORE_GENERATORS,
   SAMPLE_HARM_BEFORE_HELD,
   SAMPLE_HARM_BEFORE_OWNER,
@@ -79,7 +80,7 @@ const PINNED: Record<string, string> = {
   "sample-skirmish-premise@0.1.0": "4116e6747d1d244d529691dcbd5c8fd088925472a0622b67b349dd939c609a56",
   "sample-harvest@0.1.3": "2a7e4a939d6335d55348ac49cdad549358396245509024465d03c128557d1f09",
   "sample-no-order@0.1.0": "8c5906793a4476288d19981208416984e5515cdfeb3be0531e71718fbf2850e9",
-  "sample-harm@0.1.15": "1c0c90b4e8122dc797d1c6b750e4dcc6656d5c85ffbd74c9424a1ff49a12b125",
+  "sample-harm@0.1.16": "9b75135c80cf95cf62f04fa218229c62b8d901bd6eb3aa13081d2e49d005c299",
   "sample-duel@0.1.2": "906d7745550475b5fccd07ec48bec073a7db8ad4c1908da63bd3fab06493f614",
 };
 const PINNED_BEFORE_LOOKUPS = "60f2e297678d64e1fc72e4a9598943476c49c1e23c3c8dd5c4df500cc28fae7c";
@@ -269,6 +270,15 @@ test("a checklist without GO TO anchors hashes as before them (house decision #2
   assert.equal(
     sha256Hex(canonicalJson(result.compiled.ruleset)),
     "2365ae8d6814618eaeb196dc521d37c7779df6a8f566655f426eb4fcdbcc8ae8",
+  );
+});
+
+test("a ruleset whose lists take neither parts nor lines hashes as before them (house decision #242)", () => {
+  const result = compileRuleset(SAMPLE_HARM_0_1_15);
+  assert.ok(result.ok);
+  assert.equal(
+    sha256Hex(canonicalJson(result.compiled.ruleset)),
+    "1c0c90b4e8122dc797d1c6b750e4dcc6656d5c85ffbd74c9424a1ff49a12b125",
   );
 });
 

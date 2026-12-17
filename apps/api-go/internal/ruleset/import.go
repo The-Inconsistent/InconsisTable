@@ -45,7 +45,7 @@ type Imported struct {
 }
 
 // LockImport serializes one owner's imports (rulesets and packs alike) to the end of the transaction.
-func LockImport(ctx context.Context, tx pgx.Tx, userID string) error {
+func LockImport(ctx context.Context, tx core.Conn, userID string) error {
 	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "import:"+userID)
 	return err
 }

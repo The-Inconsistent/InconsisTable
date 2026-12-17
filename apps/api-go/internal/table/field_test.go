@@ -230,7 +230,7 @@ func TestTheHolderIsServedItsFollowersStatBlock(t *testing.T) {
 			t.Fatalf("the GM is served %v", got)
 		}
 		// Nothing else widens: the gm entries by name, and the room's whole list, stay the GM's.
-		for _, q := range []pack.RulesQuery{{Type: "character", Key: "lich"}, {Type: "character", Key: "wraith"}, {}} {
+		for _, q := range []pack.RulesQuery{{Type: "character", Keys: []string{"lich"}}, {Type: "character", Keys: []string{"lich", "wraith"}}, {}} {
 			if got := r.served(r.ana, q); slices.Contains(got, "lich") || slices.Contains(got, "wraith") {
 				t.Fatalf("the holder is served %v for %+v", got, q)
 			}

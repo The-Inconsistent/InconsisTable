@@ -8,6 +8,7 @@ import {
   byteSize,
   Cite,
   Effect,
+  type FieldDef,
   FieldId,
   Id,
   LEDGER_KINDS,
@@ -63,7 +64,7 @@ export const PackEntry = z.object({
   name: z.string().min(1).max(120),
   level: z.int().min(0).max(100).optional(),
   tags: z.array(z.string().min(1).max(40)).max(20).default([]),
-  /** Printed page, e.g. "Sample p.12". Required unless the pack is `original` or the ruleset is homebrew. */
+  /** Printed page, e.g. "Sample p.12". Required unless the pack is `original` or `own`, or the ruleset is homebrew. */
   cite: Cite.optional(),
   /** Fail-closed: an entry that does not say who sees it is for the GM. */
   visibility: EntryVisibility.default("gm"),
@@ -86,6 +87,8 @@ export const Pack = z.object({
   id: PackId,
   /** What screens show in place of the id (house decision #239); one language. */
   name: z.string().trim().min(1).max(80).optional(),
+  /** A pack the GM writes at the table (house decision #241): a room may edit it, and its entries need no cite. */
+  own: z.literal(true).optional(),
   version: SemVer,
   /** The ruleset this pack's entries are written for. */
   ruleset: z.object({ id: RulesetId, range: SemVerRange }),
@@ -103,7 +106,15 @@ export type PackResult =
 
 /** Rule entries need a printed page, unless nothing printed backs them (the pack is the author's own). */
 function citeExempt({ pack, ruleset }: { pack: Pack; ruleset: Ruleset }): boolean {
-  return pack.license === "original" || ruleset.sources.every((s) => s.license === "homebrew");
+  return pack.own === true || pack.license === "original" || ruleset.sources.every((s) => s.license === "homebrew");
+}
+
+/** The free text a checked value holds: a `text` field's, and of a `lines` list what follows each item's name. */
+function textsOf({ def, value }: { def: FieldDef; value: FieldValueInput }): string[] {
+  if (def.type === "text" && typeof value === "string") return [value];
+  // An item of one line is read whole, so text pasted without a name is measured too.
+  if (def.type === "list" && def.lines && Array.isArray(value)) return value.map((x) => x.slice(x.indexOf("\n") + 1));
+  return [];
 }
 
 function semanticProblems({ pack, ruleset }: { pack: Pack; ruleset: Ruleset }): {
@@ -151,11 +162,12 @@ function semanticProblems({ pack, ruleset }: { pack: Pack; ruleset: Ruleset }): 
       }
       const why = checkFieldValue({ def, value });
       if (why !== null) problems.push({ path: `${at}.body.${field}`, message: why });
-      else if (pack.license === "private" && typeof value === "string" && def.type === "text") {
-        if (value.length > PRIVATE_TEXT_WARN_CHARS)
+      else if (pack.license === "private") {
+        const long = textsOf({ def, value }).find((text) => text.length > PRIVATE_TEXT_WARN_CHARS);
+        if (long !== undefined)
           warnings.push({
             path: `${at}.body.${field}`,
-            message: `${value.length} characters: summarise in your own words, with the page, instead of copying the book`,
+            message: `${long.length} characters: summarise in your own words, with the page, instead of copying the book`,
           });
       }
     }
@@ -254,7 +266,7 @@ function recordOf({
 }
 
 /**
- * Size cap, schema, then what a schema can't say: cites (unless the pack is `original` or the ruleset homebrew),
+ * Size cap, schema, then what a schema can't say: cites (unless the pack is `original` or `own`, or the ruleset homebrew),
  * attribution, unique keys, and every body against the `FieldDef`s of its entity type. A long text in a `private`
  * pack is a warning, never a refusal. Every problem carries its path, e.g. `entries[3].cite`.
  */

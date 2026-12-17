@@ -253,8 +253,11 @@ var handlers = map[string]handler{
 	"campaign.setField":     campaign.SetField,
 	"campaign.attachPack":   campaign.AttachPack,
 	"campaign.detachPack":   campaign.DetachPack,
-	"campaign.setWorld":     campaign.SetWorld,
-	"campaign.unsetWorld":   campaign.UnsetWorld,
+	// pack/creature.go (house decision #241)
+	"creature.save":       pack.SaveCreature,
+	"creature.delete":     pack.DeleteCreature,
+	"campaign.setWorld":   campaign.SetWorld,
+	"campaign.unsetWorld": campaign.UnsetWorld,
 	// campaign/event.actions.ts
 	"event.undo":     campaign.Undo,
 	"event.redo":     campaign.Redo,

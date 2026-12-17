@@ -298,6 +298,7 @@ func (s *Service) ResolveCtx(ctx context.Context, campaignID, cookieHeader strin
 			return &Resolved{coreschema.Ctx{
 				CampaignID:      campaignID,
 				UserID:          &userID,
+				Creator:         user.Creator,
 				CampaignOwnerID: row.owner,
 				TableMode:       row.mode,
 				Seat:            coreschema.Seat{Kind: coreschema.SeatMember, Role: role, Scopes: scopes, CharacterIDs: characters},

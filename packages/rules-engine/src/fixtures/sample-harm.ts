@@ -834,7 +834,7 @@ export const SAMPLE_HARM_0_1_14: RulesetInput = {
  * 0.1.15 (house decision #198): an arm tagged `fixing` is fitted to a carried arm, one to an arm, and changes its traits,
  * which the blow reads. 0.1.14 hashes as it did. Invented.
  */
-export const SAMPLE_HARM: RulesetInput = {
+export const SAMPLE_HARM_0_1_15: RulesetInput = {
   ...SAMPLE_HARM_0_1_14,
   version: "0.1.15",
   items: {
@@ -851,6 +851,27 @@ export const SAMPLE_HARM: RulesetInput = {
       ...SAMPLE_HARM_0_1_14.items!.kinds,
     ],
   },
+};
+
+/**
+ * 0.1.16 (house decision #242): a brute's arms are parts of it, entries of its own, and its feats are lines, a name and
+ * then the writer's own text. A swarm declares neither, so its arms stay plain keys. 0.1.15 hashes as it did. Invented.
+ */
+export const SAMPLE_HARM: RulesetInput = {
+  ...SAMPLE_HARM_0_1_15,
+  version: "0.1.16",
+  entities: SAMPLE_HARM_0_1_15.entities.map((e) =>
+    e.id === "brute"
+      ? {
+          ...e,
+          fields: {
+            ...e.fields,
+            arms: { ...arms, parts: "arm" },
+            feats: { type: "list", label: "Feats", maxItems: 8, lines: true },
+          },
+        }
+      : e,
+  ) as RulesetInput["entities"],
 };
 
 /** Fixings for SAMPLE_HARM 0.1.15 (house decision #198): Spikes make an arm Brutal and take its Light off. */

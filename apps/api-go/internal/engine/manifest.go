@@ -99,6 +99,10 @@ type (
 		// Chips and Picks are a list's (house decision #91): its items show as chips, its quick picks name an entity type.
 		Chips bool        `json:"chips"`
 		Picks *FieldPicks `json:"picks"`
+		// Parts is the entity type whose entries a list holds the keys of as this entry's own (a creature's weapons), ""
+		// when none; Lines says each item is a line of its own, a name and then the writer's text (house decision #242).
+		Parts string `json:"parts"`
+		Lines bool   `json:"lines"`
 		// Roll is the tables a codex text field's editor rolls into it (house decision #97).
 		Roll *FieldRoll `json:"roll"`
 	}
@@ -840,6 +844,14 @@ func idsOf[T any](items []T, id func(T) string) []string {
 	return out
 }
 
+// IsCreature says whether the entity type is one the table places as a creature: an actor that neither creation steps
+// nor the ledger builder makes. The web's twin is lib/creatures creatureTypes.
+func (r *Ruleset) IsCreature(id string) bool {
+	e := r.entity(id)
+	return e != nil && e.Base == "actor" && (r.Build == nil || r.Build.Actor != id) &&
+		!slices.ContainsFunc(r.Creation, func(s CreationStep) bool { return s.Actor == id })
+}
+
 func (r *Ruleset) entity(id string) *EntityType {
 	for i := range r.Entities {
 		if r.Entities[i].ID == id {
@@ -1034,11 +1046,29 @@ func (p *problems) spends(r *Ruleset, actorTypes func(*[]string, string)) {
 			}
 		}
 	}
-	// A list's quick picks name an entity type (house decision #91).
+	// A list's parts name an entity type that is no actor, and it is read one way (house decision #242); its quick picks
+	// name an entity type (house decision #91).
 	for i, e := range r.Entities {
 		for _, id := range sortedKeys(e.Fields) {
 			f := e.Fields[id]
-			if f.Type != "list" || f.Picks == nil {
+			if f.Type != "list" {
+				continue
+			}
+			at := fmt.Sprintf("entities[%d].fields.%s", i, id)
+			if f.Parts != "" {
+				if of := r.entity(f.Parts); of == nil {
+					p.add(at+".parts", `unknown entity "%s"`, f.Parts)
+				} else if of.Base == "actor" {
+					p.add(at+".parts", "parts cannot be actors")
+				}
+			}
+			if f.Lines && f.Parts != "" {
+				p.add(at+".lines", "a list takes parts or lines, not both")
+			}
+			if f.Lines && f.Chips {
+				p.add(at+".lines", "a list takes lines or chips, not both")
+			}
+			if f.Picks == nil {
 				continue
 			}
 			if f.Picks.From != "" {

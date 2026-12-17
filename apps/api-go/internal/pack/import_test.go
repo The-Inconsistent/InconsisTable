@@ -263,3 +263,83 @@ func TestAPacksNameRoundTripsAndAPackWithoutOneListsNull(t *testing.T) {
 		t.Fatalf("want the same version back, got %+v, %v", again, err)
 	}
 }
+
+// `own` belongs to the version as the name does (house decision #241): in the hash only when present, exported, kept by
+// export then import, and told by the rules read only to a seat that may read something of the pack.
+func TestAnOwnPackRoundTripsAndNeedsNoCite(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	owner := newOwner(t, db)
+	rs, err := ruleset.Import(ctx, db, owner, fixture(t, "sample-d20.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := func(own bool) map[string]any {
+		p := fixture(t, "sample-pack.json")
+		p["entries"] = p["entries"].([]any)[:1]
+		e := p["entries"].([]any)[0].(map[string]any)
+		e["visibility"] = "gm"
+		if own {
+			p["own"] = true
+			delete(e, "cite")
+		}
+		return p
+	}
+	plain, err := Import(ctx, db, owner, doc(false))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := Export(ctx, db, owner, plain.PackID)
+	if err != nil || out.Own {
+		t.Fatalf("a pack that is not own exports without it, got %+v, %v", out, err)
+	}
+	bare := doc(false)
+	delete(bare["entries"].([]any)[0].(map[string]any), "cite")
+	if _, err := Import(ctx, db, owner, bare); err == nil {
+		t.Fatal("an entry without a cite came in with a pack that is not own")
+	}
+	own, err := Import(ctx, db, owner, doc(true))
+	if err != nil || own.Unchanged {
+		t.Fatalf("want a new version, got %+v, %v", own, err)
+	}
+	if out, err = Export(ctx, db, owner, own.PackID); err != nil || !out.Own {
+		t.Fatalf("want own exported, got %+v, %v", out, err)
+	}
+	raw, err := json.Marshal(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var back map[string]any
+	if err := json.Unmarshal(raw, &back); err != nil {
+		t.Fatal(err)
+	}
+	if again, err := Import(ctx, db, owner, back); err != nil || !again.Unchanged || again.VersionID != own.VersionID {
+		t.Fatalf("want the same version back, got %+v, %v", again, err)
+	}
+
+	var room string
+	if err := db.QueryRow(ctx, `INSERT INTO campaign (name, owner_user_id, ruleset_version_id) VALUES ('room', $1, $2) RETURNING id::text`,
+		owner, rs.VersionID).Scan(&room); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO membership (campaign_id, user_id, role) VALUES ($1, $2, 'gm')`, room, owner); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO campaign_pack (campaign_id, pack_version_id) VALUES ($1, $2)`, room, own.VersionID); err != nil {
+		t.Fatal(err)
+	}
+	read := func(role string) *Rules {
+		c := coreschema.Ctx{CampaignID: room, UserID: &owner, Seat: coreschema.Seat{Kind: coreschema.SeatMember, Role: role}}
+		out, err := ReadRules(ctx, db, c, RulesQuery{Limit: defaultRulesPage})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	if got := read("gm"); len(got.Packs) != 1 || !got.Packs[0].Own || got.Total != 1 {
+		t.Fatalf("the GM reads the pack as own, got %+v", got.Packs)
+	}
+	if got := read("player"); len(got.Packs) != 0 || got.Total != 0 {
+		t.Fatalf("a player reads nothing of it, got %+v", got.Packs)
+	}
+}

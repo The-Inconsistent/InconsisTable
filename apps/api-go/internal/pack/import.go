@@ -98,6 +98,9 @@ func normalize(p *engine.Pack, rulesetVersionID string) normalized {
 	if name, ok := p.Normalized["name"]; ok {
 		doc["name"] = name
 	}
+	if p.Own {
+		doc["own"] = true
+	}
 	return normalized{entries, engine.Sha256Hex(engine.CanonicalJSON(doc)), len(engine.CanonicalJSON(p.Normalized))}
 }
 
@@ -116,8 +119,8 @@ func Import(ctx context.Context, db *pgxpool.Pool, userID string, input any) (*I
 }
 
 // ImportTx is Import inside the caller's transaction. checkAgainst, when given, is the one version of the owner's
-// ruleset the pack is checked against (a game module's), in place of the newest.
-func ImportTx(ctx context.Context, tx pgx.Tx, userID string, input any, checkAgainst string) (*Imported, error) {
+// ruleset the pack is checked against (a game module's, or the one a room pins), in place of the newest.
+func ImportTx(ctx context.Context, tx core.Conn, userID string, input any, checkAgainst string) (*Imported, error) {
 	ref, issues := schema.Parse(rulesetRef, input)
 	if len(issues) > 0 {
 		return nil, &ruleset.Refused{Problems: []engine.Problem{{Path: "ruleset.id", Message: "name the ruleset the pack is written for"}}}
@@ -255,9 +258,9 @@ func ImportTx(ctx context.Context, tx pgx.Tx, userID string, input any, checkAga
 			return nil
 		}
 
-		if err := tx.QueryRow(ctx, `INSERT INTO pack_version (pack_id, version, hash, ruleset_version_id, ruleset_range, sources, entry_count, bytes, name)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id::text`,
-			packID, p.Version, next.hash, rulesetVersionID, p.Ruleset.Range, sources, len(p.Entries), next.bytes, p.Name).
+		if err := tx.QueryRow(ctx, `INSERT INTO pack_version (pack_id, version, hash, ruleset_version_id, ruleset_range, sources, entry_count, bytes, name, own)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id::text`,
+			packID, p.Version, next.hash, rulesetVersionID, p.Ruleset.Range, sources, len(p.Entries), next.bytes, p.Name, p.Own).
 			Scan(&result.VersionID); err != nil {
 			return err
 		}
@@ -289,7 +292,7 @@ func ImportTx(ctx context.Context, tx pgx.Tx, userID string, input any, checkAga
 
 // insertEntries writes entries, the first at position from of the file: each keeps its place in the file as its
 // ordinal, the book's order (house decision #201).
-func insertEntries(ctx context.Context, tx pgx.Tx, versionID string, from int, entries []normalizedEntry) error {
+func insertEntries(ctx context.Context, tx core.Conn, versionID string, from int, entries []normalizedEntry) error {
 	var sql strings.Builder
 	sql.WriteString(`INSERT INTO pack_entry (pack_version_id, key, type, name, level, tags, visibility, cite, content_hash, body, effects, record, ordinal) VALUES `)
 	args := make([]any, 0, len(entries)*13)
@@ -459,6 +462,7 @@ type exportedEntry struct {
 type exportedPack struct {
 	ID      string  `json:"id"`
 	Name    *string `json:"name,omitempty"`
+	Own     bool    `json:"own,omitempty"`
 	Version string  `json:"version"`
 	Ruleset struct {
 		ID    string `json:"id"`
@@ -476,11 +480,11 @@ var ErrTakenDown = errors.New("pack taken down")
 // Export is the owner's own pack as JSON, in the form Import takes (the latest version). Nil when it isn't theirs (the
 // same answer as a pack that doesn't exist); ErrTakenDown after a takedown, which stops serving it to anyone.
 func Export(ctx context.Context, conn core.Conn, userID, packID string) (*exportedPack, error) {
-	var out exportedPack
+	var versionID string
 	var disabled bool
-	err := conn.QueryRow(ctx, `SELECT pack.slug, pack.license, pack.attribution, pack.disabled_at IS NOT NULL, ruleset.slug
-		FROM pack JOIN ruleset ON ruleset.id = pack.ruleset_id WHERE pack.id = $1 AND pack.owner_user_id = $2`, packID, userID).
-		Scan(&out.ID, &out.License, &out.Attribution, &disabled, &out.Ruleset.ID)
+	err := conn.QueryRow(ctx, `SELECT pack_version.id::text, pack.disabled_at IS NOT NULL
+		FROM pack JOIN pack_version ON pack_version.pack_id = pack.id WHERE pack.id = $1 AND pack.owner_user_id = $2
+		ORDER BY pack_version.created_at DESC, pack_version.id DESC LIMIT 1`, packID, userID).Scan(&versionID, &disabled)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -490,12 +494,17 @@ func Export(ctx context.Context, conn core.Conn, userID, packID string) (*export
 	if disabled {
 		return nil, ErrTakenDown
 	}
-	var versionID string
-	err = conn.QueryRow(ctx, `SELECT id::text, version, name, ruleset_range, sources FROM pack_version WHERE pack_id = $1
-		ORDER BY created_at DESC, id DESC LIMIT 1`, packID).Scan(&versionID, &out.Version, &out.Name, &out.Ruleset.Range, &out.Sources)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
+	return documentOf(ctx, conn, versionID)
+}
+
+// documentOf is one stored version as the pack file it came from. The caller has checked who asks.
+func documentOf(ctx context.Context, conn core.Conn, versionID string) (*exportedPack, error) {
+	var out exportedPack
+	err := conn.QueryRow(ctx, `SELECT pack.slug, pack.license, pack.attribution, ruleset.slug, pack_version.version, pack_version.name,
+			pack_version.own, pack_version.ruleset_range, pack_version.sources
+		FROM pack_version JOIN pack ON pack.id = pack_version.pack_id JOIN ruleset ON ruleset.id = pack.ruleset_id
+		WHERE pack_version.id = $1`, versionID).
+		Scan(&out.ID, &out.License, &out.Attribution, &out.Ruleset.ID, &out.Version, &out.Name, &out.Own, &out.Ruleset.Range, &out.Sources)
 	if err != nil {
 		return nil, err
 	}

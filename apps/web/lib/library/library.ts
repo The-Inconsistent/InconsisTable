@@ -140,6 +140,8 @@ export const RulesReply = z.object({
       id: z.string(),
       slug: z.string(),
       name: z.string().nullable().default(null),
+      /** The GM writes its creatures at the table (`creature.save`, house decision #241). */
+      own: z.boolean().default(false),
       version: z.string(),
       license: z.string(),
       attribution: z.string().nullable(),

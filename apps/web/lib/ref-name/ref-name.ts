@@ -37,6 +37,12 @@ export function readEntry({
   return found;
 }
 
+/** Forgets what was read: after a creature was written or deleted at this table, its and its parts' names are read again. */
+export function forgetEntries(): void {
+  entries.clear();
+  names.clear();
+}
+
 /** A ref's entry name by `readEntry`: null where the field then shows the key. */
 export function readName(args: Parameters<typeof readEntry>[0]): Promise<string | null> {
   const cached = names.get(args.url);

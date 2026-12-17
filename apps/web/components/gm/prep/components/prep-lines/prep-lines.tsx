@@ -12,6 +12,7 @@ import {
 } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
+import { useCreatureDesk } from "@/components/gm/creature-editor/creature-desk";
 import { LineForm } from "@/components/gm/prep/components/line-form/line-form";
 import { LineText } from "@/components/gm/prep/components/line-text/line-text";
 import {
@@ -45,7 +46,8 @@ export function PrepLines({ scene, world, names, ruleset, act, heading = true, c
   const t = useTranslations("prep");
   const [editing, setEditing] = useState<{ kind: PrepKind; id: string | null } | null>(null);
   const prep = scene.prep ?? EMPTY_PREP;
-  const offered = offeredKinds({ ruleset, spawnable: world.spawnable });
+  const writes = useCreatureDesk().open !== null;
+  const offered = offeredKinds({ ruleset, spawnable: world.spawnable, writes });
   const kinds = PREP_ORDER.filter((k) => offered.includes(k) || prep[k].length > 0);
 
   // Saves the whole document; an empty one is stored as none.

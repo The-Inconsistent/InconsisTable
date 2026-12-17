@@ -21,6 +21,7 @@ import { TurnBanner } from "@/components/player/turn-banner/turn-banner";
 import { WhisperSheet } from "@/components/player/whisper-sheet/whisper-sheet";
 import { Peek } from "@/components/ui/peek/peek";
 import { SpotlightCard } from "@/components/ui/spotlight-card/spotlight-card";
+import { CreatureDesk } from "@/components/gm/creature-editor/creature-desk";
 import { ShowingBar } from "@/components/gm/codex/components/showing-bar/showing-bar";
 import { AwardNotice } from "@/components/player/award-notice/award-notice";
 import { ArchivedBanner } from "@/components/ui/archived-banner/archived-banner";
@@ -43,6 +44,7 @@ import { StatusScreen } from "@/components/ui/status-screen/status-screen";
 import { TransferOffer } from "@/components/ui/transfer-offer/transfer-offer";
 import { RunTable } from "@/components/player/run-table/run-table";
 import { useBookServer } from "@/hooks/use-book-server/use-book-server";
+import { useOwnCreatures } from "@/hooks/use-own-creatures/use-own-creatures";
 import { useTable } from "@/hooks/use-table/use-table";
 import { useSeen } from "@/hooks/use-seen/use-seen";
 import { useWorldRefresh } from "@/hooks/use-world-refresh/use-world-refresh";
@@ -52,23 +54,31 @@ import { layoutRows } from "@/lib/panels/panels";
 import { phoneStatusOf } from "@/lib/phone-status/phone-status";
 import { parsePlayerTab, playerAddress, settledTab } from "@/lib/player-address/player-address";
 import type { RulesView } from "@/lib/rules-reader/rules-reader";
+import type { Spawnable } from "@/lib/scene-prep/scene-prep";
 import { entrySeenKey } from "@/lib/seen/seen";
 import { followersOf } from "@/lib/runs/runs";
 import { rangeOf } from "@/lib/sheet/sheet";
 import { dismissKey, spotlitEntry, xcardUp } from "@/lib/spotlight/spotlight";
 import { localizeTests } from "@/lib/test-inputs/localize-state";
 
-type PlayerAppProps = { me: Me; view: RulesView | null; quick?: boolean };
+type PlayerAppProps = {
+  me: Me;
+  view: RulesView | null;
+  /** The room's creatures, for the owner of a room without a GM; null for every other player. */
+  spawnable?: Spawnable | null;
+  quick?: boolean;
+};
 
 // The phone: one seat, possibly several characters (a companion, a funnel, a friend's character). The strip at the
 // top switches between them (docs/design.md §3.7). Sheets, the fight and the map arrive with the first ruleset (P1).
-export function PlayerApp({ me, view, quick = false }: PlayerAppProps) {
+export function PlayerApp({ me, view, spawnable: read = null, quick = false }: PlayerAppProps) {
   const t = useTranslations("playerApp");
   const tTable = useTranslations("table");
   const tPhoneStatus = useTranslations("playerApp.status");
   const tSpot = useTranslations("spotlight");
   const tStatus = useTranslations("status");
   const tXp = useTranslations("ledgerBuilder.play.xp");
+  const creatures = useOwnCreatures(read);
   const {
     state: served,
     codex,
@@ -342,154 +352,168 @@ export function PlayerApp({ me, view, quick = false }: PlayerAppProps) {
             ))}
           </nav>
         )}
-        <main className="page">
-          {lastTime && !lastTimeDismissed() && (
-            <RecapCard
-              recap={lastTime}
-              entries={codex?.entries ?? []}
-              onPeek={setPeekId}
-              onDismiss={handleDismissLastTime}
-            />
-          )}
-          <TurnBanner encounter={state.encounter} held={held} />
-          <DoneButton encounter={state.encounter} held={held} send={send} />
-          <TestPrompt state={state} ruleset={seatRuleset} send={send} />
-          <h1 className="title sheet-name">{character?.name ?? t("noCharacter")}</h1>
-          {character && buildEntry && (
-            <a
-              className="btn primary"
-              href={ledgerEntry === "levelUp" ? `${builderHref}?step=advance` : builderHref}
-              style={{ justifySelf: "start" }}
-            >
-              {ledgerEntry === "levelUp"
-                ? tXp("levelUp", { xp: xpToSpendOf({ ruleset, actor: character }) })
-                : ledgerEntry === "continue" || state.myDraft?.actorId === character.id
-                  ? t("continueBuilding")
-                  : t("build")}
-            </a>
-          )}
-          {ledgerEntry === "continue" && <p className="small dim">{t("buildDraft")}</p>}
-          <ActionNotices notices={notices} onDismiss={dismissNotices} />
-          <AwardNotice
-            awards={mine.flatMap((a) =>
-              (a.xpAwards ?? []).filter((x) => awardsSeen.unseen(x.id)).map((award) => ({ award, name: a.name })),
-            )}
-            several={held.length > 1}
-            onDismiss={awardsSeen.markAll}
-          />
-          {canInCampaign({ ctx: me, perm: "codex:reveal" }) && (
-            <ShowingBar spotlight={state.spotlight} entries={codex?.entries ?? []} actors={state.actors} send={send} />
-          )}
-          <RequestNotices
-            answers={state.requestAnswers}
-            actors={state.actors}
-            labels={resourceLabels(view?.ruleset ?? null)}
-            spends={spendLabels(view?.ruleset ?? null)}
-          />
-          <SpendAsks
-            requests={state.requests}
-            actors={state.actors}
-            held={held}
-            spends={spendLabels(view?.ruleset ?? null)}
-          />
-          <PoolsView pools={state.pools} steps={(pool) => poolSteps({ pool, ...poolSidesOf(me) })} send={send} />
-          <ClocksView clocks={state.clocks} />
-          <YourCards
-            dealt={state.dealt}
-            held={held}
-            actors={state.actors}
-            titles={Object.fromEntries(Object.entries(view?.ruleset?.tables ?? {}).map(([id, tb]) => [id, tb.title]))}
-          />
-          {!state.encounter && state.games[0] && <GameResult game={state.games[0]} held={held} />}
-          {tab === "notebook" ? (
-            <Notebook
-              codex={codex}
-              whispers={state.whispers}
-              actors={state.actors}
-              next={{ at: state.campaign.nextSessionAt, place: state.campaign.nextSessionPlace }}
-              me={me}
-              safety={state.campaign.safety}
-              send={send}
-              ruleset={ruleset}
-              known={view?.first.entries ?? []}
-              campaign={state.campaign.fields}
-              held={held}
-              fresh={seen.fresh}
-              onMarkAll={seen.markAll}
-              onPeek={setPeekId}
-            />
-          ) : tab === "fight" ? (
-            <FightTab {...{ state, ruleset, compiled, character, held, characters, send, books, requestPage }} />
-          ) : tab === "standings" ? (
-            <Standings games={state.games} />
-          ) : tab === "rules" ? (
-            view ? (
-              <RulesReader
-                campaignId={me.campaignId}
-                ruleset={view.ruleset}
-                first={view.first}
-                books={books}
-                requestPage={requestPage}
-              />
-            ) : (
-              <p className="error">{t("rulesFailed")}</p>
-            )
-          ) : tab === "run" ? (
-            <RunTable
-              me={me}
-              state={state}
-              codex={codex}
-              send={send}
-              draftRecap={draftRecap}
-              ruleset={view?.ruleset ?? null}
-              books={books}
-              requestPage={requestPage}
-              quick={quick}
-              onPeek={setPeekId}
-              bookServer={bookServer}
-            />
-          ) : tab === "sheet" ? (
-            <>
-              {character && view?.ruleset && !needsBuild(character) ? (
-                <SheetView
-                  key={character.id}
-                  actor={character}
-                  ruleset={view.ruleset}
-                  characters={characters}
-                  campaign={state.campaign.fields}
-                  gm={false}
-                  requests={state.requests}
-                  table={state}
-                  builderHref={`${builderHref}?step=advance`}
-                  {...{ send, books, requestPage }}
-                />
-              ) : !character || !needsBuild(character) ? (
-                <p className="dim">{t("sheetPending")}</p>
-              ) : null}
-              <Followers
-                followers={followersOf({ entries: codex?.entries ?? [], held })}
-                actors={state.actors}
-                several={held.length > 1}
-                ruleset={ruleset}
-                campaignId={me.campaignId}
+        <CreatureDesk
+          me={me}
+          ruleset={ruleset}
+          archived={state.campaign.archived}
+          send={send}
+          spawnable={creatures.spawnable}
+          onChange={creatures.onChange}
+        >
+          <main className="page">
+            {lastTime && !lastTimeDismissed() && (
+              <RecapCard
+                recap={lastTime}
                 entries={codex?.entries ?? []}
+                onPeek={setPeekId}
+                onDismiss={handleDismissLastTime}
+              />
+            )}
+            <TurnBanner encounter={state.encounter} held={held} />
+            <DoneButton encounter={state.encounter} held={held} send={send} />
+            <TestPrompt state={state} ruleset={seatRuleset} send={send} />
+            <h1 className="title sheet-name">{character?.name ?? t("noCharacter")}</h1>
+            {character && buildEntry && (
+              <a
+                className="btn primary"
+                href={ledgerEntry === "levelUp" ? `${builderHref}?step=advance` : builderHref}
+                style={{ justifySelf: "start" }}
+              >
+                {ledgerEntry === "levelUp"
+                  ? tXp("levelUp", { xp: xpToSpendOf({ ruleset, actor: character }) })
+                  : ledgerEntry === "continue" || state.myDraft?.actorId === character.id
+                    ? t("continueBuilding")
+                    : t("build")}
+              </a>
+            )}
+            {ledgerEntry === "continue" && <p className="small dim">{t("buildDraft")}</p>}
+            <ActionNotices notices={notices} onDismiss={dismissNotices} />
+            <AwardNotice
+              awards={mine.flatMap((a) =>
+                (a.xpAwards ?? []).filter((x) => awardsSeen.unseen(x.id)).map((award) => ({ award, name: a.name })),
+              )}
+              several={held.length > 1}
+              onDismiss={awardsSeen.markAll}
+            />
+            {canInCampaign({ ctx: me, perm: "codex:reveal" }) && (
+              <ShowingBar
+                spotlight={state.spotlight}
+                entries={codex?.entries ?? []}
+                actors={state.actors}
+                send={send}
+              />
+            )}
+            <RequestNotices
+              answers={state.requestAnswers}
+              actors={state.actors}
+              labels={resourceLabels(view?.ruleset ?? null)}
+              spends={spendLabels(view?.ruleset ?? null)}
+            />
+            <SpendAsks
+              requests={state.requests}
+              actors={state.actors}
+              held={held}
+              spends={spendLabels(view?.ruleset ?? null)}
+            />
+            <PoolsView pools={state.pools} steps={(pool) => poolSteps({ pool, ...poolSidesOf(me) })} send={send} />
+            <ClocksView clocks={state.clocks} />
+            <YourCards
+              dealt={state.dealt}
+              held={held}
+              actors={state.actors}
+              titles={Object.fromEntries(Object.entries(view?.ruleset?.tables ?? {}).map(([id, tb]) => [id, tb.title]))}
+            />
+            {!state.encounter && state.games[0] && <GameResult game={state.games[0]} held={held} />}
+            {tab === "notebook" ? (
+              <Notebook
+                codex={codex}
+                whispers={state.whispers}
+                actors={state.actors}
+                next={{ at: state.campaign.nextSessionAt, place: state.campaign.nextSessionPlace }}
+                me={me}
+                safety={state.campaign.safety}
+                send={send}
+                ruleset={ruleset}
                 known={view?.first.entries ?? []}
                 campaign={state.campaign.fields}
+                held={held}
+                fresh={seen.fresh}
+                onMarkAll={seen.markAll}
                 onPeek={setPeekId}
               />
-            </>
-          ) : (
-            <p className="dim">{t("tabPending")}</p>
-          )}
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-          <button className="btn" onClick={handleLeave} style={{ justifySelf: "start" }}>
-            {t("leave")}
-          </button>
-        </main>
+            ) : tab === "fight" ? (
+              <FightTab {...{ state, ruleset, compiled, character, held, characters, send, books, requestPage }} />
+            ) : tab === "standings" ? (
+              <Standings games={state.games} />
+            ) : tab === "rules" ? (
+              view ? (
+                <RulesReader
+                  campaignId={me.campaignId}
+                  ruleset={view.ruleset}
+                  first={view.first}
+                  books={books}
+                  requestPage={requestPage}
+                />
+              ) : (
+                <p className="error">{t("rulesFailed")}</p>
+              )
+            ) : tab === "run" ? (
+              <RunTable
+                me={me}
+                state={state}
+                codex={codex}
+                send={send}
+                draftRecap={draftRecap}
+                ruleset={view?.ruleset ?? null}
+                books={books}
+                requestPage={requestPage}
+                quick={quick}
+                onPeek={setPeekId}
+                bookServer={bookServer}
+              />
+            ) : tab === "sheet" ? (
+              <>
+                {character && view?.ruleset && !needsBuild(character) ? (
+                  <SheetView
+                    key={character.id}
+                    actor={character}
+                    ruleset={view.ruleset}
+                    characters={characters}
+                    campaign={state.campaign.fields}
+                    gm={false}
+                    requests={state.requests}
+                    table={state}
+                    builderHref={`${builderHref}?step=advance`}
+                    {...{ send, books, requestPage }}
+                  />
+                ) : !character || !needsBuild(character) ? (
+                  <p className="dim">{t("sheetPending")}</p>
+                ) : null}
+                <Followers
+                  followers={followersOf({ entries: codex?.entries ?? [], held })}
+                  actors={state.actors}
+                  several={held.length > 1}
+                  ruleset={ruleset}
+                  campaignId={me.campaignId}
+                  entries={codex?.entries ?? []}
+                  known={view?.first.entries ?? []}
+                  campaign={state.campaign.fields}
+                  onPeek={setPeekId}
+                />
+              </>
+            ) : (
+              <p className="dim">{t("tabPending")}</p>
+            )}
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
+            <button className="btn" onClick={handleLeave} style={{ justifySelf: "start" }}>
+              {t("leave")}
+            </button>
+          </main>
+        </CreatureDesk>
         <nav className="tabs tabs-bottom safe-bottom" role="tablist" aria-label={t("tabsLabel")}>
           {allowed.map((name) => {
             const live = name === "fight" && state.encounter !== null;

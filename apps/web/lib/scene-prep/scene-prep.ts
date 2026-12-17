@@ -18,6 +18,7 @@ import {
 } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
+import type { RulesEntry } from "@/lib/library/library";
 import { takers } from "@/components/gm/tests/components/call-form/takers";
 import { JOIN_AS } from "@/components/gm/track/constants";
 import { pickableFields, rowsOf } from "@/lib/entry-fields/entry-fields";
@@ -48,10 +49,18 @@ export const EMPTY_PREP: ScenePrep = { roster: [], tests: [], pools: [], exits: 
 
 /** The attached packs' spawnable entries the GM's page read, by pack slug and key; `complete` when none was cut off. */
 export type Spawnable = {
-  packs: { slug: string; id: string; name?: string | null | undefined }[];
+  packs: {
+    slug: string;
+    id: string;
+    name?: string | null | undefined;
+    /** The GM writes its creatures at the table (house decision #241). */
+    own?: boolean;
+  }[];
   /** An entry's body is read for its spawn options and the budget (house decision #92); absent where not read. */
   entries: { pack: string; key: string; type: string; name: string; body?: Readonly<Record<string, unknown>> }[];
   complete: boolean;
+  /** The creatures of the GM's own pack, whole: ADD CREATURES lists them before any search. */
+  own?: RulesEntry[];
 };
 
 /** What a line is resolved against: everything the GM's device already holds. */
@@ -310,10 +319,19 @@ export function fightSteps({ prep, world, sided }: { prep: ScenePrep; world: Pre
 }
 
 /**
- * The kinds of line a scene offers to add (ADR 0012 decision 3): creatures only when an attached pack has some to place,
- * Tests and pools only when the ruleset declares them; exits and reveals always. Lines already there stay, offered or not.
+ * The kinds of line a scene offers to add (ADR 0012 decision 3): creatures only when an attached pack has some to place
+ * or the seat may write one on the line (`writes`, house decision #241), Tests and pools only when the ruleset declares
+ * them; exits and reveals always. Lines already there stay, offered or not.
  */
-export function offeredKinds({ ruleset, spawnable }: { ruleset: Ruleset | null; spawnable: Spawnable }): PrepKind[] {
+export function offeredKinds({
+  ruleset,
+  spawnable,
+  writes = false,
+}: {
+  ruleset: Ruleset | null;
+  spawnable: Spawnable;
+  writes?: boolean;
+}): PrepKind[] {
   const has: Record<PrepKind, boolean> = {
     reveals: true,
     // A pick line names a rows field a scene may pick from (house decision #89).
@@ -322,7 +340,7 @@ export function offeredKinds({ ruleset, spawnable }: { ruleset: Ruleset | null; 
     ),
     tests: ruleset !== null && Object.keys(ruleset.tests).length > 0,
     pools: ruleset?.resources.some((r) => r.scope === "party" || r.scope === "gm" || r.scope === "campaign") ?? false,
-    roster: ruleset !== null && spawnable.entries.length > 0,
+    roster: ruleset !== null && (writes || spawnable.entries.length > 0),
     exits: true,
   };
   return PREP_ORDER.filter((k) => has[k]);

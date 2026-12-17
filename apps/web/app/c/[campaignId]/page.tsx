@@ -104,11 +104,12 @@ async function spawnable(campaignId: string, ruleset: Ruleset | null): Promise<S
     );
     const packs = replies[0]?.packs ?? [];
     return {
-      packs: packs.map((p) => ({ slug: p.slug, id: p.id, name: p.name })),
+      packs: packs.map((p) => ({ slug: p.slug, id: p.id, name: p.name, own: p.own })),
       entries: replies.flatMap((r) =>
         r.entries.map((e) => ({ pack: e.pack, key: e.key, type: e.type, name: e.name, body: e.body })),
       ),
       complete: replies.every((r) => r.entries.length >= r.total),
+      own: replies.flatMap((r) => r.entries.filter((e) => packs.some((p) => p.own && p.slug === e.pack))),
     };
   } catch {
     return null;
@@ -166,9 +167,11 @@ export default async function Table({ params, searchParams }: TableProps) {
   const runsTheRoom = me.tableMode !== "gm" && me.userId !== null && me.userId === me.campaignOwnerId;
   if (!seat.characterIds.length && !runsTheRoom) return <StatusScreen text={t("noCharacter")} />;
   const view = await rulesView(campaignId);
+  // The owner of a room without a GM writes its creatures (house decision #241), so their phone lists them too.
+  const creatures = runsTheRoom && view ? await spawnable(campaignId, view.ruleset) : null;
   return (
     <RoomWorld world={view?.first.world ?? null} ruleset={view?.ruleset}>
-      <PlayerApp me={me} view={view} quick={query.quick === "1"} />
+      <PlayerApp me={me} view={view} spawnable={creatures} quick={query.quick === "1"} />
     </RoomWorld>
   );
 }

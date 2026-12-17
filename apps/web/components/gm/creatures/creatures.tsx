@@ -5,17 +5,20 @@ import { useState, type FormEvent } from "react";
 import { CombatVisibility, type CodexEntry, type LiveState, type Marker } from "@inconsistable/core-schema";
 import { localRuleset, partySide, type Ruleset } from "@inconsistable/rules-engine";
 
+import { CreatureWrite } from "@/components/gm/creature-editor/components/creature-write/creature-write";
+import { useCreatureDesk } from "@/components/gm/creature-editor/creature-desk";
 import { PrintCreature } from "@/components/print/print-creature/print-creature";
 import { BudgetLines } from "@/components/ui/budget-lines/budget-lines";
 import { MarkerPicker } from "@/components/ui/marker-swatch/marker-swatch";
 import { SpawnOptions } from "@/components/ui/spawn-options/spawn-options";
-import { useRefusal, type RefusalText } from "@/hooks/use-refusal/use-refusal";
+import { readRules } from "@/hooks/use-pack-entry/use-pack-entry";
+import { useRefusal } from "@/hooks/use-refusal/use-refusal";
 import type { Send } from "@/hooks/use-table/use-table";
 import { fieldAction, followersToField, JOINS, partyActors, type Joins } from "@/lib/allies/allies";
-import { ApiMessage, readJson } from "@/lib/api-reply/api-reply";
+import { isOwn, type CreatureStart } from "@/lib/creature-editor/creature-editor";
 import { clampCount, creatureTypes, MAX_SPAWN, MIN_SPAWN } from "@/lib/creatures/creatures";
 import { canMob, parseCount, SPAWN_MOB } from "@/lib/harm/harm";
-import { RulesReply, type RulesEntry } from "@/lib/library/library";
+import type { RulesEntry } from "@/lib/library/library";
 import { defaultSideOf, sideLabel } from "@/lib/sides/sides";
 import { entryValues, fightPicks, optionsFor, spawnRoom } from "@/lib/spawn/spawn";
 
@@ -32,29 +35,12 @@ type CreaturesProps = {
 
 const PAGE = 50;
 
-// One read of the seat-scoped rules route, parsed. Throws the api's own words when it refuses.
-async function readRules({
-  path,
-  fallback,
-  tr,
-}: {
-  path: string;
-  fallback: string;
-  tr: (r: RefusalText) => string;
-}): Promise<RulesReply> {
-  const res = await fetch(path);
-  const body = await readJson(res);
-  const parsed = RulesReply.safeParse(body);
-  if (res.ok && parsed.success) return parsed.data;
-  const refusal = ApiMessage.safeParse(body);
-  throw new Error(refusal.success ? tr(refusal.data) : fallback);
-}
-
 // ADD CREATURES: search the attached packs for creatures by name, pick one, say how many, and place them. They arrive
 // numbered ("Goblin 1", "Goblin 2"…) with the entry's values, and join a running fight at the view picked (hidden unless
 // the GM says otherwise); a temporary one goes when the encounter ends. With a party side, one may join it as an ally run
 // by the GM or a character's player (house decisions #228, #230), and + FOLLOWERS fields the codex entries following a
-// character in the fight (#231).
+// character in the fight (#231). Before any search it lists the GM's own creatures; the seat that may write one has NEW,
+// and EDIT or COPY on the one picked (house decision #241).
 export function Creatures({ campaignId, send, state, ruleset, entries }: CreaturesProps) {
   const t = useTranslations("creatures");
   const locale = useLocale();
@@ -64,6 +50,7 @@ export function Creatures({ campaignId, send, state, ruleset, entries }: Creatur
   const tVisibility = useTranslations("combatVisibility");
   const tr = useRefusal();
   const readFailed = t("readFailed");
+  const base = `/api/campaigns/${encodeURIComponent(campaignId)}/rules`;
   const [q, setQ] = useState("");
   const [found, setFound] = useState<{
     entries: RulesEntry[];
@@ -71,6 +58,9 @@ export function Creatures({ campaignId, send, state, ruleset, entries }: Creatur
     ruleset: Ruleset;
   } | null>(null);
   const [picked, setPicked] = useState<RulesEntry | null>(null);
+  const desk = useCreatureDesk();
+  const listed = found?.entries ?? desk.spawnable?.own ?? [];
+  const isPicked = (e: RulesEntry) => picked?.pack === e.pack && picked.type === e.type && picked.key === e.key;
   const [count, setCount] = useState(3);
   const [temporary, setTemporary] = useState(true);
   const [visibility, setVisibility] = useState<CombatVisibility>("hidden"); // how the table sees them in the fight
@@ -88,15 +78,14 @@ export function Creatures({ campaignId, send, state, ruleset, entries }: Creatur
     setBusy(true);
     setMessage(null);
     try {
-      const base = `/api/campaigns/${encodeURIComponent(campaignId)}/rules`;
-      const room = await readRules({ path: `${base}?limit=1`, fallback: readFailed, tr });
+      const room = await readRules({ url: `${base}?limit=1`, fallback: readFailed, tr });
       const ruleset = localRuleset(room.ruleset?.manifest, locale);
       if (!ruleset) throw new Error(t("pickRuleset"));
       const name = q.trim() === "" ? "" : `&q=${encodeURIComponent(q.trim())}`;
       const replies = await Promise.all(
         creatureTypes(ruleset).map((type) =>
           readRules({
-            path: `${base}?type=${encodeURIComponent(type)}${name}&limit=${PAGE}`,
+            url: `${base}?type=${encodeURIComponent(type)}${name}&limit=${PAGE}`,
             fallback: readFailed,
             tr,
           }),
@@ -114,8 +103,9 @@ export function Creatures({ campaignId, send, state, ruleset, entries }: Creatur
     setBusy(false);
   };
 
+  const cardRules = found?.ruleset ?? ruleset;
   // As a mob (house decision #66): offered when the entry's type carries the ruleset's members; null when left blank.
-  const mobbable = picked !== null && canMob({ ruleset: found?.ruleset ?? null, type: picked.type });
+  const mobbable = picked !== null && canMob({ ruleset: cardRules, type: picked.type });
   const mob = mobbable ? parseCount({ text: mobText, ...SPAWN_MOB }) : null;
   const mobTyped = mobbable && mobText.trim() !== "";
   // The options this entry may take, and what the budget counts: the fight so far and this pick (house decision #92).
@@ -150,14 +140,46 @@ export function Creatures({ campaignId, send, state, ruleset, entries }: Creatur
     setOptions([]);
   };
 
+  // NEW, EDIT or COPY: the saved creature is the picked one, in the list it was opened from; a deleted one leaves both.
+  const handleWrite = (start: CreatureStart) => () =>
+    desk.open?.({
+      start,
+      onDone: (saved) => {
+        const was = saved ?? (start.from === "blank" ? null : start);
+        setFound((now) => {
+          if (now === null) return null;
+          const rest = now.entries.filter((e) => e.pack !== was?.pack || e.key !== was.key);
+          const at = now.entries.findIndex((e) => e.pack === was?.pack && e.key === was.key);
+          return { ...now, entries: saved ? rest.toSpliced(Math.max(at, 0), 0, saved) : rest };
+        });
+        setPicked(saved);
+      },
+    });
+
+  // The version of a pack to spawn from. The GM's own pack gets a new one at every save, here or on another device, so
+  // the room is asked which one it has now.
+  const versionOf = async (slug: string): Promise<string | undefined> => {
+    if (!isOwn({ spawnable: desk.spawnable, pack: slug }) && found?.versions.has(slug)) return found.versions.get(slug);
+    const { packs } = await readRules({ url: `${base}?limit=1`, fallback: readFailed, tr });
+    return packs.find((p) => p.slug === slug)?.id;
+  };
+
   // SPAWN: places the creatures, or one mob of N; the server numbers them and writes their values.
   const handleSpawn = async () => {
-    const packVersionId = picked && found?.versions.get(picked.pack);
-    if (!picked || !packVersionId) return;
+    if (!picked) return;
+    setBusy(true);
+    let packVersionId: string | undefined;
+    try {
+      packVersionId = await versionOf(picked.pack);
+      if (packVersionId === undefined) throw new Error(readFailed);
+    } catch (err) {
+      setBusy(false);
+      setMessage({ text: err instanceof Error ? err.message : readFailed, ok: false });
+      return;
+    }
     const withMarker = marker === null ? {} : { marker };
     // An ally names the party side and its runner (none for the GM); the default sends neither, as before.
     const withSide = ally && party !== null ? { side: party, ...(runBy === "" ? {} : { controllerId: runBy }) } : {};
-    setBusy(true);
     const r = await send(
       mob === null
         ? {
@@ -243,20 +265,39 @@ export function Creatures({ campaignId, send, state, ruleset, entries }: Creatur
         <button className="btn" disabled={busy}>
           {t("search")}
         </button>
+        {desk.open && (
+          <button
+            type="button"
+            className="btn"
+            aria-label={t("newLabel")}
+            disabled={desk.editing}
+            onClick={handleWrite({ from: "blank" })}
+          >
+            {t("new")}
+          </button>
+        )}
       </form>
       {found && found.entries.length === 0 && <p className="dim">{t("noMatch")}</p>}
-      {found && found.entries.length > 0 && (
-        <div className="stack" role="group" aria-label={t("found")}>
-          {found.entries.map((e) => (
+      {listed.length > 0 && (
+        <div className="stack" role="group" aria-label={t(found ? "found" : "yours")}>
+          {!found && (
+            <h3 className="small" style={{ margin: 0 }}>
+              {t("yours")}
+            </h3>
+          )}
+          {listed.map((e) => (
             <button
               key={`${e.pack}/${e.key}`}
               type="button"
               className="found"
-              aria-pressed={picked === e}
+              aria-pressed={isPicked(e)}
               onClick={handlePick(e)}
             >
               <strong>{e.name}</strong>
               <span className="row small dim">
+                {found && isOwn({ spawnable: desk.spawnable, pack: e.pack }) && (
+                  <span className="chip">{t("own")}</span>
+                )}
                 {e.level !== null && <span className="chip">{t("level", { level: e.level })}</span>}
                 {e.tags.join(", ")}
               </span>
@@ -267,7 +308,10 @@ export function Creatures({ campaignId, send, state, ruleset, entries }: Creatur
       {picked && (
         <div className="card">
           <strong>{picked.name}</strong>
-          {found && <PrintCreature entry={picked} ruleset={found.ruleset} />}
+          <div className="row">
+            {cardRules && <PrintCreature entry={picked} ruleset={cardRules} />}
+            <CreatureWrite picked={picked} onWrite={handleWrite} />
+          </div>
           <div className="row">
             <span className="stepper">
               <button

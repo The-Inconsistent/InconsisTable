@@ -21,12 +21,15 @@ import {
 import type { Ruleset } from "@inconsistable/rules-engine";
 
 import { RefPicker } from "@/components/gm/codex/components/entry-fields-form/components/ref-picker/ref-picker";
+import { CreatureWrite } from "@/components/gm/creature-editor/components/creature-write/creature-write";
+import { useCreatureDesk } from "@/components/gm/creature-editor/creature-desk";
 import { takers } from "@/components/gm/tests/components/call-form/takers";
 import { MarkSwitches } from "@/components/gm/tests/components/mark-switches/mark-switches";
 import { pickableFields, rowName, rowsOf } from "@/lib/entry-fields/entry-fields";
 import { MarkerPicker } from "@/components/ui/marker-swatch/marker-swatch";
 import { SpawnOptions } from "@/components/ui/spawn-options/spawn-options";
 import { canMob } from "@/lib/harm/harm";
+import type { CreatureStart } from "@/lib/creature-editor/creature-editor";
 import { packLabel, type RulesEntry } from "@/lib/library/library";
 import { poolLineFrom, type Spawnable } from "@/lib/scene-prep/scene-prep";
 import { optionsFor } from "@/lib/spawn/spawn";
@@ -77,7 +80,8 @@ export function LineForm({
   const valid = SCHEMAS[kind].safeParse(draft).success;
   // A draft is one of five shapes; each field below belongs to the kind the form was opened for.
   const d = draft as Record<string, unknown>;
-  const set = (patch: Record<string, unknown>) => setDraft({ ...d, ...patch } as PrepLine);
+  // Over the draft as it is by then: a creature is saved in the editor while the GM may go on writing the line.
+  const set = (patch: Record<string, unknown>) => setDraft((now) => ({ ...now, ...patch }) as PrepLine);
 
   // A text field of the draft; an empty optional text is left out.
   const handleText = (field: string, optional: boolean) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -193,6 +197,11 @@ function RosterFields({ d, set, ruleset, spawnable }: FieldsProps & { ruleset: R
     picked === undefined ? [] : optionsFor({ ruleset, type: picked.type, room: NO_ROOM, mob: d.mob !== undefined });
   const options = Array.isArray(d.options) ? d.options.filter((o): o is string => typeof o === "string") : [];
   const marker = Marker.safeParse(d.marker);
+  const desk = useCreatureDesk();
+
+  // NEW, EDIT or COPY (house decision #241): the line names the creature as it was saved, and none once it is deleted.
+  const handleWrite = (start: CreatureStart) => () =>
+    desk.open?.({ start, onDone: (saved) => set({ pack: saved?.pack ?? "", key: saved?.key ?? "" }) });
 
   // OPTIONS: the line keeps the ids picked, none when empty.
   const handleOptions = (ids: string[]) => {
@@ -219,7 +228,7 @@ function RosterFields({ d, set, ruleset, spawnable }: FieldsProps & { ruleset: R
       <label className="stack">
         {t("form.creature")}
         <select id="line-creature" value={value} onChange={handlePick}>
-          {!picked && <option value={value}>{String(d.key ?? "")}</option>}
+          {!picked && <option value={value}>{d.key ? String(d.key) : t("form.pick")}</option>}
           {spawnable.entries.map((e) => (
             <option key={`${e.pack}/${e.key}`} value={`${e.pack}/${e.key}`}>
               {e.name} · {packNames.get(e.pack) ?? e.pack}
@@ -227,6 +236,20 @@ function RosterFields({ d, set, ruleset, spawnable }: FieldsProps & { ruleset: R
           ))}
         </select>
       </label>
+      {desk.open && (
+        <div className="row">
+          <button
+            type="button"
+            className="btn sm"
+            aria-label={tCreatures("newLabel")}
+            disabled={desk.editing}
+            onClick={handleWrite({ from: "blank" })}
+          >
+            {tCreatures("new")}
+          </button>
+          {picked && <CreatureWrite picked={picked} onWrite={handleWrite} />}
+        </div>
+      )}
       <div className="row">
         <label className="stack">
           {tCreatures("howMany")}

@@ -8,6 +8,7 @@ import type { ChecklistAnchor, ChecklistStep, Ruleset } from "@inconsistable/rul
 
 import { GM_TABS, GOTO_FRAMES, type GmTab } from "@/components/gm/gm-app/constants";
 import { HeaderItems } from "@/components/gm/gm-app/components/header-items/header-items";
+import { CreatureDesk } from "@/components/gm/creature-editor/creature-desk";
 import { CallBand } from "@/components/gm/header/call-band/call-band";
 import { CallButton } from "@/components/gm/header/call-button/call-button";
 import { HeaderPools } from "@/components/gm/header/header-pools/header-pools";
@@ -35,6 +36,7 @@ import { SettingsMenu } from "@/components/ui/settings-menu/settings-menu";
 import { StatusScreen } from "@/components/ui/status-screen/status-screen";
 import { TransferOffer } from "@/components/ui/transfer-offer/transfer-offer";
 import { useBookServer } from "@/hooks/use-book-server/use-book-server";
+import { useOwnCreatures } from "@/hooks/use-own-creatures/use-own-creatures";
 import { useSpent } from "@/hooks/use-spent/use-spent";
 import { useTable } from "@/hooks/use-table/use-table";
 import { useWorldRefresh } from "@/hooks/use-world-refresh/use-world-refresh";
@@ -58,10 +60,11 @@ type GmAppProps = {
 };
 
 // The GM side of a table: the room's owner, its GMs, co-GMs (tabs filtered by scope), or an admin who opened it.
-export function GmApp({ me, rules, view, spawnable, quick = false }: GmAppProps) {
+export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmAppProps) {
   const t = useTranslations("gmApp");
   const tTable = useTranslations("table");
   const tStatus = useTranslations("status");
+  const { spawnable, onChange: handleCreature } = useOwnCreatures(read);
   const {
     state: served,
     codex,
@@ -259,116 +262,125 @@ export function GmApp({ me, rules, view, spawnable, quick = false }: GmAppProps)
             onGoTo={canInCampaign({ ctx: me, perm: "codex:write" }) ? handleGoTo : undefined}
           />
         )}
-        <main className="page">
-          {tab === "party" ? (
-            <Party
-              me={me}
-              state={state}
-              send={send}
-              draftRecap={draftRecap}
-              autoQr={quick}
-              sheet={{ ruleset: view?.ruleset ?? null, books, requestPage }}
-              entries={codex?.entries}
-              setup={
-                <>
-                  {checklist.length > 0 && (
-                    <SetupChecklist
-                      steps={checklist}
-                      room={checklistRoom({ state, entries: codex?.entries ?? [], packs: view?.first.packs ?? [] })}
-                      onGo={handleGo}
-                      terms={view?.ruleset ? { ruleset: view.ruleset, books, requestPage } : undefined}
-                    />
-                  )}
-                  <div id={anchorId("tableMode")} tabIndex={-1}>
-                    <TableModePicker me={me} state={state} ruleset={view?.ruleset ?? null} send={send} />
-                  </div>
-                </>
-              }
-            />
-          ) : tab === "scene" ? (
-            <Scene
-              me={me}
-              state={state}
-              codex={codex}
-              send={send}
-              ruleset={view?.ruleset ?? null}
-              spawnable={spawnable}
-              known={view?.first.entries ?? []}
-              sheet={{ ruleset: view?.ruleset ?? null, books, requestPage }}
-              spent={spent}
-              onSpent={onSpent}
-              address={address}
-              onNav={go}
-              onOpenCodex={handleOpenCodex}
-              onOpenPrep={tabs.includes("prep") ? () => openTab("prep") : undefined}
-            />
-          ) : tab === "standings" ? (
-            <Standings games={state.games} />
-          ) : tab === "prep" ? (
-            <Prep
-              me={me}
-              state={state}
-              codex={codex}
-              send={send}
-              ruleset={view?.ruleset ?? null}
-              spawnable={spawnable}
-              onCall={handleCall}
-              onOpenCodex={handleOpenCodex}
-              known={view?.first.entries ?? []}
-              onPlay={() => openTab("scene")}
-              openId={address.scene ?? null}
-              mode={address.mode ?? "prepare"}
-              onNav={go}
-            />
-          ) : tab === "codex" ? (
-            <Codex
-              kind={address.kind ?? null}
-              openId={address.entry ?? null}
-              onNav={go}
-              onPeek={setPeekId}
-              me={me}
-              state={state}
-              codex={codex}
-              send={send}
-              ruleset={view?.ruleset ?? null}
-              known={view?.first.entries}
-              books={books}
-              requestPage={requestPage}
-              spawnable={spawnable}
-            />
-          ) : tab === "tests" ? (
-            <Tests state={state} send={send} testId={address.test} />
-          ) : tab === "rules" ? (
-            <div className="stack" style={{ gap: 32 }}>
-              <RulesPanel
+        <CreatureDesk
+          me={me}
+          ruleset={view?.ruleset ?? null}
+          archived={state.campaign.archived}
+          send={send}
+          spawnable={spawnable}
+          onChange={handleCreature}
+        >
+          <main className="page">
+            {tab === "party" ? (
+              <Party
                 me={me}
-                send={send}
-                data={rules}
                 state={state}
+                send={send}
+                draftRecap={draftRecap}
+                autoQr={quick}
+                sheet={{ ruleset: view?.ruleset ?? null, books, requestPage }}
+                entries={codex?.entries}
+                setup={
+                  <>
+                    {checklist.length > 0 && (
+                      <SetupChecklist
+                        steps={checklist}
+                        room={checklistRoom({ state, entries: codex?.entries ?? [], packs: view?.first.packs ?? [] })}
+                        onGo={handleGo}
+                        terms={view?.ruleset ? { ruleset: view.ruleset, books, requestPage } : undefined}
+                      />
+                    )}
+                    <div id={anchorId("tableMode")} tabIndex={-1}>
+                      <TableModePicker me={me} state={state} ruleset={view?.ruleset ?? null} send={send} />
+                    </div>
+                  </>
+                }
+              />
+            ) : tab === "scene" ? (
+              <Scene
+                me={me}
+                state={state}
+                codex={codex}
+                send={send}
                 ruleset={view?.ruleset ?? null}
+                spawnable={spawnable}
+                known={view?.first.entries ?? []}
+                sheet={{ ruleset: view?.ruleset ?? null, books, requestPage }}
+                spent={spent}
+                onSpent={onSpent}
+                address={address}
+                onNav={go}
+                onOpenCodex={handleOpenCodex}
+                onOpenPrep={tabs.includes("prep") ? () => openTab("prep") : undefined}
+              />
+            ) : tab === "standings" ? (
+              <Standings games={state.games} />
+            ) : tab === "prep" ? (
+              <Prep
+                me={me}
+                state={state}
+                codex={codex}
+                send={send}
+                ruleset={view?.ruleset ?? null}
+                spawnable={spawnable}
+                onCall={handleCall}
+                onOpenCodex={handleOpenCodex}
+                known={view?.first.entries ?? []}
+                onPlay={() => openTab("scene")}
+                openId={address.scene ?? null}
+                mode={address.mode ?? "prepare"}
+                onNav={go}
+              />
+            ) : tab === "codex" ? (
+              <Codex
+                kind={address.kind ?? null}
+                openId={address.entry ?? null}
+                onNav={go}
+                onPeek={setPeekId}
+                me={me}
+                state={state}
+                codex={codex}
+                send={send}
+                ruleset={view?.ruleset ?? null}
+                known={view?.first.entries}
                 books={books}
                 requestPage={requestPage}
-                pictures={pictureCount(codex?.entries ?? [])}
+                spawnable={spawnable}
               />
-              {view && (
-                <section className="stack">
-                  <h2 className="title">{t("readRules")}</h2>
-                  <RulesReader
-                    campaignId={me.campaignId}
-                    ruleset={view.ruleset}
-                    first={view.first}
-                    books={books}
-                    requestPage={requestPage}
-                  />
-                </section>
-              )}
-            </div>
-          ) : tab === "books" ? (
-            <BookShelf server={bookServer} sources={sources} />
-          ) : (
-            <p className="dim">{t(`coming.${tab}`)}</p>
-          )}
-        </main>
+            ) : tab === "tests" ? (
+              <Tests state={state} send={send} testId={address.test} />
+            ) : tab === "rules" ? (
+              <div className="stack" style={{ gap: 32 }}>
+                <RulesPanel
+                  me={me}
+                  send={send}
+                  data={rules}
+                  state={state}
+                  ruleset={view?.ruleset ?? null}
+                  books={books}
+                  requestPage={requestPage}
+                  pictures={pictureCount(codex?.entries ?? [])}
+                />
+                {view && (
+                  <section className="stack">
+                    <h2 className="title">{t("readRules")}</h2>
+                    <RulesReader
+                      campaignId={me.campaignId}
+                      ruleset={view.ruleset}
+                      first={view.first}
+                      books={books}
+                      requestPage={requestPage}
+                    />
+                  </section>
+                )}
+              </div>
+            ) : tab === "books" ? (
+              <BookShelf server={bookServer} sources={sources} />
+            ) : (
+              <p className="dim">{t(`coming.${tab}`)}</p>
+            )}
+          </main>
+        </CreatureDesk>
       </div>
     </CiteProvider>
   );

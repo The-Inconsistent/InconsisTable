@@ -84,6 +84,7 @@ func likePattern(q string) string {
 type rulesPack struct {
 	ID          string  `json:"id"`
 	Slug        string  `json:"slug"`
+	Name        *string `json:"name"`
 	Version     string  `json:"version"`
 	License     string  `json:"license"`
 	Attribution *string `json:"attribution"`
@@ -188,7 +189,7 @@ func ReadRules(ctx context.Context, conn core.Conn, c cs.Ctx, query RulesQuery) 
 		return nil, err
 	}
 
-	rows, err := conn.Query(ctx, `SELECT pack_version.id::text, pack.slug, pack_version.version, pack.license, pack.attribution
+	rows, err := conn.Query(ctx, `SELECT pack_version.id::text, pack.slug, pack_version.name, pack_version.version, pack.license, pack.attribution
 		FROM campaign_pack JOIN pack_version ON pack_version.id = campaign_pack.pack_version_id
 		JOIN pack ON pack.id = pack_version.pack_id WHERE `+actor.ServedPacks("$1")+` ORDER BY pack.slug ASC`, c.CampaignID)
 	if err != nil {
@@ -198,7 +199,7 @@ func ReadRules(ctx context.Context, conn core.Conn, c cs.Ctx, query RulesQuery) 
 	slugOf := map[string]string{}
 	for rows.Next() {
 		var p rulesPack
-		if err := rows.Scan(&p.ID, &p.Slug, &p.Version, &p.License, &p.Attribution); err != nil {
+		if err := rows.Scan(&p.ID, &p.Slug, &p.Name, &p.Version, &p.License, &p.Attribution); err != nil {
 			rows.Close()
 			return nil, err
 		}

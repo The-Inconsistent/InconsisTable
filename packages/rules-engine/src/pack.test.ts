@@ -61,6 +61,20 @@ test("the sample pack validates and gets fail-closed defaults", () => {
   assert.deepEqual(lean.pack.entries[0]?.tags, []);
 });
 
+test("a pack's display name is optional, trimmed, and 1 to 80 characters (house decision #239)", () => {
+  const named = validatePack({ input: { ...pack(), name: "  Tidewater Bestiary  " }, ruleset: RULESET });
+  assert.ok(named.ok);
+  assert.equal(named.pack.name, "Tidewater Bestiary");
+  const bare = pack();
+  delete (bare as { name?: string }).name;
+  const plain = validatePack({ input: bare, ruleset: RULESET });
+  assert.ok(plain.ok);
+  assert.equal("name" in plain.pack, false);
+  has(problems({ ...pack(), name: "   " }), "name", /Too small/);
+  has(problems({ ...pack(), name: "x".repeat(81) }), "name", /Too big/);
+  assert.deepEqual(problems({ ...pack(), name: "x".repeat(80) }), []);
+});
+
 test("an entry without a cite is refused with its path, unless the pack is original or the ruleset homebrew", () => {
   const p = pack();
   delete (p.entries[2] as { cite?: string }).cite;

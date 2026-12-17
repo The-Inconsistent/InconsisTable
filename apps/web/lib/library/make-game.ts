@@ -34,7 +34,7 @@ export function packsFor({ packs, rulesetSlug }: { packs: PackList["packs"]; rul
   return packs.flatMap((p) => {
     const newest = p.versions[0];
     return !p.disabled && p.rulesetSlug === rulesetSlug && newest
-      ? [{ slug: p.slug, version: newest.version, license: p.license }]
+      ? [{ slug: p.slug, name: p.name, version: newest.version, license: p.license }]
       : [];
   });
 }

@@ -4,7 +4,7 @@ import { useState, type CSSProperties } from "react";
 
 import { useRefusal } from "@/hooks/use-refusal/use-refusal";
 import { ApiMessage, readJson } from "@/lib/api-reply/api-reply";
-import { HideReply, formatBytes, type PackList as PackListData } from "@/lib/library/library";
+import { HideReply, formatBytes, packLabel, type PackList as PackListData } from "@/lib/library/library";
 
 type PackListProps = {
   packs: PackListData["packs"];
@@ -72,7 +72,8 @@ export function PackList({ packs, canImport, onChanged, onEdit }: PackListProps)
           return (
             <li key={p.id} className="card" style={{ "--i": i } as CSSProperties}>
               <div className="row between">
-                <strong className="card-name">{p.slug}</strong>
+                <strong className="card-name">{packLabel(p)}</strong>
+                {p.name && <span className="small dim">{p.slug}</span>}
                 <span className="row">
                   <span className="chip">{p.license}</span>
                   <span className="chip">{t("forRuleset", { slug: p.rulesetSlug })}</span>
@@ -99,7 +100,7 @@ export function PackList({ packs, canImport, onChanged, onEdit }: PackListProps)
                   className="btn sm"
                   disabled={p.disabled}
                   onClick={() => onEdit(p.id)}
-                  aria-label={t("editLabel", { slug: p.slug })}
+                  aria-label={t("editLabel", { slug: packLabel(p) })}
                 >
                   {t("edit")}
                 </button>
@@ -108,7 +109,7 @@ export function PackList({ packs, canImport, onChanged, onEdit }: PackListProps)
                   className="btn sm"
                   disabled={busy === p.id || p.disabled}
                   onClick={() => handleExport({ id: p.id, slug: p.slug })}
-                  aria-label={t("exportLabel", { slug: p.slug })}
+                  aria-label={t("exportLabel", { slug: packLabel(p) })}
                 >
                   {t("export")}
                 </button>
@@ -120,7 +121,7 @@ export function PackList({ packs, canImport, onChanged, onEdit }: PackListProps)
                       className="btn sm primary"
                       disabled={busy === p.id}
                       onClick={() => handleDelete(p.id)}
-                      aria-label={t("confirmDeleteLabel", { slug: p.slug })}
+                      aria-label={t("confirmDeleteLabel", { slug: packLabel(p) })}
                     >
                       {t("delete")}
                     </button>
@@ -134,7 +135,7 @@ export function PackList({ packs, canImport, onChanged, onEdit }: PackListProps)
                     className="btn sm"
                     disabled={busy === p.id}
                     onClick={() => setConfirming(p.id)}
-                    aria-label={t("deleteLabel", { slug: p.slug })}
+                    aria-label={t("deleteLabel", { slug: packLabel(p) })}
                   >
                     {t("delete")}
                   </button>

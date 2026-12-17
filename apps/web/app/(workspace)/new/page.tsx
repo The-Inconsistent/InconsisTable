@@ -52,7 +52,7 @@ export default async function NewCampaignPage() {
       const attachable = packs.data.packs.flatMap((p): OfferedPack[] => {
         const v = p.versions[0];
         return p.rulesetSlug === slug && !p.disabled && v
-          ? [{ slug: p.slug, version: v.version, fromModule: fromModule.has(p.slug) }]
+          ? [{ slug: p.slug, name: p.name, version: v.version, fromModule: fromModule.has(p.slug) }]
           : [];
       });
       options[g.key] = { ...game, packs: attachable };

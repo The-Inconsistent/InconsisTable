@@ -36,6 +36,7 @@ var packEntrySchema = schema.Object(
 
 var packSchema = schema.Object(
 	schema.Req("id", rulesetID),
+	schema.Opt("name", schema.String().Trim().Min(1).Max(80)),
 	schema.Req("version", semVer),
 	schema.Req("ruleset", schema.Object(schema.Req("id", rulesetID), schema.Req("range", semVerRange))),
 	schema.Req("license", schema.Enum("private", "srd", "cc-by", "orc", "original")),
@@ -141,8 +142,9 @@ func orderedRecord(v any) *schema.Obj {
 type Pack struct {
 	Normalized map[string]any `json:"-"`
 
-	ID      string `json:"id"`
-	Version string `json:"version"`
+	ID      string  `json:"id"`
+	Name    *string `json:"name"`
+	Version string  `json:"version"`
 	Ruleset struct {
 		ID    string `json:"id"`
 		Range string `json:"range"`

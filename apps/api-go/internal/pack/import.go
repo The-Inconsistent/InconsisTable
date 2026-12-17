@@ -94,6 +94,10 @@ func normalize(p *engine.Pack, rulesetVersionID string) normalized {
 	if attribution, ok := p.Normalized["attribution"]; ok {
 		doc["attribution"] = attribution
 	}
+	// A pack without a name hashes as it always did (house decision #239).
+	if name, ok := p.Normalized["name"]; ok {
+		doc["name"] = name
+	}
 	return normalized{entries, engine.Sha256Hex(engine.CanonicalJSON(doc)), len(engine.CanonicalJSON(p.Normalized))}
 }
 
@@ -251,9 +255,9 @@ func ImportTx(ctx context.Context, tx pgx.Tx, userID string, input any, checkAga
 			return nil
 		}
 
-		if err := tx.QueryRow(ctx, `INSERT INTO pack_version (pack_id, version, hash, ruleset_version_id, ruleset_range, sources, entry_count, bytes)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id::text`,
-			packID, p.Version, next.hash, rulesetVersionID, p.Ruleset.Range, sources, len(p.Entries), next.bytes).
+		if err := tx.QueryRow(ctx, `INSERT INTO pack_version (pack_id, version, hash, ruleset_version_id, ruleset_range, sources, entry_count, bytes, name)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id::text`,
+			packID, p.Version, next.hash, rulesetVersionID, p.Ruleset.Range, sources, len(p.Entries), next.bytes, p.Name).
 			Scan(&result.VersionID); err != nil {
 			return err
 		}
@@ -346,17 +350,20 @@ func storageOf(ctx context.Context, conn core.Conn, userID string) (Storage, err
 
 // ListedVersion is one version of a pack in the library.
 type ListedVersion struct {
-	ID         string `json:"id"`
-	Version    string `json:"version"`
-	EntryCount int    `json:"entryCount"`
-	Bytes      int    `json:"bytes"`
-	CreatedAt  string `json:"createdAt"`
+	ID         string  `json:"id"`
+	Version    string  `json:"version"`
+	Name       *string `json:"name"`
+	EntryCount int     `json:"entryCount"`
+	Bytes      int     `json:"bytes"`
+	CreatedAt  string  `json:"createdAt"`
 }
 
 // Listed is one pack in the library.
 type Listed struct {
-	ID          string          `json:"id"`
-	Slug        string          `json:"slug"`
+	ID   string `json:"id"`
+	Slug string `json:"slug"`
+	// Name is the newest version's display name (house decision #239); null when it has none.
+	Name        *string         `json:"name"`
 	License     string          `json:"license"`
 	Attribution *string         `json:"attribution"`
 	Disabled    bool            `json:"disabled"`
@@ -378,7 +385,9 @@ type Library struct {
 
 // ListMine is the owner's visible packs with their versions (newest first), and how much of the quota is used.
 func ListMine(ctx context.Context, conn core.Conn, userID string) (*Library, error) {
-	rows, err := conn.Query(ctx, `SELECT pack.id::text, pack.slug, pack.license, pack.attribution, pack.disabled_at IS NOT NULL,
+	rows, err := conn.Query(ctx, `SELECT pack.id::text, pack.slug,
+			(SELECT pv.name FROM pack_version pv WHERE pv.pack_id = pack.id ORDER BY pv.created_at DESC, pv.id DESC LIMIT 1),
+			pack.license, pack.attribution, pack.disabled_at IS NOT NULL,
 			ruleset.slug, pack.created_at
 		FROM pack JOIN ruleset ON ruleset.id = pack.ruleset_id
 		WHERE pack.owner_user_id = $1 AND pack.hidden_at IS NULL ORDER BY pack.created_at DESC, pack.id DESC`, userID)
@@ -391,7 +400,7 @@ func ListMine(ctx context.Context, conn core.Conn, userID string) (*Library, err
 	for rows.Next() {
 		var l Listed
 		var created time.Time
-		if err := rows.Scan(&l.ID, &l.Slug, &l.License, &l.Attribution, &l.Disabled, &l.RulesetSlug, &created); err != nil {
+		if err := rows.Scan(&l.ID, &l.Slug, &l.Name, &l.License, &l.Attribution, &l.Disabled, &l.RulesetSlug, &created); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -405,7 +414,7 @@ func ListMine(ctx context.Context, conn core.Conn, userID string) (*Library, err
 		return nil, err
 	}
 	if len(ids) > 0 {
-		versions, err := conn.Query(ctx, `SELECT pack_id::text, id::text, version, entry_count, bytes, created_at FROM pack_version
+		versions, err := conn.Query(ctx, `SELECT pack_id::text, id::text, version, name, entry_count, bytes, created_at FROM pack_version
 			WHERE pack_id = ANY($1::uuid[]) ORDER BY created_at DESC, id DESC`, ids)
 		if err != nil {
 			return nil, err
@@ -415,7 +424,7 @@ func ListMine(ctx context.Context, conn core.Conn, userID string) (*Library, err
 			var packID string
 			var v ListedVersion
 			var created time.Time
-			if err := versions.Scan(&packID, &v.ID, &v.Version, &v.EntryCount, &v.Bytes, &created); err != nil {
+			if err := versions.Scan(&packID, &v.ID, &v.Version, &v.Name, &v.EntryCount, &v.Bytes, &created); err != nil {
 				return nil, err
 			}
 			v.CreatedAt = core.ISOTime(created)
@@ -448,8 +457,9 @@ type exportedEntry struct {
 }
 
 type exportedPack struct {
-	ID      string `json:"id"`
-	Version string `json:"version"`
+	ID      string  `json:"id"`
+	Name    *string `json:"name,omitempty"`
+	Version string  `json:"version"`
 	Ruleset struct {
 		ID    string `json:"id"`
 		Range string `json:"range"`
@@ -481,8 +491,8 @@ func Export(ctx context.Context, conn core.Conn, userID, packID string) (*export
 		return nil, ErrTakenDown
 	}
 	var versionID string
-	err = conn.QueryRow(ctx, `SELECT id::text, version, ruleset_range, sources FROM pack_version WHERE pack_id = $1
-		ORDER BY created_at DESC, id DESC LIMIT 1`, packID).Scan(&versionID, &out.Version, &out.Ruleset.Range, &out.Sources)
+	err = conn.QueryRow(ctx, `SELECT id::text, version, name, ruleset_range, sources FROM pack_version WHERE pack_id = $1
+		ORDER BY created_at DESC, id DESC LIMIT 1`, packID).Scan(&versionID, &out.Version, &out.Name, &out.Ruleset.Range, &out.Sources)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

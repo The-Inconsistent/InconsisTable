@@ -125,6 +125,7 @@ export function sectionOfRuleset(path: string): RulesetSection {
 
 const PACK_ROOTS: Record<string, PackSection> = {
   id: "about",
+  name: "about",
   version: "about",
   ruleset: "about",
   license: "about",

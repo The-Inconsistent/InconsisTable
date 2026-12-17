@@ -671,7 +671,7 @@ Mọi entry luật (resource, condition, test, initiative, effect, option) có `
 
 ### 4.6 Content pack và bản quyền
 
-- **Pack** = `{ id, version, ruleset: range, license, attribution, visibility, entries[] }`. Key có namespace `pack:key`.
+- **Pack** = `{ id, name?, version, ruleset: range, license, attribution, visibility, entries[] }`. Key có namespace `pack:key`.
 - **Platform không đi kèm nội dung (đã chốt 2026-10-11).** Mọi ruleset và pack do người dùng nhập: dán JSON, tải file,
   hoặc nhập qua form như threat builder. 5e SRD cũng được nhập như mọi pack khác.
 - **Công khai:** chỉ pack có license `srd | orc | cc-by | original`, sau khi qua `pack:approve`. `original` là nội dung

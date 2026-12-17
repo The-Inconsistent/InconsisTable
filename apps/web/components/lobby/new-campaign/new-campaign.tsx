@@ -24,6 +24,7 @@ import {
   type WizardOptions,
   type WizardStep,
 } from "@/lib/games/room-document";
+import { packLabel } from "@/lib/library/library";
 import { importRoom } from "@/lib/room-import/room-import";
 
 import { CampaignStep } from "./components/campaign-step/campaign-step";
@@ -228,7 +229,7 @@ export function NewCampaign({ games, options }: NewCampaignProps) {
                       onChange={() => handlePack(p.slug)}
                     />
                     <span style={{ overflowWrap: "anywhere" }}>
-                      {p.slug} <span className="small dim">{p.version}</span>
+                      {packLabel(p)} <span className="small dim">{p.version}</span>
                       {p.fromModule && <span className="chip">{t("fromModule")}</span>}
                     </span>
                   </label>

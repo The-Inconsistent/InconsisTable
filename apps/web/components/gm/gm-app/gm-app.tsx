@@ -76,7 +76,7 @@ export function GmApp({ me, rules, view, spawnable, quick = false }: GmAppProps)
     dismissNotices,
     history,
     watchHistory,
-  } = useTable(me.campaignId);
+  } = useTable(me.campaignId, view?.ruleset);
   // The api words Tests without a language; the page has the ruleset in the reader's.
   const state = useMemo(
     () => localizeTests({ state: served, ruleset: view?.ruleset ?? null }),

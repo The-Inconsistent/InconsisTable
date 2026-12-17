@@ -11,7 +11,6 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -80,51 +79,78 @@ func Parse(payload []byte) (Written, error) {
 	return w, err
 }
 
-// DescribeTarget is a target in words, for a refusal the GM reads.
-func DescribeTarget(t engine.DeltaTarget) string {
+// About is what a refusal says of a write, for the GM to read and for the web to word in its own language (house
+// decision #240): `target` is the English words, never an id; `what`, `key` and `actorId` let the web name the actor and
+// the ruleset's label itself. `key` is the resource, pool, field or condition id (a condition's is the row's
+// `conditionId`, from before or after, not the row's uuid); `actorId` is the actor the write is on, when it has one.
+func About(w Written) cs.Params {
+	t := w.Target
+	rowActor := func() string {
+		for _, v := range []any{w.After, w.Before} {
+			if row, isRow := v.(map[string]any); isRow {
+				id, _ := row["actorId"].(string)
+				return id
+			}
+		}
+		return ""
+	}
+	target, what, key, actor := "that step's write", "", "", t.ActorID
 	switch {
 	case t.Item != "":
-		return "that item"
+		target, what, actor = "that item", "item", rowActor()
 	case t.Award != "":
-		return "that XP award"
+		target, what, actor = "that XP award", "award", rowActor()
 	case t.Build != "":
-		return "that character's build"
+		target, what, actor = "that character's build", "build", t.Build
 	case t.Codex != "":
-		return `field "` + t.Field + `" of that codex entry`
+		target, what = "a field of that codex entry", "codexField"
 	case t.Follow != "":
-		return "whom that codex entry follows"
+		target, what = "whom that codex entry follows", "follow"
 	case t.Combatant != "":
-		return "who runs that ally"
+		target, what = "who runs that ally", "runner"
 	case t.Clock != "":
-		return "that clock"
+		target, what = "that clock", "clock"
 	case t.Resource != "":
-		return `resource "` + t.Resource + `"`
+		target, what, key = "that character's resource", "resource", t.Resource
 	case t.Pool != "":
-		return `pool "` + t.Pool + `"`
+		target, what, key = "a shared pool", "pool", t.Pool
 	case t.Field != "":
-		return `field "` + t.Field + `"`
+		target, what, key = "that character's field", "field", t.Field
 	case t.Condition != "":
-		return `condition "` + t.Condition + `"`
+		target, what = "a condition", "condition"
+		for _, v := range []any{w.After, w.Before} {
+			if row, isRow := v.(map[string]any); isRow {
+				if id, ok := row["conditionId"].(string); ok {
+					key = id
+					break
+				}
+			}
+		}
 	case t.Turn != "":
-		return `turn "` + t.Turn + `"`
+		target, what, actor = "the turn", "turn", ""
+	case t.Test != "":
+		target, what = "that Test", "test"
 	}
-	return `test "` + t.Test + `"`
+	out := cs.Params{"target": target}
+	if what != "" {
+		out["what"] = what
+	}
+	if key != "" {
+		out["key"] = key
+	}
+	if actor != "" {
+		out["actorId"] = actor
+	}
+	return out
 }
 
-// Text is a value as JSON.stringify writes it, for a refusal: a condition row keeps its fields' order, the rest are
-// canonical. A condition's source is left out: it may hold the GM's words, and a co-GM reads the refusal too (#131).
-func Text(v any) string {
-	row, isRow := v.(map[string]any)
-	if !isRow {
-		return engine.CanonicalJSON(v)
+// plain says whether a value is a number, text or yes/no: the kinds a refusal can quote.
+func plain(v any) bool {
+	switch v.(type) {
+	case float64, string, bool:
+		return true
 	}
-	parts := []string{}
-	for _, k := range []string{"conditionId", "stacks", "expiresOn", "expiresAfter"} {
-		if x, ok := row[k]; ok {
-			parts = append(parts, engine.CanonicalJSON(k)+":"+engine.CanonicalJSON(x))
-		}
-	}
-	return "{" + strings.Join(parts, ",") + "}"
+	return false
 }
 
 func number(v any) float64 {
@@ -164,7 +190,7 @@ func Invert(logged Written, current any) (*engine.Delta, *cs.Error) {
 		was, hadRow := left(logged.Before)
 		now, hasRow := left(logged.After)
 		if !hadRow || !hasRow {
-			return nil, cs.Fail("undoGone", cs.Params{"target": DescribeTarget(t)})
+			return nil, cs.Fail("undoGone", About(logged))
 		}
 		if was == now {
 			return nil, nil
@@ -175,7 +201,12 @@ func Invert(logged Written, current any) (*engine.Delta, *cs.Error) {
 		if t.Build != "" { // the documents run to 64 KiB: not quoted in a refusal
 			return nil, cs.Fail("undoBuildChanged")
 		}
-		return nil, cs.Fail("undoChanged", cs.Params{"target": DescribeTarget(t), "now": Text(current), "left": Text(logged.After)})
+		params := About(logged)
+		if !plain(current) || !plain(logged.After) { // a row, a list or nothing: not quoted
+			return nil, cs.Fail("undoChangedRow", params)
+		}
+		params["now"], params["left"] = engine.CanonicalJSON(current), engine.CanonicalJSON(logged.After)
+		return nil, cs.Fail("undoChanged", params)
 	}
 	return &engine.Delta{Target: t, Kind: "set", Value: logged.Before}, nil
 }

@@ -107,7 +107,14 @@ func TurnBack(ctx context.Context, tx core.Conn, c cs.Ctx, _ cs.Action) (cs.Resu
 		err := undoAction(ctx, tx, c, *sessionID, actionID)
 		var refusal *cs.Error
 		if errors.As(err, &refusal) {
-			out := cs.Fail("turnBackRefused", cs.Params{"n": i + 1, "count": len(step.Actions), "reason": refusal.Error()})
+			// The web words the reason itself from reasonCode and the inner params (house decision #240).
+			params := cs.Params{"n": i + 1, "count": len(step.Actions), "reason": refusal.Error(), "reasonCode": refusal.Code}
+			for k, v := range refusal.Params {
+				if _, taken := params[k]; !taken {
+					params[k] = v
+				}
+			}
+			out := cs.Fail("turnBackRefused", params)
 			out.Write = refusal.Write // the table cuts the reason to what the seat sees
 			return cs.Result{}, out
 		}
@@ -239,7 +246,7 @@ func undoneWhole(ctx context.Context, tx core.Conn, cid, sessionID, actionID str
 	}
 	for t, n := range net {
 		if n != 0 {
-			return cs.Fail("redoClamped", cs.Params{"target": eventlog.DescribeTarget(t)})
+			return cs.Fail("redoClamped", eventlog.About(eventlog.Written{Target: t}))
 		}
 	}
 	return nil
@@ -324,17 +331,9 @@ func laterRefusal(code, blocker string, payload []byte) error {
 	if err != nil {
 		return err
 	}
-	t := w.Target
-	// A condition row's id says nothing to the GM: the condition it holds does.
-	for _, v := range []any{w.After, w.Before} {
-		if row, isRow := v.(map[string]any); isRow && t.Condition != "" {
-			if id, ok := row["conditionId"].(string); ok {
-				t.Condition = id
-				break
-			}
-		}
-	}
-	out := cs.Fail(code, cs.Params{"target": eventlog.DescribeTarget(t), "actionId": blocker})
+	params := eventlog.About(w)
+	params["actionId"] = blocker
+	out := cs.Fail(code, params)
 	about, err := eventlog.LogWrite(w)
 	if err != nil {
 		return err

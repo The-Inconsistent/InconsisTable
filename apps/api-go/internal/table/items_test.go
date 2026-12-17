@@ -188,7 +188,7 @@ func TestUndoOfATakeBackAfterTheEntryWasDeletedKeepsTheItemUnlinked(t *testing.T
 		}
 		// A neighbouring undo that compares the row with the logged value (the give).
 		// It refuses in words: the row's link (none) differs from the logged one.
-		r.refusedWith(r.gm, undo, "undoChanged")
+		r.refusedWith(r.gm, undo, "undoChangedRow")
 	})
 }
 
@@ -219,9 +219,9 @@ func TestAGiveClearsTheCodexItemsDeclaredFieldsAndUndoRestoresThem(t *testing.T)
 		if got := place(); got != nil || r.line(r.hero) != "Lantern Staff" {
 			t.Fatalf("after Redo the place is %v, the hero holds %q", got, r.line(r.hero))
 		}
-		// Set again since: Undo is refused, naming the field.
+		// Set again since: Undo is refused, naming the field. The step left nothing (null), which is no value to quote.
 		r.send(r.gm, map[string]any{"type": "codex.save", "id": staff, "kind": "item", "fields": map[string]any{"place": "On the hero"}})
-		r.refusedWith(r.gm, undo, "undoChanged")
+		r.refusedWith(r.gm, undo, "undoChangedRow")
 	})
 }
 

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"log"
-	"maps"
 
 	"github.com/zishang520/socket.io/servers/socket/v3"
 
@@ -53,7 +52,7 @@ func cutRefusal(ctx context.Context, conn core.Conn, c cs.Ctx, err error) error 
 		return err
 	}
 	switch refusal.Code {
-	case "undoChanged", "undoGone", "undoLaterFirst", "redoLaterFirst", "turnBackRefused":
+	case "undoChanged", "undoChangedRow", "undoGone", "undoLaterFirst", "redoLaterFirst", "turnBackRefused":
 	default:
 		return err
 	}
@@ -65,9 +64,9 @@ func cutRefusal(ctx context.Context, conn core.Conn, c cs.Ctx, err error) error 
 		return err
 	}
 	if refusal.Code == "turnBackRefused" {
-		params := maps.Clone(refusal.Params)
-		params["reason"] = cs.RefusalMessage("changedUnseen", nil)
-		return cs.Fail("turnBackRefused", params)
+		// Nothing of the inner refusal's params goes with it (house decision #240).
+		return cs.Fail("turnBackRefused", cs.Params{"n": refusal.Params["n"], "count": refusal.Params["count"],
+			"reason": cs.RefusalMessage("changedUnseen", nil), "reasonCode": "changedUnseen"})
 	}
 	return cs.Fail("changedUnseen")
 }

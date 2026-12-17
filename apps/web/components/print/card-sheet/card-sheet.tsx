@@ -18,7 +18,7 @@ const nameSize = (name: string) => (name.length <= 14 ? PT.tent : name.length <=
 
 function Stats({ stats, columns }: { stats: CardStat[]; columns: number }) {
   return (
-    <View style={s.row}>
+    <View style={{ ...s.row, flexShrink: 0 }}>
       {stats.map((st, i) => (
         <View key={i} style={{ width: `${100 / columns}%`, alignItems: "center", marginBottom: "1.5mm" }}>
           <Text style={{ ...s.label, textAlign: "center" }}>{st.label}</Text>

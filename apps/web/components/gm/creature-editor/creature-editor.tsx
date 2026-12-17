@@ -41,6 +41,8 @@ export function CreatureEditor({ editor, opened, ruleset, types, campaignId, hid
   const body = useRef<HTMLDivElement>(null);
   // Set by a SAVE that found something wrong: from then on each field tells, until it is right.
   const [checked, setChecked] = useState(false);
+  // The draft CLOSE was pressed on once already: pressed again with nothing typed since, it drops the changes.
+  const [leaving, setLeaving] = useState<CreatureDraft | null>(null);
   const { start } = opened;
   const form = "draft" in opened ? opened : null;
   const draft = form?.draft ?? null;
@@ -64,6 +66,11 @@ export function CreatureEditor({ editor, opened, ruleset, types, campaignId, hid
     await editor.save(r.action);
   };
 
+  const handleClose = () => {
+    if (changed && leaving !== draft) setLeaving(draft);
+    else editor.close();
+  };
+
   const patch = (over: Partial<CreatureDraft>) => {
     if (draft) editor.setDraft({ ...draft, ...over });
   };
@@ -81,8 +88,8 @@ export function CreatureEditor({ editor, opened, ruleset, types, campaignId, hid
     <SideDrawer
       label={title}
       closeLabel={tSheet("closeLabel", { title })}
-      onClose={editor.close}
-      // Escape never throws away what was typed: then only CLOSE puts the drawer away.
+      onClose={handleClose}
+      // Escape never throws away what was typed: then only CLOSE, pressed twice, puts the drawer away.
       paused={changed || busy}
       actions={
         form && (
@@ -109,6 +116,11 @@ export function CreatureEditor({ editor, opened, ruleset, types, campaignId, hid
           {opened.saved && (
             <p className="small" role="status">
               {opened.stage === "unread" ? t("savedUnread") : t("saved")}
+            </p>
+          )}
+          {changed && leaving === draft && (
+            <p className="small" role="alert">
+              {t("leaving")}
             </p>
           )}
           {opened.error && (

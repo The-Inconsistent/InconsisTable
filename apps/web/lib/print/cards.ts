@@ -8,6 +8,7 @@ import { SHARED_LAYOUT, printValue } from "../sheet/sheet.ts";
 import { rowFor, type SheetActor, type SheetRow } from "../sheet-widgets/sheet-widgets.ts";
 
 import {
+  CARD_LABEL_CHARS,
   CARD_LINE_CHARS,
   CARD_LINES,
   CARD_STATS,
@@ -117,6 +118,8 @@ export function creatureCard({ ruleset, entry }: { ruleset: Ruleset; entry: Crea
     return typeof v === "number" ? [{ label: f.label ?? id, value: String(v) }] : [];
   });
   const shown = stats.slice(0, CREATURE_STATS);
+  const rows = Array.from({ length: Math.ceil(shown.length / 2) }, (_, i) => shown.slice(i * 2, i * 2 + 2));
+  const wraps = (s: CardStat) => s.label.length > CARD_LABEL_CHARS;
   const lines = Object.entries(fields).flatMap(([id, f]) =>
     isLines(f) && Object.hasOwn(body, id) ? linesOf(body[id]) : [],
   );
@@ -125,7 +128,7 @@ export function creatureCard({ ruleset, entry }: { ruleset: Ruleset; entry: Crea
     name: entry.name,
     tags: [...(entry.tags ?? [])],
     stats: shown,
-    lines: fitLines({ lines, room: CARD_LINES[Math.ceil(shown.length / 2)] ?? 0 }),
+    lines: fitLines({ lines, room: (CARD_LINES[rows.length] ?? 0) - rows.filter((r) => r.some(wraps)).length }),
     cite: entry.cite ?? null,
   };
 }

@@ -45,6 +45,8 @@ Feature: The GM's own creatures
     When "Gwen" names the creature "Reed troll"
     And "Gwen" presses Escape
     Then "Gwen" still has "Reed troll" in the open creature
+    When "Gwen" taps Close once
+    Then "Gwen" still has "Reed troll" in the open creature
     When "Gwen" taps Save
     Then "Gwen" is at the field "Hide"
     When "Gwen" sets its "Hide" to "4"

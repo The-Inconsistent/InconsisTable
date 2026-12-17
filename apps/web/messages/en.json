@@ -1561,6 +1561,7 @@
     "saving": "Saving…",
     "saved": "Saved.",
     "savedUnread": "Saved, but it could not be read back.",
+    "leaving": "Not saved yet. Press Close again to drop your changes.",
     "reading": "Reading the [creature]…",
     "readFailed": "Couldn't read the [creature]. Try again",
     "missing": "Not found in the room's packs: {keys}",

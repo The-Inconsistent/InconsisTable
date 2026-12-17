@@ -93,6 +93,9 @@ test("a creature card prints its abilities after its numbers, cut to the room th
   assert.equal(cut.length, 1);
   assert.ok(cut[0]!.text.endsWith("…") && cut[0]!.text.length < 600);
   assert.ok(!JSON.stringify(card(["Roar"])).includes("claw"), "a weapon's key says nothing to a reader");
+  // A number whose label wraps leaves a line less.
+  harm.entities.find((e) => e.id === "brute")!.fields.hide!.label = "Determination: dice";
+  assert.ok(card([`Roar\n${"x".repeat(900)}`])[0]!.text.length < cut[0]!.text.length);
 });
 
 test("an item card prints its fields and table text, never the GM's notes", () => {

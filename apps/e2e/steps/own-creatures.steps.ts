@@ -222,6 +222,13 @@ When("{string} saves the creature", async ({ table }, gm: string) => {
   await saved(table.page(gm));
 });
 
+When("{string} taps Close once", async ({ table }, gm: string) => {
+  await editor(table.page(gm))
+    .getByRole("button", { name: /^Close/ })
+    .click();
+  await expect(editor(table.page(gm)).getByRole("alert")).toContainText("Not saved yet");
+});
+
 When("{string} closes the creature", async ({ table }, gm: string) => {
   await editor(table.page(gm))
     .getByRole("button", { name: /^Close/ })

@@ -1561,6 +1561,7 @@
     "saving": "Đang lưu…",
     "saved": "Đã lưu.",
     "savedUnread": "Đã lưu, nhưng chưa đọc lại được.",
+    "leaving": "Chưa lưu. Bấm Đóng lần nữa để bỏ các thay đổi.",
     "reading": "Đang đọc [creature]…",
     "readFailed": "Không đọc được [creature]. Hãy thử lại",
     "missing": "Không thấy trong các pack của phòng: {keys}",

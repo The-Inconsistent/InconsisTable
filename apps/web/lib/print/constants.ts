@@ -36,6 +36,8 @@ export const ITEM_TEXT_MAX = 420;
 // ponytail: counted, not measured, as ITEM_TEXT_MAX; measure the laid-out text if abilities get cut too early.
 export const CARD_LINE_CHARS = 36;
 export const CARD_LINES = [17, 14, 12, 9, 6, 4] as const;
+/** A number's label longer than this wraps on a creature card, and its row takes a line more. */
+export const CARD_LABEL_CHARS = 13;
 
 /** The most boxes a track prints; a longer one prints as a box to write the count in. */
 export const MAX_TRACK_BOXES = 40;

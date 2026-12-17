@@ -74,7 +74,7 @@ export function GmApp({ me, rules, view, spawnable, quick = false }: GmAppProps)
     dismissNotices,
     history,
     watchHistory,
-  } = useTable(me.campaignId);
+  } = useTable(me.campaignId, view?.ruleset);
   const sources = view?.ruleset?.sources ?? NO_SOURCES;
   // Mounted here, not in BOOKS, so serving goes on while the GM is on another tab.
   const bookServer = useBookServer({ serveBooks, sources });

@@ -69,7 +69,7 @@ export function PlayerApp({ me, view, quick = false }: PlayerAppProps) {
   const tStatus = useTranslations("status");
   const tXp = useTranslations("ledgerBuilder.play.xp");
   const { state, codex, online, send, draftRecap, books, requestPage, serveBooks, xcard, notices, dismissNotices } =
-    useTable(me.campaignId);
+    useTable(me.campaignId, view?.ruleset);
   // Without a GM the owner's device serves the books (house decision #147); it lives here so it outlasts RUN's tabs.
   const bookServer = useBookServer({ serveBooks, sources: view?.ruleset?.sources ?? NO_SOURCES });
   useWorldRefresh({ rendered: view?.first.world?.versionId ?? null, live: state?.campaign.worldVersionId });

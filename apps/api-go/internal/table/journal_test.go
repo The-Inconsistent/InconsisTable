@@ -29,9 +29,10 @@ func (p *play) refusedNaming(c cs.Ctx, action map[string]any, code, blocker stri
 	p.t.Helper()
 	_, err := p.try(c, action)
 	var refusal *cs.Error
-	// The value is named by the condition it holds, not by its row's id.
+	// The value is named by the condition it holds, not by its row's id (house decision #240).
 	if !errors.As(err, &refusal) || refusal.Code != code || refusal.Params["actionId"] != blocker ||
-		refusal.Params["target"] != `condition "dazed"` {
+		refusal.Params["target"] != "a condition" || refusal.Params["what"] != "condition" ||
+		refusal.Params["key"] != "dazed" || refusal.Params["actorId"] == nil {
 		p.t.Fatalf("%v: want %s naming %s, got %v", action["type"], code, blocker, err)
 	}
 }
@@ -211,6 +212,12 @@ func TestACoGMReadsNoValueItDoesNotSee(t *testing.T) {
 		coGM.Seat = cs.Seat{Kind: cs.SeatMember, Role: "cogm", Scopes: []string{"combat"}}
 
 		p.refused(coGM, undoLine(added), "changedUnseen")
+		// Nothing of the write (what it is, its key, its actor) goes with the cut (house decision #240).
+		_, err := p.try(coGM, undoLine(added))
+		var cut *cs.Error
+		if !errors.As(err, &cut) || len(cut.Params) != 0 {
+			t.Fatalf("the cut refusal carries %v", cut)
+		}
 		p.refusedNaming(gm, undoLine(added), "undoLaterFirst", p.newest())
 		history := dbtest.Must[[]cs.HistoryLine](t)(ReadHistory(context.Background(), tx, coGM))
 		if len(history) != 1 || history[0].Writes[0].Target["actorId"] != r1 {

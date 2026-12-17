@@ -81,8 +81,8 @@ const PACKS: RulesReply["packs"] = [
 
 const serve =
   (entries: readonly RulesEntry[]) =>
-  async ({ type, key }: { type: string; key: string }) => ({
-    entries: entries.filter((e) => e.type === type && e.key === key),
+  async ({ type, keys }: { type: string; keys: readonly string[] }) => ({
+    entries: entries.filter((e) => e.type === type && keys.includes(e.key)),
     packs: PACKS,
   });
 const OPEN = { from: "edit", pack: "foes", key: "ogre", type: "brute" } as const;
@@ -118,6 +118,25 @@ describe("a creature is read whole, or not at all", () => {
   test("a part that is not there fails the read, named: a save without it would delete it", async () => {
     const read = await readCreature({ start: OPEN, ruleset: rules, read: serve([OGRE, arm("claw")]) });
     assert.deepEqual(read, { ok: false, missing: ["maul"] });
+  });
+  test("thirty weapons are two reads after the creature's own", async () => {
+    const keys = Array.from({ length: 30 }, (_, i) => `arm-${i}`);
+    const all = [{ ...OGRE, body: { ...OGRE.body, arms: keys } }, ...keys.map((k) => arm(k))];
+    const asked: number[] = [];
+    const read = await readCreature({
+      start: OPEN,
+      ruleset: rules,
+      read: (by) => {
+        asked.push(by.keys.length);
+        return serve(all)(by);
+      },
+    });
+    assert.ok(read.ok);
+    assert.deepEqual(
+      read.parts.arms?.map((p) => p.key),
+      keys,
+    );
+    assert.deepEqual(asked, [1, 25, 5]);
   });
   test("an entry of another type or pack is not the creature", async () => {
     const read = await readCreature({ start: OPEN, ruleset: rules, read: serve([{ ...OGRE, pack: "own-1" }]) });

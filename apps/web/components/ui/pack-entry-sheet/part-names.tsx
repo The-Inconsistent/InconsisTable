@@ -3,8 +3,8 @@ import { Suspense, use } from "react";
 
 import { readEntries } from "@/hooks/use-pack-entry/use-pack-entry";
 import { useRefusal } from "@/hooks/use-refusal/use-refusal";
-import { entryUrl } from "@/lib/entry-fields/entry-fields";
-import { readName } from "@/lib/ref-name/ref-name";
+import { entryUrl, keyReads } from "@/lib/entry-fields/entry-fields";
+import { readNames } from "@/lib/ref-name/ref-name";
 
 type PartNamesProps = {
   campaignId: string;
@@ -27,8 +27,12 @@ export function PartNames(props: PartNamesProps) {
 function ReadNames({ campaignId, label, type, keys }: PartNamesProps) {
   const tr = useRefusal();
   const read = (u: string) => readEntries({ url: u, fallback: "", tr });
-  const names = keys.map((key) => use(readName({ url: entryUrl({ campaignId, type, key }), key, read })));
-  const known = names.filter((n) => n !== null);
+  const names = new Map(
+    keyReads(keys).flatMap((some) => [
+      ...use(readNames({ url: entryUrl({ campaignId, type, key: some, limit: 500 }), read })),
+    ]),
+  );
+  const known = keys.flatMap((key) => names.get(key) ?? []);
   if (known.length === 0) return null;
   return (
     <div className="sheet-row">

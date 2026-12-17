@@ -93,7 +93,7 @@ Given("the rules read of its {string} fails on {string}'s tablet", async ({ tabl
   const mine = await own(table, "Marsh ogre");
   const key = mine!.arms.find((a) => a?.name === arm)!.key;
   await table.page(gm).route(
-    (url) => url.pathname.endsWith("/rules") && url.searchParams.get("key") === key,
+    (url) => url.pathname.endsWith("/rules") && url.searchParams.getAll("key").includes(key),
     (route) => route.abort(),
   );
 });

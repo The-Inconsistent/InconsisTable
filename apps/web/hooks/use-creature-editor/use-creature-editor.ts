@@ -35,7 +35,7 @@ type Opened = {
   | { stage: "ready" | "busy"; seed: CreatureDraft; draft: CreatureDraft }
 );
 
-/** The packs of a room that may hold the same key, at most. */
+/** The packs of a room that may hold the same key, at most (with KEYS_PER_READ, one page of the api). */
 const SAME_KEY = 20;
 
 type CreatureEditorArgs = {
@@ -77,7 +77,7 @@ export function useCreatureEditor({ campaignId, ruleset, types, send, onChange }
       const read = await readCreature({
         start,
         ruleset,
-        read: ({ type, key }) => readUrl(entryUrl({ campaignId, type, key, limit: SAME_KEY })),
+        read: ({ type, keys }) => readUrl(entryUrl({ campaignId, type, key: keys, limit: keys.length * SAME_KEY })),
       });
       if (!read.ok) {
         unread(t("missing", { keys: read.missing.join(", ") }));

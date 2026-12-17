@@ -307,7 +307,18 @@ export const entryReminders = ({
     campaign,
   });
 
-/** The seat-scoped rules route narrowed to one entry, which a ref field names by its type and key. */
+/** The most keys one rules read asks for: with 20 packs holding each, its answer is one full page of the api (500). */
+export const KEYS_PER_READ = 25;
+
+/** The keys of one list, each once, split over as few reads as they take. */
+export const keyReads = (keys: readonly string[]): string[][] => {
+  const all = [...new Set(keys)];
+  return Array.from({ length: Math.ceil(all.length / KEYS_PER_READ) }, (_, i) =>
+    all.slice(i * KEYS_PER_READ, (i + 1) * KEYS_PER_READ),
+  );
+};
+
+/** The seat-scoped rules route narrowed to the entries of one type a ref or a parts list names by key. */
 export const entryUrl = ({
   campaignId,
   type,
@@ -316,11 +327,14 @@ export const entryUrl = ({
 }: {
   campaignId: string;
   type: string;
-  key: string;
+  key: string | readonly string[];
   /** More than one to choose among packs that hold the same key. */
   limit?: number;
-}) =>
-  `/api/campaigns/${encodeURIComponent(campaignId)}/rules?${new URLSearchParams({ type, key, limit: String(limit) })}`;
+}) => {
+  const keys = typeof key === "string" ? [key] : key;
+  const query = new URLSearchParams([["type", type], ...keys.map((k) => ["key", k]), ["limit", String(limit)]]);
+  return `/api/campaigns/${encodeURIComponent(campaignId)}/rules?${query}`;
+};
 
 /** The kinds a ruleset makes from pack entries, with the types each is made from (house decision #97). */
 export const fromKinds = (ruleset: Ruleset | null): { kind: CodexKind; entities: string[] }[] =>

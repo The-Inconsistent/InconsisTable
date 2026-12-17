@@ -8,6 +8,7 @@ import {
   type Ruleset,
 } from "@inconsistable/rules-engine";
 
+import { keyReads } from "../entry-fields/entry-fields.ts";
 import { joinLine, splitLine } from "../creature-lines/creature-lines.ts";
 import type { RulesEntry, RulesReply } from "../library/library.ts";
 import type { Spawnable } from "../scene-prep/scene-prep.ts";
@@ -52,21 +53,27 @@ export async function readCreature({
 }: {
   start: Exclude<CreatureStart, { from: "blank" }>;
   ruleset: Ruleset;
-  read: (by: { type: string; key: string }) => Promise<Pick<RulesReply, "entries" | "packs">>;
+  read: (by: { type: string; keys: readonly string[] }) => Promise<Pick<RulesReply, "entries" | "packs">>;
 }): Promise<ReadCreature> {
-  const reply = await read({ type: start.type, key: start.key });
+  const reply = await read({ type: start.type, keys: [start.key] });
   const entry = reply.entries.find((e) => e.pack === start.pack && e.type === start.type && e.key === start.key);
   if (!entry) return { ok: false, missing: [start.key] };
   const missing: string[] = [];
   const parts: Record<string, RulesEntry[]> = {};
-  for (const { field, type } of partsFields({ ruleset, type: start.type })) {
-    const keys = listOf(own(entry.body, field));
-    const found = await Promise.all(
-      keys.map(async (key) => {
-        const held = (await read({ type, key })).entries.filter((e) => e.type === type && e.key === key);
-        return held.find((e) => e.pack === entry.pack) ?? held[0];
-      }),
-    );
+  const lists = partsFields({ ruleset, type: start.type }).map((f) => ({
+    ...f,
+    keys: listOf(own(entry.body, f.field)),
+  }));
+  // One read a type, not one a weapon: everyone at the table shares the api's limit on requests.
+  const reads = [...new Set(lists.map((l) => l.type))].flatMap((type) =>
+    keyReads(lists.filter((l) => l.type === type).flatMap((l) => l.keys)).map((keys) => read({ type, keys })),
+  );
+  const served = (await Promise.all(reads)).flatMap((r) => r.entries);
+  for (const { field, type, keys } of lists) {
+    const found = keys.map((key) => {
+      const held = served.filter((e) => e.type === type && e.key === key);
+      return held.find((e) => e.pack === entry.pack) ?? held[0];
+    });
     missing.push(...keys.filter((_, i) => found[i] === undefined));
     parts[field] = found.filter((e) => e !== undefined);
   }

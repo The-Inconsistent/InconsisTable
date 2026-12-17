@@ -196,3 +196,25 @@ test("a tent card carries its actor's picture id, and none without one", () => {
   });
   assert.ok(!("imageId" in tentCard({ ruleset, actor: ash, t })));
 });
+
+test("a long name and many tags take room from a creature card's abilities, then from its numbers", () => {
+  const entity = (ruleset.entities.find((e) => e.id === "creature") ?? ruleset.entities[0])!;
+  const ids = ["a", "b", "c", "d", "e", "f", "g", "h"];
+  const fields = {
+    ...Object.fromEntries(ids.map((id) => [id, { type: "int", label: id }])),
+    skills: { type: "list", label: "Abilities", lines: true },
+  };
+  const rules = { ...ruleset, entities: [{ ...entity, fields }] } as unknown as typeof ruleset;
+  const body = {
+    ...Object.fromEntries(ids.map((id) => [id, 1])),
+    skills: ["One", "Two", "Three", "Four", "Five", "Six"],
+  };
+  const card = (over: object) => {
+    const c = creatureCard({ ruleset: rules, entry: { name: "Wolf", type: entity.id, body, cite: "p.1", ...over } });
+    assert.ok(c.kind === "creature");
+    return [c.stats.length, c.lines.length];
+  };
+  assert.deepEqual(card({}), [8, 4]);
+  assert.deepEqual(card({ name: "W".repeat(60), tags: ["T".repeat(40), "T".repeat(40)] }), [8, 1]);
+  assert.deepEqual(card({ name: "W".repeat(110), tags: ["T".repeat(40), "T".repeat(40)] }), [6, 2]);
+});

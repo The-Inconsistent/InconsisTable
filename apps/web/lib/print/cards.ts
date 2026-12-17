@@ -10,6 +10,7 @@ import { placedBody } from "../spawn/spawn.ts";
 
 import {
   CARD_LABEL_CHARS,
+  CARD_NAME_SMALL_CHARS,
   CARD_LINE_CHARS,
   CARD_LINES,
   CARD_STATS,
@@ -131,17 +132,27 @@ export function creatureCard({
   const lines = Object.entries(fields).flatMap(([id, f]) =>
     isLines(f) && Object.hasOwn(body, id) ? linesOf(body[id]) : [],
   );
-  const shown = stats.slice(0, lines.length > 0 ? CREATURE_STATS_TEXT : CREATURE_STATS);
-  const rows = Array.from({ length: Math.ceil(shown.length / 2) }, (_, i) => shown.slice(i * 2, i * 2 + 2));
   const wraps = (s: CardStat) => s.label.length > CARD_LABEL_CHARS;
-  // A wrapped label and the cite at the foot take a line each.
-  const taken = rows.filter((r) => r.some(wraps)).length + (entry.cite ? 1 : 0);
+  const tags = (entry.tags ?? []).join(", ");
+  // What the head takes past one line of name and one of tags; the cite at the foot takes a line.
+  const head =
+    Math.max(0, Math.ceil(entry.name.length / CARD_NAME_SMALL_CHARS) - 1) +
+    Math.max(0, Math.ceil(tags.length / CARD_LINE_CHARS) - 1) +
+    (entry.cite ? 1 : 0);
+  // The numbers two to a row, a wrapped label taking a line more; the last rows go when the head leaves no room.
+  const fit = (count: number): { shown: CardStat[]; room: number } => {
+    const shown = stats.slice(0, count);
+    const rows = Array.from({ length: Math.ceil(shown.length / 2) }, (_, i) => shown.slice(i * 2, i * 2 + 2));
+    const room = (CARD_LINES[rows.length] ?? 0) - rows.filter((r) => r.some(wraps)).length - head;
+    return lines.length > 0 && room < 0 && rows.length > 0 ? fit((rows.length - 1) * 2) : { shown, room };
+  };
+  const { shown, room } = fit(lines.length > 0 ? CREATURE_STATS_TEXT : CREATURE_STATS);
   return {
     kind: "creature",
     name: entry.name,
     tags: [...(entry.tags ?? [])],
     stats: shown,
-    lines: fitLines({ lines, room: (CARD_LINES[rows.length] ?? 0) - taken }),
+    lines: fitLines({ lines, room }),
     cite: entry.cite ?? null,
   };
 }

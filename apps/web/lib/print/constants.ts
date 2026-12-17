@@ -40,6 +40,9 @@ export const CARD_LINES = [17, 14, 11, 8, 5] as const;
 export const CREATURE_STATS_TEXT = 8;
 /** A number's label longer than this wraps on a creature card, and its row takes a line more. */
 export const CARD_LABEL_CHARS = 13;
+/** A longer name is set smaller, and then this many letters of it fit a line. */
+export const CARD_NAME_CHARS = 20;
+export const CARD_NAME_SMALL_CHARS = 30;
 
 /** The most boxes a track prints; a longer one prints as a box to write the count in. */
 export const MAX_TRACK_BOXES = 40;

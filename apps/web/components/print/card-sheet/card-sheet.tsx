@@ -1,7 +1,17 @@
 import { Document, Image as PdfImage, Page, pdf, Text, View } from "@react-pdf/renderer";
 
 import type { CardStat, PrintCard } from "@/lib/print/cards";
-import { CARD_COLS, CARD_H_MM, CARD_ROWS, CARD_W_MM, INK, PAPER_MM, PT, type Paper } from "@/lib/print/constants";
+import {
+  CARD_COLS,
+  CARD_H_MM,
+  CARD_NAME_CHARS,
+  CARD_ROWS,
+  CARD_W_MM,
+  INK,
+  PAPER_MM,
+  PT,
+  type Paper,
+} from "@/lib/print/constants";
 
 import { s } from "../styles";
 
@@ -59,8 +69,12 @@ function Tent({ card, picture }: { card: Extract<PrintCard, { kind: "tent" }>; p
 function Face({ card }: { card: Exclude<PrintCard, { kind: "tent" }> }) {
   return (
     <View style={{ padding: "3mm", height: "100%" }}>
-      <Text style={s.cardTitle}>{card.name}</Text>
-      {card.kind === "creature" && card.tags.length > 0 && <Text style={s.small}>{card.tags.join(", ")}</Text>}
+      <Text style={{ ...s.cardTitle, flexShrink: 0, ...(card.name.length > CARD_NAME_CHARS && { fontSize: PT.body }) }}>
+        {card.name}
+      </Text>
+      {card.kind === "creature" && card.tags.length > 0 && (
+        <Text style={{ ...s.small, flexShrink: 0 }}>{card.tags.join(", ")}</Text>
+      )}
       <View style={{ marginTop: "2mm", flexShrink: 0 }}>
         <Stats stats={card.stats} columns={2} />
       </View>

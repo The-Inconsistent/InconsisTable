@@ -1,6 +1,7 @@
 import type { Actor, HeldRecord } from "@inconsistable/core-schema";
-import type { Ruleset, WidgetRow, WidgetVariant } from "@inconsistable/rules-engine";
+import type { FieldDef, Ruleset, WidgetRow, WidgetVariant } from "@inconsistable/rules-engine";
 
+import { isLines, isParts } from "../creature-lines/creature-lines.ts";
 import { cardKinds, itemLines, type ItemLine } from "../items/items.ts";
 import { sheetLinesOf, type LedgerSheetLines } from "../ledger/table.ts";
 
@@ -50,11 +51,18 @@ export type SheetRow = {
   cite: string | null;
   /** What it means, in the importer's own words (house decision #126); null when the ruleset says nothing. */
   summary: string | null;
+  /** A list whose items are drawn one by one, name over text (house decision #242); absent for every other value. */
+  lines?: true;
+  /** A choice's words by its values, where the ruleset gives them. */
+  words?: Readonly<Record<string, string>>;
 };
+
+const wordsOf = (def: FieldDef | undefined) => (def?.type === "enum" && def.labels ? { words: def.labels } : {});
 
 /**
  * The value a layout path names for this character. `derived.x` and `res.x` name those kinds outright; a bare path is
- * a field, else a derived value, else a resource. A path the seat holds no value for is null (it may be hidden).
+ * a field, else a derived value, else a resource. A path the seat holds no value for is null (it may be hidden), and
+ * so is a list of an entry's parts: it holds their keys, which say nothing to a reader (house decision #242).
  */
 export function rowFor({
   ruleset,
@@ -67,13 +75,15 @@ export function rowFor({
 }): SheetRow | null {
   const def = ruleset.entities.find((e) => e.id === actor.entity);
   const field = () =>
-    Object.hasOwn(actor.fields, path) && def && Object.hasOwn(def.fields, path)
+    Object.hasOwn(actor.fields, path) && def && Object.hasOwn(def.fields, path) && !isParts(def.fields[path])
       ? {
           kind: "field" as const,
           id: path,
           label: def.fields[path]?.label ?? path,
           cite: def.fields[path]?.cite ?? null,
           summary: def.fields[path]?.summary ?? null,
+          ...(isLines(def.fields[path]) ? { lines: true as const } : {}),
+          ...wordsOf(def.fields[path]),
         }
       : null;
   const derived = (id: string) => {

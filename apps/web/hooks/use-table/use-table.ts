@@ -41,6 +41,8 @@ const ActionReply = z.discriminatedUnion("ok", [
     notices: z.array(Notice).optional(),
     // The line table.roll read (house decision #87), which a rolled field fills from (house decision #97).
     roll: z.object({ entryId: z.string(), value: z.number(), total: z.number() }).optional(),
+    // The creature creature.save wrote (house decision #241): its pack and key.
+    entry: z.object({ pack: z.string(), key: z.string() }).optional(),
   }),
   z.object({ ok: z.literal(false), error: z.string(), ...Refusal }),
 ]) satisfies z.ZodType<ActionResult>;

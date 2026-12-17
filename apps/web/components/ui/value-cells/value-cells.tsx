@@ -32,7 +32,12 @@ export function ValueCells({ ruleset, actor, cells, maxOf }: ValueCellsProps) {
           <div key={`${row.kind}-${row.id}-${i}`} className="value-cell" data-stat={row.id}>
             <dt>{row.label}</dt>
             <dd>
-              {printValue({ value: shown(valueOf({ actor, row }), row, limit), yes: t("yes"), no: t("no") })}
+              {printValue({
+                value: shown(valueOf({ actor, row }), row, limit),
+                words: row.words,
+                yes: t("yes"),
+                no: t("no"),
+              })}
               {limit != null && <span className="value-max"> / {limit}</span>}
             </dd>
           </div>

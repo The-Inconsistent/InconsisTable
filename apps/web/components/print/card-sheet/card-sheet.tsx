@@ -61,9 +61,16 @@ function Face({ card }: { card: Exclude<PrintCard, { kind: "tent" }> }) {
     <View style={{ padding: "3mm", height: "100%" }}>
       <Text style={s.cardTitle}>{card.name}</Text>
       {card.kind === "creature" && card.tags.length > 0 && <Text style={s.small}>{card.tags.join(", ")}</Text>}
-      <View style={{ marginTop: "2mm" }}>
+      <View style={{ marginTop: "2mm", flexShrink: 0 }}>
         <Stats stats={card.stats} columns={2} />
       </View>
+      {card.kind === "creature" &&
+        card.lines.map((l, i) => (
+          <Text key={i} style={{ ...s.small, flexShrink: 0 }}>
+            <Text style={s.bold}>{l.name}</Text>
+            {l.text !== "" && ` ${l.text}`}
+          </Text>
+        ))}
       {card.kind === "item" && card.text !== "" && <Text style={s.small}>{card.text}</Text>}
       {card.cite && <Text style={{ ...s.small, position: "absolute", bottom: "3mm", right: "3mm" }}>{card.cite}</Text>}
     </View>

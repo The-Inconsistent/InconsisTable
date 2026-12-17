@@ -7,6 +7,7 @@ export function knownName({ known, type, key }: { known: readonly RulesEntry[]; 
 
 const entries = new Map<string, Promise<RulesEntry | null>>();
 const names = new Map<string, Promise<string | null>>();
+const lists = new Map<string, Promise<ReadonlyMap<string, string>>>();
 
 /**
  * A pack entry by the seat-scoped rules read of its URL (type and key), read once per URL for the session. Null when the
@@ -35,6 +36,29 @@ export function readEntry({
   const found = lookup();
   entries.set(url, found);
   return found;
+}
+
+/** Forgets what was read: after a creature was written or deleted at this table, its and its parts' names are read again. */
+export function forgetEntries(): void {
+  entries.clear();
+  names.clear();
+  lists.clear();
+}
+
+/** The names of the entries one rules read answers, by key, read once per URL; none of them when the read failed. */
+export function readNames({
+  url,
+  read,
+}: Pick<Parameters<typeof readEntry>[0], "url" | "read">): Promise<ReadonlyMap<string, string>> {
+  const cached = lists.get(url);
+  if (cached) return cached;
+  const named = read(url).then(
+    // The first pack's entry wins where two hold a key, as in a read of one entry.
+    (found) => new Map(found.toReversed().map((e) => [e.key, e.name])),
+    () => new Map<string, string>(),
+  );
+  lists.set(url, named);
+  return named;
 }
 
 /** A ref's entry name by `readEntry`: null where the field then shows the key. */

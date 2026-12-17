@@ -2693,6 +2693,7 @@ summary {
   overflow-wrap: anywhere;
 }
 .w-pairs-link {
+  grid-column: 2;
   max-width: 6em;
   overflow: hidden;
   font-size: 12px;
@@ -2701,10 +2702,12 @@ summary {
   white-space: nowrap;
 }
 .w-pairs-rating {
+  grid-column: 3;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 .w-pairs-total {
+  grid-column: 4;
   display: flex;
   justify-content: flex-end;
 }
@@ -5585,4 +5588,159 @@ textarea.mf-json {
 /* The drawer is a phone's width: its sheet stands in one column, as on a phone. */
 .side-drawer .sheet {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---------- The creature editor (house decision #241): a creature type's fields in the side drawer ----------
+   Small boxes wrap in one grid, so fifty fields stay a screen or two; what is long takes the whole width. */
+.creature-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: 14px;
+}
+.creature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 4px 12px;
+}
+/* Label, box and what is told under it share their rows with the neighbours, so a two-line label or a problem under one
+   box leaves the others in line. */
+.creature-grid > .creature-field {
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
+.creature-grid > .creature-field > label:first-child {
+  align-self: end;
+}
+.creature-grid > .creature-field > .creature-check:first-child {
+  grid-row: 2;
+  align-self: center;
+}
+/* A choice shows its whole word beside the caret. */
+.creature-grid:has(> .creature-field > select) {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.creature-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px;
+  gap: 12px;
+  align-items: start;
+}
+.creature-grid > .wide {
+  grid-column: 1 / -1;
+}
+.creature-grid > .wide:not(:first-child) {
+  margin-top: 6px;
+}
+.creature-grid > .creature-list:not(:first-child) {
+  margin-top: 14px;
+}
+.creature-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.creature-field label {
+  font-size: var(--fs-small);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.creature-field :is(input:not([type="checkbox"]), select, textarea) {
+  width: 100%;
+}
+/* A box of text is as tall as what is in it, so an ability is read without scrolling inside it. */
+.creature-field textarea {
+  field-sizing: content;
+  min-height: var(--tap);
+  max-height: 60vh;
+  resize: vertical;
+}
+.creature-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap);
+}
+.creature-problem {
+  margin: 0;
+  font-weight: 700;
+  color: var(--accent);
+}
+.creature-refused {
+  white-space: pre-line;
+}
+.creature-fold {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 0 12px;
+}
+.creature-fold[open] {
+  padding-bottom: 12px;
+}
+.creature-fold > summary {
+  min-height: var(--tap);
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+.creature-filled {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  margin-inline-start: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.creature-fold[open] > summary .creature-filled {
+  display: none;
+}
+.creature-fold > .btn {
+  margin-top: 12px;
+}
+.creature-list {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  justify-items: start;
+}
+.creature-list > :is(.creature-fold, .creature-item) {
+  width: 100%;
+}
+.creature-list > p {
+  margin: 0;
+}
+.creature-list-head {
+  margin: 0;
+  font-size: var(--fs-body);
+}
+.creature-item {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.creature-item > .btn {
+  justify-self: start;
+}
+
+/* A list of lines (house decision #242) on a sheet: the label over it, each name in bold with its text under it. */
+.sheet-row.sheet-lines {
+  display: grid;
+  justify-content: stretch;
+  gap: 4px;
+}
+.named-lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.named-lines p {
+  margin: 2px 0 0;
+  white-space: pre-line;
 }

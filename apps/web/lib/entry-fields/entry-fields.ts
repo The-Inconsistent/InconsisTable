@@ -5,6 +5,7 @@ import {
   MAX_ROWS,
   rowTests,
   type CodexField,
+  type FieldDef,
   type FieldRoll,
   type EnumTone,
   type Ruleset,
@@ -44,7 +45,7 @@ export type EnumWords = { label: string; note: string | null; tone: EnumTone | n
  * What a screen shows for an enum value: its label (the id without one), its note and its tone (house decision #76),
  * when it has them.
  */
-export function enumWords({ def, value }: { def: CodexField; value: string }): EnumWords {
+export function enumWords({ def, value }: { def: CodexField | FieldDef; value: string }): EnumWords {
   if (def.type !== "enum") return { label: value, note: null, tone: null };
   // A value id may be `constructor`: read only the record's own keys.
   const word = <T>(rec: Record<string, T> | undefined) => (rec && Object.hasOwn(rec, value) ? rec[value] : undefined);
@@ -306,9 +307,34 @@ export const entryReminders = ({
     campaign,
   });
 
-/** The seat-scoped rules route narrowed to one entry, which a ref field names by its type and key. */
-export const entryUrl = ({ campaignId, type, key }: { campaignId: string; type: string; key: string }) =>
-  `/api/campaigns/${encodeURIComponent(campaignId)}/rules?${new URLSearchParams({ type, key, limit: "1" })}`;
+/** The most keys one rules read asks for: with 20 packs holding each, its answer is one full page of the api (500). */
+export const KEYS_PER_READ = 25;
+
+/** The keys of one list, each once, split over as few reads as they take. */
+export const keyReads = (keys: readonly string[]): string[][] => {
+  const all = [...new Set(keys)];
+  return Array.from({ length: Math.ceil(all.length / KEYS_PER_READ) }, (_, i) =>
+    all.slice(i * KEYS_PER_READ, (i + 1) * KEYS_PER_READ),
+  );
+};
+
+/** The seat-scoped rules route narrowed to the entries of one type a ref or a parts list names by key. */
+export const entryUrl = ({
+  campaignId,
+  type,
+  key,
+  limit = 1,
+}: {
+  campaignId: string;
+  type: string;
+  key: string | readonly string[];
+  /** More than one to choose among packs that hold the same key. */
+  limit?: number;
+}) => {
+  const keys = typeof key === "string" ? [key] : key;
+  const query = new URLSearchParams([["type", type], ...keys.map((k) => ["key", k]), ["limit", String(limit)]]);
+  return `/api/campaigns/${encodeURIComponent(campaignId)}/rules?${query}`;
+};
 
 /** The kinds a ruleset makes from pack entries, with the types each is made from (house decision #97). */
 export const fromKinds = (ruleset: Ruleset | null): { kind: CodexKind; entities: string[] }[] =>

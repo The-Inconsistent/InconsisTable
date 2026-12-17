@@ -253,7 +253,7 @@ export function EntryFieldsForm({
           control({ id, def })
         ),
       )}
-      {opened && <PackEntrySheet opened={opened} ruleset={ruleset} onClose={close} />}
+      {opened && <PackEntrySheet opened={opened} ruleset={ruleset} campaignId={campaignId} onClose={close} />}
     </fieldset>
   );
 }

@@ -12,7 +12,7 @@ import { GRID_WHOLE_UP_TO } from "./constants";
 type GridProps = { model: Extract<WidgetModel, { widget: "grid" }>; env: WidgetEnv };
 
 // A grid of rated values. `columns`: one column per rating, a row each for the rating, its bonus and its total.
-// `pairs`: two columns of rows, each its name, its linked value, its rating and its total in a badge, hollow when the
+// `pairs`: two columns of rows, each its name, its linked value, its rating and its total in a badge (the rating itself where there is no total), hollow when the
 // rating is 0 (untrained).
 export function Grid({ model, env }: GridProps) {
   const t = useTranslations("sheet.widget");
@@ -33,9 +33,11 @@ export function Grid({ model, env }: GridProps) {
               {r.link?.label}
             </span>
           )}
-          <span role="cell" className="w-pairs-rating">
-            {rating === 0 ? "–" : rating}
-          </span>
+          {badge !== r.rating && (
+            <span role="cell" className="w-pairs-rating">
+              {rating === 0 ? "–" : rating}
+            </span>
+          )}
           <span role="cell" className="w-pairs-total">
             <Num row={badge} env={env} className={rating === 0 ? "w-badge hollow" : "w-badge"} />
             {rating === 0 && <span className="sr-only">{t("untrained")}</span>}
@@ -51,7 +53,7 @@ export function Grid({ model, env }: GridProps) {
               <span role="columnheader">{t("name")}</span>
               {columns.link && <span role="columnheader">{t("link")}</span>}
               <span role="columnheader">{t("rating")}</span>
-              <span role="columnheader">{t("total")}</span>
+              {columns.total && <span role="columnheader">{t("total")}</span>}
             </div>
             {h.map(pair)}
           </div>

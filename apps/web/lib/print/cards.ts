@@ -1,12 +1,22 @@
 import { splitMentions, type CodexEntry, type HandoutLayout } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
+import { isLines, linesOf, type NamedLine } from "../creature-lines/creature-lines.ts";
 import { shownFields } from "../entry-fields/entry-fields.ts";
 import { transcriptLines, type TranscriptLine } from "../handout/handout.ts";
 import { SHARED_LAYOUT, printValue } from "../sheet/sheet.ts";
 import { rowFor, type SheetActor, type SheetRow } from "../sheet-widgets/sheet-widgets.ts";
 
-import { CARD_STATS, CARDS_PER_SHEET, CREATURE_STATS, ITEM_TEXT_MAX } from "./constants.ts";
+import {
+  CARD_LABEL_CHARS,
+  CARD_LINE_CHARS,
+  CARD_LINES,
+  CARD_STATS,
+  CARDS_PER_SHEET,
+  CREATURE_STATS,
+  CREATURE_STATS_TEXT,
+  ITEM_TEXT_MAX,
+} from "./constants.ts";
 import { fieldText, seenByAll } from "./run-sheet.ts";
 import type { PrintWords } from "./sheet.ts";
 
@@ -17,7 +27,15 @@ import type { PrintWords } from "./sheet.ts";
 export type CardStat = { label: string; value: string };
 export type PrintCard =
   | { kind: "tent"; name: string; stats: CardStat[]; /** The picture's id when this seat holds it. */ imageId?: string }
-  | { kind: "creature"; name: string; tags: string[]; stats: CardStat[]; cite: string | null }
+  | {
+      kind: "creature";
+      name: string;
+      tags: string[];
+      stats: CardStat[];
+      /** Its abilities, as the importer wrote them. */
+      lines: NamedLine[];
+      cite: string | null;
+    }
   | { kind: "item"; name: string; stats: CardStat[]; text: string; cite: string | null };
 
 /** A pack entry a creature card is printed from: a searched entry, or one a scene's roster names. */
@@ -67,7 +85,7 @@ export function tentCard({
       ? String(maxOf(r.id) ?? actor.resources[r.id] ?? 0)
       : r.kind === "derived"
         ? String(actor.derived[r.id] ?? 0)
-        : printValue({ value: actor.fields[r.id], yes: t("yes"), no: t("no") });
+        : printValue({ value: actor.fields[r.id], words: r.words, yes: t("yes"), no: t("no") });
   return {
     kind: "tent",
     name: actor.name,
@@ -76,7 +94,23 @@ export function tentCard({
   };
 }
 
-/** A creature's card: its name, tags, the numbers its entry holds for the type's fields, and its cite. */
+/** Named lines cut to what a card has left: the last one that does not fit whole is cut, the ones after it left out. */
+function fitLines({ lines, room }: { lines: readonly NamedLine[]; room: number }): NamedLine[] {
+  const out: NamedLine[] = [];
+  let left = room;
+  for (const { name, text } of lines) {
+    if (left < 1) break;
+    const chars = left * CARD_LINE_CHARS - name.length - 1;
+    out.push({ name: cut(name, left * CARD_LINE_CHARS), text: chars > 0 ? cut(text, chars) : "" });
+    left -= Math.ceil((name.length + 1 + text.length) / CARD_LINE_CHARS);
+  }
+  return out;
+}
+
+/**
+ * A creature's card: its name, tags, the numbers its entry holds for the type's fields, then its abilities (a list of
+ * `lines`, house decision #242) cut to the room the numbers leave, and its cite.
+ */
 export function creatureCard({ ruleset, entry }: { ruleset: Ruleset; entry: CreatureSource }): PrintCard {
   const fields = ruleset.entities.find((e) => e.id === entry.type)?.fields ?? {};
   const body = entry.body ?? {};
@@ -84,11 +118,20 @@ export function creatureCard({ ruleset, entry }: { ruleset: Ruleset; entry: Crea
     const v = Object.hasOwn(body, id) ? body[id] : undefined;
     return typeof v === "number" ? [{ label: f.label ?? id, value: String(v) }] : [];
   });
+  const lines = Object.entries(fields).flatMap(([id, f]) =>
+    isLines(f) && Object.hasOwn(body, id) ? linesOf(body[id]) : [],
+  );
+  const shown = stats.slice(0, lines.length > 0 ? CREATURE_STATS_TEXT : CREATURE_STATS);
+  const rows = Array.from({ length: Math.ceil(shown.length / 2) }, (_, i) => shown.slice(i * 2, i * 2 + 2));
+  const wraps = (s: CardStat) => s.label.length > CARD_LABEL_CHARS;
+  // A wrapped label and the cite at the foot take a line each.
+  const taken = rows.filter((r) => r.some(wraps)).length + (entry.cite ? 1 : 0);
   return {
     kind: "creature",
     name: entry.name,
     tags: [...(entry.tags ?? [])],
-    stats: stats.slice(0, CREATURE_STATS),
+    stats: shown,
+    lines: fitLines({ lines, room: (CARD_LINES[rows.length] ?? 0) - taken }),
     cite: entry.cite ?? null,
   };
 }

@@ -5,9 +5,24 @@ import { DEVICE_COOKIE, deviceSecret } from "@inconsistable/auth/api";
 import type { LiveState } from "@inconsistable/core-schema";
 import { call, deviceIp, person, room, table } from "../../smoke/scripts/client.ts";
 import { SAMPLE_D20 } from "../../../packages/rules-engine/src/fixtures/sample-d20.ts";
+import { SAMPLE_HARM } from "../../../packages/rules-engine/src/fixtures/sample-harm.ts";
 import { SAMPLE_POOL } from "../../../packages/rules-engine/src/fixtures/sample-pool.ts";
 
-const SAMPLES = { d20: SAMPLE_D20, pool: SAMPLE_POOL };
+// The harm sample sits its players around a board; a fight with creatures needs an order that is rolled.
+const HARM_FIGHT = {
+  ...SAMPLE_HARM,
+  id: "sample-harm-fight",
+  game: { title: "Harm", players: { min: 1, max: 6 }, modes: ["gm", "gmless"], cite: "Sample p.1" },
+  initiative: {
+    strategy: "ranked",
+    score: "0",
+    dice: "1d20",
+    tiebreak: [],
+    rerollEachRound: false,
+    cite: "Sample p.7",
+  },
+};
+export const SAMPLES = { d20: SAMPLE_D20, pool: SAMPLE_POOL, harm: HARM_FIGHT };
 export type Sample = keyof typeof SAMPLES;
 
 // The device a person holds at the table: the GM's tablet, a player's phone, the TV that shows the table.

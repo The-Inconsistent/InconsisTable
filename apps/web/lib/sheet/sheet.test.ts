@@ -6,6 +6,7 @@ import { compileRuleset, Ruleset } from "@inconsistable/rules-engine";
 import { SAMPLE_D20, SAMPLE_D20_BEFORE_WIDGETS } from "../../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 import { SAMPLE_HARM } from "../../../../packages/rules-engine/src/fixtures/sample-harm.ts";
 import {
+  printValue,
   canAskToSpend,
   guideOf,
   pageOfCite,
@@ -19,6 +20,7 @@ import {
   stepsOf,
   timeLeft,
 } from "./sheet.ts";
+import { rowFor } from "../sheet-widgets/sheet-widgets.ts";
 
 const ruleset = Ruleset.parse(SAMPLE_D20);
 const plain = Ruleset.parse(SAMPLE_D20_BEFORE_WIDGETS);
@@ -255,4 +257,17 @@ test("a harm resource shows what is left of its limit, floored at 0; any other n
   assert.equal(shownResource({ ruleset: harm, resource: h.wounds, value: 3, max: null }), 3);
   assert.equal(shownResource({ ruleset: harm, resource: "other", value: 3, max: 10 }), 3);
   assert.equal(shownResource({ ruleset: Ruleset.parse(SAMPLE_D20), resource: "hp", value: 3, max: 10 }), 3);
+});
+
+test("a choice prints in the ruleset's words, and as it is stored where there are none", () => {
+  const worded = structuredClone(ruleset);
+  const size = worded.entities.find((e) => e.id === "character")!.fields.size!;
+  assert.ok(size.type === "enum");
+  const print = () => {
+    const row = rowFor({ ruleset: worded, actor: { ...actor, fields: { size: "small" } }, path: "size" });
+    return printValue({ value: "small", words: row?.words, yes: "yes", no: "no" });
+  };
+  assert.equal(print(), "small");
+  size.labels = { small: "Little" };
+  assert.equal(print(), "Little");
 });

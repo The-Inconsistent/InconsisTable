@@ -371,6 +371,8 @@ describe("what a scene offers follows the ruleset and the packs", () => {
     ]);
     const none = { packs: [], entries: [], complete: true };
     assert.deepEqual(offeredKinds({ ruleset: d20, spawnable: none }), ["reveals", "picks", "tests", "pools", "exits"]);
+    // A seat that writes creatures makes its first one on the line.
+    assert.ok(offeredKinds({ ruleset: d20, spawnable: none, writes: true }).includes("roster"));
   });
   test("a ruleset with no pool and no Test offers neither; no ruleset offers exits and reveals only", () => {
     const harvest = Ruleset.parse(SAMPLE_HARVEST);

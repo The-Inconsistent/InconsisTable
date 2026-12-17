@@ -3,6 +3,7 @@ package eventlog
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"time"
 
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core"
@@ -45,7 +46,7 @@ func History(ctx context.Context, conn core.Conn, campaignID string, sessionID *
 		a AS (SELECT action_id, min(created_at) AS at, min(id::text) AS first FROM recent
 			GROUP BY action_id ORDER BY at DESC, first DESC LIMIT $3)
 		SELECT e.type, e.action_id::text, a.at, e.undone_by IS NOT NULL, e.payload FROM session_event e JOIN a USING (action_id)
-		WHERE e.campaign_id = $1 AND e.type IN ('delta', 'strike') ORDER BY a.at DESC, a.first DESC, e.created_at, e.id`,
+		WHERE e.campaign_id = $1 AND e.type IN ('delta', 'strike', 'spawn') ORDER BY a.at DESC, a.first DESC, e.created_at, e.id`,
 		campaignID, *sessionID, MaxHistory, maxHistoryRows)
 	if err != nil {
 		return nil, err
@@ -53,6 +54,7 @@ func History(ctx context.Context, conn core.Conn, campaignID string, sessionID *
 	defer rows.Close()
 	lines := []cs.HistoryLine{}
 	at := map[string]int{}
+	spawned := map[string][]string{}
 	for rows.Next() {
 		var kind, actionID string
 		var when time.Time
@@ -76,6 +78,12 @@ func History(ctx context.Context, conn core.Conn, campaignID string, sessionID *
 			line.Strike = &s
 			continue
 		}
+		if kind == "spawn" {
+			if line.Spawn, spawned[actionID], err = ReadSpawn(payload); err != nil {
+				return nil, err
+			}
+			continue
+		}
 		var w cs.FightLogWrite
 		if err := json.Unmarshal(payload, &w); err != nil {
 			return nil, err
@@ -86,5 +94,37 @@ func History(ctx context.Context, conn core.Conn, campaignID string, sessionID *
 		line.Undone = line.Undone || undone
 		line.Writes = append(line.Writes, w)
 	}
-	return lines, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for i := range lines {
+		lines[i].Writes = WithoutActors(lines[i].Writes, spawned[lines[i].ID])
+	}
+	return lines, nil
+}
+
+// ReadSpawn reads a spawn event: what HISTORY and the fight's log word, and the actors it made.
+func ReadSpawn(payload []byte) (*cs.FightLogSpawn, []string, error) {
+	var p struct {
+		cs.FightLogSpawn
+		ActorIDs []string `json:"actorIds"`
+	}
+	if err := json.Unmarshal(payload, &p); err != nil {
+		return nil, nil, err
+	}
+	return &p.FightLogSpawn, p.ActorIDs, nil
+}
+
+// WithoutActors leaves out the writes aimed at these actors: a spawn's creatures' starting values (house decision #238).
+func WithoutActors(writes []cs.FightLogWrite, actorIDs []string) []cs.FightLogWrite {
+	if len(actorIDs) == 0 {
+		return writes
+	}
+	kept := writes[:0]
+	for _, w := range writes {
+		if !slices.Contains(actorIDs, w.Target["actorId"]) {
+			kept = append(kept, w)
+		}
+	}
+	return kept
 }

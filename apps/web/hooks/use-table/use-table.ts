@@ -21,6 +21,7 @@ import {
 } from "@inconsistable/core-schema";
 
 import { useRefusal } from "@/hooks/use-refusal/use-refusal";
+import type { UndoLookup } from "@/lib/undo-target/undo-target";
 import { ADMIN_PARAM, ADMIN_PATH, storedAdminKey } from "@/lib/admin/admin";
 
 // What a refusal adds to `error`: the code and params to translate by (an unknown code is dropped, the text stays).
@@ -77,13 +78,18 @@ const isAdminTab = () => new URLSearchParams(location.search).has(ADMIN_PARAM);
 
 // One socket per tab, for one table. The browser's cookies authenticate it (the `it_device` cookie, or a guest's QR
 // cookie); the server sends a full snapshot on connect and after every change, so reconnecting needs no extra logic.
-export function useTable(campaignId: string) {
+export function useTable(campaignId: string, ruleset: UndoLookup["ruleset"] = null) {
   const t = useTranslations("socket");
-  const tr = useRefusal();
+  // An undo's refusal names actors and the ruleset's labels (house decision #240); read by ref, so `worded` stays put.
+  const lookup = useRef<UndoLookup | null>(null);
+  const tr = useRefusal(useCallback(() => lookup.current, []));
   // The refusal worded for this device: `error` is what the screen shows, the api's English when there are no words.
   const worded = useCallback(<R extends Refused>(r: R): R => ({ ...r, error: tr({ ...r, message: r.error }) }), [tr]);
   const socket = useRef<Socket | null>(null);
   const [state, setState] = useState<LiveState | null>(null);
+  useEffect(() => {
+    lookup.current = { names: new Map((state?.actors ?? []).map((a) => [a.id, a])), ruleset };
+  }, [state, ruleset]);
   const [codex, setCodex] = useState<Codex | null>(null);
   const [online, setOnline] = useState(false);
   // How many times someone touched the X-Card (safety:xcard carries no one: it is a count, never a name).

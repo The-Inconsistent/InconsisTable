@@ -81,7 +81,7 @@ export function PlayerApp({ me, view, quick = false }: PlayerAppProps) {
     xcard,
     notices,
     dismissNotices,
-  } = useTable(me.campaignId);
+  } = useTable(me.campaignId, view?.ruleset);
   // The api words Tests without a language; the page has the ruleset in the reader's.
   const state = useMemo(
     () => localizeTests({ state: served, ruleset: view?.ruleset ?? null }),

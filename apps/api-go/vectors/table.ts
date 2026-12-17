@@ -918,6 +918,14 @@ const STATE = {
       undone: false,
       writes: [{ target: { actorId: GHOST, field: "secret" }, kind: "set", before: null, after: 1 }],
     },
+    // A spawn (house decision #238): the line stands on its own, its creatures' writes already left out by the api.
+    {
+      id: U(966),
+      at: "2026-11-01T09:59:00.000Z",
+      undone: false,
+      spawn: { name: "Sample Goblin", count: 2 },
+      writes: [],
+    },
   ],
   // SHOW TO TABLE (house decision #139): a shown entry for everyone; the snapshots below show a listed one and a hidden one.
   spotlight: { entryId: U(501), audience: [] as string[], at: "2026-11-01T10:05:00.000Z" },

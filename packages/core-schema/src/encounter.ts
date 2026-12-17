@@ -67,6 +67,8 @@ export const FightLogLine = z.object({
       shock: z.number(),
     })
     .optional(),
+  /** What the action spawned (house decision #238): the name its creatures took and how many; their own writes are left out. */
+  spawn: z.object({ name: z.string(), count: z.number().int() }).optional(),
   writes: z.array(
     z.object({ target: z.record(z.string(), z.string()), kind: z.string(), before: z.unknown(), after: z.unknown() }),
   ),

@@ -102,6 +102,10 @@ func TestTurnBackThatCannotTakeBackOneActionChangesNothing(t *testing.T) {
 		if !errors.As(err, &refusal) || refusal.Code != "turnBackRefused" || refusal.Params["n"] != 2 || refusal.Params["count"] != 4 {
 			t.Fatalf("want turnBackRefused naming action 2 of 4, got %v", err)
 		}
+		// The web words the reason from the inner code and its params (house decision #240).
+		if in := refusal.Params; in["reasonCode"] != "undoChangedRow" || in["what"] != "condition" || in["key"] != "dazed" || in["actorId"] != r1 {
+			t.Fatalf("the reason's code and params: %v", in)
+		}
 		if err := sp.Rollback(ctx); err != nil {
 			t.Fatal(err)
 		}
@@ -173,5 +177,32 @@ func TestTurnBackTakesBackTheBegin(t *testing.T) {
 		// The bar set in the setup is no step: it goes back with Undo, not TURN BACK.
 		p.wantTurnBack(nil)
 		p.refused(gm, turnBack, "nothingToTurnBack")
+	})
+}
+
+// A co-GM who does not see the value a TURN BACK stopped at is told only that something unseen changed: the reason's
+// code is changedUnseen and none of the inner refusal's params go with it (house decisions #131, #240).
+func TestTurnBackCutForACoGMCarriesNoParamsOfTheUnseenWrite(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		p := newSidesPlay(t, tx, nil)
+		gm := p.room.GM()
+		w1, w2, _ := p.sidesFight()
+		p.fill("momentum", 2)
+		p.send(gm, pick(w1))
+		p.send(gm, sidesOp("next", map[string]any{}))
+		p.send(gm, sidesOp("seize", map[string]any{"id": w2}))
+		p.send(gm, map[string]any{"type": "condition.add", "actorId": w1, "condition": "dazed", "source": "the GM's secret"})
+		dbtest.Exec(t, tx, `DELETE FROM actor_condition WHERE actor_id = $1`, w1)
+		coGM := gm
+		coGM.UserID = new(dbtest.User(t, tx, "Cole"))
+		coGM.Seat = cs.Seat{Kind: cs.SeatMember, Role: "cogm", Scopes: []string{"combat"}}
+		_, err := p.try(coGM, turnBack)
+		var cut *cs.Error
+		if !errors.As(err, &cut) || cut.Code != "turnBackRefused" {
+			t.Fatalf("want turnBackRefused, got %v", err)
+		}
+		if len(cut.Params) != 4 || cut.Params["reasonCode"] != "changedUnseen" || cut.Params["n"] == nil || cut.Params["count"] == nil {
+			t.Fatalf("the cut reason carries %v", cut.Params)
+		}
 	})
 }

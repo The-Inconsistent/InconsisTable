@@ -244,7 +244,7 @@ export function Prep({
               value={newAdventure}
               onChange={(e) => setNewAdventure(e.target.value)}
               maxLength={200}
-              style={{ flex: 1, minWidth: 0 }}
+              style={{ flex: "1 1 14rem", minWidth: 0 }}
             />
             <button className="btn primary">{t("newAdventure")}</button>
             {entries.some((e) => e.kind === "scene" || e.kind === "adventure") && (

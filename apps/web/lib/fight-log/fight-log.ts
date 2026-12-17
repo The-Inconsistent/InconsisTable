@@ -13,6 +13,7 @@ import {
 
 /** One thing an action did, for the component to word with its messages. */
 export type LogPart =
+  | { kind: "spawn"; name: string; count: number }
   | { kind: "strike"; attacker: string; target: string; means: string | null; outcome: string; total: number }
   | { kind: "change"; name: string | null; label: string; by: number }
   | { kind: "set"; name: string; label: string; value: string }
@@ -135,20 +136,21 @@ function partsOf({
   return [];
 }
 
-/** What one logged action did, in parts: its strike first, then what its writes did; empty when the log tells nothing. */
+/** What one logged action did, in parts: its spawn and strike first, then what its writes did; empty when the log tells nothing. */
 export function actionParts({
   entry,
   names,
   named,
   ruleset,
 }: {
-  entry: Pick<FightLogLine, "strike" | "writes">;
+  entry: Pick<FightLogLine, "strike" | "spawn" | "writes">;
   names: Names;
   /** Codex entries' titles and combatants' names by id (a follow's, a runner's); without them those read unnamed. */
   named?: Named;
   ruleset: Pick<Ruleset, "resources" | "conditions" | "entities" | "strikes"> | null;
 }): LogPart[] {
   const s = entry.strike;
+  const spawn: LogPart[] = entry.spawn === undefined ? [] : [{ kind: "spawn", ...entry.spawn }];
   const outcome =
     s === undefined
       ? undefined
@@ -168,7 +170,7 @@ export function actionParts({
           },
           ...(outcome?.warn === undefined ? [] : [{ kind: "warn" as const, name: target, text: outcome.warn }]),
         ];
-  return [...strike, ...entry.writes.flatMap((w) => partsOf({ w, names, named, ruleset }))];
+  return [...spawn, ...strike, ...entry.writes.flatMap((w) => partsOf({ w, names, named, ruleset }))];
 }
 
 /** One HISTORY line: an action of the session, when it was taken, and what it did. */

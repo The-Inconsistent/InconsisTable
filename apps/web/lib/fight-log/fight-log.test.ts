@@ -327,3 +327,11 @@ test("HISTORY names a carried pack item, whose row keeps no name, by its served 
   });
   assert.deepEqual(lines[0]?.parts, [{ kind: "item", change: "gains", name: "Frag Grenade", owner: "Hal" }]);
 });
+
+test("a spawn is one line first, worded from its name and count, with the creatures' writes already left out", () => {
+  const spawn = line({ id: "s", spawn: { name: "Sample Goblin", count: 2 } });
+  const [round] = fightLog({ log: [spawn], names, ruleset });
+  assert.deepEqual(round?.turns[0]?.lines[0]?.parts, [{ kind: "spawn", name: "Sample Goblin", count: 2 }]);
+  const [h] = historyLines({ history: [{ ...spawn, at: "t" }], names, ruleset });
+  assert.deepEqual(h?.parts, [{ kind: "spawn", name: "Sample Goblin", count: 2 }]);
+});

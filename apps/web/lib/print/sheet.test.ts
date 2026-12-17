@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { compileRuleset, Ruleset, toViewerView } from "@inconsistable/rules-engine";
 
 import { SAMPLE_D20 } from "../../../../packages/rules-engine/src/fixtures/sample-d20.ts";
+import { SAMPLE_HARM } from "../../../../packages/rules-engine/src/fixtures/sample-harm.ts";
 import { printSheet, type PrintActor, type PrintWords } from "./sheet.ts";
 
 const base = Ruleset.parse(SAMPLE_D20);
@@ -56,6 +57,38 @@ function seen(role: "gm" | "player"): PrintActor {
   const fields = Object.fromEntries(Object.entries(full.fields).filter(([k]) => Object.hasOwn(view.fields, k)));
   return { ...full, fields, resources: { ...view.resources }, derived: { ...view.derived } };
 }
+
+test("a list of lines prints as names with their text, and a list of parts not at all", () => {
+  const harm = Ruleset.parse({ ...SAMPLE_HARM, layout: {} });
+  const ogre: PrintActor = {
+    name: "Ogre",
+    entity: "brute",
+    fields: { hide: 3, arms: ["claw"], feats: ["Action: Frenzy", "Roar\nAll step back."] },
+    resources: {},
+    derived: {},
+    conditions: [],
+  };
+  const blocks = printSheet({ ruleset: harm, actor: ogre, t }).sections.find(
+    (s) => s.title === "section.fields",
+  )?.blocks;
+  assert.deepEqual(
+    blocks?.find((b) => b.kind === "list"),
+    {
+      kind: "list",
+      label: "Feats",
+      items: [
+        { name: "Action: Frenzy", detail: null, cite: null },
+        { name: "Roar", detail: "All step back.", cite: null },
+      ],
+    },
+  );
+  assert.deepEqual(
+    blocks?.flatMap((b) => (b.kind === "cells" ? b.cells.map((c) => c.label) : [])),
+    ["Hide"],
+  );
+  const none = { ...ogre, fields: { hide: 3, feats: [] } };
+  assert.ok(!JSON.stringify(printSheet({ ruleset: harm, actor: none, t })).includes('"list"'));
+});
 
 test("a GM-only value prints on the GM's sheet and never on the player's", () => {
   const gm = JSON.stringify(printSheet({ ruleset, actor: seen("gm"), t }));

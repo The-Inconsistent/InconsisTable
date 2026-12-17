@@ -1,6 +1,7 @@
 import type { Actor } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
+import { linesOf } from "../creature-lines/creature-lines.ts";
 import { boxKinds, fittedToLine, itemLines, withFitted, type ItemLine } from "../items/items.ts";
 import { sheetLinesOf, type LedgerSheetLines } from "../ledger/table.ts";
 import { printValue, sectionsOf, type SheetRow } from "../sheet/sheet.ts";
@@ -59,6 +60,25 @@ const cells = (env: Env, label: string | null, rows: readonly SheetRow[]): Print
 
 const list = (label: string | null, items: PrintItem[]): PrintBlock[] =>
   items.length > 0 ? [{ kind: "list", label, items }] : [];
+
+/** Plain value rows in order: boxes side by side, and a list of lines (house decision #242) as names with their text. */
+function rowBlocks(env: Env, rows: readonly SheetRow[]): PrintBlock[] {
+  const blocks: PrintBlock[] = [];
+  for (const row of rows) {
+    const named = row.lines ? linesOf(env.actor.fields[row.id]) : [];
+    const last = blocks.at(-1);
+    if (named.length > 0)
+      blocks.push(
+        ...list(
+          row.label,
+          named.map((l) => ({ name: l.name, detail: l.text || null, cite: null })),
+        ),
+      );
+    else if (last?.kind === "cells") last.cells.push(cellOf(env, row));
+    else blocks.push(...cells(env, null, [row]));
+  }
+  return blocks;
+}
 
 /** The items a block lists: name (and count), what is fitted to it, its cite. */
 const itemList = (label: string | null, lines: readonly ItemLine[]): PrintBlock[] =>
@@ -270,7 +290,7 @@ export function printSheet({
   const sections = sectionsOf({ ruleset, actor });
   const printed: PrintSection[] = sections.map((s) => ({
     title: s.label ?? t(`section.${s.id}`),
-    blocks: s.parts.flatMap((p) => (p.kind === "rows" ? cells(env, null, p.rows) : widgetBlocks(env, p.model))),
+    blocks: s.parts.flatMap((p) => (p.kind === "rows" ? rowBlocks(env, p.rows) : widgetBlocks(env, p.model))),
   }));
 
   const models = sections.flatMap((s) => s.parts.flatMap((p) => (p.kind === "widget" ? [p.model] : [])));

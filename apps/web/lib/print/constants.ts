@@ -32,6 +32,10 @@ export const CREATURE_STATS = 10;
 /** An item card's own text, cut to what fits under its numbers at the card's type size. */
 // ponytail: a fixed cut, not measured; measure the laid-out text if long item texts get cut too early.
 export const ITEM_TEXT_MAX = 420;
+/** Characters a creature card's text line holds, and the lines left under each number of rows of its numbers. */
+// ponytail: counted, not measured, as ITEM_TEXT_MAX; measure the laid-out text if abilities get cut too early.
+export const CARD_LINE_CHARS = 36;
+export const CARD_LINES = [17, 14, 12, 9, 6, 4] as const;
 
 /** The most boxes a track prints; a longer one prints as a box to write the count in. */
 export const MAX_TRACK_BOXES = 40;

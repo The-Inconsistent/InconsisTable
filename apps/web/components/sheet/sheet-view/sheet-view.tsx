@@ -21,10 +21,12 @@ import type { WidgetEnv } from "@/components/sheet/widgets/types";
 import { ActorPicture } from "@/components/ui/actor-picture/actor-picture";
 import { ActorPictureField } from "@/components/ui/actor-picture-field/actor-picture-field";
 import { Cite } from "@/components/ui/cite/cite";
+import { NamedLines } from "@/components/ui/named-lines/named-lines";
 import { Term, type TermEnv } from "@/components/ui/term-card/term-card";
 import { SustainedListEditor } from "@/components/ui/sustained-list/sustained-list";
 import { ResourceRow } from "@/components/ui/resource-row/resource-row";
 import type { RequestPage, Send } from "@/hooks/use-table/use-table";
+import { linesOf } from "@/lib/creature-lines/creature-lines";
 import { sustainedLists } from "@/lib/sustained/sustained";
 import { boxKinds, itemEntries } from "@/lib/items/items";
 import { rankOf } from "@/lib/ledger/play";
@@ -205,15 +207,25 @@ export function SheetView({
           </button>
         </div>
       );
+    const named = row.lines ? linesOf(actor.fields[row.id]) : [];
     return (
-      <div key={`f-${row.id}`} className="sheet-row" data-stat={row.id} data-kind="field">
+      <div
+        key={`f-${row.id}`}
+        className={named.length > 0 ? "sheet-row sheet-lines" : "sheet-row"}
+        data-stat={row.id}
+        data-kind="field"
+      >
         <span className="stack" style={{ gap: 2 }}>
           <Term term={row} env={terms} className="stat-label" />
           {cite}
         </span>
-        <strong className="sheet-num sheet-text">
-          {printValue({ value: actor.fields[row.id], yes: t("yes"), no: t("no") })}
-        </strong>
+        {named.length > 0 ? (
+          <NamedLines lines={named} />
+        ) : (
+          <strong className="sheet-num sheet-text">
+            {printValue({ value: actor.fields[row.id], yes: t("yes"), no: t("no") })}
+          </strong>
+        )}
       </div>
     );
   };

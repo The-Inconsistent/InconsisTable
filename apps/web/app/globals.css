@@ -5586,3 +5586,23 @@ textarea.mf-json {
 .side-drawer .sheet {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* A list of lines (house decision #242) on a sheet: the label over it, each name in bold with its text under it. */
+.sheet-row.sheet-lines {
+  display: grid;
+  justify-content: stretch;
+  gap: 4px;
+}
+.named-lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.named-lines p {
+  margin: 2px 0 0;
+  white-space: pre-line;
+}

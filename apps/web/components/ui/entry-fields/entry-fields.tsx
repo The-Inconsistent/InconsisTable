@@ -284,7 +284,7 @@ export function EntryFields({
           ))}
         </div>
       )}
-      {opened && <PackEntrySheet opened={opened} ruleset={ruleset} onClose={close} />}
+      {opened && <PackEntrySheet opened={opened} ruleset={ruleset} campaignId={campaignId} onClose={close} />}
     </div>
   );
 }

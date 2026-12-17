@@ -6,9 +6,11 @@ import type { LayoutRow, Ruleset } from "@inconsistable/rules-engine";
 
 import { SheetWidget } from "@/components/sheet/widgets/sheet-widget/sheet-widget";
 import type { WidgetEnv } from "@/components/sheet/widgets/types";
+import { NamedLines } from "@/components/ui/named-lines/named-lines";
 import { ResourceRow } from "@/components/ui/resource-row/resource-row";
 import { showsStatBlock } from "@/components/ui/stat-block/stat-block";
 import type { RequestPage, Send } from "@/hooks/use-table/use-table";
+import { linesOf } from "@/lib/creature-lines/creature-lines";
 import { partsOf, printValue, shownResource, type SheetRow } from "@/lib/sheet/sheet";
 
 type ScreenCardProps = {
@@ -46,6 +48,11 @@ export function ScreenCard({ actor, ruleset, rows, range, send, requestPage }: S
         holder={actor.name}
         onStep={() => undefined}
       />
+    ) : row.lines && linesOf(actor.fields[row.id]).length > 0 ? (
+      <div key={`f-${row.id}`} className="sheet-row sheet-lines" data-stat={row.id} data-kind="field">
+        <span className="stat-label">{row.label}</span>
+        <NamedLines lines={linesOf(actor.fields[row.id])} />
+      </div>
     ) : (
       <div key={`${row.kind}-${row.id}`} className="sheet-row" data-stat={row.id} data-kind={row.kind}>
         <span className="stat-label">{row.label}</span>

@@ -5,6 +5,7 @@ import type { CodexEntry } from "@inconsistable/core-schema";
 import { Ruleset } from "@inconsistable/rules-engine";
 
 import { SAMPLE_D20 } from "../../../../packages/rules-engine/src/fixtures/sample-d20.ts";
+import { SAMPLE_HARM } from "../../../../packages/rules-engine/src/fixtures/sample-harm.ts";
 import { creatureCard, handoutPage, itemCard, layoutCards, tableText, tentCard, type PrintCard } from "./cards.ts";
 import type { PrintWords } from "./sheet.ts";
 
@@ -72,6 +73,26 @@ test("a creature card prints its numbers and cite, never its text", () => {
   assert.deepEqual(card.tags, ["fire"]);
   assert.deepEqual(card.stats, [{ label: "Level", value: "2" }]);
   assert.ok(!JSON.stringify(card).includes("long description"));
+});
+
+test("a creature card prints its abilities after its numbers, cut to the room they leave", () => {
+  const harm = Ruleset.parse(SAMPLE_HARM);
+  const card = (feats: string[]) => {
+    const c = creatureCard({
+      ruleset: harm,
+      entry: { name: "Ogre", type: "brute", body: { hide: 3, arms: ["claw"], feats } },
+    });
+    assert.ok(c.kind === "creature");
+    return c.lines;
+  };
+  assert.deepEqual(card(["Action: Frenzy", "Roar\nAll step back."]), [
+    { name: "Action: Frenzy", text: "" },
+    { name: "Roar", text: "All step back." },
+  ]);
+  const cut = card([`Roar\n${"x".repeat(900)}`, "Never printed"]);
+  assert.equal(cut.length, 1);
+  assert.ok(cut[0]!.text.endsWith("…") && cut[0]!.text.length < 600);
+  assert.ok(!JSON.stringify(card(["Roar"])).includes("claw"), "a weapon's key says nothing to a reader");
 });
 
 test("an item card prints its fields and table text, never the GM's notes", () => {

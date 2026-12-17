@@ -82,9 +82,11 @@ func likePattern(q string) string {
 }
 
 type rulesPack struct {
-	ID          string  `json:"id"`
-	Slug        string  `json:"slug"`
-	Name        *string `json:"name"`
+	ID   string  `json:"id"`
+	Slug string  `json:"slug"`
+	Name *string `json:"name"`
+	// Own says the GM writes its entries at the table (creature.save, house decision #241).
+	Own         bool    `json:"own"`
 	Version     string  `json:"version"`
 	License     string  `json:"license"`
 	Attribution *string `json:"attribution"`
@@ -189,9 +191,13 @@ func ReadRules(ctx context.Context, conn core.Conn, c cs.Ctx, query RulesQuery) 
 		return nil, err
 	}
 
-	rows, err := conn.Query(ctx, `SELECT pack_version.id::text, pack.slug, pack_version.name, pack_version.version, pack.license, pack.attribution
+	// A seat that may read nothing of an own pack is not told of it (house decision #241); a stat block it holds is still
+	// found below.
+	rows, err := conn.Query(ctx, `SELECT pack_version.id::text, pack.slug, pack_version.name, pack_version.own, pack_version.version,
+			pack.license, pack.attribution, NOT pack_version.own OR 'gm' = ANY($2) OR EXISTS (
+				SELECT 1 FROM pack_entry WHERE pack_version_id = pack_version.id AND visibility = ANY($2))
 		FROM campaign_pack JOIN pack_version ON pack_version.id = campaign_pack.pack_version_id
-		JOIN pack ON pack.id = pack_version.pack_id WHERE `+actor.ServedPacks("$1")+` ORDER BY pack.slug ASC`, c.CampaignID)
+		JOIN pack ON pack.id = pack_version.pack_id WHERE `+actor.ServedPacks("$1")+` ORDER BY pack.slug ASC`, c.CampaignID, view.ReadableEntryVisibilities(c))
 	if err != nil {
 		return nil, err
 	}
@@ -199,13 +205,16 @@ func ReadRules(ctx context.Context, conn core.Conn, c cs.Ctx, query RulesQuery) 
 	slugOf := map[string]string{}
 	for rows.Next() {
 		var p rulesPack
-		if err := rows.Scan(&p.ID, &p.Slug, &p.Name, &p.Version, &p.License, &p.Attribution); err != nil {
+		var told bool
+		if err := rows.Scan(&p.ID, &p.Slug, &p.Name, &p.Own, &p.Version, &p.License, &p.Attribution, &told); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		versionIDs = append(versionIDs, p.ID)
 		slugOf[p.ID] = p.Slug
-		out.Packs = append(out.Packs, p)
+		if told {
+			out.Packs = append(out.Packs, p)
+		}
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {

@@ -82,6 +82,10 @@ test("an entry without a cite is refused with its path, unless the pack is origi
   has(problems(p), "entries[2].cite", /needs a cite/);
   // The author's own work has no printed page to cite.
   assert.deepEqual(problems({ ...p, license: "original" }), []);
+  // Nor has a pack the GM writes at the table, whatever its license (house decision #241); the rest is checked.
+  assert.deepEqual(problems({ ...p, own: true }), []);
+  has(problems({ ...p, own: true, license: "srd" }), "attribution", /must name its attribution/);
+  has(problems({ ...p, own: false }), "own", /expected true/);
   // A homebrew ruleset has none either.
   const home = structuredClone(SAMPLE_D20);
   home.sources = [{ id: "table", title: "Our table", license: "homebrew" }];

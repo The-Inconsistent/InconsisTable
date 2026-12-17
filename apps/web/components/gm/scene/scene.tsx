@@ -20,6 +20,7 @@ import type { RequestPage, Send } from "@/hooks/use-table/use-table";
 import type { RulesEntry } from "@/lib/library/library";
 import { nextUp, scenePlay } from "@/lib/scene-play/scene-play";
 import { lineNames, prepWorld, type Spawnable } from "@/lib/scene-prep/scene-prep";
+import type { Spent, SpentInputs } from "@/lib/spends/spends";
 
 type SceneProps = {
   me: Me;
@@ -33,6 +34,9 @@ type SceneProps = {
   known: readonly RulesEntry[];
   /** What a character sheet needs, for the fight layer. */
   sheet: { ruleset: Ruleset | null; books: readonly BookSource[]; requestPage: RequestPage };
+  /** What each spend was last taken with, for the fight layer. */
+  spent: SpentInputs;
+  onSpent: (spent: Spent) => void;
   /** The address (house decision #111): the layer chosen (none: FIGHT while a fight runs) and the scene previewed. */
   address: { layer?: SceneLayer; preview?: string };
   onNav: (patch: { layer?: SceneLayer; preview?: string }) => void;
@@ -53,6 +57,8 @@ export function Scene({
   spawnable,
   known,
   sheet,
+  spent,
+  onSpent,
   address,
   onNav,
   onOpenCodex,
@@ -104,7 +110,7 @@ export function Scene({
         </p>
       )}
       {layer === "fight" && canFight ? (
-        <Track me={me} state={state} send={send} sheet={sheet} entries={entries} />
+        <Track me={me} state={state} send={send} sheet={sheet} entries={entries} spent={spent} onSpent={onSpent} />
       ) : play.playing ? (
         <PlayScene
           me={me}

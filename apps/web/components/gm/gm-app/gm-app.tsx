@@ -35,6 +35,7 @@ import { SettingsMenu } from "@/components/ui/settings-menu/settings-menu";
 import { StatusScreen } from "@/components/ui/status-screen/status-screen";
 import { TransferOffer } from "@/components/ui/transfer-offer/transfer-offer";
 import { useBookServer } from "@/hooks/use-book-server/use-book-server";
+import { useSpent } from "@/hooks/use-spent/use-spent";
 import { useTable } from "@/hooks/use-table/use-table";
 import { useWorldRefresh } from "@/hooks/use-world-refresh/use-world-refresh";
 import { anchorId, checklistRoom, revealAnchor } from "@/lib/checklist/checklist";
@@ -123,6 +124,8 @@ export function GmApp({ me, rules, view, spawnable, quick = false }: GmAppProps)
 
   // An entry a scene, a mention or a search names: its peek over the current tab (#218); GO TO leaves for CODEX.
   const [peekId, setPeekId] = useState<string | null>(null);
+  // Above the tabs: an ask is approved from any of them, and its next table is opened in the fight.
+  const { spent, onSpent } = useSpent();
   const handleOpenCodex = (entryId: string) => setPeekId(entryId);
   // GO TO under a peek: CODEX with that entry open, where it is edited.
   const handleGoTo = (entryId: string) => {
@@ -222,6 +225,7 @@ export function GmApp({ me, rules, view, spawnable, quick = false }: GmAppProps)
           labels={resourceLabels(view?.ruleset ?? null)}
           ruleset={view?.ruleset ?? null}
           send={send}
+          onSpent={onSpent}
         />
         {tab !== "tests" && canInCampaign({ ctx: me, perm: "test:call" }) && (
           <CallBand state={state} send={send} onMore={() => openTab("tests")} />
@@ -285,6 +289,8 @@ export function GmApp({ me, rules, view, spawnable, quick = false }: GmAppProps)
               spawnable={spawnable}
               known={view?.first.entries ?? []}
               sheet={{ ruleset: view?.ruleset ?? null, books, requestPage }}
+              spent={spent}
+              onSpent={onSpent}
               address={address}
               onNav={go}
               onOpenCodex={handleOpenCodex}

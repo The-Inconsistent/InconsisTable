@@ -20,6 +20,7 @@ import { RUN_TABS, type RunTab } from "@/components/player/run-table/constants";
 import { TableModePicker } from "@/components/player/run-table/table-mode-picker";
 import { DraftRecap as DraftRecapButton } from "@/components/ui/draft-recap/draft-recap";
 import type { BookServer } from "@/hooks/use-book-server/use-book-server";
+import { useSpent } from "@/hooks/use-spent/use-spent";
 import type { DraftRecap, RequestPage, Send } from "@/hooks/use-table/use-table";
 import { RECAP_MAX } from "@/lib/codex/codex";
 import { TableModeProvider } from "@/lib/table-mode/table-mode";
@@ -69,6 +70,7 @@ export function RunTable({
   const [error, setError] = useState<string | null>(null);
   const shown = tabs.includes(tab) ? tab : (tabs[0] ?? "fight");
   const sheet = { ruleset, books, requestPage };
+  const taken = useSpent();
 
   // Starts or ends the session; an api refusal is shown as it comes.
   const act = async (action: Parameters<Send>[0]) => {
@@ -133,7 +135,7 @@ export function RunTable({
           ))}
         </nav>
         {shown === "fight" ? (
-          <Track me={me} state={state} send={send} sheet={sheet} entries={codex?.entries ?? []} />
+          <Track me={me} state={state} send={send} sheet={sheet} entries={codex?.entries ?? []} {...taken} />
         ) : shown === "tests" ? (
           <Tests state={state} send={send} />
         ) : shown === "codex" ? (

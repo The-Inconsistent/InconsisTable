@@ -2173,7 +2173,7 @@
   },
   "codex": {
     "search": "Tìm trong tên và nội dung",
-    "newEntry": "Mục mới",
+    "newOf": "Thêm {kind}",
     "fromPack": "Thêm từ gói",
     "generate": "Tạo ngẫu nhiên…",
     "fromPackType": "Kiểu",
@@ -2185,9 +2185,9 @@
     "create": "Tạo",
     "cancel": "Hủy",
     "filter": "Lọc theo loại",
-    "all": "Tất cả",
     "empty": "Chưa có mục nào. Hãy bắt đầu với một NPC, một địa điểm hoặc một [handout].",
     "noMatch": "Không có mục nào khớp.",
+    "emptyKind": "Chưa có gì ở đây.",
     "body": "Nội dung cả bàn thấy khi được tiết lộ",
     "gmNotes": "Ghi chú [gm] ([player] không bao giờ thấy)",
     "save": "Lưu",
@@ -2235,6 +2235,17 @@
       "handout": "[Handout]",
       "quest": "Nhiệm vụ",
       "lore": "Truyền thuyết"
+    },
+    "kinds": {
+      "npc": "NPC",
+      "location": "Địa điểm",
+      "handout": "[Handout*]",
+      "faction": "Phe phái",
+      "item": "Vật phẩm",
+      "quest": "Nhiệm vụ",
+      "lore": "Truyền thuyết",
+      "adventure": "Cuộc phiêu lưu",
+      "scene": "[Scene*]"
     },
     "visibility": {
       "gm": "Chỉ [gm]",

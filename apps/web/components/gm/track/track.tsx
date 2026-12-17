@@ -43,6 +43,7 @@ import { partyActors } from "@/lib/allies/allies";
 import { harmPadOf } from "@/lib/harm/harm";
 import { afterAnswer, afterSelect, refusalAt, type Refusal } from "@/lib/refusal/refusal";
 import { gmSideOf } from "@/lib/ledger/table";
+import type { Spent, SpentInputs } from "@/lib/spends/spends";
 import { sustainedChips } from "@/lib/sustained/sustained";
 import { rangeOf } from "@/lib/sheet/sheet";
 import { currentOf } from "@/lib/track/track";
@@ -57,11 +58,14 @@ type TrackProps = {
   sheet: { ruleset: Ruleset | null; books: readonly BookSource[]; requestPage: RequestPage };
   /** The codex entries this seat reads: what a clock can be about, and the followers + FOLLOWERS fields (#231). */
   entries: readonly CodexEntry[];
+  /** What each spend was last taken with (tapped here, or asked and approved), for the table it opens next. */
+  spent: SpentInputs;
+  onSpent: (spent: Spent) => void;
 };
 
 // TRACK: the fight from the GM's tablet. Initiative is typed from the dice (the app never rolls), the order and whose
 // turn it is stay in view, and Undo is always under the thumb. Test calls live in their own tab.
-export function Track({ me, state, send, sheet, entries }: TrackProps) {
+export function Track({ me, state, send, sheet, entries, spent, onSpent }: TrackProps) {
   const t = useTranslations("track");
   const [sheetOf, setSheetOf] = useState<string | null>(null);
   const [testFor, setTestFor] = useState<string | null>(null); // the actor a Test is being called for
@@ -253,6 +257,8 @@ export function Track({ me, state, send, sheet, entries }: TrackProps) {
                       actor={actors.get(selected.actorId)!}
                       send={send}
                       onTable={handleOpenTable}
+                      spent={spent}
+                      onSpent={onSpent}
                     />
                   )
                 }

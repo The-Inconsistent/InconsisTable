@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import type { PrepKind, PrepLine, ScenePrep } from "@inconsistable/core-schema";
 
 import { useSummaryWords } from "@/hooks/use-summary-words/use-summary-words";
+import { askedInputs } from "@/lib/test-inputs/test-inputs";
 import { lineSummary, type LineNames, type Resolved } from "@/lib/scene-prep/scene-prep";
 
 type LineTextProps<K extends PrepKind> = {
@@ -36,7 +37,14 @@ export function LineText<K extends PrepKind>({ kind, line, names, resolved, larg
       {resolved.state === "blocked" && <span className="small dim">{t(`blocked.${resolved.reason}`)}</span>}
       {/* The run view draws the missing inputs as fields instead. */}
       {resolved.state === "fill" && !large && (
-        <span className="small dim">{t("asks", { inputs: resolved.missing.map((i) => i.id).join(", ") })}</span>
+        <span className="small dim">
+          {t("asks", {
+            inputs: askedInputs({
+              def: kind === "tests" && "testId" in line ? names.test(line.testId) : undefined,
+              missing: resolved.missing,
+            }),
+          })}
+        </span>
       )}
     </span>
   );

@@ -1,7 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { canInCampaign, type Me } from "@inconsistable/core-schema";
 import type { ChecklistAnchor, ChecklistStep, Ruleset } from "@inconsistable/rules-engine";
@@ -35,6 +35,7 @@ import { SettingsMenu } from "@/components/ui/settings-menu/settings-menu";
 import { StatusScreen } from "@/components/ui/status-screen/status-screen";
 import { TransferOffer } from "@/components/ui/transfer-offer/transfer-offer";
 import { useBookServer } from "@/hooks/use-book-server/use-book-server";
+import { useSpent } from "@/hooks/use-spent/use-spent";
 import { useTable } from "@/hooks/use-table/use-table";
 import { useWorldRefresh } from "@/hooks/use-world-refresh/use-world-refresh";
 import { anchorId, checklistRoom, revealAnchor } from "@/lib/checklist/checklist";
@@ -45,6 +46,7 @@ import { pictureCount } from "@/lib/room-export/room-export";
 import type { RulesView } from "@/lib/rules-reader/rules-reader";
 import type { Spawnable } from "@/lib/scene-prep/scene-prep";
 import { resourceLabels } from "@/lib/spend-request/spend-request";
+import { localizeTests } from "@/lib/test-inputs/localize-state";
 
 type GmAppProps = {
   me: Me;
@@ -61,7 +63,7 @@ export function GmApp({ me, rules, view, spawnable, quick = false }: GmAppProps)
   const tTable = useTranslations("table");
   const tStatus = useTranslations("status");
   const {
-    state,
+    state: served,
     codex,
     online,
     send,
@@ -75,6 +77,11 @@ export function GmApp({ me, rules, view, spawnable, quick = false }: GmAppProps)
     history,
     watchHistory,
   } = useTable(me.campaignId);
+  // The api words Tests without a language; the page has the ruleset in the reader's.
+  const state = useMemo(
+    () => localizeTests({ state: served, ruleset: view?.ruleset ?? null }),
+    [served, view?.ruleset],
+  );
   const sources = view?.ruleset?.sources ?? NO_SOURCES;
   // Mounted here, not in BOOKS, so serving goes on while the GM is on another tab.
   const bookServer = useBookServer({ serveBooks, sources });
@@ -123,6 +130,8 @@ export function GmApp({ me, rules, view, spawnable, quick = false }: GmAppProps)
 
   // An entry a scene, a mention or a search names: its peek over the current tab (#218); GO TO leaves for CODEX.
   const [peekId, setPeekId] = useState<string | null>(null);
+  // Above the tabs: an ask is approved from any of them, and its next table is opened in the fight.
+  const { spent, onSpent } = useSpent();
   const handleOpenCodex = (entryId: string) => setPeekId(entryId);
   // GO TO under a peek: CODEX with that entry open, where it is edited.
   const handleGoTo = (entryId: string) => {
@@ -222,6 +231,7 @@ export function GmApp({ me, rules, view, spawnable, quick = false }: GmAppProps)
           labels={resourceLabels(view?.ruleset ?? null)}
           ruleset={view?.ruleset ?? null}
           send={send}
+          onSpent={onSpent}
         />
         {tab !== "tests" && canInCampaign({ ctx: me, perm: "test:call" }) && (
           <CallBand state={state} send={send} onMore={() => openTab("tests")} />
@@ -285,6 +295,8 @@ export function GmApp({ me, rules, view, spawnable, quick = false }: GmAppProps)
               spawnable={spawnable}
               known={view?.first.entries ?? []}
               sheet={{ ruleset: view?.ruleset ?? null, books, requestPage }}
+              spent={spent}
+              onSpent={onSpent}
               address={address}
               onNav={go}
               onOpenCodex={handleOpenCodex}

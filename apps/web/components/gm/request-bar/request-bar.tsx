@@ -8,7 +8,7 @@ import { compileRuleset, type Ruleset } from "@inconsistable/rules-engine";
 import type { Send } from "@/hooks/use-table/use-table";
 import { changeFields, itemChange } from "@/lib/acquire-change/acquire-change";
 import { REQUEST_NOTE_MAX } from "@/lib/spend-request/spend-request";
-import { costText, inputsText, offersOf, spendOf } from "@/lib/spends/spends";
+import { costText, inputsText, offersOf, spendOf, type Spent } from "@/lib/spends/spends";
 
 type RequestBarProps = {
   state: LiveState;
@@ -17,11 +17,13 @@ type RequestBarProps = {
   /** The pinned ruleset, for a spend-ask's label and cost (house decision #84). */
   ruleset: Ruleset | null;
   send: Send;
+  /** An asked spend was approved: what it was taken with, for the table it opens next. */
+  onSpent: (spent: Spent) => void;
 };
 
 // A compact bar under the GM's tabs while players are waiting on a spend: who asks for what, Approve or Deny (a reason
 // is optional). Approving spends through the normal delta path, so Undo takes it back.
-export function RequestBar({ state, labels, ruleset, send }: RequestBarProps) {
+export function RequestBar({ state, labels, ruleset, send, onSpent }: RequestBarProps) {
   const t = useTranslations("spendRequest");
   const id = useId();
   const [denying, setDenying] = useState<string | null>(null);
@@ -64,9 +66,11 @@ export function RequestBar({ state, labels, ruleset, send }: RequestBarProps) {
   };
 
   // APPROVE: spends the amount; a refusal (the resource is gone, the character deleted) stays on the bar.
-  const handleApprove = async (requestId: string) => {
-    const r = await send({ type: "request.approve", id: requestId });
+  const handleApprove = async (q: SpendRequest) => {
+    const r = await send({ type: "request.approve", id: q.id });
     setError(r.ok ? null : r.error);
+    if (r.ok && q.spendId !== null && q.actorId !== null)
+      onSpent({ actorId: q.actorId, spendId: q.spendId, inputs: q.inputs ?? {} });
   };
   // APPROVE WITH CHANGES: the acquisition's Test reads the entry with what the GM typed, for this call only.
   const handleApproveChanged = async (e: FormEvent, q: SpendRequest) => {
@@ -127,7 +131,7 @@ export function RequestBar({ state, labels, ruleset, send }: RequestBarProps) {
                 <button
                   className="btn sm primary"
                   aria-label={spent ? t("spendApproveAria", values) : t("approveAria", values)}
-                  onClick={() => handleApprove(q.id)}
+                  onClick={() => handleApprove(q)}
                 >
                   {t("approve")}
                 </button>

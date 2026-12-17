@@ -1,3 +1,4 @@
+import type { CodexKind } from "@inconsistable/core-schema";
 import {
   MAX_CHAIN,
   askedSteps,
@@ -9,8 +10,6 @@ import {
   type StepValue,
   type TableEntry,
 } from "@inconsistable/rules-engine";
-
-import type { KindFilter } from "@/lib/codex/codex";
 
 type Answers = Readonly<Record<string, StepValue>>;
 
@@ -33,15 +32,15 @@ export function rollChain({ ruleset, table, rows }: { ruleset: Ruleset; table: s
   return { trail, next: at };
 }
 
-/** The generators CODEX's GENERATE offers on a kind filter (house decision #226): those making that kind; all on "all". */
+/** The generators CODEX's GENERATE offers on a kind's tab (house decision #226): those making that kind. */
 export function generatorsFor({
   generators,
   kind,
 }: {
   generators: readonly Generator[];
-  kind: KindFilter;
+  kind: CodexKind;
 }): readonly Generator[] {
-  return kind === "all" ? generators : generators.filter((g) => g.make.kind === kind);
+  return generators.filter((g) => g.make.kind === kind);
 }
 
 /** A roll ROLL ALL makes: in which round (null for the run's own steps), for which step, on which table. */

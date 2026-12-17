@@ -193,36 +193,95 @@ span.mention {
   border-inline-start: 1px dotted var(--line);
   padding-inline-start: 8px;
 }
-/* The GM's codex: entries as cards across the width, each opening the side drawer. A card reads in two lines in the
-   common case: the title (two lines at most, cut between words), then the kind, the field chips and the visibility as
-   one line that wraps as a group. An entry with others showing inside it takes the row, its own under it. */
-.codex-grid {
+/* The GM's codex, as Auspex lays it out (house decision #237): a tab per kind, then one row per entry across the width.
+   The title starts every row and the chips end it, the one that says who reads it last, so both edges read as columns.
+   An entry inside another is indented from the start only. */
+.kind-tabs {
+  display: flex;
+  gap: 4px 20px;
+  overflow-x: auto;
+  border-block-end: 1px solid var(--line);
+}
+.kind-tabs > button {
+  flex: none;
+  min-height: var(--tap);
+  padding: 0 4px;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-block-end: 3px solid transparent;
+  cursor: pointer;
+}
+.kind-tabs > button[aria-pressed="true"] {
+  border-block-end-color: var(--accent);
+}
+.codex-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-}
-.codex-grid.tree-child {
-  margin-block-start: 8px;
-  padding-inline-start: 12px;
-}
-.codex-grid > li {
-  min-width: 0;
-}
-.codex-grid > li[data-branch] {
-  grid-column: 1 / -1;
-}
-.codex-grid > li:not([data-branch]) > .codex-cell,
-.codex-grid > li > .codex-row {
-  width: 100%;
-  height: 100%;
-}
-.codex-cell {
-  display: flex;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-  align-items: stretch;
+}
+.codex-list.tree-child {
+  margin-block-start: 8px;
+  padding-inline-start: 16px;
+}
+.codex-line {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 56px;
+  padding: 6px 12px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-btn);
+}
+.codex-line[data-open] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.codex-open {
+  flex: 1 1 140px;
+  min-width: 0;
+  padding: 6px 0;
+  font: inherit;
+  font-size: var(--fs-name);
+  font-weight: 700;
+  text-align: start;
+  overflow-wrap: anywhere;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+/* The whole row opens the entry; the buttons at its end stand above this. */
+.codex-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.codex-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 8px;
+  margin-inline-start: auto;
+}
+.codex-end > button {
+  position: relative;
+}
+.codex-reach {
+  min-width: 112px;
+}
+.codex-reach[data-sealed] {
+  color: var(--accent);
 }
 .reach-chip {
   min-height: 32px;

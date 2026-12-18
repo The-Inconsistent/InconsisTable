@@ -2179,9 +2179,9 @@ summary {
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: 8px;
 }
-/* The bar is a grid of its own areas, so whatever the caller's footer holds stays in its row: on a phone the figures
-   and the ledger, the status, then the caller's actions with the primary in the bottom right corner; from 600px the
-   figures, the status and the ledger share the first row. */
+/* The bar is a grid of its own areas, so whatever the caller's footer holds stays in its row: on a phone the figures on
+   one short line over the status, the ledger beside both, then the caller's actions with the primary in the bottom right corner;
+   from 600px the figures, the status and the ledger share the first row, the numbers large. */
 .lb-bar {
   z-index: 3;
   display: grid;
@@ -2243,6 +2243,36 @@ summary {
 }
 .lb-figures [data-state="over"] dd {
   color: var(--accent);
+}
+/* Phone: the bar stays on screen over the list, so it keeps to three short rows; each number reads before its label. */
+@media (max-width: 599px) {
+  .lb-bar {
+    grid-template-areas:
+      "figures ledger"
+      "status ledger"
+      "actions actions";
+    row-gap: 2px;
+  }
+  .lb-ledger-open {
+    align-self: center;
+  }
+  .lb-actions {
+    margin-top: 6px;
+  }
+  .lb-figures {
+    flex-wrap: wrap;
+    column-gap: 14px;
+    row-gap: 2px;
+  }
+  .lb-figures > div {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+  }
+  .lb-figures dd {
+    order: -1;
+    font-size: var(--fs-name);
+  }
 }
 .lb-status {
   grid-area: status;

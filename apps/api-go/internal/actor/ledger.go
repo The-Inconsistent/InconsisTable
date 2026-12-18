@@ -150,6 +150,41 @@ func SaveBuild(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action, catalog
 		}
 		build.Set("gm", gm)
 	}
+	// The starting XP budget (house decision #244): the GM side's is as sent, its per-character override. Anyone else's
+	// is what is stored (the draft's, which is newer, else the build's), else the room's on the first save, never the
+	// client's; a made character is never re-stamped from the room.
+	if !view.ActorGmSide(c, kind) {
+		var budget any
+		has := false
+		anyStored := false
+		for _, was := range []*string{stored, storedDraft} {
+			if was == nil {
+				continue
+			}
+			anyStored = true
+			doc, err := schema.DecodeJSON([]byte(*was))
+			if err != nil {
+				return cs.Result{}, err
+			}
+			if x, h := doc.(*schema.Obj).Get("budget"); h {
+				budget, has = x, true
+			} else {
+				budget, has = nil, false
+			}
+		}
+		if !anyStored {
+			if field := rules.Ruleset.Build.Budget; field != nil {
+				if n, ok := campaign[*field].(float64); ok && n > 0 {
+					budget, has = n, true
+				}
+			}
+		}
+		if has {
+			build.Set("budget", budget)
+		} else {
+			build.Delete("budget")
+		}
+	}
 	// A draft is kept as it is, unresolved: the GM opens it to approve their part, and nothing of the actor changes.
 	if draft, _ := a["draft"].(bool); draft {
 		buildText, err := schema.AppendJSON(nil, build)

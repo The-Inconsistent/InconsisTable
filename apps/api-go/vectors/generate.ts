@@ -4712,6 +4712,24 @@ const LEDGER_CHANGES: ((m: Mutable) => void)[] = [
   (m) => (m.resources[1].scope = "party"),
   (m) => (m.build.sheet.corruption = "nope"),
   (m) => (m.build.tier = "rank"),
+  // House decision #244: a custom starting XP budget is an int campaign field within 0..1000.
+  (m) => {
+    m.campaignFields.budget = { type: "int", label: "Starting XP", min: 0, max: 500, default: 0, cite: "Base p.2" };
+    m.build.budget = "budget";
+  },
+  (m) => (m.build.budget = "rank"),
+  (m) => {
+    m.campaignFields.budget = { type: "bool", label: "Starting XP", default: false, cite: "Base p.2" };
+    m.build.budget = "budget";
+  },
+  (m) => {
+    m.campaignFields.budget = { type: "int", label: "Starting XP", min: 0, max: 1001, default: 0, cite: "Base p.2" };
+    m.build.budget = "budget";
+  },
+  (m) => {
+    m.campaignFields.budget = { type: "int", label: "Starting XP", min: -1, max: 500, default: 0, cite: "Base p.2" };
+    m.build.budget = "budget";
+  },
   (m) => (m.campaignFields.tier = { type: "bool", label: "Tier", default: false, cite: "Base p.2" }),
   (m) => (m.campaignFields.tier.max = 5),
   (m) => (m.campaignFields.tier.min = 0),

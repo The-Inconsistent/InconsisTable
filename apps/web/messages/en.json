@@ -3369,6 +3369,7 @@
       "ticks": "{count, plural, =0 {No ticks given} one {# tick given} other {# ticks given}}",
       "clearTicks": "Take back every tick",
       "species": "Species by ruling",
+      "startingXp": "Starting XP",
       "noRuling": "No ruling",
       "keywords": "Keywords by ruling",
       "addKeyword": "A keyword to add",

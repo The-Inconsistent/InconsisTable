@@ -3369,6 +3369,7 @@
       "ticks": "{count, plural, =0 {Chưa duyệt mục nào} other {Đã duyệt # mục}}",
       "clearTicks": "Bỏ mọi duyệt",
       "species": "Chủng loài theo [gm]",
+      "startingXp": "XP khởi đầu",
       "noRuling": "Không có",
       "keywords": "Keyword theo [gm]",
       "addKeyword": "Keyword cần thêm",

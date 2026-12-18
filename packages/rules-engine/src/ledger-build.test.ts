@@ -104,6 +104,36 @@ test("the tier is an int campaign field within the params' tiers", () => {
   refused(o, "build.tier", '"tier" is bool, not int');
 });
 
+test("budget, when given, is an int campaign field within 0 to 1000 (house decision #244)", () => {
+  const field = (over: object) => ({
+    type: "int",
+    label: "Starting XP",
+    min: 0,
+    max: 500,
+    default: 0,
+    cite: "Base p.2",
+    ...over,
+  });
+  const withBudget = (over: object) => {
+    const m = sample();
+    m.campaignFields.budget = field(over);
+    m.build.budget = "budget";
+    return m;
+  };
+  assert.deepEqual(problems(withBudget({})), []);
+  assert.deepEqual(problems(sample()), []); // absent stays valid
+  const unknown = sample();
+  unknown.build.budget = "pool";
+  refused(unknown, "build.budget", 'unknown campaign field "pool"');
+  refused(
+    withBudget({ type: "bool", default: false, min: undefined, max: undefined }),
+    "build.budget",
+    '"budget" is bool, not int',
+  );
+  refused(withBudget({ max: 1001 }), "campaignFields.budget.max", "Too big: expected number to be <=1000"); // the field's own limit
+  refused(withBudget({ min: -1 }), "build.budget", '"budget" runs -1 to 500, outside 0 to 1000');
+});
+
 test("xp, when given, is an int field of the actor", () => {
   const m = sample();
   m.build.xp = "species";

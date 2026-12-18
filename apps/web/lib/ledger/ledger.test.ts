@@ -33,6 +33,7 @@ import {
   resolveDraft,
   setAdvancedFaction,
   setFill,
+  setBudget,
   setGmMod,
   setLanguage,
   setRating,
@@ -457,4 +458,10 @@ test("the GM's part: a tick clears its problem, and rulings land in build.gm", (
   const removed = toggleGmGearRemove({ build: lamplighter, name: "Lantern Staff" });
   assert.ok(!armed(removed));
   assert.deepEqual(toggleGmGearRemove({ build: removed, name: "Lantern Staff" }).gm?.gear?.remove, []);
+});
+
+test("a build's own starting XP budget is set, and removed with the key", () => {
+  const set = setBudget({ build: lamplighter, value: 50 });
+  assert.equal(set.budget, 50);
+  assert.equal("budget" in setBudget({ build: set, value: undefined }), false);
 });

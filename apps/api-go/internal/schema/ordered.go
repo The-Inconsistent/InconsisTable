@@ -68,6 +68,15 @@ func (o *Obj) Set(key string, v any) *Obj {
 	return o
 }
 
+// Delete is JavaScript's `delete o[key]`: the key leaves the order and the rest keep theirs.
+func (o *Obj) Delete(key string) *Obj {
+	if _, ok := o.vals[key]; ok {
+		delete(o.vals, key)
+		o.keys = slices.DeleteFunc(o.keys, func(k string) bool { return k == key })
+	}
+	return o
+}
+
 // Map is a shallow copy as a Go map, for code that reads keys and not their order.
 func (o *Obj) Map() map[string]any {
 	out := make(map[string]any, o.Len())

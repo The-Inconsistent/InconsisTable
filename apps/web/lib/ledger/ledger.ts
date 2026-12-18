@@ -764,6 +764,11 @@ export function setGmMod({ build, key, value }: { build: LedgerBuild; key: strin
     gm: { ...gmOf(build), mods: value === null ? rest : { ...rest, [key]: value } },
   } satisfies LedgerBuild;
 }
+/** The build's own starting XP budget (house decision #244); none removes the key, which is the book's number. */
+export function setBudget({ build, value }: { build: LedgerBuild; value: number | undefined }): LedgerBuild {
+  const { budget: _was, ...rest } = build;
+  return value === undefined ? rest : { ...rest, budget: value };
+}
 const gearOf = (b: LedgerBuild) => gmOf(b).gear ?? {};
 export const toggleGmGearRemove = ({ build, name }: { build: LedgerBuild; name: string }): LedgerBuild => ({
   ...build,

@@ -33,6 +33,7 @@ export type LedgerState = {
   ctx: BuildCtx | null;
   gm: boolean;
   tier: number | undefined; // given from outside: the Tier step only shows it
+  roomBudget: number | undefined; // the room's custom starting XP budget
   play: LedgerPlay | undefined;
   edit: (next: LedgerBuild) => void;
   go: (step: BuildStep) => void;

@@ -14,6 +14,7 @@ import {
   gmSideOf,
   playerEntryOf,
   playOf,
+  roomBudget,
   roomTier,
   sheetLinesOf,
   startingBuild,
@@ -120,6 +121,38 @@ test("the room's Tier is the campaign field the build names, the lowest Tier whi
   assert.equal(roomTier({ ruleset: ledger, campaign: { tier: 3 } }), 3);
   assert.equal(roomTier({ ruleset: ledger, campaign: {} }), 1);
   assert.equal(roomTier({ ruleset: ledger, campaign: { tier: "x" } }), 1);
+});
+
+test("the room's starting XP budget is a whole number above 0 in the field the build names (house decision #244)", () => {
+  const budgeted = { ...ledger, build: { ...ledger.build!, budget: "budget" } };
+  assert.equal(roomBudget({ ruleset: budgeted, campaign: { budget: 50 } }), 50);
+  assert.equal(roomBudget({ ruleset: budgeted, campaign: { budget: 0 } }), undefined);
+  assert.equal(roomBudget({ ruleset: budgeted, campaign: { budget: 7.5 } }), undefined);
+  assert.equal(roomBudget({ ruleset: budgeted, campaign: { budget: "50" } }), undefined);
+  assert.equal(roomBudget({ ruleset: budgeted, campaign: {} }), undefined);
+  const defaulted = {
+    ...budgeted,
+    campaignFields: { budget: { type: "int", label: "Starting XP", min: 0, max: 500, default: 50, cite: "x" } },
+  } as typeof budgeted;
+  assert.equal(roomBudget({ ruleset: defaulted, campaign: {} }), 50);
+  assert.equal(roomBudget({ ruleset: ledger, campaign: { budget: 50 } }), undefined); // the ruleset names none
+});
+
+test("a new build takes the room's budget; a stored one keeps its own", () => {
+  assert.deepEqual(startingBuild({ ledger: null, tier: 1, budget: 50 }), { tier: 1, budget: 50 });
+  assert.deepEqual(startingBuild({ ledger: null, tier: 1 }), { tier: 1 });
+  assert.deepEqual(startingBuild({ ledger: saved({ draft: { tier: 1 } }), tier: 1, budget: 50 }), { tier: 1 });
+  assert.deepEqual(startingBuild({ ledger: saved({ draft: { tier: 1, budget: 75 } }), tier: 1, budget: 50 }), {
+    tier: 1,
+    budget: 75,
+  });
+  assert.deepEqual(
+    startingBuild({ ledger: saved({ build: { tier: 1, budget: 75 }, sheet: {} }), tier: 1, budget: 50 }),
+    {
+      tier: 1,
+      budget: 75,
+    },
+  );
 });
 
 test("the catalogue reply is used as served: records kept as they are, the wargear by id, every source let in", () => {

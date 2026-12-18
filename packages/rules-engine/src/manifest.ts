@@ -1290,6 +1290,11 @@ export const LedgerBuild = z.object({
   }),
   /** The campaign field the builder reads as the Tier. */
   tier: Id,
+  /**
+   * The campaign field the builder reads as a custom starting XP budget; 0 or unset: the book's (Tier × perTier).
+   * (house decision #244)
+   */
+  budget: Id.optional(),
   /** The XP earned in play. */
   xp: FieldId.optional(),
   /**
@@ -2572,6 +2577,13 @@ function buildProblems(r: Ruleset, out: Problem[]): void {
       path: "build.tier",
       message: `"${b.tier}" runs ${tier.min} to ${tier.max}, outside the tiers ${min} to ${max}`,
     });
+  if (b.budget !== undefined) {
+    const f = r.campaignFields === undefined ? undefined : own(r.campaignFields, b.budget);
+    if (f === undefined) out.push({ path: "build.budget", message: `unknown campaign field "${b.budget}"` });
+    else if (f.type !== "int") out.push({ path: "build.budget", message: `"${b.budget}" is ${f.type}, not int` });
+    else if (f.min < 0 || f.max > 1000)
+      out.push({ path: "build.budget", message: `"${b.budget}" runs ${f.min} to ${f.max}, outside 0 to 1000` });
+  }
   // The amounts offered at a session's end are within the max, ascending (house decision #64).
   b.award?.suggested.forEach((n, i, all) => {
     const path = `build.award.suggested[${i}]`;

@@ -5322,6 +5322,95 @@ test("build.save: a player reads the catalogue and saves a ledger build, which o
   for (const c of [owner, ana.c, ben.c]) c.socket.close();
 });
 
+// House decision #244: a custom starting XP budget, the room's and a character's own; the server stamps it.
+test("build.save: a custom starting XP budget is the room's or the GM's, never the player's (house decision #244)", async () => {
+  const ownerDevice = await device("owner-LedgerBudget");
+  const me = caller(ownerDevice);
+  const ruleset = structuredClone(SAMPLE_LEDGER_RULESET);
+  ruleset.campaignFields = {
+    ...ruleset.campaignFields,
+    budget: { type: "int", label: "Starting XP", min: 0, max: 500, default: 0, cite: "Base p.2" },
+  };
+  ruleset.build = { ...ruleset.build!, budget: "budget" };
+  const rs = await me.post<RulesetReply>("/rulesets", ruleset);
+  const pk = await me.post<PackReply>("/packs", SAMPLE_LEDGER_PACK);
+  assert.deepEqual([rs.status, pk.status], [201, 201]);
+  const { campaignId } = (
+    await me.post<{ campaignId: string }>("/campaigns", { name: "LedgerBudget", rulesetVersionId: rs.body.versionId })
+  ).body;
+  const owner = connect({ auth: { campaignId, cookie: ownerDevice } });
+  await owner.until(() => true);
+  ok(await owner.send({ type: "campaign.attachPack", packVersionId: pk.body.versionId }));
+  const seated = async (name: string) => {
+    const cookie = await seatPlayer(owner, name);
+    const s = await owner.until((x) => x.access.members.some((m) => m.userId === uid(name)));
+    const held = s.access.members.find((m) => m.userId === uid(name))!.characterIds[0]!;
+    const c = connect({ auth: { campaignId, cookie } });
+    await c.until((x) => x.actors.some((a) => a.id === held));
+    return { c, held };
+  };
+  const ana = await seated("ana-ledger-budget");
+  const ben = await seated("ben-ledger-budget");
+  // This build spends 31 XP; the book's budget at Tier 1 is 80.
+  const dream = {
+    skills: { Lore: 3, Brawl: 1 },
+    tier: 1,
+    archetypeId: "lamplighter",
+    fills: { "[GUILD]": { id: "ironhand" } },
+    background: {
+      tableId: "warden-roots",
+      roots: "Lowland",
+      deed: "Held the Gate",
+      dream: "A Quiet Hearth",
+      bonus: "dream",
+    },
+    languages: { picks: ["trade-tongue"] },
+    wealth: 1,
+  };
+  const save = (actorId: string, build: unknown, draft = false) =>
+    ({ type: "build.save", actorId, build: JSON.stringify(build), draft }) as const;
+  const setRoom = async (value: number) =>
+    ok(await owner.send({ type: "campaign.setField", fieldId: "budget", value }));
+  const buildOf = (s: LiveState, id: string) =>
+    actorIn(s, id)?.ledger?.build as Record<string, unknown> | null | undefined;
+  const draftOf = (s: LiveState, id: string) =>
+    actorIn(s, id)?.ledger?.draft as Record<string, unknown> | null | undefined;
+
+  // The player's own number is never read: a room of 20 prices the first save at 20, whatever the phone sends.
+  await setRoom(20);
+  refused(await ana.c.send(save(ana.held, { ...dream, budget: 1000 })), "buildNotReady");
+  const over = await ana.c.send(save(ana.held, { ...dream, budget: 1000 }));
+  assert.match(over.ok ? "" : over.error, /11 XP over the budget of 20/);
+  // With no room budget it is the book's: 80, and nothing is stamped on the build.
+  await setRoom(0);
+  ok(await ben.c.send(save(ben.held, { ...dream, budget: 1 }, true)));
+  assert.equal(draftOf(await owner.until((x) => draftOf(x, ben.held) != null), ben.held)?.["budget"], undefined);
+
+  // A draft keeps the value it got; the GM's own number for this character is kept through the player's later saves.
+  await setRoom(40);
+  ok(await ana.c.send(save(ana.held, { ...dream, budget: 1000 })));
+  const made = buildOf(await owner.until((x) => buildOf(x, ana.held) != null), ana.held);
+  assert.equal(made?.["budget"], 40);
+  ok(await owner.send(save(ben.held, { ...dream, budget: 25 }, true))); // the GM's override
+  refused(await ben.c.send(save(ben.held, { ...dream, budget: 1000 })), /6 XP over the budget of 25/);
+  ok(await ben.c.send(save(ben.held, { ...dream, budget: 1000 }, true)));
+  assert.equal(draftOf(await owner.until((x) => draftOf(x, ben.held)?.["budget"] === 25), ben.held)?.["budget"], 25);
+  ok(await owner.send(save(ben.held, { ...dream, budget: 35 }, true)));
+  ok(await ben.c.send(save(ben.held, { ...dream, budget: 5 })));
+  assert.equal(buildOf(await owner.until((x) => buildOf(x, ben.held) != null), ben.held)?.["budget"], 35);
+
+  // A made character is never re-stamped from the room, and a player cannot change the number on it.
+  await setRoom(10);
+  ok(await ana.c.send(save(ana.held, { ...dream, budget: 40 })));
+  refused(await ana.c.send(save(ana.held, { ...dream, budget: 1000 })), "creationLocked");
+  refused(
+    await ana.c.send(save(ana.held, (({ budget: _, ...rest }) => rest)({ ...dream, budget: 40 }))),
+    "creationLocked",
+  );
+  assert.equal(buildOf(await ana.c.until((x) => buildOf(x, ana.held) != null), ana.held)?.["budget"], 40);
+  for (const c of [owner, ana.c, ben.c]) c.socket.close();
+});
+
 test("XP to one character: its reason reaches its holder and the GM only; Undo and take back (house decision #233)", async () => {
   const ownerDevice = await device("owner-XpAward");
   const me = caller(ownerDevice);

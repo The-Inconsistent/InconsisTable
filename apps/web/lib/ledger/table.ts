@@ -65,6 +65,23 @@ export function roomTier({ ruleset, campaign }: { ruleset: Ruleset; campaign: Re
   return typeof value === "number" ? value : build.params.tiers.min;
 }
 
+/**
+ * The room's custom starting XP budget (house decision #244): its value of the campaign field `build.budget` names when
+ * that is a whole number above 0; none otherwise (0 is the book's Tier × perTier, a field cannot be cleared).
+ */
+export function roomBudget({
+  ruleset,
+  campaign,
+}: {
+  ruleset: Ruleset;
+  campaign: Readonly<Record<string, unknown>>;
+}): number | undefined {
+  const id = ruleset.build?.budget;
+  // Unset in the room: the field's default, as the server reads it.
+  const value = id === undefined ? undefined : (campaign[id] ?? ruleset.campaignFields?.[id]?.default);
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
 // The stored document is the server's own: it read the text in order before storing it, and the builder parses the
 // build again on every resolve and shows what it cannot read. So it is passed on as it is, never re-parsed here: a
 // parse would put its keys in the schema's order, and the builder reads them in the order they were written.
@@ -72,12 +89,22 @@ const AsStored = z.custom<LedgerBuild>((x) => typeof x === "object" && x !== nul
 
 /** What the screens start from: the draft, else the saved build, else an empty build; at the room's Tier, or for a made
  * character at the Tier it was made at, which the server holds it to (house decision #64). */
-export function startingBuild({ ledger, tier }: { ledger: ActorLedger | null; tier: number }): LedgerBuild {
+export function startingBuild({
+  ledger,
+  tier,
+  budget,
+}: {
+  ledger: ActorLedger | null;
+  tier: number;
+  budget?: number;
+}): LedgerBuild {
   const stored = AsStored.safeParse(ledger?.draft ?? ledger?.build);
   const madeAt = ledger?.build?.["tier"];
   const at = typeof madeAt === "number" ? madeAt : tier;
-  // A spread keeps a stored `tier` where it was written.
-  return stored.success ? { ...stored.data, tier: at } : { tier: at };
+  // A spread keeps a stored `tier` where it was written. A new build takes the room's budget, as the server stamps it
+  // (house decision #244); a stored one keeps its own.
+  if (stored.success) return { ...stored.data, tier: at };
+  return budget === undefined ? { tier: at } : { tier: at, budget };
 }
 
 /** The XP a character has earned: its value of the field `build.xp` names; 0 unset or unnamed. */

@@ -38,6 +38,8 @@ export type LedgerBuilderProps = {
   gm: boolean;
   // the Tier when it is given from outside (the room's): shown, and nobody sets it in the Tier step
   tier?: number | undefined;
+  // the room's custom starting XP budget, if it has one: what an emptied Starting XP falls back to
+  roomBudget?: number | undefined;
   // a character in play: the Tier now and the XP earned (passed to `resolveBuild`)
   play?: LedgerPlay | undefined;
   // where the caller puts its own controls (a save button), told whether the build is ready to save
@@ -69,6 +71,7 @@ export function LedgerBuilder({
   onChange,
   gm,
   tier,
+  roomBudget,
   play,
   footer,
   step: asked,
@@ -102,8 +105,23 @@ export function LedgerBuilder({
       setLedgerOpen(false);
       window.scrollTo({ top: 0 });
     };
-    return { params, catalogue, lookups, build, resolved, issues, ctx, gm, tier, play, edit: onChange, go };
-  }, [params, catalogue, lookups, build, resolved, issues, ctx, gm, tier, play, onChange, setChosen, setLedgerOpen]);
+    return { params, catalogue, lookups, build, resolved, issues, ctx, gm, tier, roomBudget, play, edit: onChange, go };
+  }, [
+    params,
+    catalogue,
+    lookups,
+    build,
+    resolved,
+    issues,
+    ctx,
+    gm,
+    tier,
+    roomBudget,
+    play,
+    onChange,
+    setChosen,
+    setLedgerOpen,
+  ]);
 
   return (
     <LedgerProvider value={value}>

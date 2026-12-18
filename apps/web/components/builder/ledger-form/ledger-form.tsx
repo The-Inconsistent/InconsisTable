@@ -18,6 +18,8 @@ export type LedgerFormProps = {
   initial: LedgerBuild;
   /** The Tier given from outside (the room's); none lets a GM-side builder pick it (the library's owner). */
   tier?: number | undefined;
+  /** The room's custom starting XP budget (house decision #244): what an emptied Starting XP falls back to. */
+  roomBudget?: number | undefined;
   play?: LedgerPlay | undefined;
   gm: boolean;
   step?: string | null | undefined;
@@ -41,6 +43,7 @@ export function LedgerForm({
   catalogue,
   initial,
   tier,
+  roomBudget,
   play,
   gm,
   step,
@@ -106,6 +109,7 @@ export function LedgerForm({
         onChange={handleChange}
         gm={gm}
         tier={tier === undefined ? undefined : (build.tier ?? tier)}
+        roomBudget={roomBudget}
         play={play}
         step={step}
         lastStep={lastStep}

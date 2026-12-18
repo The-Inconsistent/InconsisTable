@@ -45,6 +45,15 @@ func (p *problems) build(r *Ruleset) {
 		p.add("build.tier", `"%s" runs %s to %s, outside the tiers %s to %s`,
 			b.Tier, esNumber(tier.Min), esNumber(tier.Max), esNumber(tiers.Min), esNumber(tiers.Max))
 	}
+	if b.Budget != nil {
+		if f, ok := r.CampaignFields[*b.Budget]; !ok {
+			p.add("build.budget", `unknown campaign field "%s"`, *b.Budget)
+		} else if f.Type != "int" {
+			p.add("build.budget", `"%s" is %s, not int`, *b.Budget, f.Type)
+		} else if f.Min < 0 || f.Max > 1000 {
+			p.add("build.budget", `"%s" runs %s to %s, outside 0 to 1000`, *b.Budget, esNumber(f.Min), esNumber(f.Max))
+		}
+	}
 	// The amounts offered at a session's end are within the max, ascending (house decision #64).
 	if b.Award != nil {
 		for i, n := range b.Award.Suggested {

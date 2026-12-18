@@ -6,6 +6,7 @@ import { Cite } from "@/components/ui/cite/cite";
 import {
   gearName,
   setGmMod,
+  setBudget,
   setGmSpecies,
   toggleGmGearAdd,
   toggleGmGearRemove,
@@ -21,7 +22,7 @@ import { RecordList } from "../record-list/record-list";
 // Trait bonuses) and the ticks already given, which can be taken back all at once. A GM-side seat only.
 export function GmRulings() {
   const t = useTranslations("ledgerBuilder.gm");
-  const { params, catalogue, build, resolved, edit } = useLedger();
+  const { params, catalogue, build, resolved, roomBudget, edit } = useLedger();
   const rowOf = useRowOf();
   const [keyword, setKeyword] = useState("");
   const gm = build.gm ?? {};
@@ -57,6 +58,12 @@ export function GmRulings() {
     const n = e.target.value === "" ? null : Math.trunc(Number(e.target.value));
     edit(setGmMod({ build, key, value: n === null || Number.isNaN(n) ? null : n }));
   };
+  // The starting XP of this character; emptied, it is the room's, else the book's (Tier × perTier).
+  const handleBudget = (e: ChangeEvent<HTMLInputElement>) => {
+    const n = e.target.value === "" ? Number.NaN : Math.trunc(Number(e.target.value));
+    edit(setBudget({ build, value: Number.isNaN(n) ? roomBudget : Math.min(1000, Math.max(0, n)) }));
+  };
+  const bookBudget = (build.tier ?? 0) * params.startingXp.perTier;
   const clearTicks = (): LedgerBuild => ({ ...build, gm: { ...gm, approved: [] } });
 
   return (
@@ -77,6 +84,19 @@ export function GmRulings() {
           </button>
         )}
       </div>
+
+      <label className="stack lb-field">
+        <span>{t("startingXp")}</span>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={1000}
+          value={build.budget === undefined || build.budget === roomBudget ? "" : build.budget}
+          placeholder={String(roomBudget ?? bookBudget)}
+          onChange={handleBudget}
+        />
+      </label>
 
       <label className="stack lb-field">
         <span>{t("species")}</span>

@@ -387,14 +387,21 @@ export function ascensionOf({
 const toggle = <T>(list: readonly T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
 
 // Picking an Archetype (or Advanced Creation) starts the build again from its Tier: what was bought belonged to the
-// last one. The GM's part and the languages stay, as in Auspex.
+// last one. The GM's part and the languages stay, as in Auspex, and so does the starting XP (house decision #244).
+const keepBudget = (b: LedgerBuild) => (b.budget === undefined ? {} : { budget: b.budget });
 export function pickArchetype({ build, id }: { build: LedgerBuild; id: string }): LedgerBuild {
   if (build.archetypeId === id) return build;
-  return { tier: build.tier, archetypeId: id, gm: build.gm, languages: build.languages };
+  return { tier: build.tier, ...keepBudget(build), archetypeId: id, gm: build.gm, languages: build.languages };
 }
 export function startAdvanced({ build }: { build: LedgerBuild }): LedgerBuild {
   if (build.advanced) return build;
-  return { tier: build.tier, advanced: { wargear: [] }, gm: build.gm, languages: build.languages };
+  return {
+    tier: build.tier,
+    ...keepBudget(build),
+    advanced: { wargear: [] },
+    gm: build.gm,
+    languages: build.languages,
+  };
 }
 export const pickSpecies = ({ build, id }: { build: LedgerBuild; id: string }): LedgerBuild => ({
   ...build,
@@ -763,6 +770,11 @@ export function setGmMod({ build, key, value }: { build: LedgerBuild; key: strin
     ...build,
     gm: { ...gmOf(build), mods: value === null ? rest : { ...rest, [key]: value } },
   } satisfies LedgerBuild;
+}
+/** The build's own starting XP budget (house decision #244); none removes the key, which is the book's number. */
+export function setBudget({ build, value }: { build: LedgerBuild; value: number | undefined }): LedgerBuild {
+  const { budget: _was, ...rest } = build;
+  return value === undefined ? rest : { ...rest, budget: value };
 }
 const gearOf = (b: LedgerBuild) => gmOf(b).gear ?? {};
 export const toggleGmGearRemove = ({ build, name }: { build: LedgerBuild; name: string }): LedgerBuild => ({

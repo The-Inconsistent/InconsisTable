@@ -12,8 +12,8 @@ import { ActorPictureField } from "@/components/ui/actor-picture-field/actor-pic
 import { LocaleSwitch } from "@/components/ui/locale-switch/locale-switch";
 import { ThemeSwitch } from "@/components/ui/theme-switch/theme-switch";
 import type { Send } from "@/hooks/use-table/use-table";
-import type { LedgerBuild as LedgerBuildDoc } from "@/lib/ledger/ledger";
-import { catalogueOf, gmSideOf, playOf, roomTier, startingBuild } from "@/lib/ledger/table";
+import { setBudget, type LedgerBuild as LedgerBuildDoc } from "@/lib/ledger/ledger";
+import { catalogueOf, gmSideOf, playOf, roomBudget, roomTier, startingBuild } from "@/lib/ledger/table";
 
 import { LedgerOverrides } from "./components/ledger-overrides/ledger-overrides";
 import { SaveToLibrary } from "./components/save-to-library/save-to-library";
@@ -113,7 +113,8 @@ function LedgerForm({ campaignId, ruleset, actor, me, send, campaign, catalogue,
   const tier = roomTier({ ruleset, campaign });
   const gm = gmSideOf({ me, kind: actor.kind });
   // What the builder starts from; a character brought from the library starts it again from that one (`n` remounts it).
-  const [seed, setSeed] = useState(() => ({ n: 0, initial: startingBuild({ ledger: actor.ledger, tier }) }));
+  const budget = roomBudget({ ruleset, campaign });
+  const [seed, setSeed] = useState(() => ({ n: 0, initial: startingBuild({ ledger: actor.ledger, tier, budget }) }));
   // A made character is in play (house decision #64): the builder prices purchases against the XP it earned.
   const play = useMemo(() => playOf({ ruleset, actor, campaign }), [ruleset, actor, campaign]);
   const actorId = actor.id;
@@ -132,7 +133,9 @@ function LedgerForm({ campaignId, ruleset, actor, me, send, campaign, catalogue,
   // IMPORT FROM LIBRARY: the copy kept as this seat's draft through the room's own build.save, then built from.
   const handleLoad = async (next: LedgerBuildDoc) => {
     const r = await save(JSON.stringify(next), true);
-    if (r.ok) setSeed((was) => ({ n: was.n + 1, initial: next }));
+    // The server stamps a copy that is not the GM's with the room's budget, whatever the library's said.
+    const stamped = gm ? next.budget : budget;
+    if (r.ok) setSeed((was) => ({ n: was.n + 1, initial: setBudget({ build: next, value: stamped }) }));
     return r;
   };
   return (
@@ -148,7 +151,7 @@ function LedgerForm({ campaignId, ruleset, actor, me, send, campaign, catalogue,
       )}
       <SharedForm
         key={seed.n}
-        {...{ params, catalogue, tier, play, gm, step, save }}
+        {...{ params, catalogue, tier, roomBudget: budget, play, gm, step, save }}
         initial={seed.initial}
         onSaved={() => router.push(`/c/${campaignId}`)}
         lastStep={<ActorPictureField campaignId={campaignId} actor={actor} send={send} className="stack" />}

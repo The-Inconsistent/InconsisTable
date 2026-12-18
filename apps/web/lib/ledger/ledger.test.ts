@@ -193,6 +193,15 @@ test("picking an archetype starts over, keeping the Tier, the GM's part and the 
     gm: { approved: ["x"] },
     languages: { picks: ["trade-tongue"] },
   });
+  // The starting XP stays too (house decision #244).
+  assert.equal(pickArchetype({ build: { ...built, budget: 50 }, id: "wayfarer" }).budget, 50);
+  assert.equal(startAdvanced({ build: { ...built, budget: 50 } }).budget, 50);
+  assert.deepEqual(pickArchetype({ build: built, id: "wayfarer" }), {
+    tier: 1,
+    archetypeId: "wayfarer",
+    gm: { approved: ["x"] },
+    languages: { picks: ["trade-tongue"] },
+  });
   const adv = startAdvanced({ build: built });
   assert.deepEqual(adv.advanced, { wargear: [] });
   assert.equal(adv.archetypeId, undefined);

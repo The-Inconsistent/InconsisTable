@@ -28,8 +28,24 @@ export function SettingsMenu() {
     };
   }, []);
 
+  // On opening, the card stays on the screen: under the button's right edge where it fits, else moved in from the edge
+  // (a phone's band wraps the button to the left, where a right-aligned card would run off it).
+  const handleToggle = () => {
+    const el = menu.current;
+    const pop = el?.querySelector<HTMLElement>(".menu-pop");
+    if (!el?.open || !pop) return;
+    pop.style.removeProperty("left");
+    pop.style.removeProperty("right");
+    const box = el.getBoundingClientRect();
+    const edge = 8;
+    const left = Math.min(Math.max(box.right - pop.offsetWidth, edge), window.innerWidth - edge - pop.offsetWidth);
+    if (left === box.right - pop.offsetWidth) return;
+    pop.style.left = `${left - box.left}px`;
+    pop.style.right = "auto";
+  };
+
   return (
-    <details ref={menu} className="menu">
+    <details ref={menu} className="menu" onToggle={handleToggle}>
       <summary className="btn" aria-label={t("label")}>
         <span aria-hidden="true">⋯</span>
       </summary>

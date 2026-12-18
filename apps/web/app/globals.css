@@ -842,6 +842,10 @@ fieldset {
 .menu > summary::-webkit-details-marker {
   display: none;
 }
+/* Open, the band rises over the sticky strip under it (z-index 4) and the bottom tabs (5), so the card is never covered. */
+.band:has(.menu[open]) {
+  z-index: 6;
+}
 .menu-pop {
   position: absolute;
   top: calc(100% + 8px);
@@ -850,6 +854,7 @@ fieldset {
   display: grid;
   gap: 8px;
   min-width: 168px;
+  max-width: calc(100vw - 16px);
   transition:
     opacity var(--dur-quick) var(--ease-out),
     translate var(--dur-move) var(--ease-out);

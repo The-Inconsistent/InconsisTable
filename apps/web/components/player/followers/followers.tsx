@@ -65,7 +65,9 @@ export function Followers(props: FollowersProps) {
           </article>
         ))}
       </div>
-      {opened && <PackEntrySheet opened={opened} ruleset={ruleset} campaignId={campaignId} onClose={close} />}
+      {opened && (
+        <PackEntrySheet opened={opened} ruleset={ruleset} campaignId={campaignId} campaign={campaign} onClose={close} />
+      )}
     </section>
   );
 }

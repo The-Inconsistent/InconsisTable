@@ -288,6 +288,7 @@ export function EntryEditor(props: EntryEditorProps) {
             known={known}
             entries={entries}
             onOpenEntry={onOpenEntry}
+            campaign={campaign}
           />
         )}
         {draft.layout !== undefined && (

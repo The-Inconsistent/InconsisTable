@@ -309,7 +309,7 @@ export function Creatures({ campaignId, send, state, ruleset, entries }: Creatur
         <div className="card">
           <strong>{picked.name}</strong>
           <div className="row">
-            {cardRules && <PrintCreature entry={picked} ruleset={cardRules} />}
+            {cardRules && <PrintCreature entry={picked} ruleset={cardRules} campaign={state.campaign.fields} />}
             <CreatureWrite picked={picked} onWrite={handleWrite} />
           </div>
           <div className="row">

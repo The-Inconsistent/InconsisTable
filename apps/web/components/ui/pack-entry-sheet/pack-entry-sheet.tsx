@@ -9,6 +9,7 @@ import { NamedLines } from "@/components/ui/named-lines/named-lines";
 import type { OpenedEntry } from "@/hooks/use-pack-entry/use-pack-entry";
 import { summaryOf } from "@/lib/builder/builder";
 import { isLines, linesOf } from "@/lib/creature-lines/creature-lines";
+import { placedBody } from "@/lib/spawn/spawn";
 
 import { PartNames } from "./part-names";
 
@@ -17,17 +18,20 @@ type PackEntrySheetProps = {
   ruleset: Ruleset | null;
   /** The room whose rules read names the entry's parts; null where nothing is read. */
   campaignId: string | null;
+  /** The campaign's values, which some of a creature's numbers follow (house decision #243). */
+  campaign: Readonly<Record<string, string | number | boolean>> | undefined;
   onClose: () => void;
 };
 
 // One pack entry, opened from a codex entry's ref field: its name, type, level and page, its summary, and the values of
 // the fields this seat's manifest declares for its type. It rises from the bottom and leaves the table in reach.
-export function PackEntrySheet({ opened, ruleset, campaignId, onClose }: PackEntrySheetProps) {
+export function PackEntrySheet({ opened, ruleset, campaignId, campaign, onClose }: PackEntrySheetProps) {
   const t = useTranslations("entryFields");
   const { entry } = opened;
   const def = entry ? ruleset?.entities.find((e) => e.id === entry.type) : undefined;
+  const body = entry ? placedBody({ ruleset, type: entry.type, body: entry.body, campaign }) : {};
   const rows = Object.entries(def?.fields ?? {}).flatMap(([id, field]) => {
-    const value = entry && Object.hasOwn(entry.body, id) ? entry.body[id] : undefined;
+    const value = Object.hasOwn(body, id) ? body[id] : undefined;
     const items = Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : null;
     const parts = field.type === "list" ? field.parts : undefined;
     const row = { id, label: field.label, parts, lines: isLines(field) ? linesOf(items) : null, keys: items ?? [] };

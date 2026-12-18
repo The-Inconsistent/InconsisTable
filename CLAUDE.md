@@ -152,6 +152,9 @@ These are binding: follow them when writing code and use them when reviewing.
 - **Multi-file investigation:** the `codebase-navigator` agent.
 - **Delegating planned work:** the `plan-executor` agent (Sonnet, effort medium), prompted with the `delegate` skill.
 - **Open engine choices:** `docs/house-decisions.md`.
+- **Research before building:** for unfamiliar or complex features, research existing open-source projects on GitHub
+  before implementing. Compare their approaches, architecture, licenses, and trade-offs. Choose the most suitable
+  solution for the current project instead of reinventing the wheel.
 
 ## Git
 

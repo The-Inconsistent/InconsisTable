@@ -162,9 +162,11 @@ These are binding: follow them when writing code and use them when reviewing.
 The trunk is `main`. Work happens on a branch and lands through a pull request.
 
 Actions minutes are scarce (a free plan, shared with the organisation's other private repos), so CI
-(`.github/workflows/ci.yml`) skips draft pull requests and changes that touch only documents, and a newer push cancels
-the older run. Open a pull request, or a stack of them, as drafts; run `bun run test:go` and `bun run test:smoke`
-locally; mark it ready when CI should run. Push once, not after every commit.
+(`.github/workflows/ci.yml`) runs on `main` and by hand only: never for a pull request, never for a change that touches
+only documents, and a newer push cancels the older run. A pull request is checked locally before it merges: run
+`bun run test:go` and `bun run test:smoke` (and `bun run test:e2e` for a change to the web). To check a branch on
+GitHub anyway, run the workflow by hand on it (`gh workflow run ci.yml --ref <branch>`). Push once, not after every
+commit.
 
 ## Agent skills
 

@@ -2,14 +2,12 @@ name: CI
 
 # Actions minutes are scarce (a free plan, shared by the organisation's private repos), so a run happens only when it
 # can tell us something:
+# - not for a pull request: one is checked locally and merged at once, so its run gated nothing and cost as much as
+#   the run on main (to check a branch here anyway, run this workflow by hand on it);
 # - not for a change that touches only documents;
-# - not for a draft pull request (a stack is opened as drafts and checked locally; marking one ready runs it);
-# - and a newer push to the same pull request, or to main, cancels the run of the older one, so merging a stack of
-#   pull requests checks and publishes its last commit once instead of every commit.
+# - and a newer push to main cancels the run of the older one, so merging a stack of pull requests checks and
+#   publishes its last commit once instead of every commit.
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore: ["docs/**", "**/*.md", ".claude/**"]
   push:
     branches: [main]
     paths-ignore: ["docs/**", "**/*.md", ".claude/**"]
@@ -25,7 +23,6 @@ env:
 
 jobs:
   check:
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -111,11 +108,9 @@ jobs:
         if: failure()
         run: cat "$RUNNER_TEMP/api.log"
 
-  # The browser suite (apps/e2e): the web built for production against a fresh api and database. It costs a next build
-  # and a browser, so it runs on main and by hand only; a pull request runs it locally (`bun run test:e2e`).
+  # The browser suite (apps/e2e): the web built for production against a fresh api and database.
   e2e:
     needs: check
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -213,7 +208,7 @@ jobs:
   # no image of a failing commit exists. Pin the stack to a sha-<short> tag, never to main.
   publish:
     needs: check
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main'
     concurrency:
       group: publish-ghcr
       cancel-in-progress: false

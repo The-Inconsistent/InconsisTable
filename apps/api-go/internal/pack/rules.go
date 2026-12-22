@@ -35,22 +35,24 @@ var rulesQuery = schema.Object(
 	schema.Opt("key", schema.Array(schema.String().Min(1).Max(120)).Max(maxRulesKeys)),
 	// follower finds the stat block of a codex entry that follows a character (house decision #231).
 	schema.Opt("follower", schema.UUID()),
+	// ally finds what an ally's strikes read of its own lists, for the player who runs it (house decision #245).
+	schema.Opt("ally", schema.UUID()),
 	schema.Def("limit", schema.Int().Min(1).Max(maxRulesPage), float64(defaultRulesPage)),
 	schema.Def("offset", schema.Int().Min(0), float64(0)),
 )
 
 // RulesQuery is the filter and page of a rules read.
 type RulesQuery struct {
-	Type, Q, Follower string
-	Keys              []string
-	Limit, Offset     int
+	Type, Q, Follower, Ally string
+	Keys                    []string
+	Limit, Offset           int
 }
 
 // parseRulesQuery reads the query string the way z.coerce.number() did: a number written in text is a number.
 func parseRulesQuery(r *http.Request) (RulesQuery, error) {
 	raw := map[string]any{}
 	q := r.URL.Query()
-	for _, key := range []string{"type", "q", "follower"} {
+	for _, key := range []string{"type", "q", "follower", "ally"} {
 		if q.Has(key) {
 			raw[key] = q.Get(key)
 		}
@@ -86,6 +88,10 @@ func parseRulesQuery(r *http.Request) (RulesQuery, error) {
 		result.Keys = append(result.Keys, key.(string))
 	}
 	result.Follower, _ = parsed["follower"].(string)
+	result.Ally, _ = parsed["ally"].(string)
+	if result.Follower != "" && result.Ally != "" {
+		return RulesQuery{}, core.Refuse(http.StatusBadRequest, "badRequest", cs.Params{"detail": "follower or ally, not both"})
+	}
 	return result, nil
 }
 
@@ -163,7 +169,10 @@ type Rules struct {
 //   - the one exception (house decision #231, the owner's of 2026-12-09): `follower` names a codex entry that follows a
 //     character, and the seat holding that character is served the entry's stat block whatever its visibility. The
 //     side that reads GM notes is served it as any entry; any other seat nothing, so no seat learns what a `gm` field
-//     names.
+//     names;
+//   - and one more (house decision #245): `ally` names an actor, and the seat whose character runs it (#230) is served,
+//     whatever their visibility, the entries its strikes' list means name, by the keys its own lists hold. The side
+//     that reads GM notes is served the same as any entries; any other seat nothing.
 func ReadRules(ctx context.Context, conn core.Conn, c cs.Ctx, query RulesQuery) (*Rules, error) {
 	out := &Rules{Packs: []rulesPack{}, Entries: []rulesEntry{}}
 	var versionID, slug, version string
@@ -253,6 +262,22 @@ func ReadRules(ctx context.Context, conn core.Conn, c cs.Ctx, query RulesQuery) 
 			args[1] = []string{"public", "party", "gm"}
 		}
 	}
+	if query.Ally != "" {
+		types, keys, runs, err := allyMeans(ctx, conn, c, rules, query.Ally)
+		if err != nil {
+			return nil, err
+		}
+		if len(keys) == 0 || (!runs && !view.SightOf(c).Secrets) {
+			return out, nil
+		}
+		// The caller's type, q and key narrow these pairs below, never widen them.
+		args = append(args, types, keys)
+		where += fmt.Sprintf(" AND (pack_entry.type, pack_entry.key) IN (SELECT * FROM unnest($%d::text[], $%d::text[]))",
+			len(args)-1, len(args))
+		if runs {
+			args[1] = []string{"public", "party", "gm"}
+		}
+	}
 	if query.Type != "" {
 		args = append(args, query.Type)
 		where += fmt.Sprintf(" AND pack_entry.type = $%d", len(args))
@@ -295,6 +320,54 @@ func ReadRules(ctx context.Context, conn core.Conn, c cs.Ctx, query RulesQuery) 
 		out.Entries = append(out.Entries, e)
 	}
 	return out, entries.Err()
+}
+
+// allyMeans is what the actor's strikes read of its own lists (house decision #245): each (entry type, key) pair a
+// `list` means of a strike for its type names in a field it holds, and whether this seat holds the character that runs
+// it in the running fight (house decision #230). Nothing for an actor of another room.
+func allyMeans(ctx context.Context, conn core.Conn, c cs.Ctx, rules *engine.Ruleset, actorID string) (types, keys []string, runs bool, err error) {
+	if rules == nil {
+		return nil, nil, false, nil
+	}
+	var entity string
+	var controller *string
+	err = conn.QueryRow(ctx, `SELECT a.entity_type, (SELECT cb.controller_actor_id::text FROM combatant cb
+			JOIN encounter e ON e.id = cb.encounter_id WHERE cb.actor_id = a.id AND e.campaign_id = a.campaign_id AND e.active
+			LIMIT 1)
+		FROM actor a WHERE a.id = $1 AND a.campaign_id = $2`, actorID, c.CampaignID).Scan(&entity, &controller)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil, false, nil
+	}
+	if err != nil {
+		return nil, nil, false, err
+	}
+	// The entry types each of the actor's fields names, for the strikes its type takes.
+	named := map[string][]string{}
+	for _, s := range rules.Strikes {
+		if s.Entities != nil && !slices.Contains(*s.Entities, entity) {
+			continue
+		}
+		for _, m := range s.Means {
+			if m.From == "list" && !slices.Contains(named[m.Field], m.Entry) {
+				named[m.Field] = append(named[m.Field], m.Entry)
+			}
+		}
+	}
+	rows, err := conn.Query(ctx, `SELECT f.field_id, f.text_value FROM actor_field f JOIN actor a ON a.id = f.actor_id
+		WHERE a.id = $1 AND a.campaign_id = $2 AND f.text_value IS NOT NULL`, actorID, c.CampaignID)
+	if err != nil {
+		return nil, nil, false, err
+	}
+	var field, value string
+	if _, err := pgx.ForEachRow(rows, []any{&field, &value}, func() error {
+		for _, entry := range named[field] {
+			types, keys = append(types, entry), append(keys, value)
+		}
+		return nil
+	}); err != nil {
+		return nil, nil, false, err
+	}
+	return types, keys, controller != nil && slices.Contains(view.HeldBy(c), *controller), nil
 }
 
 // Rules is GET /api/campaigns/{id}/rules: the room's pinned ruleset and attached pack entries, filtered for the

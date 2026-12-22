@@ -7,7 +7,17 @@ import type { Ruleset } from "@inconsistable/rules-engine";
 
 import type { RulesEntry } from "@/lib/library/library";
 
-import { allyLine, followersOf, followerUrl, followsLine, isMine, phoneRow, readFollower, runsOf } from "./runs.ts";
+import {
+  allyLine,
+  followersOf,
+  followerUrl,
+  followsLine,
+  isMine,
+  phoneRow,
+  readFollower,
+  runsOf,
+  meansUrls,
+} from "./runs.ts";
 
 const cb = (id: string, over: Partial<Combatant> = {}): Combatant => ({
   id,
@@ -116,4 +126,10 @@ test("a follower's stat block is the one entry the route answers; nothing when i
   assert.equal(await readFollower({ url: "/c", read: refused }), null);
   // Read once per URL.
   assert.equal(await readFollower({ url: "/a", read: async () => [] }), block);
+});
+
+test("an ally's means are asked for as any seat and by the ally", () => {
+  const url = "/api/campaigns/c/rules?type=gear&limit=5";
+  assert.deepEqual(meansUrls({ campaignId: "c", type: "gear", limit: 5 }), [url]);
+  assert.deepEqual(meansUrls({ campaignId: "c", type: "gear", limit: 5, allyId: "a" }), [url, `${url}&ally=a`]);
 });

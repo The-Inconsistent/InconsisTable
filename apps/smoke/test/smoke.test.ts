@@ -7861,6 +7861,146 @@ test("character library: create, autosave, into a room and back, another user re
 
 // House decisions #173 and #174 on the invented sides fixture: an immunity and a reminder read only on creatures, a
 // warded creature's notice with the number its hit calls for, and the chapter in its checklist step.
+// House decision #245 on the invented sides fixture, a creature given claws (gear entries the pack keeps `gm`), a claw
+// strike and a `party` spawn option.
+test("a party spawn option's numbers reach a phone, and an ally's runner is served the ally's weapons (#342)", async () => {
+  const ownerDevice = await device("owner-Claws");
+  const me = caller(ownerDevice);
+  const party = "party" as const;
+  const manifest = {
+    ...SAMPLE_SKIRMISH,
+    entities: SAMPLE_SKIRMISH.entities.map((e) =>
+      e.id === "creature"
+        ? {
+            ...e,
+            fields: {
+              ...e.fields,
+              vigor: { type: "int" as const, label: "Vigor", visibility: party },
+              claws: { type: "list" as const, label: "Claws", visibility: party },
+            },
+            derived: [
+              ...(e.derived ?? []),
+              {
+                id: "reach",
+                label: "Reach",
+                expr: "has(vigor) ? vigor * 2 : 0",
+                visibility: party,
+                cite: "Sample p.9",
+              },
+            ],
+          }
+        : e,
+    ),
+    strikes: [
+      {
+        id: "claw",
+        label: "Claw",
+        cite: "Sample p.9",
+        entities: ["creature"],
+        means: [{ from: "list" as const, field: "claws", entry: "gear" }],
+        pool: { label: "Dice", expr: "1", cite: "Sample p.9" },
+        beat: { label: "Guard", expr: "1", cite: "Sample p.9" },
+        outcomes: [{ id: "hit", label: "Hit", when: "true", cite: "Sample p.9" }],
+      },
+    ],
+    spawn: {
+      options: [
+        {
+          id: "towering",
+          label: "Towering",
+          cite: "Sample p.9",
+          entities: ["creature"],
+          visibility: party,
+          effects: [{ path: "vigor", mode: "add" as const, value: "3" }],
+        },
+      ],
+    },
+  };
+  const claw = (key: string, type: string, body: Record<string, unknown>) => ({
+    key,
+    type,
+    name: key,
+    tags: [],
+    cite: "Sample p.9",
+    visibility: "gm" as const,
+    body,
+  });
+  const rs = await me.post<RulesetReply>("/rulesets", manifest);
+  const pk = await me.post<PackReply>("/packs", {
+    ...SAMPLE_SKIRMISH_PACK,
+    entries: [
+      claw("test-ogre", "creature", {
+        name: "Ogre",
+        level: 1,
+        "attr.str": 10,
+        "attr.dex": 10,
+        "attr.con": 10,
+        guard: 10,
+        vigor: 4,
+        claws: ["test-hook"],
+      }),
+      claw("test-hook", "gear", { weight: 1 }),
+      claw("test-spare", "gear", { weight: 1 }),
+    ],
+  });
+  assert.deepEqual([rs.status, pk.status], [201, 201]);
+  const room = async (name: string) => {
+    const made = await me.post<{ campaignId: string }>("/campaigns", { name, rulesetVersionId: rs.body.versionId });
+    const { campaignId } = made.body;
+    const owner = connect({ auth: { campaignId, cookie: ownerDevice } });
+    await owner.until(() => true);
+    ok(await owner.send({ type: "campaign.attachPack", packVersionId: pk.body.versionId }));
+    ok(await owner.send({ type: "session.start" }));
+    ok(await owner.send({ type: "encounter.start" }));
+    return { campaignId, owner };
+  };
+  const spawn = (owner: ReturnType<typeof connect>, more: Record<string, unknown>) =>
+    owner.send({
+      type: "actor.spawn",
+      packVersionId: pk.body.versionId,
+      key: "test-ogre",
+      count: 1,
+      name: "Ogre",
+      ...more,
+    } as ActionInput);
+
+  const { campaignId, owner } = await room("Claws");
+  const anaDevice = await seatPlayer(owner, "ana-Claws");
+  const boDevice = await seatPlayer(owner, "bo-Claws");
+  const ana = connect({ auth: { campaignId, cookie: anaDevice } });
+  const cast = await owner.until((x) => x.actors.some((a) => a.name === "ana-Claws"));
+  const anaCharacter = cast.actors.find((a) => a.name === "ana-Claws")!.id;
+  ok(await spawn(owner, { options: ["towering"], side: "wardens", visibility: "full", controllerId: anaCharacter }));
+  const seen = await ana.until((x) => x.actors.some((a) => a.name === "Ogre"));
+  const ogre = seen.actors.find((a) => a.name === "Ogre")!;
+  assert.equal(ogre.derived.reach, 14, "4 + 3, doubled");
+  assert.equal(ogre.spawnOptions, undefined);
+
+  // The ally's claws are `gm`: served to the phone that runs it by the ally's id, and to the GM, to nobody else.
+  const asked = `/campaigns/${campaignId}/rules?type=gear&ally=${ogre.id}`;
+  const served = async (cookie: string, path = asked) => keysOf((await caller(cookie).get<RulesReply>(path)).body);
+  assert.deepEqual(await served(anaDevice), ["test-hook"]);
+  assert.deepEqual(await served(anaDevice, `/campaigns/${campaignId}/rules?type=gear`), []);
+  assert.deepEqual(await served(anaDevice, `${asked}&key=test-spare`), [], "a key the ally does not hold");
+  assert.deepEqual(await served(anaDevice, `/campaigns/${campaignId}/rules?type=creature&ally=${ogre.id}`), []);
+  assert.deepEqual(await served(boDevice), []);
+  assert.deepEqual(await served(ownerDevice), ["test-hook"]);
+  const screenToken = ok(await owner.send({ type: "screen.issue" })).token!;
+  const tv = await get(asked, { cookie: `it_token=${screenToken}` });
+  assert.deepEqual(keysOf((await tv.json()) as RulesReply), []);
+  const rules = await caller(anaDevice).get<RulesReply>(`/campaigns/${campaignId}/rules?limit=1`);
+  assert.ok(!JSON.stringify(rules.body.ruleset).includes("Towering"), "the phone is not told what an option is");
+
+  // An ally of another room, run by nobody here: nothing, the GM of both rooms included.
+  const away = await room("Claws away");
+  ok(await spawn(away.owner, { side: "wardens" }));
+  const there = await away.owner.until((x) => x.actors.some((a) => a.name === "Ogre"));
+  const foreign = `/campaigns/${campaignId}/rules?type=gear&ally=${there.actors.find((a) => a.name === "Ogre")!.id}`;
+  assert.deepEqual(await served(anaDevice, foreign), []);
+  assert.deepEqual(await served(ownerDevice, foreign), []);
+  for (const c of [owner, ana, away.owner]) c.socket.close();
+});
+
 test("sides fixture: immunity and reminders by actor type, a rising notice's number (#174)", async () => {
   const ownerDevice = await device("owner-Warded");
   const me = caller(ownerDevice);

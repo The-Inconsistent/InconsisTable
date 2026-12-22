@@ -1,10 +1,11 @@
 package engine
 
 import (
-	"encoding/json"
 	"reflect"
 	"slices"
 	"testing"
+
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/vectortest"
 )
 
 // The World twin against packages/rules-engine/src/world.ts (vectors/world.ts).
@@ -41,14 +42,8 @@ type worldVectorFile struct {
 
 func loadWorldVectors(t *testing.T) worldVectorFile {
 	t.Helper()
-	raw, err := readVectors()
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v worldVectorFile
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	if len(v.Worlds.Cases) == 0 {
 		t.Fatal("no World vectors")
 	}

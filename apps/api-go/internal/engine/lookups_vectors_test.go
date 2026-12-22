@@ -1,9 +1,10 @@
 package engine
 
 import (
-	"encoding/json"
 	"reflect"
 	"testing"
+
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/vectortest"
 )
 
 // Typed results read on a lookup and applied to a target (house decision #87), against what TypeScript answered.
@@ -45,14 +46,8 @@ func planJSON(read *LookupRead, steps []LookupStep, refused *LookupRefusal) any 
 }
 
 func TestLookupsMatchTypeScript(t *testing.T) {
-	raw, err := readVectors()
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v lookupVectorFile
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	if len(v.Lookups) == 0 {
 		t.Fatal("no lookup vectors, so this test would prove nothing")
 	}

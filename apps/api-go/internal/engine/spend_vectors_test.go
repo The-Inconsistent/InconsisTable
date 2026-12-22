@@ -1,11 +1,12 @@
 package engine
 
 import (
-	"encoding/json"
 	"fmt"
 	"reflect"
 	"slices"
 	"testing"
+
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/vectortest"
 )
 
 // Spends and op input keys against packages/rules-engine/src/spend.ts and registry.ts (house decision #84).
@@ -29,14 +30,8 @@ type spendVectorFile struct {
 
 func loadSpendVectors(t *testing.T) spendVectorFile {
 	t.Helper()
-	raw, err := readVectors()
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v spendVectorFile
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	if len(v.Spends.Cases) == 0 || len(v.OpInputKeys) == 0 {
 		t.Fatal("no spend vectors, so this test would prove nothing")
 	}

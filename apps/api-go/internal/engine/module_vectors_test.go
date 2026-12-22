@@ -1,18 +1,15 @@
 package engine
 
 import (
-	"encoding/json"
 	"reflect"
 	"slices"
 	"testing"
+
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/vectortest"
 )
 
 // The game module twin against packages/rules-engine/src/module.ts (vectors/module.ts).
 func TestModulesMatchTypeScript(t *testing.T) {
-	raw, err := readVectors()
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v struct {
 		Modules struct {
 			MaxBytes int `json:"maxBytes"`
@@ -26,9 +23,7 @@ func TestModulesMatchTypeScript(t *testing.T) {
 			} `json:"cases"`
 		} `json:"modules"`
 	}
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	m := v.Modules
 	if m.MaxBytes != MaxModuleBytes || m.MaxPacks != MaxModulePacks {
 		t.Errorf("caps: want %d bytes and %d packs, got %d and %d", m.MaxBytes, m.MaxPacks, MaxModuleBytes, MaxModulePacks)

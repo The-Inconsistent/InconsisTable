@@ -3,13 +3,13 @@ package table
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core/dbtest"
 	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/vectortest"
 )
 
 // XP given to one character at any time (house decision #233), on the invented ledger ruleset (award.max 50, an XP
@@ -196,16 +196,10 @@ func TestUndoTakesAnAwardBackWithItsXPAndTakeBackWorksBetweenSessions(t *testing
 // secondShape is SAMPLE_D20_HAND as the vectors carry it, with an award of 1 to 30 and a notice crossed on the XP field.
 func secondShape(t *testing.T) string {
 	t.Helper()
-	raw, err := os.ReadFile("../engine/testdata/vectors.json")
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v struct {
 		Manifests []map[string]any `json:"manifests"`
 	}
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	for _, m := range v.Manifests {
 		if m["id"] != "sample-d20-hand" {
 			continue

@@ -6,16 +6,13 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/vectortest"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/schema"
 )
 
 // Packs with catalogue records (house decision #62). Inputs are read in the order TypeScript wrote them, and each
 // record answered is compared as text, so the key order the ledger builder reads is held equal too.
 func TestLedgerPacksMatchTypeScript(t *testing.T) {
-	raw, err := readVectors()
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v struct {
 		LedgerPacks struct {
 			Rulesets []any `json:"rulesets"`
@@ -30,9 +27,7 @@ func TestLedgerPacksMatchTypeScript(t *testing.T) {
 			} `json:"cases"`
 		} `json:"ledgerPacks"`
 	}
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	if len(v.LedgerPacks.Cases) == 0 {
 		t.Fatal("no ledger pack vectors, so this test would prove nothing")
 	}

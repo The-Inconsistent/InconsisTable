@@ -1,18 +1,15 @@
 package engine
 
 import (
-	"encoding/json"
 	"reflect"
 	"testing"
+
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/vectortest"
 )
 
 // The helpers the api's turn plan reads, against what TypeScript answers (vectors/generate.ts seatVectors and
 // poolSizeVectors).
 func TestSeatHelpersAndPoolSizeMatchTypeScript(t *testing.T) {
-	raw, err := readVectors()
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v struct {
 		Seats []struct {
 			Order       []string `json:"order"`
@@ -26,9 +23,7 @@ func TestSeatHelpersAndPoolSizeMatchTypeScript(t *testing.T) {
 			Pool, Modifier, Size float64
 		} `json:"poolSizes"`
 	}
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	if len(v.Seats) == 0 || len(v.PoolSizes) == 0 {
 		t.Fatal("no seat or pool size vectors")
 	}

@@ -1,9 +1,10 @@
 package engine
 
 import (
-	"encoding/json"
 	"reflect"
 	"testing"
+
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/vectortest"
 )
 
 // Strikes against packages/rules-engine/src/strike.ts (house decision #99).
@@ -25,14 +26,8 @@ type strikeVectorFile struct {
 }
 
 func TestPlanStrikeMatchesTypeScript(t *testing.T) {
-	raw, err := readVectors()
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v strikeVectorFile
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	if len(v.Strikes.Cases) == 0 {
 		t.Fatal("no strike vectors, so this test would prove nothing")
 	}

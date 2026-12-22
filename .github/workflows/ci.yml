@@ -44,7 +44,7 @@ jobs:
       # Most merges touch only the web, and the Go tests and the smoke suite would then test what the last green run
       # tested (they are over half of this job). The diff is taken from that run's commit, not from the previous push:
       # a newer push cancels an older run, which has then tested nothing. Any doubt (no green run, a commit that is
-      # gone, a run by hand) tests everything.
+      # gone, a run by hand) tests everything. --no-renames: a file moved into the web still lists the path it left.
       - name: Does this change reach the api?
         id: scope
         env:
@@ -55,7 +55,7 @@ jobs:
             base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" \
               --jq '.workflow_runs[0].head_sha // empty') || base=
             if [ -n "$base" ] && git fetch --quiet --no-tags --depth=1 origin "$base" &&
-              changed=$(git diff --name-only "$base" HEAD); then
+              changed=$(git diff --name-only --no-renames "$base" HEAD); then
               api=$(printf '%s\n' "$changed" | .github/scripts/api-scope.sh) || api=true
               echo "Since the last green run ($base): $(printf '%s\n' "$changed" | grep -c .) files changed"
             fi

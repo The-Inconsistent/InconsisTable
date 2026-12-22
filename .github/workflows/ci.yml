@@ -28,6 +28,7 @@ jobs:
     permissions:
       contents: read
       packages: read
+      actions: read # the scope step asks which commit the last green run tested
     services:
       postgres:
         image: postgres:18
@@ -40,6 +41,28 @@ jobs:
           --health-cmd "pg_isready -U it" --health-interval 2s --health-retries 15
     steps:
       - uses: actions/checkout@v4
+      # Most merges touch only the web, and the Go tests and the smoke suite would then test what the last green run
+      # tested (they are over half of this job). The diff is taken from that run's commit, not from the previous push:
+      # a newer push cancels an older run, which has then tested nothing. Any doubt (no green run, a commit that is
+      # gone, a run by hand) tests everything.
+      - name: Does this change reach the api?
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api=true
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" \
+              --jq '.workflow_runs[0].head_sha // empty') || base=
+            if [ -n "$base" ] && git fetch --quiet --no-tags --depth=1 origin "$base" &&
+              changed=$(git diff --name-only "$base" HEAD); then
+              api=$(printf '%s\n' "$changed" | .github/scripts/api-scope.sh) || api=true
+              echo "Since the last green run ($base): $(printf '%s\n' "$changed" | grep -c .) files changed"
+            fi
+          fi
+          [ "$api" = false ] || api=true
+          echo "The Go tests and the smoke suite run: $api"
+          echo "api=$api" >> "$GITHUB_OUTPUT"
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.3.14
@@ -51,6 +74,7 @@ jobs:
       - run: bun run format:check
       - run: bun run test
       - uses: actions/setup-go@v5
+        if: steps.scope.outputs.api == 'true'
         with:
           go-version-file: apps/api-go/go.mod
           # The Go step is more than half of this job when it compiles from nothing; the module and build caches are
@@ -60,6 +84,7 @@ jobs:
       # The workflow's own token reads only this repository. The InconsisID reader app mints one that reads InconsisID
       # only, for an hour, and owes nothing to a person's account.
       - name: Mint a token that reads InconsisID
+        if: steps.scope.outputs.api == 'true'
         id: inconsisid
         uses: actions/create-github-app-token@v2
         with:
@@ -69,8 +94,10 @@ jobs:
           repositories: InconsisID
           permission-contents: read
       - name: Let git read InconsisID
+        if: steps.scope.outputs.api == 'true'
         run: git config --global url."https://x-access-token:${{ steps.inconsisid.outputs.token }}@github.com/".insteadOf "https://github.com/"
       - name: Go engine matches the TypeScript engine, and the Go tests
+        if: steps.scope.outputs.api == 'true'
         env:
           TEST_DATABASE_URL: postgres://it:it@localhost:5435/go_test
         run: |
@@ -81,9 +108,11 @@ jobs:
       # End-to-end against the postgres service above, on the database no test has touched. The secrets are made per
       # run, so no repo secret is needed.
       - name: Generate test-only secrets
+        if: steps.scope.outputs.api == 'true'
         run: |
           echo "ADMIN_KEY=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
       - name: Start the api
+        if: steps.scope.outputs.api == 'true'
         working-directory: apps/api-go
         env:
           NODE_ENV: test
@@ -101,11 +130,12 @@ jobs:
           echo "The api did not start"
           exit 1
       - name: Smoke tests
+        if: steps.scope.outputs.api == 'true'
         env:
           DATABASE_URL: postgres://it:it@localhost:5435/it
         run: bun run test:smoke
       - name: Show the api log
-        if: failure()
+        if: failure() && steps.scope.outputs.api == 'true'
         run: cat "$RUNNER_TEMP/api.log"
 
   # The browser suite (apps/e2e): the web built for production against a fresh api and database.

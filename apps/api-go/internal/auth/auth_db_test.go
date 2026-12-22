@@ -36,3 +36,38 @@ func TestASeatSaysWhetherItsUserMayImport(t *testing.T) {
 		}
 	}
 }
+
+// The admin console sorts users by last_seen_at, so a request moves it, for a device and an account alike, but at most
+// once an hour.
+func TestARequestTouchesLastSeenAtMostOnceAnHour(t *testing.T) {
+	db := dbtest.Open(t)
+	ctx := context.Background()
+	s := &Service{DB: db}
+	device := DeviceCookie + "=" + NewSecret()
+	deviceUser, err := s.EnsureDeviceUser(ctx, device)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dropUsers(t, db, deviceUser.UserID)
+	account := link(t, db, testIssuer(), "sub-"+NewSecret())
+	dropUsers(t, db, account)
+	token := issue(t, db, account, "op-1")
+
+	for name, who := range map[string]struct{ id, cookie string }{
+		"device":  {deviceUser.UserID, device},
+		"account": {account, SessionCookie + "=" + token},
+	} {
+		for ago, touches := range map[string]bool{"59 minutes": false, "61 minutes": true} {
+			if _, err := db.Exec(ctx, `UPDATE app_user SET last_seen_at = now() - $1::text::interval WHERE id = $2`, ago, who.id); err != nil {
+				t.Fatal(err)
+			}
+			if user, err := s.DeviceUser(ctx, who.cookie); err != nil || user == nil || user.UserID != who.id {
+				t.Fatalf("%s: %+v %v", name, user, err)
+			}
+			var touched bool
+			if err := db.QueryRow(ctx, `SELECT last_seen_at > now() - interval '1 minute' FROM app_user WHERE id = $1`, who.id).Scan(&touched); err != nil || touched != touches {
+				t.Errorf("%s seen %s ago: touched %v, want %v (%v)", name, ago, touched, touches, err)
+			}
+		}
+	}
+}

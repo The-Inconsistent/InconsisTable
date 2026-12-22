@@ -105,7 +105,9 @@ func (s *Service) SessionOf(ctx context.Context, cookieHeader string) (*Session,
 		return nil, err
 	}
 	var name, role string
-	err = s.DB.QueryRow(ctx, `SELECT name, role FROM app_user WHERE id = $1`, userID).Scan(&name, &role)
+	err = s.DB.QueryRow(ctx, `WITH seen AS (UPDATE app_user SET last_seen_at = now()
+			WHERE id = $1 AND last_seen_at < now() - interval '1 hour')
+		SELECT name, role FROM app_user WHERE id = $1`, userID).Scan(&name, &role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -128,8 +130,9 @@ func (s *Service) SessionLive(ctx context.Context, tokenHash string) (bool, erro
 	return live, err
 }
 
-// DeviceUser is the caller: a signed-in session first, else the device's user. It writes nothing: it is nil for a
-// missing or malformed secret, and for a device that has no user yet (EnsureDeviceUser makes it).
+// DeviceUser is the caller: a signed-in session first, else the device's user. It makes no user: it is nil for
+// a missing or malformed secret, and for a device that has no user yet (EnsureDeviceUser makes it). Both ways touch the
+// user's last_seen_at, at most once an hour, so a request is not a write.
 func (s *Service) DeviceUser(ctx context.Context, cookieHeader string) (*User, error) {
 	session, err := s.SessionOf(ctx, cookieHeader)
 	if err != nil {
@@ -148,7 +151,9 @@ func (s *Service) DeviceUser(ctx context.Context, cookieHeader string) (*User, e
 func (s *Service) deviceUser(ctx context.Context, tokenHash string) (*User, error) {
 	var u User
 	var role string
-	err := s.DB.QueryRow(ctx, `SELECT app_user.id, app_user.name, app_user.role FROM device
+	err := s.DB.QueryRow(ctx, `WITH seen AS (UPDATE app_user SET last_seen_at = now() FROM device
+			WHERE device.token_hash = $1 AND app_user.id = device.user_id AND app_user.last_seen_at < now() - interval '1 hour')
+		SELECT app_user.id, app_user.name, app_user.role FROM device
 		JOIN app_user ON app_user.id = device.user_id WHERE device.token_hash = $1`, tokenHash).Scan(&u.UserID, &u.Name, &role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil

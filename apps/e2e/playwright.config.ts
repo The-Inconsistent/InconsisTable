@@ -21,7 +21,8 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  workers: process.env.CI ? 2 : 4,
+  // CI: the hosted runner has four cores, and the api, the web and Postgres share them with the browsers.
+  workers: process.env.CI ? 3 : 4,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: { baseURL: webUrl, trace: "retain-on-failure", screenshot: "only-on-failure" },
 });

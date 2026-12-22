@@ -194,7 +194,17 @@ func ReadRules(ctx context.Context, conn core.Conn, c cs.Ctx, query RulesQuery) 
 		if len(problems) > 0 {
 			return nil, fmt.Errorf("pinned ruleset %s no longer validates", versionID)
 		}
-		out.Ruleset = &rulesRuleset{versionID, slug, version, view.SeatManifest(manifest.Normalized, c)}
+		// The options the seat's own actors were spawned with, which its sheet names (house decision #245).
+		rows, err := conn.Query(ctx, `SELECT unnest(spawn_options) FROM actor WHERE campaign_id = $1 AND id = ANY($2::uuid[])`,
+			c.CampaignID, view.HeldBy(c))
+		if err != nil {
+			return nil, err
+		}
+		heldOptions, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			return nil, err
+		}
+		out.Ruleset = &rulesRuleset{versionID, slug, version, view.SeatManifest(manifest.Normalized, c, heldOptions...)}
 		rules = manifest
 	}
 

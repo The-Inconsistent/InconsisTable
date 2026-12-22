@@ -70,6 +70,8 @@ const VIEW_MANIFEST: RulesetInput = {
         entities: ["creature"],
         effects: [{ path: "vigor", mode: "add", value: "3" }],
       },
+      // What the companion a player holds was spawned with: its holder is served this one alone.
+      { id: "hardy", label: "Hardy", cite: "p.1", effects: [] },
     ],
   },
   spends: [
@@ -269,7 +271,12 @@ const ACTORS = [
     xpAwards: XP_AWARDS,
   }),
   actor(PC2, "pc", "Two", null, { ledger: draftOnly("two"), imageId: U(1102), imageRevealed: true }),
-  actor(PAL, "companion", "Pal", "player1", { conditions: ["staggered"], conditionTimers: [], ledger: playOnly }),
+  actor(PAL, "companion", "Pal", "player1", {
+    conditions: ["staggered"],
+    conditionTimers: [],
+    ledger: playOnly,
+    spawnOptions: ["hardy"],
+  }),
   actor(NPC, "npc", "Keeper", null, {
     entity: "creature",
     fields: { name: "K", level: 2, "attr.con": 12 },
@@ -1352,6 +1359,21 @@ const optionReaders = views.filter((v) => {
 });
 if (!optionReaders.some((v) => v.seatName === "player without" && v.manifest?.spawn === undefined))
   throw new Error("no player was checked for #245");
+
+// A seat off the GM side is served exactly the options its own actors took (house decision #245): the seat holding Pal
+// its one, a seat holding nothing no spawn block.
+const served245 = new Set<string>();
+for (const v of views) {
+  const { campaign, actors } = SNAPSHOTS.find((s) => s.name === v.snapshot)!.state as typeof STATE;
+  const { combat, codex, secrets } = sightOf({ ...v.ctx, tableMode: campaign.tableMode as Ctx["tableMode"] });
+  if (v.manifest === null || combat || codex || secrets) continue;
+  const holds =
+    v.ctx.seat.kind !== "admin" && v.ctx.seat.characterIds.includes(PAL) && actors.some((a) => a.id === PAL);
+  const ids = v.manifest.spawn?.options?.map((o) => o.id).join() ?? "none";
+  if (ids !== (holds ? "hardy" : "none")) throw new Error(`${v.snapshot}, ${v.seatName}: served the options ${ids}`);
+  served245.add(ids);
+}
+if (served245.size !== 2) throw new Error("no holder or no other seat was checked for #245");
 
 mkdirSync(dirname(VIEW_OUT), { recursive: true });
 writeFileSync(

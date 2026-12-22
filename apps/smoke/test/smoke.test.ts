@@ -7991,6 +7991,14 @@ test("a party spawn option's numbers reach a phone, and an ally's runner is serv
   const rules = await caller(anaDevice).get<RulesReply>(`/campaigns/${campaignId}/rules?limit=1`);
   assert.ok(!JSON.stringify(rules.body.ruleset).includes("Towering"), "the phone is not told what an option is");
 
+  // A seat whose own actor was spawned with an option is told that one, to name it on its sheet; set directly, as no
+  // action spawns a character into a seat.
+  await query("UPDATE actor SET spawn_options = '{towering}' WHERE id = $1", [anaCharacter]);
+  const told = async (cookie: string) =>
+    JSON.stringify((await caller(cookie).get<RulesReply>(`/campaigns/${campaignId}/rules?limit=1`)).body.ruleset);
+  assert.ok((await told(anaDevice)).includes("Towering"));
+  assert.ok(!(await told(boDevice)).includes("Towering"));
+
   // An ally of another room, run by nobody here: nothing, the GM of both rooms included.
   const away = await room("Claws away");
   ok(await spawn(away.owner, { side: "wardens" }));

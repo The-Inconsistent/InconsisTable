@@ -180,7 +180,13 @@ func TestSeatViewsMatchTypeScript(t *testing.T) {
 		// The manifest the rules route serves this seat (decision 5 of house decision #71 among the rest).
 		var manifest any
 		if ruleset != nil {
-			manifest = SeatManifest(ruleset.Ruleset.Normalized, fresh)
+			var held []string
+			for _, a := range s.State.Actors {
+				if slices.Contains(HeldBy(fresh), a.ID) {
+					held = append(held, a.SpawnOptions...)
+				}
+			}
+			manifest = SeatManifest(ruleset.Ruleset.Normalized, fresh, held...)
 		}
 		if want, have := engine.CanonicalJSON(c.Manifest), canonical(t, manifest); want != have {
 			t.Errorf("%s, %s: manifest\n want %s\n  got %s", c.Snapshot, c.SeatName, want, have)

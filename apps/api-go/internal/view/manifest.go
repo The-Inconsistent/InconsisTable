@@ -2,6 +2,7 @@ package view
 
 import (
 	"maps"
+	"slices"
 
 	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine"
@@ -14,7 +15,7 @@ import (
 // names a definition the seat may not read goes with it. The input is never written to.
 //
 // ponytail: the manifest is not split per entity kind; a co-GM with `party` or `combat` reads every definition.
-func SeatManifest(manifest map[string]any, c cs.Ctx) map[string]any {
+func SeatManifest(manifest map[string]any, c cs.Ctx, heldOptions ...string) map[string]any {
 	sight := SightOf(c)
 	out := seatCodexDefs(seatDefinitions(manifest, sight, c), sight.Secrets)
 	// The setup checklist (house decision #90) and the generators (house decision #98) are the GM's: only the side that
@@ -27,10 +28,21 @@ func SeatManifest(manifest map[string]any, c cs.Ctx) map[string]any {
 		}
 	}
 	// The spawn block is the GM side's (house decision #245): who spawns, and who writes or reads the scene lines that
-	// name an option. No other seat is sent what an option is called or does, whatever numbers it may read.
-	if _, has := out["spawn"]; has && !(sight.Combat || sight.Codex || sight.Secrets) {
+	// name an option. Another seat is sent only the options the actors it holds were spawned with (heldOptions), which
+	// its sheet names, and nothing when there are none, whatever numbers it may read.
+	if spawn, has := out["spawn"].(map[string]any); has && !(sight.Combat || sight.Codex || sight.Secrets) {
 		out = maps.Clone(out)
 		delete(out, "spawn")
+		var own []any
+		for _, item := range list(spawn["options"]) {
+			option, _ := item.(map[string]any)
+			if id, _ := option["id"].(string); slices.Contains(heldOptions, id) {
+				own = append(own, option)
+			}
+		}
+		if own != nil {
+			out["spawn"] = map[string]any{"options": own}
+		}
 	}
 	if tables, has := manifest["tables"].(map[string]any); has && !sight.Tables {
 		out = maps.Clone(out)

@@ -134,3 +134,22 @@ export function readFollower({
   blocks.set(url, found);
   return found;
 }
+
+/**
+ * The seat-scoped rules reads for the entries of one type a strike's means name. An ally's runner asks twice (house
+ * decision #245): what any seat reads, and what the ally's own lists name, which may be `gm`.
+ */
+export const meansUrls = ({
+  campaignId,
+  type,
+  limit,
+  allyId,
+}: {
+  campaignId: string;
+  type: string;
+  limit: number;
+  allyId?: string;
+}) => {
+  const url = `/api/campaigns/${encodeURIComponent(campaignId)}/rules?${new URLSearchParams({ type, limit: String(limit) })}`;
+  return allyId === undefined ? [url] : [url, `${url}&${new URLSearchParams({ ally: allyId })}`];
+};

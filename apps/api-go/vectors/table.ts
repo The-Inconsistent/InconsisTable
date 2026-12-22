@@ -17,6 +17,7 @@ import {
   HandoutLayout,
   type Seat,
 } from "../../../packages/core-schema/src/index.ts";
+import { sightOf } from "./reference/view.sight.ts";
 import { compileRuleset } from "../../../packages/rules-engine/src/compile.ts";
 import { SAMPLE_D20 } from "../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 import { SAMPLE_HARM } from "../../../packages/rules-engine/src/fixtures/sample-harm.ts";
@@ -57,6 +58,22 @@ const VIEW_MANIFEST: RulesetInput = {
       },
     },
   },
+  // A `party` spawn option (house decision #245): its effects are readable, its label and effects stay the spawning
+  // side's.
+  spawn: {
+    options: [
+      {
+        id: "towering",
+        label: "Towering",
+        cite: "p.1",
+        visibility: "party",
+        entities: ["creature"],
+        effects: [{ path: "vigor", mode: "add", value: "3" }],
+      },
+      // What the companion a player holds was spawned with: its holder is served this one alone.
+      { id: "hardy", label: "Hardy", cite: "p.1", effects: [] },
+    ],
+  },
   spends: [
     { id: "onParty", label: "On the party", cite: "p.1", cost: [cost({ pool: "luck" })] },
     { id: "onGm", label: "On the GM", cite: "p.1", cost: [cost({ pool: "menace" })] },
@@ -74,7 +91,20 @@ const VIEW_MANIFEST: RulesetInput = {
     },
     // A creature's traits are the GM's (house decision #117): a shown creature reaches every seat, its traits do not.
     ...entities.map((e) =>
-      e.id === "creature" ? { ...e, fields: { ...e.fields, traits: { type: "list" as const, label: "Traits" } } } : e,
+      e.id === "creature"
+        ? {
+            ...e,
+            fields: {
+              ...e.fields,
+              traits: { type: "list" as const, label: "Traits" },
+              vigor: { type: "int" as const, label: "Vigor", visibility: "party" as const },
+            },
+            derived: [
+              ...(e.derived ?? []),
+              { id: "reach", label: "Reach", expr: "vigor * 2", visibility: "party" as const, cite: "p.1" },
+            ],
+          }
+        : e,
     ),
     { id: "mark", label: "Mark", base: "ability", fields: {} },
   ],
@@ -241,7 +271,12 @@ const ACTORS = [
     xpAwards: XP_AWARDS,
   }),
   actor(PC2, "pc", "Two", null, { ledger: draftOnly("two"), imageId: U(1102), imageRevealed: true }),
-  actor(PAL, "companion", "Pal", "player1", { conditions: ["staggered"], conditionTimers: [], ledger: playOnly }),
+  actor(PAL, "companion", "Pal", "player1", {
+    conditions: ["staggered"],
+    conditionTimers: [],
+    ledger: playOnly,
+    spawnOptions: ["hardy"],
+  }),
   actor(NPC, "npc", "Keeper", null, {
     entity: "creature",
     fields: { name: "K", level: 2, "attr.con": 12 },
@@ -251,10 +286,12 @@ const ACTORS = [
   }),
   actor(GOB, "creature", "Goblin", null, {
     entity: "creature",
-    fields: { name: "G", level: 1, healthState: "ok", traits: ["venom"] },
+    fields: { name: "G", level: 1, healthState: "ok", traits: ["venom"], vigor: 7 },
+    // It took the `party` option (house decision #245): the numbers are read, the option is not.
+    spawnOptions: ["towering"],
     held: [...HELD, heldRecord("trait", "venom", "Venom")],
     resources: { hp: 4 },
-    derived: { maxHp: 7 },
+    derived: { maxHp: 7, reach: 14 },
     imageId: U(1103),
     // House decision #231: fielded from a codex entry, which only the GM side is told.
     codexEntryId: U(543),
@@ -1304,6 +1341,40 @@ const views = SNAPSHOTS.flatMap((snap) =>
   ),
 );
 
+// House decision #245: a seat that is told of the Goblin, shown in full, and is not on its GM side reads what its
+// `party` option changed, and its actors name the option nowhere; neither does a manifest served without the spawn
+// block (the loop below holds which seats are served it).
+const optionReaders = views.filter((v) => {
+  const goblin = v.state.actors.find((a) => a.id === GOB);
+  // Without a pinned ruleset no value is sent at all.
+  if (goblin === undefined || goblin.entity === "" || goblin.spawnOptions !== undefined) return false;
+  if (goblin.fields.vigor !== 7 || goblin.derived.reach !== 14) {
+    throw new Error(`${v.snapshot}, ${v.seatName}: the party option's numbers are not sent`);
+  }
+  const unserved = v.manifest?.spawn === undefined;
+  if (/towering/i.test(JSON.stringify(unserved ? [v.state, v.manifest] : v.state))) {
+    throw new Error(`${v.snapshot}, ${v.seatName}: the spawn option is named`);
+  }
+  return true;
+});
+if (!optionReaders.some((v) => v.seatName === "player without" && v.manifest?.spawn === undefined))
+  throw new Error("no player was checked for #245");
+
+// A seat off the GM side is served exactly the options its own actors took (house decision #245): the seat holding Pal
+// its one, a seat holding nothing no spawn block.
+const served245 = new Set<string>();
+for (const v of views) {
+  const { campaign, actors } = SNAPSHOTS.find((s) => s.name === v.snapshot)!.state as typeof STATE;
+  const { combat, codex, secrets } = sightOf({ ...v.ctx, tableMode: campaign.tableMode as Ctx["tableMode"] });
+  if (v.manifest === null || combat || codex || secrets) continue;
+  const holds =
+    v.ctx.seat.kind !== "admin" && v.ctx.seat.characterIds.includes(PAL) && actors.some((a) => a.id === PAL);
+  const ids = v.manifest.spawn?.options?.map((o) => o.id).join() ?? "none";
+  if (ids !== (holds ? "hardy" : "none")) throw new Error(`${v.snapshot}, ${v.seatName}: served the options ${ids}`);
+  served245.add(ids);
+}
+if (served245.size !== 2) throw new Error("no holder or no other seat was checked for #245");
+
 mkdirSync(dirname(VIEW_OUT), { recursive: true });
 writeFileSync(
   VIEW_OUT,
@@ -1342,6 +1413,10 @@ const servedManifests = Object.entries(SERVED_FIXTURES).flatMap(([fixture, input
         throw new Error(`${fixture}, ${name} (${tableMode}): the GM pool's label is served`);
       if (fixture === "words" && name === "gm" && tableMode === "gm" && !gmWord)
         throw new Error("the GM is not sent the GM pool's label");
+      // The spawn block is sent only to the GM side (house decision #245).
+      const { combat, codex, secrets } = sightOf(ctx);
+      if (manifest.spawn !== undefined && !(combat || codex || secrets))
+        throw new Error(`${fixture}, ${name} (${tableMode}): the spawn block is served`);
       const served = compileRuleset(manifest);
       if (!served.ok) throw new Error(`${fixture}, ${name} (${tableMode}): ${JSON.stringify(served.problems)}`);
       return { fixture, seatName: name, ctx, manifest };

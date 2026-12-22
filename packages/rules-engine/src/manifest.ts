@@ -1485,6 +1485,8 @@ export const SpawnOption = z.object({
   /** The actor types it applies to; absent: every actor type. */
   entities: z.array(Id).min(1).max(50).optional(),
   when: ExprSource.optional(),
+  /** Who may read what the effects change (house decision #245); absent: `gm`. */
+  visibility: Visibility.optional(),
   effects: z.array(Effect).max(20).default([]),
 });
 export type SpawnOption = Localized<z.infer<typeof SpawnOption>>;

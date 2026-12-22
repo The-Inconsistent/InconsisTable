@@ -68,7 +68,15 @@ const NO_VALUES = { entity: "", fields: {}, resources: {}, derived: {}, conditio
  * declares none is `gm`). The values themselves are filtered per actor in `seatView`. What is left is cut until it
  * compiles (house decision #101): a part that names a definition the seat may not read goes with it.
  */
-export function seatManifest({ ruleset, ctx }: { ruleset: Ruleset; ctx: Ctx }): Ruleset {
+export function seatManifest({
+  ruleset,
+  ctx,
+  heldOptions = [],
+}: {
+  ruleset: Ruleset;
+  ctx: Ctx;
+  heldOptions?: readonly string[];
+}): Ruleset {
   const defs = seatCodexDefinitions({ ruleset: seatDefinitions({ ruleset, ctx }), secrets: sightOf(ctx).secrets });
   // The setup checklist (house decision #90) and the generators (house decision #98) are the GM's: only the side that
   // reads GM notes is sent them, and in a room without a GM its owner, who runs it (house decision #146).
@@ -78,13 +86,25 @@ export function seatManifest({ ruleset, ctx }: { ruleset: Ruleset; ctx: Ctx }): 
   const shown = runs || (defs.checklist === undefined && defs.generators === undefined) ? defs : unlisted;
   // The entries of a `gm` or `owner` table are what a roll or a deal keeps secret: only the side that runs the table
   // with a GM reads them. Anyone else still sees the table's title (a deal can be run without a GM).
-  const served =
-    shown.tables === undefined || sightOf(ctx).tables
+  // The spawn block is the GM side's (house decision #245): who spawns, and who writes or reads the scene lines that
+  // name an option. Another seat is sent only the options the actors it holds were spawned with (heldOptions), which its
+  // sheet names, and nothing when there are none, whatever numbers it may read.
+  const { spawn, ...unspawned } = shown;
+  const sight = sightOf(ctx);
+  const own = spawn?.options?.filter((o) => heldOptions.includes(o.id)) ?? [];
+  const kept =
+    sight.combat || sight.codex || sight.secrets
       ? shown
+      : own.length > 0
+        ? { ...unspawned, spawn: { options: own } }
+        : unspawned;
+  const served =
+    kept.tables === undefined || sightOf(ctx).tables
+      ? kept
       : {
-          ...shown,
+          ...kept,
           tables: Object.fromEntries(
-            Object.entries(shown.tables).map(([id, t]) => [id, t.visibility === "party" ? t : { ...t, entries: [] }]),
+            Object.entries(kept.tables).map(([id, t]) => [id, t.visibility === "party" ? t : { ...t, entries: [] }]),
           ),
         };
   // Only a manifest that compiles is cut to compile for a seat: a room always pins one (an import compiles it).
@@ -194,7 +214,10 @@ export function seatView({
   const ctx: Ctx = { ...seated, tableMode: snapshot.state.campaign.tableMode };
   const sight = sightOf(ctx);
   const myDraft = (ctx.userId !== null && snapshot.drafts.get(ctx.userId)) || null;
-  const manifest = compiled && seatManifest({ ruleset: compiled.ruleset, ctx });
+  const heldOptions = snapshot.state.actors
+    .filter((a) => heldBy(ctx).includes(a.id))
+    .flatMap((a) => a.spawnOptions ?? []);
+  const manifest = compiled && seatManifest({ ruleset: compiled.ruleset, ctx, heldOptions });
   const packVisibilities = readableEntryVisibilities(ctx);
   const pools = seatPools({ pools: snapshot.state.pools, compiled, ctx });
   const ruleset = compiled?.ruleset ?? null;

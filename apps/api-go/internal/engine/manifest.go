@@ -651,7 +651,9 @@ type (
 		Cite     *string   `json:"cite"`
 		Entities *[]string `json:"entities"`
 		When     *string   `json:"when"`
-		Effects  []Effect  `json:"effects"`
+		// Visibility is who may read what the effects change (house decision #245); nil: gm.
+		Visibility *string  `json:"visibility"`
+		Effects    []Effect `json:"effects"`
 	}
 	// SpawnAdjust is a change made once at spawn (manifest.ts SpawnAdjust).
 	SpawnAdjust struct {

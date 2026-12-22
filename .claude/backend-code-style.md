@@ -99,7 +99,8 @@ book's numbers; where the engine has to choose a behaviour a book leaves open, t
 Anything sent to a seat goes through `internal/view`, which applies declared visibility (`gm`, `owner`, `party`,
 `public`) and then the ruleset's view. Visibility is fail-closed: an undeclared field is `gm`. A derived value is as
 hidden as its most hidden input. Pack content reaches seats only: a `gm` entry only GM seats (a follower's stat block also reaches its holder, house
-decision #231), and a `private` pack never
+decision #231; what an ally's strikes read of its own lists also reaches the seat whose character runs it, house
+decision #245), and a `private` pack never
 leaves the rooms its owner runs. Book PDFs never reach the server (`book:*` relays one rendered page, stores nothing).
 
 ## Data Handling

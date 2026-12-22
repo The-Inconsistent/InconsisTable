@@ -675,14 +675,15 @@ class Compiler {
         for (const { host, effect } of hits) host.effects.push(effect);
       });
     });
-    // A spawn option's effects run with the conditions' (house decision #92); only the GM side is told an actor has one.
+    // A spawn option's effects run with the conditions' (house decision #92); only the GM side and the holder are told an
+    // actor has one, and what the effects change is as hidden as the option says (#245).
     this.r.spawn?.options?.forEach((o, i) => {
       o.effects.forEach((eff, j) => {
         const hits = this.effect({
           eff,
           path: `spawn.options[${i}].effects[${j}]`,
           sourceId: spawnSourceId(o.id),
-          sourceVisibility: "gm",
+          sourceVisibility: o.visibility ?? "gm",
           pool: this.actorEntities().filter((e) => o.entities?.includes(e.id) ?? true),
           entities,
           noHost: `no actor it applies to has an integer "${eff.path}"`,

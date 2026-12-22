@@ -11,6 +11,7 @@ import { useRefusal } from "@/hooks/use-refusal/use-refusal";
 import type { RequestPage } from "@/hooks/use-table/use-table";
 import { RulesReply, type RulesEntry } from "@/lib/library/library";
 import { typedOf } from "@/lib/lookup/lookup";
+import { meansUrls } from "@/lib/runs/runs";
 import { nextTable } from "@/lib/spends/spends";
 import {
   entryTypesOf,
@@ -28,6 +29,8 @@ type StrikeGuideProps = {
   ruleset: Ruleset;
   compiled: CompiledRuleset;
   attacker: Actor;
+  /** An ally this seat runs: the entries its means name are read as its runner's (house decision #245). */
+  ally?: boolean;
   /** The fight's combatants' actors, in the fight's order: the targets offered. */
   fighting: readonly Actor[];
   campaignId: string;
@@ -61,6 +64,7 @@ export function StrikeGuide(props: StrikeGuideProps) {
     ruleset,
     compiled,
     attacker,
+    ally,
     fighting,
     campaignId,
     characters,
@@ -114,9 +118,11 @@ export function StrikeGuide(props: StrikeGuideProps) {
   const handleOpen = async () => {
     setOpen(true);
     try {
+      const paths = entryTypesOf({ ruleset, strike }).flatMap((type) =>
+        meansUrls({ campaignId, type, limit: ENTRIES, allyId: ally ? attacker.id : undefined }),
+      );
       const read = await Promise.all(
-        entryTypesOf({ ruleset, strike }).map(async (type) => {
-          const path = `/api/campaigns/${encodeURIComponent(campaignId)}/rules?type=${encodeURIComponent(type)}&limit=${ENTRIES}`;
+        paths.map(async (path) => {
           const res = await fetch(path);
           const parsed = RulesReply.safeParse(await res.json());
           if (!res.ok || !parsed.success) throw new Error(t("readFailed"));

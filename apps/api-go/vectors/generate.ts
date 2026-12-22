@@ -3132,6 +3132,7 @@ const CRAFTED: object[] = [
     { adjust: [{ add: {}, cite: "p.1" }], budget: { lines: [], switches: [{ id: "Bad", label: "", by: "1" }] } },
     { options: [{ id: "x", label: "X", cite: "p.1", entities: [] }], adjust: [{ add: { a: "1" }, extra: 1 }] },
   ].map((spawn) => ({ ...SAMPLE_SKIRMISH, spawn })),
+  ...spawnVisibilityCrafted(),
   // The ledger builder's character is never spawned, so a budget's cost reads the other actor types only.
   ...["menace * ctx.count", "derived.guard"].map((cost) => ({
     ...SAMPLE_LEDGER_RULESET,
@@ -3148,6 +3149,47 @@ const CRAFTED: object[] = [
   ...generatorCrafted(),
   ...acquireCrafted(),
 ];
+
+// A spawn option's declared visibility (house decision #245), on a creature with a `party` and a `gm` number: a `party`
+// option compiles onto the `party` one, the same option without it is refused, and so is one whose value reads the `gm`
+// one. An adjustment is no effect, so it compiles onto the `party` number whatever it reads.
+function spawnVisibilityCrafted(): object[] {
+  const manifest = (spawn: object) => ({
+    ...SAMPLE_SKIRMISH,
+    entities: SAMPLE_SKIRMISH.entities.map((e) =>
+      e.id === "creature"
+        ? {
+            ...e,
+            fields: {
+              ...e.fields,
+              tough: { type: "int", label: "Tough", visibility: "party" },
+              secret: { type: "int", label: "Secret" },
+            },
+          }
+        : e,
+    ),
+    spawn,
+  });
+  const option = (over: object, value = "1") => ({
+    options: [
+      {
+        id: "x",
+        label: "X",
+        cite: "p.1",
+        entities: ["creature"],
+        effects: [{ path: "tough", mode: "add", value }],
+        ...over,
+      },
+    ],
+  });
+  return [
+    manifest(option({ visibility: "party" })),
+    manifest(option({})),
+    manifest(option({ visibility: "party" }, "secret")),
+    manifest(option({ visibility: "nobody" })),
+    manifest({ adjust: [{ entities: ["creature"], add: { tough: "secret" }, cite: "p.1" }] }),
+  ];
+}
 
 // Acquiring by a Test (house decision #102): every rule the acquisition can break, one manifest each.
 function acquireCrafted(): object[] {

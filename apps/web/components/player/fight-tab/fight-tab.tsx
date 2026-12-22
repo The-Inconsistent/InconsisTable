@@ -83,6 +83,7 @@ export function FightTab(props: FightTabProps) {
       <section key={`strike-${only ?? ""}`} className="stack sheet-card">
         <StrikeGuide
           attacker={attacker}
+          ally={ran.includes(attacker)}
           campaignId={state.campaign.id}
           campaign={state.campaign.fields}
           phone={{ encounter: e, tableMode: state.campaign.tableMode }}

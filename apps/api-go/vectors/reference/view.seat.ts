@@ -78,13 +78,18 @@ export function seatManifest({ ruleset, ctx }: { ruleset: Ruleset; ctx: Ctx }): 
   const shown = runs || (defs.checklist === undefined && defs.generators === undefined) ? defs : unlisted;
   // The entries of a `gm` or `owner` table are what a roll or a deal keeps secret: only the side that runs the table
   // with a GM reads them. Anyone else still sees the table's title (a deal can be run without a GM).
+  // The spawn block is the GM side's (house decision #245): who spawns, and who writes or reads the scene lines that
+  // name an option. No other seat is sent what an option is called or does, whatever numbers it may read.
+  const { spawn: _spawn, ...unspawned } = shown;
+  const sight = sightOf(ctx);
+  const kept = sight.combat || sight.codex || sight.secrets ? shown : unspawned;
   const served =
-    shown.tables === undefined || sightOf(ctx).tables
-      ? shown
+    kept.tables === undefined || sightOf(ctx).tables
+      ? kept
       : {
-          ...shown,
+          ...kept,
           tables: Object.fromEntries(
-            Object.entries(shown.tables).map(([id, t]) => [id, t.visibility === "party" ? t : { ...t, entries: [] }]),
+            Object.entries(kept.tables).map(([id, t]) => [id, t.visibility === "party" ? t : { ...t, entries: [] }]),
           ),
         };
   // Only a manifest that compiles is cut to compile for a seat: a room always pins one (an import compiles it).

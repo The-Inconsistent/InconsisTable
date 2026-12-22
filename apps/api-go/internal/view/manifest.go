@@ -26,6 +26,12 @@ func SeatManifest(manifest map[string]any, c cs.Ctx) map[string]any {
 			delete(out, key)
 		}
 	}
+	// The spawn block is the GM side's (house decision #245): who spawns, and who writes or reads the scene lines that
+	// name an option. No other seat is sent what an option is called or does, whatever numbers it may read.
+	if _, has := out["spawn"]; has && !(sight.Combat || sight.Codex || sight.Secrets) {
+		out = maps.Clone(out)
+		delete(out, "spawn")
+	}
 	if tables, has := manifest["tables"].(map[string]any); has && !sight.Tables {
 		out = maps.Clone(out)
 		out["tables"] = seatTableDefs(tables)

@@ -184,14 +184,19 @@ jobs:
       API_URL: http://localhost:4000
     steps:
       - uses: actions/checkout@v4
-      # Turbopack's build cache: with it, next build recompiles only what changed since the cache was saved. It comes
-      # before the install, so the hash walks the sources and not node_modules. A merge that leaves the web alone
-      # finds its exact key and saves nothing new.
+      # Turbopack's build cache: with it, next build recompiles only what changed since the cache was saved. A merge
+      # that leaves the web alone finds its exact key and saves nothing new. The key is git's own hash of the trees:
+      # hashFiles is worked out again when the job ends, and by then it walks node_modules and .next and fails.
+      - name: Key the web's build cache on its sources
+        id: next
+        run: |
+          echo "lock=$(git rev-parse HEAD:bun.lock)" >> "$GITHUB_OUTPUT"
+          echo "sources=$(git rev-parse HEAD:apps/web)-$(git rev-parse HEAD:packages)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
           path: apps/web/.next/cache
-          key: next-${{ hashFiles('bun.lock') }}-${{ hashFiles('apps/web/**', 'packages/**') }}
-          restore-keys: next-${{ hashFiles('bun.lock') }}-
+          key: next-${{ steps.next.outputs.lock }}-${{ steps.next.outputs.sources }}
+          restore-keys: next-${{ steps.next.outputs.lock }}-
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.3.14

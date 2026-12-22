@@ -288,5 +288,8 @@ jobs:
           # A BuildKit secret never lands in a layer (deploy/api.Containerfile). The web keeps its default API_ORIGIN,
           # http://api:4000, the compose service name.
           secrets: ${{ matrix.image == 'api' && format('inconsisid_token={0}', steps.inconsisid.outputs.token) || '' }}
-          cache-from: type=gha,scope=ghcr-${{ matrix.image }}
-          cache-to: type=gha,mode=max,scope=ghcr-${{ matrix.image }}
+          # Only the api keeps a build cache: a merge that leaves apps/api-go alone then rebuilds nothing of it. The
+          # web's build stage starts from the whole repo, so no merge ever found its cache, exporting it took longer
+          # than the build, and its layers filled the repository's 10 GB of Actions cache.
+          cache-from: ${{ matrix.image == 'api' && 'type=gha,scope=ghcr-api' || '' }}
+          cache-to: ${{ matrix.image == 'api' && 'type=gha,mode=max,scope=ghcr-api' || '' }}

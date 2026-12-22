@@ -547,14 +547,19 @@ func (c *compiler) effects(entities map[string]*CompiledEntity) {
 			}
 		}
 	}
-	// A spawn option's effects run with the conditions' (house decision #92); only the GM side is told an actor has one.
+	// A spawn option's effects run with the conditions' (house decision #92); only the GM side and the holder are told an
+	// actor has one, and what the effects change is as hidden as the option says (#245).
 	if s := c.r.Spawn; s != nil {
 		for i := range s.Options {
 			o := &s.Options[i]
+			visibility := "gm"
+			if o.Visibility != nil {
+				visibility = *o.Visibility
+			}
 			for j := range o.Effects {
 				eff := &o.Effects[j]
 				noHost := fmt.Sprintf(`no actor it applies to has an integer "%s"`, eff.Path)
-				for _, h := range c.effect(entities, eff, fmt.Sprintf("spawn.options[%d].effects[%d]", i, j), SpawnSourceID(o.ID), "gm", c.spawnOf(o.Entities), noHost) {
+				for _, h := range c.effect(entities, eff, fmt.Sprintf("spawn.options[%d].effects[%d]", i, j), SpawnSourceID(o.ID), visibility, c.spawnOf(o.Entities), noHost) {
 					h.host.Effects = append(h.host.Effects, h.effect)
 				}
 			}

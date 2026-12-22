@@ -585,6 +585,7 @@ var spawnSchema = schema.Object(
 		schema.Opt("cite", citeSchema),
 		schema.Opt("entities", schema.Array(idSchema).Min(1).Max(50)),
 		schema.Opt("when", exprSource),
+		schema.Opt("visibility", visibilityEnum),
 		schema.Def("effects", schema.Array(effectSchema).Max(20), []any{}),
 	)).Max(20)),
 	schema.Opt("adjust", schema.Array(schema.Object(

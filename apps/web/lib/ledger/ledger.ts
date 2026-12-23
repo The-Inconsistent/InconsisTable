@@ -171,6 +171,19 @@ export function issuesByStep(r: ResolvedBuild | null): Record<BuildStep, StepIss
   return out;
 }
 
+// What the build owes on steps this seat does not have: a player whose character is in play has no creation steps left,
+// so nothing else on the page would say why the save waits (house decision #246 makes that ordinary).
+export function owedElsewhere({
+  resolved,
+  steps,
+}: {
+  resolved: ResolvedBuild | null;
+  steps: readonly BuildStep[];
+}): Pick<StepIssues, "pending" | "problems"> {
+  const elsewhere = (x: { step: BuildStep }) => !steps.includes(x.step);
+  return { pending: resolved?.pending.filter(elsewhere) ?? [], problems: resolved?.problems.filter(elsewhere) ?? [] };
+}
+
 // ── the ledger ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export type LedgerGroup = { step: BuildStep; rows: LedgerRow[]; xp: number };

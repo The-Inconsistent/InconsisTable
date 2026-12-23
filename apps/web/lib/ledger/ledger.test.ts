@@ -20,6 +20,7 @@ import {
   ledgerGroups,
   lookupsOf,
   openingStep,
+  owedElsewhere,
   pickArchetype,
   pickAscension,
   pickBackgroundBonus,
@@ -69,6 +70,17 @@ test("a build resolves once it names an archetype or Advanced Creation, and a ma
   assert.equal(bad.resolved, null);
   assert.ok(bad.error);
   assert.equal(isReady(null), false);
+});
+
+test("a made character held to the official books: its player is told what only the GM can settle (#246)", () => {
+  const build: LedgerBuild = { ...lamplighter, fills: { "[GUILD]": { id: "ashen" } } };
+  const play = { tier: 1, xpEarned: 40 };
+  const { resolved } = resolveDraft({ params, catalogue: { ...catalogue, homebrew: false }, build, play });
+  const told = (gm: boolean) =>
+    owedElsewhere({ resolved, steps: stepsFor({ build, lookups, play, gm }) }).problems.map((p) => p.what);
+  assert.ok(told(false).some((w) => /Ashen is homebrew/.test(w)));
+  assert.deepEqual(told(true), []); // the GM has the step itself
+  assert.deepEqual(owedElsewhere({ resolved: null, steps: [] }), { pending: [], problems: [] });
 });
 
 test("the steps: ascension only when the build ascends, advance only in play, a player in play buys with earned XP", () => {

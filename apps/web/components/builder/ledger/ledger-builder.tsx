@@ -11,6 +11,7 @@ import {
   issuesByStep,
   lookupsOf,
   openingStep,
+  owedElsewhere,
   resolveDraft,
   stepsFor,
   type LedgerBuild,
@@ -24,6 +25,7 @@ import { CustomiseStep } from "./components/customise-step/customise-step";
 import { DetailStep } from "./components/detail-step/detail-step";
 import { FactionStep } from "./components/faction-step/faction-step";
 import { LedgerPanel } from "./components/ledger-panel/ledger-panel";
+import { OwedElsewhere } from "./components/step-issues/step-issues";
 import { TierStep } from "./components/tier-step/tier-step";
 import { XpBar } from "./components/xp-bar/xp-bar";
 import { LedgerProvider, type LedgerState } from "./ledger-context";
@@ -161,6 +163,7 @@ export function LedgerBuilder({
           </nav>
           <section id="lb-panel" role="tabpanel" aria-labelledby={`lb-tab-${step}`} className="card stack lb-panel">
             <h2 className="step-title">{t(`steps.${step}`)}</h2>
+            <OwedElsewhere {...owedElsewhere({ resolved, steps })} />
             {STEP_SCREENS[step]()}
             {!next && lastStep}
             {next && (
@@ -173,7 +176,7 @@ export function LedgerBuilder({
         <XpBar onOpen={() => setLedgerOpen(true)} footer={footer?.({ ready: isReady(resolved), resolved })} />
         {ledgerOpen && (
           <BottomSheet title={t("ledger.title")} onClose={() => setLedgerOpen(false)}>
-            <LedgerPanel onGo={value.go} />
+            <LedgerPanel steps={steps} onGo={value.go} />
           </BottomSheet>
         )}
       </div>

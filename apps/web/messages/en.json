@@ -3254,6 +3254,8 @@
     },
     "issues": {
       "label": "What this step still needs",
+      "elsewhere": "This [character] can't be saved until the [gm] settles these:",
+      "elsewhereLabel": "What the [gm] has to settle",
       "todo": "To do",
       "fix": "Fix",
       "gm": "[gm]",

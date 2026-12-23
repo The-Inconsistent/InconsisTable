@@ -13,7 +13,7 @@ import { LocaleSwitch } from "@/components/ui/locale-switch/locale-switch";
 import { ThemeSwitch } from "@/components/ui/theme-switch/theme-switch";
 import type { Send } from "@/hooks/use-table/use-table";
 import { setBudget, type LedgerBuild as LedgerBuildDoc } from "@/lib/ledger/ledger";
-import { catalogueOf, gmSideOf, playOf, roomBudget, roomTier, startingBuild } from "@/lib/ledger/table";
+import { catalogueOf, gmSideOf, playOf, roomBudget, roomHomebrew, roomTier, startingBuild } from "@/lib/ledger/table";
 
 import { LedgerOverrides } from "./components/ledger-overrides/ledger-overrides";
 import { SaveToLibrary } from "./components/save-to-library/save-to-library";
@@ -107,10 +107,12 @@ type RoomFormProps = LedgerBuildProps & { catalogue: BuildCatalogue };
 
 // The room's side of the builder: the build saved through `build.save` on the socket, the room's Tier, a made
 // character's play, and back to the table after a save; IMPORT FROM LIBRARY above it for the seat building its own.
-function LedgerForm({ campaignId, ruleset, actor, me, send, campaign, catalogue, step, packs }: RoomFormProps) {
+function LedgerForm({ campaignId, ruleset, actor, me, send, campaign, catalogue: served, step, packs }: RoomFormProps) {
   const t = useTranslations("ledgerBuilder.table");
   const router = useRouter();
   const tier = roomTier({ ruleset, campaign });
+  const homebrew = roomHomebrew({ ruleset, campaign });
+  const catalogue = useMemo(() => ({ ...served, homebrew }), [served, homebrew]);
   const gm = gmSideOf({ me, kind: actor.kind });
   // What the builder starts from; a character brought from the library starts it again from that one (`n` remounts it).
   const budget = roomBudget({ ruleset, campaign });

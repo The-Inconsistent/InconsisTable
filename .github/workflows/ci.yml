@@ -294,8 +294,10 @@ jobs:
   publish:
     needs: [check-ts, check-go]
     if: github.ref == 'refs/heads/main'
+    # One queue per image: two runs never push the same image at once, and the api and the web build side by side
+    # (in one shared group the web's build waited for the api's to end).
     concurrency:
-      group: publish-ghcr
+      group: publish-ghcr-${{ matrix.image }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20

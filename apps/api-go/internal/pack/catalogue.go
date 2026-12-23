@@ -88,9 +88,8 @@ func loadCatalogue(ctx context.Context, conn core.Conn, b *engine.CompiledBuild,
 	return out, rows.Err()
 }
 
-// Ledger is the catalogue as the builder takes it, each record parsed by its kind's schema.
-//
-// ponytail: every served record is allowed, upgrade: a campaign setting for official sources only
+// Ledger is the catalogue as the builder takes it, each record parsed by its kind's schema. Every source is let in; a
+// room that keeps to the official ones says so in build.save (house decision #246).
 func (c *Catalogue) Ledger(p *ledger.Params) (ledger.Catalogue, error) {
 	in := schema.NewObj()
 	for _, kind := range engine.LedgerKinds {

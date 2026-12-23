@@ -699,6 +699,7 @@ var buildSchema = schema.Object(
 	)),
 	schema.Req("tier", idSchema),
 	schema.Opt("budget", idSchema),
+	schema.Opt("homebrew", idSchema),
 	schema.Opt("xp", fieldIDSchema),
 	schema.Opt("ascension", schema.Object(schema.Req("xp", schema.Int().Min(1)), schema.Req("cite", citeSchema))),
 	schema.Opt("gone", schema.Array(idSchema).Max(10)),

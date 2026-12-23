@@ -54,6 +54,13 @@ func (p *problems) build(r *Ruleset) {
 			p.add("build.budget", `"%s" runs %s to %s, outside 0 to 1000`, *b.Budget, esNumber(f.Min), esNumber(f.Max))
 		}
 	}
+	if b.Homebrew != nil {
+		if f, ok := r.CampaignFields[*b.Homebrew]; !ok {
+			p.add("build.homebrew", `unknown campaign field "%s"`, *b.Homebrew)
+		} else if f.Type != "bool" {
+			p.add("build.homebrew", `"%s" is %s, not bool`, *b.Homebrew, f.Type)
+		}
+	}
 	// The amounts offered at a session's end are within the max, ascending (house decision #64).
 	if b.Award != nil {
 		for i, n := range b.Award.Suggested {

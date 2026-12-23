@@ -5411,6 +5411,59 @@ test("build.save: a custom starting XP budget is the room's or the GM's, never t
   for (const c of [owner, ana.c, ben.c]) c.socket.close();
 });
 
+// House decision #246: a room kept to the official sources, and one switched off later still comes back whole.
+test("build.save: a room keeps the builder to the official sources (house decision #246)", async () => {
+  const ownerDevice = await device("owner-LedgerOfficial");
+  const me = caller(ownerDevice);
+  const ruleset = structuredClone(SAMPLE_LEDGER_RULESET);
+  ruleset.campaignFields = {
+    ...ruleset.campaignFields,
+    homebrew: { type: "bool", label: "Homebrew", default: true, cite: "Base p.2" },
+  };
+  ruleset.build = { ...ruleset.build!, homebrew: "homebrew" };
+  const rs = await me.post<RulesetReply>("/rulesets", ruleset);
+  const pk = await me.post<PackReply>("/packs", SAMPLE_LEDGER_PACK);
+  assert.deepEqual([rs.status, pk.status], [201, 201]);
+  const { campaignId } = (
+    await me.post<{ campaignId: string }>("/campaigns", { name: "LedgerOfficial", rulesetVersionId: rs.body.versionId })
+  ).body;
+  const owner = connect({ auth: { campaignId, cookie: ownerDevice } });
+  await owner.until(() => true);
+  ok(await owner.send({ type: "campaign.attachPack", packVersionId: pk.body.versionId }));
+  const cookie = await seatPlayer(owner, "ana-ledger-official");
+  const held = (s: LiveState) => s.access.members.find((m) => m.userId === uid("ana-ledger-official"))?.characterIds[0];
+  const hero = held(await owner.until((x) => held(x) !== undefined))!;
+  const ana = connect({ auth: { campaignId, cookie } });
+  await ana.until((x) => x.actors.some((a) => a.id === hero));
+  // Ready but for its guild, Ashen, which comes from an unofficial source.
+  const save = {
+    type: "build.save",
+    actorId: hero,
+    build: JSON.stringify({ ...(JSON.parse(LEDGER_BUILD) as object), fills: { "[GUILD]": { id: "ashen" } } }),
+    draft: false,
+  } as const;
+  const setRoom = async (value: boolean) =>
+    ok(await owner.send({ type: "campaign.setField", fieldId: "homebrew", value }));
+
+  await setRoom(false);
+  const refusedSave = await ana.send(save);
+  assert.match(refusedSave.ok ? "" : refusedSave.error, /Ashen is homebrew/);
+  await setRoom(true);
+  ok(await ana.send(save));
+
+  // Switched off with the character made: its room still exports, and imports with the build and the switch.
+  await setRoom(false);
+  const headers = { ...cookieOf(ownerDevice), "cf-connecting-ip": nextSocketIp() };
+  const doc = await get(`/campaigns/${campaignId}/export`, headers);
+  assert.equal(doc.status, 200);
+  const back = await me.post<RoomImportReply>("/campaigns/import", await doc.json());
+  assert.equal(back.status, 201, JSON.stringify(back.body));
+  const copy = connect({ auth: { campaignId: back.body.campaignId!, cookie: ownerDevice } });
+  const s = await copy.until((x) => x.actors.some((a) => a.ledger?.build != null));
+  assert.equal(s.campaign.fields["homebrew"], false);
+  for (const c of [owner, ana, copy]) c.socket.close();
+});
+
 test("XP to one character: its reason reaches its holder and the GM only; Undo and take back (house decision #233)", async () => {
   const ownerDevice = await device("owner-XpAward");
   const me = caller(ownerDevice);

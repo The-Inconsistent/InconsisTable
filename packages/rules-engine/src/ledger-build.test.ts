@@ -134,6 +134,17 @@ test("budget, when given, is an int campaign field within 0 to 1000 (house decis
   refused(withBudget({ min: -1 }), "build.budget", '"budget" runs -1 to 500, outside 0 to 1000');
 });
 
+test("homebrew, when given, is a yes/no campaign field (house decision #246)", () => {
+  const m = sample();
+  m.campaignFields.homebrew = { type: "bool", label: "Homebrew", default: true, cite: "Base p.2" };
+  m.build.homebrew = "homebrew";
+  assert.deepEqual(problems(m), []);
+  m.build.homebrew = "nope";
+  refused(m, "build.homebrew", 'unknown campaign field "nope"');
+  m.build.homebrew = "tier";
+  refused(m, "build.homebrew", '"tier" is int, not bool');
+});
+
 test("xp, when given, is an int field of the actor", () => {
   const m = sample();
   m.build.xp = "species";

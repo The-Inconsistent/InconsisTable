@@ -4772,6 +4772,13 @@ const LEDGER_CHANGES: ((m: Mutable) => void)[] = [
     m.campaignFields.budget = { type: "int", label: "Starting XP", min: -1, max: 500, default: 0, cite: "Base p.2" };
     m.build.budget = "budget";
   },
+  // House decision #246: the field that lets unofficial sources in is a yes/no one.
+  (m) => {
+    m.campaignFields.homebrew = { type: "bool", label: "Homebrew", default: true, cite: "Base p.2" };
+    m.build.homebrew = "homebrew";
+  },
+  (m) => (m.build.homebrew = "nope"),
+  (m) => (m.build.homebrew = "tier"),
   (m) => (m.campaignFields.tier = { type: "bool", label: "Tier", default: false, cite: "Base p.2" }),
   (m) => (m.campaignFields.tier.max = 5),
   (m) => (m.campaignFields.tier.min = 0),

@@ -1295,6 +1295,11 @@ export const LedgerBuild = z.object({
    * (house decision #244)
    */
   budget: Id.optional(),
+  /**
+   * The yes/no campaign field that lets unofficial sources into the builder; unnamed: they are always let in.
+   * (house decision #246)
+   */
+  homebrew: Id.optional(),
   /** The XP earned in play. */
   xp: FieldId.optional(),
   /**
@@ -2585,6 +2590,11 @@ function buildProblems(r: Ruleset, out: Problem[]): void {
     else if (f.type !== "int") out.push({ path: "build.budget", message: `"${b.budget}" is ${f.type}, not int` });
     else if (f.min < 0 || f.max > 1000)
       out.push({ path: "build.budget", message: `"${b.budget}" runs ${f.min} to ${f.max}, outside 0 to 1000` });
+  }
+  if (b.homebrew !== undefined) {
+    const f = r.campaignFields === undefined ? undefined : own(r.campaignFields, b.homebrew);
+    if (f === undefined) out.push({ path: "build.homebrew", message: `unknown campaign field "${b.homebrew}"` });
+    else if (f.type !== "bool") out.push({ path: "build.homebrew", message: `"${b.homebrew}" is ${f.type}, not bool` });
   }
   // The amounts offered at a session's end are within the max, ascending (house decision #64).
   b.award?.suggested.forEach((n, i, all) => {

@@ -421,7 +421,7 @@ func apply(ctx context.Context, tx pgx.Tx, owner campaign.Owner, d doc, v versio
 	// Pools come after the actors: a pool's limits may count the party, and before any character exists such a pool
 	// holds only its minimum.
 	for _, step := range []func() error{im.sessions, im.settings, func() error { return im.pin(v) }, im.campaignValues,
-		im.pictures, im.actorRows, im.pools, im.codexRows, im.codexWhole, im.items, im.sessionMentions, im.clocks} {
+		im.pictures, im.actorRows, im.homebrewValue, im.pools, im.codexRows, im.codexWhole, im.items, im.sessionMentions, im.clocks} {
 		if err := step(); err != nil {
 			return "", err
 		}
@@ -541,13 +541,45 @@ func (im *importer) pin(v versions) error {
 // campaignValues sets the campaign fields, then moves each pool from where it stands to the document's value through
 // the pool's own adjust, which clamps: a value the pool cannot hold is refused, never changed in silence.
 func (im *importer) campaignValues() error {
+	late, err := im.homebrewField()
+	if err != nil {
+		return err
+	}
 	fields, _ := im.d["campaignFields"].(map[string]any)
 	for _, key := range sortedKeys(fields) {
+		if key == late {
+			continue
+		}
 		if _, err := im.run(map[string]any{"type": "campaign.setField", "fieldId": key, "value": fields[key]}, "campaignFields", key); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// homebrewField is the campaign field that lets unofficial sources into the builder, "" when the ruleset names none.
+func (im *importer) homebrewField() (string, error) {
+	rules, err := compiled.Load(im.ctx, im.tx, im.gm.CampaignID)
+	if err != nil || rules == nil || rules.Build == nil || rules.Ruleset.Build.Homebrew == nil {
+		return "", err
+	}
+	return *rules.Ruleset.Build.Homebrew, nil
+}
+
+// homebrewValue sets that field once the characters are in (house decision #246): one made before the room was kept to
+// the official sources still comes in.
+func (im *importer) homebrewValue() error {
+	key, err := im.homebrewField()
+	if err != nil || key == "" {
+		return err
+	}
+	fields, _ := im.d["campaignFields"].(map[string]any)
+	value, given := fields[key]
+	if !given {
+		return nil
+	}
+	_, err = im.run(map[string]any{"type": "campaign.setField", "fieldId": key, "value": value}, "campaignFields", key)
+	return err
 }
 
 // pools moves each pool to the document's value through the pool's own adjust, and refuses a value it cannot hold.

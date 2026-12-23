@@ -8,12 +8,16 @@ import { ledgerGroups } from "@/lib/ledger/ledger";
 
 import { useLedger } from "../../ledger-context";
 
-type LedgerPanelProps = { onGo: (step: BuildStep) => void };
+type LedgerPanelProps = {
+  /** The steps this seat has: only what one of them settles is a button. */
+  steps: readonly BuildStep[];
+  onGo: (step: BuildStep) => void;
+};
 
 // The ledger behind the XP bar: what creation bought, step by step, and what play bought, session by session, each
 // row with its cite; then what is still to settle (a tap goes to its step), what the sheet has no field for, and the
 // sheet the build resolves to.
-export function LedgerPanel({ onGo }: LedgerPanelProps) {
+export function LedgerPanel({ steps: seatSteps, onGo }: LedgerPanelProps) {
   const t = useTranslations("ledgerBuilder.ledger");
   const steps = useTranslations("ledgerBuilder.steps");
   const { params, resolved } = useLedger();
@@ -66,19 +70,28 @@ export function LedgerPanel({ onGo }: LedgerPanelProps) {
           <p>{t("allDone")}</p>
         ) : (
           <ul className="list lb-plain">
-            {todo.map((x, i) => (
-              <li key={i}>
-                <button type="button" className="found lb-row" data-kind={x.kind} onClick={() => onGo(x.step)}>
-                  <span className="lb-row-text">
-                    <span>
-                      <span className="lb-tag">{t(`kind.${x.kind}`)}</span> {x.what}
-                    </span>
-                    <span className="small dim">{[steps(x.step), x.cite].filter(Boolean).join(" · ")}</span>
+            {todo.map((x, i) => {
+              const text = (
+                <span className="lb-row-text">
+                  <span>
+                    <span className="lb-tag">{t(`kind.${x.kind}`)}</span> {x.what}
                   </span>
-                  <span className="small lb-row-state">{t("goTo")}</span>
-                </button>
-              </li>
-            ))}
+                  <span className="small dim">{[steps(x.step), x.cite].filter(Boolean).join(" · ")}</span>
+                </span>
+              );
+              return (
+                <li key={i}>
+                  {seatSteps.includes(x.step) ? (
+                    <button type="button" className="found lb-row" data-kind={x.kind} onClick={() => onGo(x.step)}>
+                      {text}
+                      <span className="small lb-row-state">{t("goTo")}</span>
+                    </button>
+                  ) : (
+                    text
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

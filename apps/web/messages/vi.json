@@ -3254,6 +3254,8 @@
     },
     "issues": {
       "label": "Bước này còn cần",
+      "elsewhere": "Chưa lưu được [character] này cho đến khi [gm] xử lý những điều sau:",
+      "elsewhereLabel": "Những điều [gm] phải xử lý",
       "todo": "Cần làm",
       "fix": "Sửa",
       "gm": "[gm]",

@@ -3,10 +3,10 @@ package pack
 import (
 	"context"
 	"encoding/json"
-	"os"
 	"testing"
 
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/vectortest"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/ruleset"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/schema"
 )
@@ -22,10 +22,6 @@ func orNone(s *string) string {
 // reverse, with the text TypeScript answers for each record (apps/api-go/vectors/generate.ts, ledgerPacks).
 func ledgerVectors(t *testing.T) (manifest map[string]any, input json.RawMessage, want map[string]string) {
 	t.Helper()
-	raw, err := os.ReadFile("../engine/testdata/vectors.json")
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v struct {
 		LedgerPacks struct {
 			Rulesets []map[string]any `json:"rulesets"`
@@ -35,9 +31,7 @@ func ledgerVectors(t *testing.T) (manifest map[string]any, input json.RawMessage
 			} `json:"cases"`
 		} `json:"ledgerPacks"`
 	}
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	shuffled := v.LedgerPacks.Cases[1]
 	var entries struct {
 		Entries []struct {

@@ -4,24 +4,20 @@ import (
 	"encoding/json"
 	"reflect"
 	"testing"
+
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/vectortest"
 )
 
 // The widget list against packages/rules-engine/src/widgets.ts (house decision #83). The manifests that use widget rows
 // are in the manifest vectors.
 func TestWidgetListMatchesTypeScript(t *testing.T) {
-	raw, err := readVectors()
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v struct {
 		Widgets struct {
 			List    any      `json:"list"`
 			Targets []string `json:"targets"`
 		} `json:"widgets"`
 	}
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	mine, err := json.Marshal(Widgets)
 	if err != nil {
 		t.Fatal(err)

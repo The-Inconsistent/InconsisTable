@@ -1,9 +1,10 @@
 package engine
 
 import (
-	"encoding/json"
 	"reflect"
 	"testing"
+
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/vectortest"
 )
 
 // Reminder lines and a condition's starting count (house decision #81), against what TypeScript answered.
@@ -33,14 +34,8 @@ type reminderVectorFile struct {
 }
 
 func TestRemindersMatchTypeScript(t *testing.T) {
-	raw, err := readVectors()
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v reminderVectorFile
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	if len(v.Reminders) == 0 || len(v.Armed) == 0 {
 		t.Fatal("no reminder vectors, so this test would prove nothing")
 	}

@@ -1,11 +1,11 @@
 package engine
 
 import (
-	"encoding/json"
 	"reflect"
 	"slices"
 	"testing"
 
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/vectortest"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/schema"
 )
 
@@ -28,14 +28,8 @@ type wordsVectorFile struct {
 
 func loadWordsVectors(t *testing.T) wordsVectorFile {
 	t.Helper()
-	raw, err := readVectors()
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v wordsVectorFile
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	if len(v.Words.Cases) < 20 {
 		t.Fatal("too few words vectors")
 	}

@@ -3,10 +3,10 @@ package engine
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"reflect"
-	"sync"
 	"testing"
+
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/vectortest"
 )
 
 type vectorFile struct {
@@ -84,18 +84,10 @@ type vectorFile struct {
 	} `json:"charge"`
 }
 
-var readVectors = sync.OnceValues(func() ([]byte, error) { return os.ReadFile("testdata/vectors.json") })
-
 func loadManifestVectors(t *testing.T) manifestVectorFile {
 	t.Helper()
-	raw, err := readVectors()
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v manifestVectorFile
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	if len(v.Checks) == 0 || len(v.Cases) == 0 || len(v.Manifests) == 0 {
 		t.Fatal("no manifest vectors, so this test would prove nothing")
 	}
@@ -104,14 +96,8 @@ func loadManifestVectors(t *testing.T) manifestVectorFile {
 
 func loadVectors(t *testing.T) vectorFile {
 	t.Helper()
-	raw, err := readVectors()
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v vectorFile
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	for name, size := range map[string]int{
 		"expr": len(v.Expr), "canonical": len(v.Canonical), "sha": len(v.Sha), "entries": len(v.Entries),
 		"dice.parse": len(v.Dice.Parse), "dice.plain": len(v.Dice.Plain), "dice.roll": len(v.Dice.Roll),
@@ -429,10 +415,6 @@ func TestChargeMatchesTypeScript(t *testing.T) {
 }
 
 func TestDeltaChecksMatchTypeScript(t *testing.T) {
-	raw, err := readVectors()
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v struct {
 		DeltaChecks []struct {
 			Deltas  []Delta             `json:"deltas"`
@@ -440,9 +422,7 @@ func TestDeltaChecksMatchTypeScript(t *testing.T) {
 			Refusal *Refusal            `json:"refusal"`
 		} `json:"deltaChecks"`
 	}
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	if len(v.DeltaChecks) == 0 {
 		t.Fatal("no delta check vectors, so this test would prove nothing")
 	}

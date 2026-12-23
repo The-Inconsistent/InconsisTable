@@ -1,18 +1,15 @@
 package engine
 
 import (
-	"encoding/json"
 	"fmt"
 	"reflect"
 	"testing"
+
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/vectortest"
 )
 
 // planAcquire against packages/rules-engine/src/acquire.ts (house decision #102).
 func TestPlanAcquireMatchesTypeScript(t *testing.T) {
-	raw, err := readVectors()
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v struct {
 		Acquire struct {
 			Rulesets []any `json:"rulesets"`
@@ -27,9 +24,7 @@ func TestPlanAcquireMatchesTypeScript(t *testing.T) {
 			} `json:"cases"`
 		} `json:"acquire"`
 	}
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	if len(v.Acquire.Cases) == 0 {
 		t.Fatal("no acquire vectors, so this test would prove nothing")
 	}

@@ -15,6 +15,7 @@ import (
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core/dbtest"
 	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine"
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/vectortest"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/pack"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/ruleset"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/ruleset/compiled"
@@ -46,10 +47,6 @@ type ledgerLibrary struct {
 // importLedger imports the ledger ruleset and its pack as a new user's, committed, and removes them after the test.
 func importLedger(t *testing.T, db *pgxpool.Pool) ledgerLibrary {
 	t.Helper()
-	raw, err := os.ReadFile("../engine/testdata/vectors.json")
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v struct {
 		LedgerPacks struct {
 			Rulesets []map[string]any `json:"rulesets"`
@@ -58,9 +55,7 @@ func importLedger(t *testing.T, db *pgxpool.Pool) ledgerLibrary {
 			} `json:"cases"`
 		} `json:"ledgerPacks"`
 	}
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	ctx := context.Background()
 	ledgerUsers++
 	owner := fmt.Sprintf("test-ledger-%d-%d", os.Getpid(), ledgerUsers)

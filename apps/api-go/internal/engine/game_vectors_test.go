@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/vectortest"
 )
 
 type gameVectorFile struct {
@@ -69,14 +71,8 @@ type gameVectorFile struct {
 
 func loadGameVectors(t *testing.T) gameVectorFile {
 	t.Helper()
-	raw, err := readVectors()
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v gameVectorFile
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	for name, size := range map[string]int{
 		"fieldValues": len(v.FieldValues), "scoring": len(v.Scoring), "views": len(v.Views), "creation": len(v.Creation),
 		"packs": len(v.Packs.Cases), "diffs": len(v.Diffs), "scoringManifests": len(v.ScoringManifests),

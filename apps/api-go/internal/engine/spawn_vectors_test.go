@@ -1,9 +1,10 @@
 package engine
 
 import (
-	"encoding/json"
 	"reflect"
 	"testing"
+
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/vectortest"
 )
 
 // Spawn options, adjustments and the budget against packages/rules-engine/src/spawn.ts (house decision #92).
@@ -31,14 +32,8 @@ type spawnVectorFile struct {
 }
 
 func TestSpawnMatchesTypeScript(t *testing.T) {
-	raw, err := readVectors()
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v spawnVectorFile
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	if len(v.Spawns.Cases) == 0 || len(v.Spawns.Budgets) == 0 {
 		t.Fatal("no spawn vectors, so this test would prove nothing")
 	}

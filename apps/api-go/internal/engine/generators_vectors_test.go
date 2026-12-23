@@ -1,8 +1,9 @@
 package engine
 
 import (
-	"encoding/json"
 	"testing"
+
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine/vectortest"
 )
 
 // Confirmed generator runs (house decision #98), against what generators.ts checkRun answered.
@@ -24,14 +25,8 @@ type generatorVectorFile struct {
 }
 
 func TestGeneratorRunsMatchTypeScript(t *testing.T) {
-	raw, err := readVectors()
-	if err != nil {
-		t.Fatalf("no vectors, run `bun run test:go` from the repo root: %v", err)
-	}
 	var v generatorVectorFile
-	if err := json.Unmarshal(raw, &v); err != nil {
-		t.Fatal(err)
-	}
+	vectortest.Decode(t, &v)
 	if len(v.Runs) == 0 {
 		t.Fatal("no generator vectors, so this test would prove nothing")
 	}

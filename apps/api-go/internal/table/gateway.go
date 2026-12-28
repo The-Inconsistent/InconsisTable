@@ -7,6 +7,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"reflect"
 	"runtime/debug"
 	"slices"
 	"sync"
@@ -347,6 +348,15 @@ func (g *Gateway) onConnection(s *socket.Socket) {
 		// now it is in the room, and kick it the same way when it is gone (or the read fails).
 		if data.session != nil {
 			if live, err := g.sessionLive(context.Background(), data.session.tokenHash); err != nil || !live {
+				g.kickSocket(s)
+				return
+			}
+		}
+		// The same for a seat that changed in between, which that change's kick missed. The admin key's seat is not read
+		// again: reading it logs room.open.
+		if !data.script {
+			now, err := g.resolve(context.Background(), s.Request().Request(), s.Handshake().Auth)
+			if err != nil || now == nil || !reflect.DeepEqual(now.ctx, data.ctx) {
 				g.kickSocket(s)
 				return
 			}

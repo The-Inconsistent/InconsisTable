@@ -100,11 +100,52 @@ func TestReseatReadsTheMembershipAsItIsNow(t *testing.T) {
 		if _, err = Reseat(ctx, tx, seated); !errors.As(err, &refusal) || refusal.Code != "noSeatHere" {
 			t.Fatalf("want noSeatHere, got %v", err)
 		}
-		for _, kind := range []cs.SeatKind{cs.SeatToken, cs.SeatAdmin} {
-			if _, err := Reseat(ctx, tx, cs.Ctx{CampaignID: room.ID, Seat: cs.Seat{Kind: kind}}); err != nil {
-				t.Errorf("%s: %v", kind, err)
+		if _, err := Reseat(ctx, tx, cs.Ctx{CampaignID: room.ID, Seat: cs.Seat{Kind: cs.SeatAdmin}}); err != nil {
+			t.Errorf("admin: %v", err)
+		}
+	})
+}
+
+func TestReseatRefusesARevokedLink(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		ctx := context.Background()
+		room := dbtest.NewRoom(t, tx)
+		ana, ben := room.Actor(t, tx, "pc", "Ana", ""), room.Actor(t, tx, "pc", "Ben", "")
+		for _, id := range []string{ana, ben} {
+			if _, err := IssueToken(ctx, tx, room.ID, id); err != nil {
+				t.Fatal(err)
 			}
 		}
+		if _, err := issueScreenToken(ctx, tx, room.ID); err != nil {
+			t.Fatal(err)
+		}
+		seats := map[string]cs.Seat{
+			"ana":    {Kind: cs.SeatToken, Role: "player", CharacterIDs: []string{ana}},
+			"ben":    {Kind: cs.SeatToken, Role: "player", CharacterIDs: []string{ben}},
+			"screen": {Kind: cs.SeatToken, Role: "screen", CharacterIDs: []string{}},
+		}
+		gone := map[string]bool{}
+		check := func() {
+			t.Helper()
+			for who, seat := range seats {
+				_, err := Reseat(ctx, tx, cs.Ctx{CampaignID: room.ID, Seat: seat})
+				var refusal *cs.Error
+				if refused := errors.As(err, &refusal) && refusal.Code == "noSeatHere"; refused != gone[who] || (err != nil && !refused) {
+					t.Errorf("%s: gone %v, got %v", who, gone[who], err)
+				}
+			}
+		}
+		check()
+		if _, err := TokenRevoke(ctx, tx, room.GM(), cs.Action{"type": "token.revoke", "actorId": ana}); err != nil {
+			t.Fatal(err)
+		}
+		gone["ana"] = true
+		check()
+		if _, err := ScreenRevoke(ctx, tx, room.GM(), cs.Action{"type": "screen.revoke"}); err != nil {
+			t.Fatal(err)
+		}
+		gone["screen"] = true
+		check()
 	})
 }
 

@@ -62,7 +62,7 @@ type Acquired struct {
 }
 
 // Plan checks an ask on the room as it stands and works out what it calls and grants, or refuses it: the acquisition's
-// own refusals (planAcquire), itemNoEntry for an entry the room is not served, acquireLimit for a limit of the kind
+// own refusals (planAcquire), itemNoEntry for an entry the seat is not served, acquireLimit for a limit of the kind
 // reached this session, itemAlready and itemsFull for an item the actor could not hold, and the fit's refusals for a
 // host. The Test is the acquisition's.
 func Plan(ctx context.Context, tx core.Conn, c cs.Ctx, ask Ask) (string, *Acquired, error) {
@@ -78,12 +78,9 @@ func Plan(ctx context.Context, tx core.Conn, c cs.Ctx, ask Ask) (string, *Acquir
 	if err != nil {
 		return "", nil, err
 	}
-	s, err := r.served(ask.Type, ask.Key)
+	s, err := r.named(ask.Type, ask.Key)
 	if err != nil {
 		return "", nil, err
-	}
-	if s == nil {
-		return "", nil, cs.Fail("itemNoEntry", cs.Params{"entry": ask.Key})
 	}
 	if b.State == nil {
 		return "", nil, cs.Fail("incomplete", cs.Params{"name": b.Row.Name, "detail": b.Problem})

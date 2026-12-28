@@ -166,6 +166,35 @@ func TestAnAcquisitionAskedFromAPhoneIsCalledReportedAndGrantedOnce(t *testing.T
 	})
 }
 
+// A seat names only entries it reads: for the others the answer is the one a key that is nowhere gets.
+func TestAnItemIsNamedOnlyByASeatThatReadsItsEntry(t *testing.T) {
+	db := dbtest.Open(t)
+	lib := importLedger(t, db)
+	dbtest.Tx(t, db, func(tx pgx.Tx) {
+		r := newAcquireRoom(t, tx, lib)
+		dbtest.Exec(t, tx, `UPDATE pack_entry SET visibility = 'gm' WHERE key = 'wargear.hunting-bow'`)
+		bow := acquire(r.hero, "wargear.hunting-bow", map[string]any{"push": 0.0})
+		add := map[string]any{"type": "item.add", "actorId": r.hero, "kind": "arms", "entry": "wargear.hunting-bow"}
+		r.refusedWith(r.ana, bow, "itemNoEntry")
+		// A co-GM reads `gm` entries with the combat scope only.
+		co := r.room.Seat(t, tx, dbtest.User(t, tx, "Co"))
+		co.Seat.Role, co.Seat.Scopes = "cogm", []string{"party"}
+		r.refusedWith(co, add, "itemNoEntry")
+		// Without a GM too, where the Test is called as the table.
+		dbtest.Exec(t, tx, `UPDATE campaign SET table_mode = 'gmless' WHERE id = $1`, r.room.ID)
+		r.refusedWith(r.ana, bow, "itemNoEntry")
+		dbtest.Exec(t, tx, `UPDATE campaign SET table_mode = 'gm' WHERE id = $1`, r.room.ID)
+		if got := r.items(r.gm, r.hero); len(got) != 0 {
+			t.Fatalf("a refused ask granted: %+v", got)
+		}
+		// The GM hands it over, and the player holds it like any other.
+		r.send(r.gm, add)
+		if got := r.items(r.ana, r.hero); len(got) != 1 || got[0].Name != "Hunting Bow" {
+			t.Fatalf("the GM's item: %+v", got)
+		}
+	})
+}
+
 func TestAMissIsToppedUpWithCoinUpToTheBound(t *testing.T) {
 	db := dbtest.Open(t)
 	lib := importLedger(t, db)

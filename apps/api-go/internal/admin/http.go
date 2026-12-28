@@ -177,7 +177,8 @@ func (s *Service) Action(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	var owner *string
 	var mode string
-	err = s.DB.QueryRow(r.Context(), `SELECT owner_user_id, table_mode FROM campaign WHERE id = $1`, campaignID).Scan(&owner, &mode)
+	err = s.DB.QueryRow(r.Context(), `SELECT id::text, owner_user_id, table_mode FROM campaign WHERE id = $1`, campaignID).
+		Scan(&campaignID, &owner, &mode)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, notFound("Game not found")
 	}

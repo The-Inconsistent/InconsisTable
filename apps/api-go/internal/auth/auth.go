@@ -217,15 +217,18 @@ func (s *Service) RenameUser(ctx context.Context, userID, name string) error {
 	return err
 }
 
-// roomRow is what a Ctx takes from the campaign row: the owner and how the table sits.
+// roomRow is what a Ctx takes from the campaign row: the id as stored, the owner and how the table sits. The id names
+// the room's queue, its sockets and its rate limits, so it is never the client's spelling of it.
 type roomRow struct {
+	id    string
 	owner *string
 	mode  string
 }
 
-// room reads a campaign's owner and table mode. exists is false when there is no such campaign.
+// room reads a campaign's stored id, owner and table mode. exists is false when there is no such campaign.
 func (s *Service) room(ctx context.Context, campaignID string) (row roomRow, exists bool, err error) {
-	err = s.DB.QueryRow(ctx, `SELECT owner_user_id, table_mode FROM campaign WHERE id = $1`, campaignID).Scan(&row.owner, &row.mode)
+	err = s.DB.QueryRow(ctx, `SELECT id::text, owner_user_id, table_mode FROM campaign WHERE id = $1`, campaignID).
+		Scan(&row.id, &row.owner, &row.mode)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return roomRow{}, false, nil
 	}
@@ -301,13 +304,13 @@ func (s *Service) ResolveCtx(ctx context.Context, campaignID, cookieHeader strin
 			}
 			userID := user.UserID
 			return &Resolved{coreschema.Ctx{
-				CampaignID:      campaignID,
+				CampaignID:      row.id,
 				UserID:          &userID,
 				Creator:         user.Creator,
 				CampaignOwnerID: row.owner,
 				TableMode:       row.mode,
 				Seat:            coreschema.Seat{Kind: coreschema.SeatMember, Role: role, Scopes: scopes, CharacterIDs: characters},
-			}, campaignID + ":" + userID}, nil
+			}, row.id + ":" + userID}, nil
 		}
 	}
 	token, _ := ReadCookie(cookieHeader, GuestCookie)
@@ -316,6 +319,21 @@ func (s *Service) ResolveCtx(ctx context.Context, campaignID, cookieHeader strin
 		return nil, err
 	}
 	return &Resolved{*guest, campaignID + ":" + tokenID}, nil
+}
+
+// Reseat is a seat taken at the handshake with the role and scopes its membership has now, or noSeatHere when it is gone.
+// Token and admin seats have no membership and come back as they are.
+func Reseat(ctx context.Context, conn core.Conn, seated coreschema.Ctx) (coreschema.Ctx, error) {
+	if seated.Seat.Kind != coreschema.SeatMember || seated.UserID == nil {
+		return seated, nil
+	}
+	c := seated
+	err := conn.QueryRow(ctx, `SELECT role, scopes FROM membership WHERE campaign_id = $1 AND user_id = $2`,
+		c.CampaignID, *c.UserID).Scan(&c.Seat.Role, &c.Seat.Scopes)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return seated, coreschema.Fail("noSeatHere")
+	}
+	return c, err
 }
 
 func (s *Service) heldCharacters(ctx context.Context, membershipID string) ([]string, error) {

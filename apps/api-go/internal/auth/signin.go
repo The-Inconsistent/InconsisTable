@@ -237,8 +237,8 @@ func (f *Flows) LogoutRedirect(ctx context.Context) (string, error) {
 }
 
 // ReceiveLogout is POST /api/auth/backchannel-logout (§7.6): the SDK verifies the token; a jti seen before is a replay.
-// A sid ends that provider session; a token with only sub ends every session of the linked user. A refusal is a
-// *Refused.
+// A sid ends that provider session; a token with only sub ends every session of the linked user. The jti and the
+// sessions are one transaction, so a token whose sessions could not be ended can be sent again. A refusal is a *Refused.
 func (f *Flows) ReceiveLogout(ctx context.Context, logoutToken string) ([]string, error) {
 	idp, err := f.IDP(ctx)
 	if err != nil {
@@ -248,20 +248,29 @@ func (f *Flows) ReceiveLogout(ctx context.Context, logoutToken string) ([]string
 	if err != nil {
 		return nil, refusal(err)
 	}
-	if _, err := f.DB.Exec(ctx, `DELETE FROM logout_jti WHERE exp < $1`, time.Now().Add(-jtiKeep)); err != nil {
-		return nil, err
-	}
-	tag, err := f.DB.Exec(ctx, `INSERT INTO logout_jti (jti, exp) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
-		claims.Jti, time.Unix(claims.Exp, 0))
+	var ended []string
+	err = core.InTx(ctx, f.DB, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM logout_jti WHERE exp < $1`, time.Now().Add(-jtiKeep)); err != nil {
+			return err
+		}
+		tag, err := tx.Exec(ctx, `INSERT INTO logout_jti (jti, exp) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+			claims.Jti, time.Unix(claims.Exp, 0))
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return &Refused{Reason: refusedReplayed}
+		}
+		if claims.Sid != "" {
+			ended, err = endedHashes(tx.Query(ctx, `DELETE FROM api_session WHERE op_sid = $1 RETURNING token_hash`, claims.Sid))
+			return err
+		}
+		ended, err = endedHashes(tx.Query(ctx, `DELETE FROM api_session WHERE user_id IN
+			(SELECT user_id FROM identity_link WHERE iss = $1 AND sub = $2) RETURNING token_hash`, f.Config.Issuer, claims.Sub))
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
-	if tag.RowsAffected() == 0 {
-		return nil, &Refused{Reason: refusedReplayed}
-	}
-	if claims.Sid != "" {
-		return endedHashes(f.DB.Query(ctx, `DELETE FROM api_session WHERE op_sid = $1 RETURNING token_hash`, claims.Sid))
-	}
-	return endedHashes(f.DB.Query(ctx, `DELETE FROM api_session WHERE user_id IN
-		(SELECT user_id FROM identity_link WHERE iss = $1 AND sub = $2) RETURNING token_hash`, f.Config.Issuer, claims.Sub))
+	return ended, nil
 }

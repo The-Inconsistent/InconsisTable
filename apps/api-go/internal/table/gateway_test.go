@@ -197,6 +197,40 @@ func TestASessionEndedBeforeTheJoinIsKicked(t *testing.T) {
 	}
 }
 
+// A removal, a new role or a revoked link that lands after the middleware read the seat but before the socket joined the
+// room, so its kick missed the socket.
+func TestASeatChangedBeforeTheJoinIsKicked(t *testing.T) {
+	userID := "co"
+	at := func(role string) *seat {
+		return &seat{ctx: cs.Ctx{CampaignID: testCampaign, UserID: &userID, Seat: cs.Seat{Kind: cs.SeatMember, Role: role}}, seatKey: "co"}
+	}
+	for name, now := range map[string]struct {
+		seat *seat
+		err  error
+	}{"removed": {}, "demoted": {seat: at("player")}, "unreadable": {err: errors.New("database down")}} {
+		t.Run(name, func(t *testing.T) {
+			g, server := testGateway(t, nil)
+			var reads atomic.Int32
+			g.resolve = func(context.Context, *http.Request, map[string]any) (*seat, error) {
+				if reads.Add(1) == 1 {
+					return at("gm"), nil
+				}
+				return now.seat, now.err
+			}
+			c := dial(t, server, map[string]any{})
+			c.expect(t, "40{")
+			if f := c.expect(t, "4"); f != "41" {
+				t.Fatalf("want the disconnect packet before any snapshot, got %q", f)
+			}
+			select {
+			case <-c.closed:
+			case <-time.After(2 * time.Second):
+				t.Fatal("the transport stayed open")
+			}
+		})
+	}
+}
+
 func TestAKickSendsTheDisconnectPacketThenClosesTheTransportAfterTheGrace(t *testing.T) {
 	g, server := testGateway(t, nil)
 	c := joined(t, server, "player")

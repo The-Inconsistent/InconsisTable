@@ -321,9 +321,22 @@ func (s *Service) ResolveCtx(ctx context.Context, campaignID, cookieHeader strin
 	return &Resolved{*guest, campaignID + ":" + tokenID}, nil
 }
 
-// Reseat is a seat taken at the handshake with the role and scopes its membership has now, or noSeatHere when it is gone.
-// Token and admin seats have no membership and come back as they are.
+// Reseat is a seat taken at the handshake with the role and scopes its membership has now, or noSeatHere when its
+// membership or its link is gone. The admin key's seat comes back as it is.
+//
+// ponytail: a token seat doesn't know which link it came by, so any live link to the same character (or any screen's)
+// will do: a revoke takes them all. Carry the token's hash in Ctx if links are ever revoked one by one.
 func Reseat(ctx context.Context, conn core.Conn, seated coreschema.Ctx) (coreschema.Ctx, error) {
+	if seated.Seat.Kind == coreschema.SeatToken {
+		var live bool
+		err := conn.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM access_token WHERE campaign_id = $1 AND role = $2
+			AND revoked_at IS NULL AND (actor_id IS NULL OR actor_id = ANY($3::uuid[])))`,
+			seated.CampaignID, seated.Seat.Role, seated.Seat.CharacterIDs).Scan(&live)
+		if err == nil && !live {
+			err = coreschema.Fail("noSeatHere")
+		}
+		return seated, err
+	}
 	if seated.Seat.Kind != coreschema.SeatMember || seated.UserID == nil {
 		return seated, nil
 	}
@@ -337,7 +350,8 @@ func Reseat(ctx context.Context, conn core.Conn, seated coreschema.Ctx) (coresch
 }
 
 func (s *Service) heldCharacters(ctx context.Context, membershipID string) ([]string, error) {
-	rows, err := s.DB.Query(ctx, `SELECT actor_id::text FROM membership_character WHERE membership_id = $1`, membershipID)
+	rows, err := s.DB.Query(ctx, `SELECT actor_id::text FROM membership_character WHERE membership_id = $1
+		ORDER BY actor_id`, membershipID)
 	if err != nil {
 		return nil, err
 	}

@@ -941,6 +941,23 @@ test("a GM removes players only; a removed player's character stays, retired", a
   for (const c of [owner, ben]) c.socket.close();
 });
 
+test("a member who spells the room's id in upper case is dropped like any other", async () => {
+  const { owner, campaignId } = await newRoom("Spelling");
+  const spelled = campaignId.toUpperCase();
+  assert.notEqual(spelled, campaignId);
+  const anaDevice = await seatPlayer(owner, "ana-sp");
+  const ana = connect({ auth: { campaignId: spelled, cookie: anaDevice } });
+  await ana.until(() => true);
+
+  // The room's changes reach them, and so does the kick.
+  ok(await owner.send({ type: "campaign.update", name: "Spelled" }));
+  await ana.until((s) => s.campaign.name === "Spelled");
+  const gone = dropped(ana);
+  ok(await owner.send({ type: "member.remove", userId: uid("ana-sp") }));
+  await gone;
+  owner.socket.close();
+});
+
 test("a room offer: cancelled by the owner, and withdrawn when the recipient is removed", async () => {
   const { owner, campaignId } = await newRoom("Offer");
   const gmInv = ok(await owner.send({ type: "invite.create", mode: "room", role: "gm", allowGuests: false })).token!;

@@ -131,6 +131,9 @@ func testGateway(t *testing.T, apply func(context.Context, cs.Ctx, cs.Action) (R
 		},
 		apply:  apply,
 		logKey: func(context.Context, string, string, string) error { return nil },
+		bookRoom: func(context.Context, string) (string, *string, error) {
+			return cs.TableModeGM, nil, nil
+		},
 	})
 	server := httptest.NewServer(g)
 	t.Cleanup(func() {

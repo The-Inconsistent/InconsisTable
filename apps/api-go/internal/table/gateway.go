@@ -78,6 +78,8 @@ type deps struct {
 	apply       func(ctx context.Context, c cs.Ctx, a cs.Action) (Result, error)
 	logKey      func(ctx context.Context, action, campaignID, detail string) error
 	sessionLive func(ctx context.Context, tokenHash string) (bool, error)
+	// bookRoom is the campaign row's table mode and owner, for who may serve books.
+	bookRoom func(ctx context.Context, campaignID string) (mode string, owner *string, err error)
 	// draftRecap is the `session:draftRecap` read; nil in a gateway built without a database.
 	draftRecap func(ctx context.Context, c cs.Ctx) (string, error)
 	// history is the `session:history` read; nil in a gateway built without a database.
@@ -105,6 +107,7 @@ type Gateway struct {
 	// One X-Card touch per seat per XCardEvery (in memory, like the others).
 	allowXCard *core.Limiter
 	// HISTORY's reads, per seat: one on opening and one after each state while it stays open, so as many as actions.
+	// `book:serving` counts here too: each one reads the campaign row.
 	allowRead *core.Limiter
 
 	kickGrace   time.Duration
@@ -139,6 +142,9 @@ func NewGateway(db *pgxpool.Pool, authService *auth.Service, webOrigins []string
 		},
 		logKey:      logKey,
 		sessionLive: authService.SessionLive,
+		bookRoom: func(ctx context.Context, campaignID string) (string, *string, error) {
+			return bookRoom(ctx, db, campaignID)
+		},
 		draftRecap: func(ctx context.Context, c cs.Ctx) (string, error) {
 			var text string
 			err := core.InTx(ctx, db, func(tx pgx.Tx) error {
@@ -591,6 +597,9 @@ func (g *Gateway) onBookServing(s *socket.Socket, body any) {
 	data := seatOf(s)
 	if g.sessionEnded(s) {
 		return
+	}
+	if !g.allowRead.Allow(data.seatKey) {
+		return // the event has no ack to refuse on
 	}
 	parsed, issues := schema.Parse(cs.BookServing, body)
 	if len(issues) > 0 || !g.mayServeBooks(data.ctx) {

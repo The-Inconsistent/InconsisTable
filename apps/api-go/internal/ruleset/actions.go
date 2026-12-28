@@ -158,10 +158,19 @@ func FieldSet(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Resu
 	if refused != nil {
 		return cs.Result{}, refused
 	}
-	if actor.FieldDefOf(rc.Compiled, b, field) == nil {
+	def := actor.FieldDefOf(rc.Compiled, b, field)
+	if def == nil {
 		return cs.Result{}, cs.Fail("noField", cs.Params{"name": b.Row.Name, "field": field})
 	}
-	return applied(rc, ctx, []engine.Delta{{Target: engine.DeltaTarget{ActorID: actorID, Field: field}, Kind: "set", Value: a["value"]}}, false)
+	delta := engine.Delta{Target: engine.DeltaTarget{ActorID: actorID, Field: field}, Kind: "set", Value: a["value"]}
+	// A seat that may not write the field is told so first, whatever keys it sent.
+	if refused := actor.CheckEditable(c, def.EditableBy, actorID, b.Row.Kind, def.Visibility, delta, def.Label); refused != nil {
+		return cs.Result{}, refused
+	}
+	if err := actor.CheckListKeys(ctx, tx, c, rc.Compiled, b.Entity, field, b.Fields[field], a["value"]); err != nil {
+		return cs.Result{}, err
+	}
+	return applied(rc, ctx, []engine.Delta{delta}, false)
 }
 
 func conditionTarget(actorID, rowID string) engine.DeltaTarget {

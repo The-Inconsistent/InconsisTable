@@ -121,6 +121,18 @@ func BuildActor(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action, lookup
 		return "", cs.Fail("buildProblems", cs.Params{"detail": ProblemLines(problems)})
 	}
 
+	// What the seat typed itself; a value a `choose` step copies is its entry's.
+	for _, s := range compiled.Ruleset.Creation {
+		if s.Actor != entity || s.Kind != "fields" {
+			continue
+		}
+		for _, f := range s.Fields {
+			if err := CheckListKeys(ctx, tx, c, compiled, entity, f, nil, fields[f]); err != nil {
+				return "", err
+			}
+		}
+	}
+
 	name := builtName(fields)
 	if _, err := tx.Exec(ctx, `UPDATE actor SET entity_type = $1,
 		ruleset_version_id = (SELECT ruleset_version_id FROM campaign WHERE id = $3),

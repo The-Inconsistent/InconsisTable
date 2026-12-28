@@ -6086,7 +6086,6 @@ async function sessionFor(userId: string, { endsInS }: { endsInS: number }) {
   );
   return `${SESSION_COOKIE}=${token}`;
 }
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 test("a write without the web's origin is refused; the back-channel logout is the one exception", async () => {
   const bare = (path: string, headers: Record<string, string> = {}) =>
@@ -6116,11 +6115,9 @@ test("a session is its user over a device cookie; past its end, REST falls back 
   );
 
   const s = connect({ auth: { campaignId, cookie } });
-  await s.until((st) => st.campaign.name === "Session");
-  await sleep(3200);
   const dropped = new Promise((r) => s.socket.once("disconnect", r));
-  const reply = (await s.socket.emitWithAck("action", {})) as ActionResult;
-  refused(reply, "unauthorized");
+  await s.until((st) => st.campaign.name === "Session");
+  // It sends nothing: the socket goes at the session's end by itself.
   assert.equal(await dropped, "io server disconnect");
   const after = (await (await get("/auth/me", { cookie })).json()) as { account: unknown };
   assert.equal(after.account, null, "back to the stranger's anonymous device user");

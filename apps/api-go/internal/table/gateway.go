@@ -308,8 +308,13 @@ func (g *Gateway) onConnection(s *socket.Socket) {
 		return
 	}
 	campaignID := data.ctx.CampaignID
+	var sessionEnd *time.Timer
 	if data.session != nil {
 		s.Join(room(campaignID), sessionRoom(data.session.tokenHash))
+		// sessionEnded sees only a socket that sends something; one that only listens goes at the limit too.
+		sessionEnd = time.AfterFunc(time.Until(data.session.endsAt), func() {
+			guard("session end", nil, func() { g.kickSocket(s) })
+		})
 	} else {
 		s.Join(room(campaignID))
 	}
@@ -338,6 +343,9 @@ func (g *Gateway) onConnection(s *socket.Socket) {
 		go guard("book:request", func() { ack(Refused("serverError", nil)) }, func() { ack(g.onBookRequest(s, body)) })
 	})
 	_ = s.On("disconnect", func(...any) {
+		if sessionEnd != nil {
+			sessionEnd.Stop()
+		}
 		// A serving GM left (closed the tab, lost signal): the players' page links go back to plain text.
 		if len(data.servedBooks()) > 0 {
 			guard("disconnect", nil, func() { g.announceBooks(campaignID, nil) })

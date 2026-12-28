@@ -3,6 +3,7 @@ package table
 import (
 	"context"
 
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core"
 	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/view"
 )
@@ -17,13 +18,16 @@ func mayServeBooks(c cs.Ctx) bool {
 	return c.Seat.Kind == cs.SeatMember && view.IsOwner(c)
 }
 
-// ponytail: reads the whole snapshot for the mode and the owner, once per book:serving; a campaign-row query when it shows.
+// The mode and owner of the campaign row; a missing room is pgx.ErrNoRows.
+func bookRoom(ctx context.Context, conn core.Conn, campaignID string) (mode string, owner *string, err error) {
+	err = conn.QueryRow(ctx, `SELECT table_mode, owner_user_id FROM campaign WHERE id = $1`, campaignID).Scan(&mode, &owner)
+	return mode, owner, err
+}
+
 func (g *Gateway) mayServeBooks(c cs.Ctx) bool {
-	loaded, err := g.load(context.Background(), c.CampaignID)
-	if err != nil || loaded == nil {
+	var err error
+	if c.TableMode, c.CampaignOwnerID, err = g.bookRoom(context.Background(), c.CampaignID); err != nil {
 		return false
 	}
-	info := loaded.Snapshot.State.Campaign
-	c.TableMode, c.CampaignOwnerID = info.TableMode, info.OwnerUserID
 	return mayServeBooks(c)
 }

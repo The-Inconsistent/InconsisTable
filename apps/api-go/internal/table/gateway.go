@@ -126,7 +126,11 @@ func NewGateway(db *pgxpool.Pool, authService *auth.Service, webOrigins []string
 		apply: func(ctx context.Context, c cs.Ctx, a cs.Action) (Result, error) {
 			var result Result
 			err := core.InTx(ctx, db, func(tx pgx.Tx) error {
-				var err error
+				// Here and not in ApplyAction: a room import applies its actions as a GM the room may not seat.
+				c, err := auth.Reseat(ctx, tx, c)
+				if err != nil {
+					return err
+				}
 				result, err = ApplyAction(ctx, tx, c, a)
 				return err
 			})
@@ -137,13 +141,20 @@ func NewGateway(db *pgxpool.Pool, authService *auth.Service, webOrigins []string
 		draftRecap: func(ctx context.Context, c cs.Ctx) (string, error) {
 			var text string
 			err := core.InTx(ctx, db, func(tx pgx.Tx) error {
-				var err error
+				c, err := auth.Reseat(ctx, tx, c)
+				if err != nil {
+					return err
+				}
 				text, err = DraftRecap(ctx, tx, c)
 				return err
 			})
 			return text, err
 		},
 		history: func(ctx context.Context, c cs.Ctx) ([]cs.HistoryLine, error) {
+			c, err := auth.Reseat(ctx, db, c)
+			if err != nil {
+				return nil, err
+			}
 			return ReadHistory(ctx, db, c)
 		},
 	})

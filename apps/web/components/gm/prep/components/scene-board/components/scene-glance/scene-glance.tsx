@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { ActionInput, ActionResult, CodexEntry } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
-import type { SceneLayer } from "@/components/gm/scene/constants";
+import type { SceneLayer } from "@/lib/area/constants";
 import { sceneFixes, sceneGlance } from "@/lib/scene-play/scene-play";
 
 type SceneGlanceProps = {

@@ -1,7 +1,7 @@
 import type { ActionInput, ActionResult, Codex, CodexEntry, ExitLine } from "@inconsistable/core-schema";
 
-import type { SceneLayer } from "../../components/gm/scene/constants.ts";
 import { entryPath } from "../codex/codex.ts";
+import type { SceneLayer } from "./constants.ts";
 
 // Where the party is and where it can go (house decision #248), worked out from the entries and the trail this seat
 // already holds. A place is a `location` entry.

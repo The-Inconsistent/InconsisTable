@@ -16,10 +16,10 @@ import { AreaBar } from "@/components/gm/scene/components/area-bar/area-bar";
 import { AreaPage } from "@/components/gm/scene/components/area-page/area-page";
 import { NoScene } from "@/components/gm/scene/components/no-scene/no-scene";
 import { PlayScene } from "@/components/gm/scene/components/play-scene/play-scene";
-import { SCENE_LAYERS, type SceneLayer } from "@/components/gm/scene/constants";
 import { Track } from "@/components/gm/track/track";
 import type { RequestPage, Send } from "@/hooks/use-table/use-table";
 import { areaLayer, arriving, whereabouts } from "@/lib/area/area";
+import { SCENE_LAYERS, type SceneLayer } from "@/lib/area/constants";
 import type { RulesEntry } from "@/lib/library/library";
 import { nextUp, scenePlay } from "@/lib/scene-play/scene-play";
 import { lineNames, prepWorld, type Spawnable } from "@/lib/scene-prep/scene-prep";
@@ -90,7 +90,7 @@ export function Scene({
 
   // Sends an action, then the one that follows it (GO TO's scene, begun where the party has just arrived), and shows a
   // refusal of either. Going somewhere opens the place, beginning a scene opens the scene. The answer is the first's.
-  const act = async (a: ActionInput, then?: ActionInput) => {
+  const go = async ({ a, then }: { a: ActionInput; then?: ActionInput }) => {
     const first = await arriving({ codex, send })(a);
     const last = first.ok && then ? await send(then, first) : first;
     setError(last.ok ? null : last.error);
@@ -102,6 +102,7 @@ export function Scene({
     if (first.ok && done.type === "encounter.start") onNav({ layer: undefined });
     return first;
   };
+  const act = (a: ActionInput) => go({ a });
 
   // BEGIN on a card: `scene.begin`; the begun scene is then the one played, and the page shows it.
   const handleBegin = async (sceneId: string) => {
@@ -135,7 +136,7 @@ export function Scene({
           ruleset={ruleset}
           canMove={canInCampaign({ ctx: me, perm: "codex:write" })}
           canReveal={canInCampaign({ ctx: me, perm: "codex:reveal" })}
-          act={act}
+          go={go}
           onOpenEntry={onOpenCodex}
         />
       )}

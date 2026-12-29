@@ -26,6 +26,7 @@ import type { InputDraft } from "@/lib/test-inputs/test-inputs";
 import { beginTakenBack } from "@/lib/scene-play/scene-play";
 
 type LineSenderArgs = {
+  /** The scene, or the place, whose prepared lines are sent. */
   scene: CodexEntry;
   world: PrepWorld;
   names: LineNames;
@@ -35,12 +36,12 @@ type LineSenderArgs = {
   /** The room's latest begin from the codex payload (null for none): what TAKE BACK takes back. */
   latestBegin: LatestBegin | null;
   /** A scene begun here (an exit, PLAY THIS SCENE): opens it here. */
-  onOpenScene: (sceneId: string) => void;
+  onOpenScene?: (sceneId: string) => void;
 };
 
 export type LineSender = ReturnType<typeof useLineSender>;
 
-// The one send path for a scene's prepared lines, shared by PREP's run view and the SCENE tab: a tap sends the action
+// The one send path for a scene's prepared lines, shared by PREP's run view and the AREA tab: a tap sends the action
 // the line stands for, through the table's one path (refused as that action is, in the log and Undo as that action is).
 // Nothing records that a line was sent; a line can be sent again.
 export function useLineSender({ scene, world, names, act, sided, latestBegin, onOpenScene }: LineSenderArgs) {
@@ -64,7 +65,7 @@ export function useLineSender({ scene, world, names, act, sided, latestBegin, on
     setBusy(null);
     setSent(r.ok ? t("sent", { what }) : null);
     if (r.ok) setFilled((cur) => Object.fromEntries(Object.entries(cur).filter(([lineId]) => lineId !== id)));
-    if (r.ok && action.type === "scene.begin") onOpenScene(action.sceneId);
+    if (r.ok && action.type === "scene.begin") onOpenScene?.(action.sceneId);
   };
 
   // PLAY THIS SCENE begins it (house decision #86); the other statuses are set as they are.
@@ -74,7 +75,7 @@ export function useLineSender({ scene, world, names, act, sided, latestBegin, on
       return;
     }
     const r = await act({ type: "scene.begin", sceneId: scene.id });
-    if (r.ok) onOpenScene(scene.id);
+    if (r.ok) onOpenScene?.(scene.id);
   };
 
   // TAKE BACK: the room's latest begin, which the server carries only while its scene is the one being played.
@@ -93,7 +94,7 @@ export function useLineSender({ scene, world, names, act, sided, latestBegin, on
     await act({
       type: "codex.save",
       id: scene.id,
-      kind: "scene",
+      kind: scene.kind,
       prep: withLine({ prep, kind: "picks", line: withSwitch({ line, rowId }) }),
     });
     setBusy(null);

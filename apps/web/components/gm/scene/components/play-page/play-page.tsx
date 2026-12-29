@@ -34,7 +34,7 @@ type PlayPageProps = {
   onOpenEntry: (entryId: string) => void;
 };
 
-// The scene being played as a page (issue #216): its label, the fields it reads aloud, the closed notes, the body, then
+// The scene being played as a page, or the place the party is at (issue #216, house decision #248): its label, the fields it reads aloud, the closed notes, the body, then
 // the lines to send. Exits and the roster are the side panel's and the footer's.
 export function PlayPage({
   scene,
@@ -74,7 +74,12 @@ export function PlayPage({
       <h2 className="title" style={{ overflowWrap: "anywhere" }}>
         {scene.title}
       </h2>
-      {!readOnly && <StatusBar scene={scene} sender={sender} />}
+      {!readOnly && scene.kind === "scene" && <StatusBar scene={scene} sender={sender} />}
+      {scene.kind !== "scene" && sender.sent && (
+        <p className="small" role="status">
+          {sender.sent}
+        </p>
+      )}
       <FieldBlocks {...fieldProps} fields={open} reminders />
       {scene.body && (
         <p className="scene-body">

@@ -26,6 +26,15 @@ A stretch of play with a turn order inside a campaign: a fight in an RPG, the wh
 open across sessions and continue at the next one.
 _Avoid_: Combat, battle, scene
 
+**Area**:
+A place the party can be at: a codex location, played as it stands, with who and what is always there and the lines
+prepared for it. The party is at one area at a time, whether it was prepared or not. A World may rename it.
+_Avoid_: Map, room, scene (a scene is something that happens, and may link the areas it happens in)
+
+**Trail**:
+The areas the party has been to, the last being where it is. A seat sees only the ones shown to it.
+_Avoid_: History, path (that is where an entry sits in its tree)
+
 **Phase**:
 One step of a round that the ruleset names, played in turn or by everyone at once; a round runs its phases in order.
 _Avoid_: Step, stage

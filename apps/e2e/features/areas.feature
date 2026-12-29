@@ -1,0 +1,31 @@
+Feature: Where the party is
+  The GM runs the game by place: goes to a place that was prepared, or to one nobody thought of, and takes a wrong turn
+  back. A place the party has not been shown stays the GM's.
+
+  Background:
+    Given "Gwen" runs a room "Ashfall" with the sample d20 rules
+    And "Ana" plays "Mira"
+    And the codex holds the places "Coast", "Mill" in "Coast" and "Gate" in "Coast"
+    And "Gwen" opens the table on her tablet
+    And "Ana" opens the table on her phone
+
+  Scenario: The GM goes to a prepared place, on by a shortcut, and back
+    Given the place "Mill" shows the NPC "Old miller" to whoever arrives
+    When "Gwen" goes to the place "Mill"
+    Then "Gwen" sees "The Crew is here"
+    And the party is at "Mill"
+    And the party can read "Old miller"
+    When "Gwen" takes the way "Gate"
+    Then the party is at "Gate"
+    And "Gwen" sees "Been: Mill"
+    When "Gwen" takes back arriving at "Gate"
+    Then the party is at "Mill"
+    When "Gwen" takes back arriving at "Mill"
+    Then "Gwen" sees "The Crew is in no area yet."
+    And the party cannot read "Old miller"
+
+  Scenario: The players go somewhere nobody prepared
+    Given the party is taken to "Mill"
+    When "Gwen" makes the place "Flooded cellar" inside "Mill" and goes there
+    Then the party is at "Flooded cellar"
+    And "Gwen" sees "Out of here" in GO TO, with "Mill" been to

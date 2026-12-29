@@ -55,6 +55,10 @@
       "one": "cảnh",
       "other": "cảnh"
     },
+    "area": {
+      "one": "khu vực",
+      "other": "khu vực"
+    },
     "mission": {
       "one": "nhiệm vụ",
       "other": "nhiệm vụ"
@@ -1143,7 +1147,8 @@
   },
   "scene": {
     "layers": {
-      "label": "[Scene] hay [fight]",
+      "label": "[Area], [scene] hay [fight]",
+      "area": "[Area]",
       "scene": "[Scene]",
       "fight": "[Fight]"
     },
@@ -1163,14 +1168,21 @@
     },
     "inScene": {
       "title": "Trong [scene] này",
+      "titleArea": "Đang ở đây",
       "empty": "Chưa có gì gắn với [scene] này. Gắn người, nơi chốn và [handout] ở Chuẩn bị.",
+      "emptyArea": "Chưa có gì gắn với [area] này. Gắn người và vật luôn có ở đây trong Chuẩn bị.",
       "open": "Mở {name} trong [Codex]",
       "fight": "[Fight] đã chuẩn bị",
       "creatures": "{count, plural, =0 {Chưa chuẩn bị [creature] nào} other {Đã chuẩn bị # [creature]}}"
     },
     "whereNext": {
       "title": "Đi tiếp",
-      "none": "[Scene] này chưa có lối ra.",
+      "none": "Chưa có lối đi tiếp nào ở đây.",
+      "way": {
+        "next": "Ngay cạnh đây",
+        "inside": "Bên trong",
+        "out": "Quay ra"
+      },
       "other": "[Scene] khác…",
       "otherTitle": "Các [scene] khác trong cuộc phiêu lưu",
       "noOthers": "Không còn [scene] nào khác."
@@ -1206,6 +1218,46 @@
       "open": "Mở {title} trong [Codex]"
     }
   },
+  "area": {
+    "where": "[Party] đang ở đâu",
+    "here": "[Party] đang ở đây",
+    "nowhere": "[Party] chưa ở [area] nào.",
+    "been": "Đã qua: {places}",
+    "goTo": "Đi đến…",
+    "takeBack": "Hoàn tác việc đến {place}",
+    "sealsAgain": "Niêm lại: {titles}",
+    "scenes": "Các [scene] có thể bắt đầu ở đây",
+    "nextIn": "Kế tiếp trong {adventure}",
+    "goToSheet": {
+      "title": "Đi đến",
+      "titleFrom": "Đi đến, từ {place}",
+      "find": "Tìm một [area], hoặc đặt tên mới",
+      "around": {
+        "next": "Ngay cạnh đây",
+        "inside": "Bên trong nơi này",
+        "out": "Ra khỏi đây",
+        "elsewhere": "Nơi khác"
+      },
+      "been": "Đã qua",
+      "new": "[Area] mới: {name}",
+      "empty": "Chưa có [area] nào. Đặt tên để tạo và đến đó.",
+      "youAreHere": "[Party] đã ở đó rồi.",
+      "choose": "Chọn một [area] để xem có gì ở đó.",
+      "startWith": "Bắt đầu với",
+      "justArrive": "Chỉ đến nơi",
+      "startsEmpty": "Ban đầu còn trống. Thêm người và vật khi [player] khám phá ra.",
+      "whereIsIt": "Nơi đó ở đâu?",
+      "spot": {
+        "next": "Ngay cạnh đây, trong {place}",
+        "inside": "Bên trong {place}",
+        "elsewhere": "Nơi khác trong {place}",
+        "nowhere": "Chưa rõ"
+      },
+      "show": "Cho hiện trên điện thoại",
+      "go": "Đi đến {place}",
+      "makeAndGo": "Tạo và đến đó"
+    }
+  },
   "gmApp": {
     "campaigns": "← Campaign",
     "tabsLabel": "Tab [gm]",
@@ -1221,7 +1273,7 @@
       "history": "Lịch sử"
     },
     "tabs": {
-      "scene": "[Scene]",
+      "area": "[Area]",
       "track": "[Fight]",
       "prep": "Chuẩn bị",
       "codex": "[Codex]",
@@ -2437,7 +2489,7 @@
       "test": "Hỏng: bộ luật không có Test này",
       "actor": "Hỏng: một [character] trong danh sách không còn",
       "pool": "Hỏng: bộ luật không có quỹ này",
-      "scene": "Hỏng: [scene] đó không còn",
+      "scene": "Hỏng: [scene] hoặc [area] này không còn",
       "field": "Hỏng: trường đó không còn chọn được",
       "row": "Hỏng: dòng này không còn trong mục của nó",
       "option": "Hỏng: bộ luật không có tuỳ chọn xuất hiện đó"

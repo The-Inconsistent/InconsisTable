@@ -53,7 +53,6 @@ export function ScenePreview({
     act,
     sided: false,
     latestBegin: null,
-    onOpenScene: onBegin,
   });
   return (
     <section className="stack" aria-label={t("title", { title: scene.title })}>

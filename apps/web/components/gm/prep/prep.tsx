@@ -20,6 +20,7 @@ import { ScenePage } from "@/components/gm/prep/components/scene-page/scene-page
 import { SceneRun } from "@/components/gm/prep/components/scene-run/scene-run";
 import { PrintRunSheet } from "@/components/print/print-run-sheet/print-run-sheet";
 import { PrintScene } from "@/components/print/print-scene/print-scene";
+import { arriving } from "@/lib/area/area";
 import type { Send } from "@/hooks/use-table/use-table";
 import { fromKinds } from "@/lib/entry-fields/entry-fields";
 import type { RulesEntry } from "@/lib/library/library";
@@ -43,7 +44,7 @@ type PrepProps = {
   onOpenCodex: (entryId: string) => void;
   /** Pack entries this seat already read, to name a picked ref in a scene's fields. */
   known: readonly RulesEntry[];
-  /** RUN FROM HERE began a scene: the shell goes to the SCENE tab. */
+  /** RUN FROM HERE began a scene: the shell goes to the AREA tab, on the scene. */
   onPlay: () => void;
   /** The address (house decision #111): the scene whose page is open and how it is looked at. */
   openId: string | null;
@@ -96,7 +97,7 @@ export function Prep({
 
   // Sends an action and shows its refusal, if any.
   const act = async (a: ActionInput) => {
-    const r = await send(a);
+    const r = await arriving({ codex, send })(a);
     setError(r.ok ? null : r.error);
     return r;
   };

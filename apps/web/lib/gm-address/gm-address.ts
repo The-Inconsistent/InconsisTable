@@ -16,9 +16,9 @@ export type GmAddress = {
   scene?: string;
   /** PREP: how that page is looked at. */
   mode?: PrepMode;
-  /** SCENE: the layer, scene or fight. */
+  /** AREA: the layer: the place, the scene or the fight. */
   layer?: SceneLayer;
-  /** SCENE: a previewed scene of the adventure. */
+  /** AREA: a previewed scene. */
   preview?: string;
   /** TESTS: the Test preselected. */
   test?: string;
@@ -27,7 +27,7 @@ type InnerKey = Exclude<keyof GmAddress, "tab">;
 
 // What a tab keeps in the query besides `tab`.
 const INNER: Partial<Record<GmTab, readonly InnerKey[]>> = {
-  scene: ["layer", "preview"],
+  area: ["layer", "preview"],
   prep: ["scene", "mode"],
   codex: ["kind", "entry"],
   tests: ["test"],
@@ -39,12 +39,12 @@ const ID = /^[\w-]{1,64}$/;
 const asId = (v: string | null) => (v !== null && ID.test(v) ? v : undefined);
 const asOne = <T extends string>(v: string | null, options: readonly T[]) => options.find((o) => o === v);
 
-/** Reads the address from a query. An unknown tab is SCENE; an unknown or malformed inner value is dropped. */
+/** Reads the address from a query. An unknown tab is AREA; an unknown or malformed inner value is dropped. */
 export function parseGmAddress(params: { get(key: string): string | null }): GmAddress {
   const raw = params.get(TAB_PARAM);
-  // The old ?tab=track opens SCENE on its FIGHT layer.
-  if (raw === FIGHT_TAB) return { tab: "scene", layer: "fight" };
-  const tab: GmTab = raw !== null && Object.hasOwn(GM_TABS, raw) ? (raw as GmTab) : "scene";
+  // The old ?tab=track opens AREA on its FIGHT layer; the old ?tab=scene, like any unknown tab, opens AREA with its keys.
+  if (raw === FIGHT_TAB) return { tab: "area", layer: "fight" };
+  const tab: GmTab = raw !== null && Object.hasOwn(GM_TABS, raw) ? (raw as GmTab) : "area";
   const all: Omit<GmAddress, "tab"> = {
     kind: CodexKind.safeParse(params.get("kind")).data,
     entry: asId(params.get("entry")),

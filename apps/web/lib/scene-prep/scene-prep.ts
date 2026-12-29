@@ -207,11 +207,11 @@ function resolvePool(line: PoolLine, world: PrepWorld): Resolved {
 }
 
 function resolveExit(line: ExitLine, world: PrepWorld): Resolved {
-  const found = world.entries.some((e) => e.id === line.sceneId && e.kind === "scene");
-  // Taking an exit begins the scene it names (house decision #86).
-  return found
-    ? { state: "ready", action: { type: "scene.begin", sceneId: line.sceneId } }
-    : { state: "broken", missing: "scene" };
+  const to = world.entries.find((e) => e.id === line.sceneId);
+  // Taking an exit begins the scene it names (house decision #86), or goes to the place it names (#248).
+  if (to?.kind === "scene") return { state: "ready", action: { type: "scene.begin", sceneId: to.id } };
+  if (to?.kind === "location") return { state: "ready", action: { type: "area.enter", locationId: to.id } };
+  return { state: "broken", missing: "scene" };
 }
 
 function resolveReveal(line: RevealLine, world: PrepWorld): Resolved {

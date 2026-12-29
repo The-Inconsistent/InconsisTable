@@ -145,8 +145,8 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
   // A checklist step's GO TO (house decision #90): its tab, the codex listing its kind, the place inside it (#200).
   const [anchor, setAnchor] = useState<ChecklistAnchor | null>(null);
   const handleGo = (goto: NonNullable<ChecklistStep["goto"]>) => {
-    // A checklist step may still name the old TRACK tab: it is SCENE's FIGHT layer now.
-    if (goto.tab === "track") openTab("scene", { layer: "fight" });
+    // A checklist step may still name the old TRACK tab: it is AREA's FIGHT layer now.
+    if (goto.tab === "track") openTab("area", { layer: "fight" });
     else openTab(goto.tab, goto.kind ? { kind: goto.kind } : {});
     setAnchor(goto.anchor ?? null);
   };
@@ -296,7 +296,7 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
                   </>
                 }
               />
-            ) : tab === "scene" ? (
+            ) : tab === "area" ? (
               <Scene
                 me={me}
                 state={state}
@@ -326,7 +326,7 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
                 onCall={handleCall}
                 onOpenCodex={handleOpenCodex}
                 known={view?.first.entries ?? []}
-                onPlay={() => openTab("scene")}
+                onPlay={() => openTab("area", { layer: "scene" })}
                 openId={address.scene ?? null}
                 mode={address.mode ?? "prepare"}
                 onNav={go}

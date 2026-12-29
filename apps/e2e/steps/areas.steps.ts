@@ -1,0 +1,114 @@
+import { expect } from "@playwright/test";
+import type { ActionInput } from "@inconsistable/core-schema";
+import { table as connect } from "../../smoke/scripts/client.ts";
+import { Given, Then, When, type Table } from "./table.ts";
+
+// Runs with the owner's socket, closed after: the codex is read and written through it.
+async function asGm<T>(table: Table, run: (gm: Awaited<ReturnType<typeof connect>>) => Promise<T>): Promise<T> {
+  const gm = await connect({ campaignId: table.campaignId!, cookie: table.owner!.cookie });
+  try {
+    return await run(gm);
+  } finally {
+    gm.close();
+  }
+}
+
+const idOf = (table: Table, title: string) =>
+  asGm(table, async (gm) => (await gm.codex()).entries.find((e) => e.title === title)!.id);
+
+Given(
+  "the codex holds the places {string}, {string} in {string} and {string} in {string}",
+  async ({ table }, root: string, a: string, aIn: string, b: string, bIn: string) => {
+    await asGm(table, async (gm) => {
+      const made = new Map<string, string>();
+      for (const [title, parent] of [[root], [a, aIn], [b, bIn]]) {
+        const { id } = await gm.send({ type: "codex.save", kind: "location", title: title! });
+        made.set(title!, id!);
+        if (parent) await gm.send({ type: "codex.move", id: id!, parentId: made.get(parent)!, position: 9 });
+      }
+    });
+  },
+);
+
+Given(
+  "the place {string} shows the NPC {string} to whoever arrives",
+  async ({ table }, place: string, title: string) => {
+    const id = await idOf(table, place);
+    await asGm(table, async (gm) => {
+      const npc = await gm.send({ type: "codex.save", kind: "npc", title });
+      const prep: Extract<ActionInput, { type: "codex.save" }>["prep"] = { reveals: [{ id: "v", entryId: npc.id! }] };
+      await gm.send({ type: "codex.save", id, kind: "location", prep });
+    });
+  },
+);
+
+Given("the party is taken to {string}", async ({ table }, place: string) => {
+  const locationId = await idOf(table, place);
+  await asGm(table, (gm) => gm.send({ type: "area.enter", locationId }));
+});
+
+When("{string} goes to the place {string}", async ({ table }, gm: string, place: string) => {
+  const page = table.page(gm);
+  await page.getByRole("button", { name: "Go to…" }).click();
+  const sheet = page.getByRole("dialog", { name: /^Go to/ });
+  await sheet.getByRole("searchbox").fill(place.slice(0, 3));
+  await sheet.getByRole("button", { name: place, exact: true }).click();
+  await sheet.getByRole("button", { name: `Go to ${place}` }).click();
+});
+
+When("{string} takes the way {string}", async ({ table }, gm: string, place: string) => {
+  await table
+    .page(gm)
+    .getByLabel("Where next")
+    .getByRole("button", { name: new RegExp(`${place}$`) })
+    .click();
+});
+
+When("{string} takes back arriving at {string}", async ({ table }, gm: string, place: string) => {
+  await table
+    .page(gm)
+    .getByRole("button", { name: `Take back arriving at ${place}` })
+    .click();
+});
+
+When(
+  "{string} makes the place {string} inside {string} and goes there",
+  async ({ table }, gm: string, title: string, here: string) => {
+    const page = table.page(gm);
+    await page.getByRole("button", { name: "Go to…" }).click();
+    const sheet = page.getByRole("dialog", { name: `Go to, from ${here}` });
+    await sheet.getByRole("searchbox").fill(title);
+    await sheet.getByRole("radio", { name: `Inside ${here}` }).check();
+    await sheet.getByRole("button", { name: "Make it and go" }).click();
+  },
+);
+
+Then("the party is at {string}", async ({ table }, place: string) => {
+  const at = () =>
+    asGm(table, async (gm) => {
+      const codex = await gm.codex();
+      return codex.entries.find((e) => e.id === codex.trail.at(-1))?.title;
+    });
+  await expect.poll(at).toBe(place);
+});
+
+const readable = (table: Table, title: string) => () =>
+  asGm(table, async (gm) => (await gm.codex()).entries.find((e) => e.title === title)?.visibility);
+
+Then("the party can read {string}", async ({ table }, title: string) => {
+  await expect.poll(readable(table, title)).toBe("party");
+});
+
+Then("the party cannot read {string}", async ({ table }, title: string) => {
+  await expect.poll(readable(table, title)).toBe("gm");
+});
+
+Then(
+  "{string} sees {string} in GO TO, with {string} been to",
+  async ({ table }, gm: string, heading: string, place: string) => {
+    const page = table.page(gm);
+    await page.getByRole("button", { name: "Go to…" }).click();
+    const group = page.getByRole("dialog", { name: /^Go to/ }).getByRole("region", { name: heading });
+    await expect(group.getByRole("button", { name: new RegExp(`^${place}.*Been`) })).toBeVisible();
+  },
+);

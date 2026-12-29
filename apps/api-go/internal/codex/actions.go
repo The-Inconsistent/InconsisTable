@@ -102,7 +102,7 @@ func Save(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, 
 	// The prepared lines replace the stored ones whole; null clears them (house decision #73).
 	prep, prepSent := a["prep"]
 	var prepJSON *string
-	if prepSent && kind != "scene" {
+	if prepSent && !slices.Contains(holders, kind) {
 		return cs.Result{}, cs.Fail("sceneOnly")
 	}
 	if prepSent && prep != nil {
@@ -203,7 +203,11 @@ func SetField(ctx context.Context, tx core.Conn, c cs.Ctx, entryID, field string
 	return eventlog.Written{Target: engine.DeltaTarget{Codex: entryID, Field: field}, Kind: "set", Before: before, After: value}, nil
 }
 
-// linkable are the kinds a scene may link (docs/p2-plan.md, group A).
+// holders are the kinds that hold prepared lines and links: a scene, and a place played as an area (house decision #248).
+var holders = []string{"scene", "location"}
+
+// linkable are the kinds a scene may link (docs/p2-plan.md, group A). A place links the same but a place: what is inside
+// it is its tree's to say.
 var linkable = []string{"npc", "location", "faction", "item", "handout", "lore", "quest"}
 
 // Link is codex.link; linking twice is one link. Unlink removes it, and is fine when there is none.
@@ -216,7 +220,7 @@ func Link(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, 
 	if err != nil {
 		return cs.Result{}, err
 	}
-	if kind != "scene" || !slices.Contains(linkable, target) {
+	if !slices.Contains(holders, kind) || !slices.Contains(linkable, target) || (kind == "location" && target == "location") {
 		return cs.Result{}, cs.Fail("cantLinkThat")
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO codex_link (entry_id, target_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,

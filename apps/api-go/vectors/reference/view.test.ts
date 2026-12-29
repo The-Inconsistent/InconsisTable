@@ -906,6 +906,27 @@ test("a scene's prepared lines and status reach the codex and secrets sides only
   }
 });
 
+test("what a place holds reaches the codex and secrets sides only, shown or not (house decision #248)", () => {
+  const prep = ScenePrep.parse({
+    exits: [{ id: "e1", label: "Out", sceneId: "00000000-0000-4000-8000-000000000001" }],
+  });
+  const place = entry("mill", { kind: "location", visibility: "party", links: ["open", "secret"], prep });
+  const prepared = { ...snapshot, codex: { ...codex, entries: [...codex.entries, place] } };
+  const seen = (c: Ctx) =>
+    seatView({ snapshot: prepared, compiled, ctx: c }).codex.entries.find((e) => e.id === "mill");
+  for (const c of [
+    ctx(member("player", [], ["lyra"]), "u-lyra"),
+    ctx({ kind: "token", role: "player", characterIds: ["lyra"] }, null),
+    ctx({ kind: "token", role: "screen", characterIds: [] }, null),
+    ctx(member("cogm", ["combat"]), "u-co"),
+  ]) {
+    assert.deepEqual([seen(c)?.links, seen(c)?.prep], [[], null]);
+  }
+  for (const c of [ctx(member("gm"), "u-gm"), ctx(member("cogm", ["codex"]), "u-co")]) {
+    assert.deepEqual([seen(c)?.links, seen(c)?.prep], [["open", "secret"], prep]);
+  }
+});
+
 test("a mention of an entry the seat cannot see becomes the hidden form; the GM and the stored body are untouched", () => {
   const body = "met @[Secret Name](secret), @[Open](open) and @[Gone](nope)";
   const mentioning = { ...snapshot, codex: { ...codex, entries: [...codex.entries, entry("m", { body })] } };

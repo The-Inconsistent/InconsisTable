@@ -184,8 +184,8 @@ export const REFUSALS = {
   tooDeep: "Entries nest {limit} deep at most",
   onlySceneTests: "Only a scene plans Tests.",
   handoutOnly: "Only a handout has a layout and a header.",
-  sceneOnly: "Only a scene holds prepared lines.",
-  cantLinkThat: "A scene links NPCs, locations, factions, items, handouts, lore and quests.",
+  sceneOnly: "Only a scene or a place holds prepared lines.",
+  cantLinkThat: "A scene or a place links NPCs, factions, items, handouts, lore and quests; a scene also links places.",
   // Declared entry fields (house decision #71). {field} is the field's id, then its label.
   noSuchEntryField: "This kind of entry has no field {field}.",
   badEntryField: "{field} doesn't take that: {detail}",

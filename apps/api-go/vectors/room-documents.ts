@@ -156,6 +156,9 @@ export const d20Document = (): RoomDocumentInput => ({
       imageId: IDS.picture,
       imageRevealed: true,
       visibility: "party",
+      // A place holds links and prepared lines, an exit to another place among them (house decision #248).
+      links: [IDS.npc],
+      prep: { exits: [{ id: "x1", label: "Back to town", sceneId: IDS.town }] },
     },
     {
       id: IDS.npc,

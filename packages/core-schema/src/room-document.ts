@@ -143,7 +143,7 @@ export const RoomEntry = z.strictObject({
   audience: z.array(LocalId).max(ROOM_LIMITS.audience).optional(), // actors of this document
   parentId: LocalId.optional(),
   position: z.int().min(0).max(10_000).optional(), // among its siblings; absent ones follow, in document order
-  links: z.array(LocalId).max(ROOM_LIMITS.links).optional(), // a scene's
+  links: z.array(LocalId).max(ROOM_LIMITS.links).optional(), // a scene's or a place's
   plannedTests: z.array(z.string().min(1).max(100)).max(MAX_PLANNED_TESTS).optional(),
   status: EntryStatus.optional(),
   fields: capped(z.record(Key, CodexFieldValue), ROOM_LIMITS.entryFields, "fields").optional(),

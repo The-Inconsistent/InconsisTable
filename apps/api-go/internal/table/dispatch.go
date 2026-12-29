@@ -55,7 +55,7 @@ func TouchesOf(a cs.Action) Touches {
 		return Touches{State: true, Codex: true} // a clock about the deleted entry loses its link
 	case t == "codex.fromPack" || t == "codex.generate" || t == "event.undo" || t == "event.redo" || t == "event.turnBack":
 		return Touches{State: true, Codex: true} // logged for Undo, which deletes the entries it made (house decision #97)
-	case t == "codex.reveal" || t == "spotlight.show":
+	case t == "codex.reveal" || t == "spotlight.show" || strings.HasPrefix(t, "area."):
 		return Touches{State: true, Codex: true} // a seat whose entry is sealed loses the spotlight at once
 	case t == "item.give":
 		return Touches{State: true, Codex: true} // it clears the codex item's `give.clears` fields (issue #228)
@@ -335,6 +335,10 @@ var handlers = map[string]handler{
 	"spotlight.clear": codex.ClearSpotlight,
 	"scene.begin":     codex.Begin,
 	"scene.undoBegin": codex.UndoBegin,
+	// codex/area.go: the party goes to a place (house decision #248)
+	"area.enter":     codex.Enter,
+	"area.make":      codex.Make,
+	"area.undoEnter": codex.UndoEnter,
 	// clock/clock.go
 	"clock.create": clock.Create,
 	"clock.tick":   clock.Tick,

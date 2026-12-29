@@ -1,0 +1,125 @@
+package codex
+
+import (
+	"context"
+	"errors"
+	"math"
+	"slices"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core"
+	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
+)
+
+// The party goes to a place (house decision #248): each arrival is a row of area_visit, the latest being where the party
+// is. A place is entered whether it was prepared or not; the scene being played, if any, is not touched.
+
+// Enter is area.enter: the party is at this place now, and the place's prepared reveal lines are sent as scene.begin
+// sends a scene's. With `show` the place itself is shown to the party too. The answer's id is the arrival's.
+func Enter(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
+	cid, id := c.CampaignID, a.Str("locationId")
+	var kind, title string
+	var prep []byte
+	err := tx.QueryRow(ctx, `SELECT kind, title, prep FROM codex_entry WHERE id = $1 AND campaign_id = $2`, id, cid).
+		Scan(&kind, &title, &prep)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return cs.Result{}, cs.Fail("entryNotFound")
+	}
+	if err != nil {
+		return cs.Result{}, err
+	}
+	if kind != "location" {
+		return cs.Result{}, cs.Fail("notAPlace")
+	}
+	now, err := loadArrival(ctx, tx, cid)
+	if err != nil {
+		return cs.Result{}, err
+	}
+	if now != nil && now.LocationID == id {
+		return cs.Result{}, cs.Fail("alreadyThere")
+	}
+	revealed := []string{}
+	if show, _ := a["show"].(bool); show {
+		if _, revealed, err = sendReveals(ctx, tx, c, []revealLine{{Label: title, EntryID: id}}); err != nil {
+			return cs.Result{}, err
+		}
+	}
+	lines, err := revealLines(prep)
+	if err != nil {
+		return cs.Result{}, err
+	}
+	sent, unsealed, err := sendReveals(ctx, tx, c, lines)
+	if err != nil {
+		return cs.Result{}, err
+	}
+	var visit string
+	if err := tx.QueryRow(ctx, `INSERT INTO area_visit (campaign_id, location_id, revealed) VALUES ($1, $2, $3::uuid[])
+		RETURNING id::text`, cid, id, append(revealed, unsealed...)).Scan(&visit); err != nil {
+		return cs.Result{}, err
+	}
+	cs.Notify(ctx, cs.AreaEntered(title, sent))
+	return cs.Done(visit), nil
+}
+
+// Make is area.make: a place nobody prepared, made and entered in one step. It goes last among its siblings.
+func Make(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
+	made, err := Save(ctx, tx, c, cs.Action{"type": "codex.save", "kind": "location", "title": a.Str("title")})
+	if err != nil {
+		return cs.Result{}, err
+	}
+	if parent, has := a["parentId"].(string); has {
+		if _, err := Move(ctx, tx, c, cs.Action{"type": "codex.move", "id": made.ID, "parentId": parent,
+			"position": float64(math.MaxInt32)}); err != nil {
+			return cs.Result{}, err
+		}
+	}
+	return Enter(ctx, tx, c, cs.Action{"type": "area.enter", "locationId": made.ID, "show": a["show"]})
+}
+
+// UndoEnter is area.undoEnter: only the room's latest arrival. The party is back where it was (nowhere, if that was the
+// first), and what the arrival itself showed is sealed again. A place area.make made stays in the codex.
+func UndoEnter(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
+	now, err := loadArrival(ctx, tx, c.CampaignID)
+	if err != nil {
+		return cs.Result{}, err
+	}
+	if now == nil || now.ID != a.Str("visitId") {
+		return cs.Result{}, cs.Fail("notLatestVisit")
+	}
+	if err := sealAgain(ctx, tx, c, now.Revealed); err != nil {
+		return cs.Result{}, err
+	}
+	_, err = tx.Exec(ctx, `DELETE FROM area_visit WHERE id = $1`, now.ID)
+	return cs.Done(""), err
+}
+
+// loadArrival is the room's latest arrival, nil when the party has been nowhere yet.
+func loadArrival(ctx context.Context, conn core.Conn, campaignID string) (*cs.Arrival, error) {
+	var v cs.Arrival
+	err := conn.QueryRow(ctx, `SELECT id::text, location_id::text, revealed::text[] FROM area_visit
+		WHERE campaign_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`, campaignID).Scan(&v.ID, &v.LocationID, &v.Revealed)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &v, nil
+}
+
+// loadTrail is the places of the room's last cs.MaxTrail arrivals, oldest first, so the last is where the party is. A
+// place deleted since is gone from it, and two arrivals it stood between then count as one.
+func loadTrail(ctx context.Context, conn core.Conn, campaignID string) ([]string, error) {
+	rows, err := conn.Query(ctx, `SELECT location_id::text FROM area_visit WHERE campaign_id = $1
+		ORDER BY created_at DESC, id DESC LIMIT $2`, campaignID, cs.MaxTrail)
+	if err != nil {
+		return nil, err
+	}
+	trail, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	slices.Reverse(trail)
+	return slices.Compact(append([]string{}, trail...)), nil
+}

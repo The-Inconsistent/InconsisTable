@@ -553,9 +553,18 @@ export type SessionRecap = z.infer<typeof SessionRecap>;
 export const LatestBegin = z.object({ id: z.string(), sceneId: z.string(), revealed: z.array(z.string()) });
 export type LatestBegin = z.infer<typeof LatestBegin>;
 
+// The party's latest arrival at a place: what area.undoEnter takes back. The codex and secrets sides only; every other
+// seat gets null (house decision #248).
+export const Arrival = z.object({ id: z.string(), locationId: z.string(), revealed: z.array(z.string()) });
+export type Arrival = z.infer<typeof Arrival>;
+
 export const Codex = z.object({
   entries: z.array(CodexEntry),
   recaps: z.array(SessionRecap),
   latestBegin: LatestBegin.nullable(),
+  arrival: Arrival.nullable(),
+  // The places the party has been, oldest first, at most 30; the last is where it is. A seat without the codex or
+  // secrets side gets only the places it can read, so a move to a sealed one is not told (house decision #248).
+  trail: z.array(z.string()),
 });
 export type Codex = z.infer<typeof Codex>;

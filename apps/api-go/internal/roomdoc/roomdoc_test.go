@@ -620,6 +620,13 @@ func TestEachDocumentReadsBackAsItself(t *testing.T) {
 			r.entries()
 			r.actors()
 			r.rest()
+			trail := []any{}
+			for _, x := range r.query(`SELECT location_id::text FROM area_visit WHERE campaign_id = $1 ORDER BY created_at, id`, r.id) {
+				trail = append(trail, r.back(x[0].(string)))
+			}
+			if want := or(d["trail"], []any{}); !reflect.DeepEqual(any(trail), want) {
+				t.Errorf("trail: want %v, got %v", want, trail)
+			}
 			var role string
 			if err := db.QueryRow(context.Background(), `SELECT role FROM membership WHERE campaign_id = $1 AND user_id = $2`,
 				*answer.CampaignID, owner.UserID).Scan(&role); err != nil || role != "gm" {
@@ -778,6 +785,12 @@ func TestARefusedDocumentNamesItsPathAndLeavesNothing(t *testing.T) {
 		{"a dangling prepared line", "d20", func(d map[string]any) {
 			at(d, "00000000-0000-4000-8000-000000000999", "codex", 6, "prep", "reveals", 0, "entryId")
 		}, "codex[6].prep.reveals[0].entryId", "roomNoSuchEntry"},
+		{"a trail to a place not in the document", "d20", func(d map[string]any) {
+			at(d, "00000000-0000-4000-8000-000000000999", "trail", 1)
+		}, "trail[1]", "roomNoSuchEntry"},
+		{"a trail to an entry that is no place", "d20", func(d map[string]any) {
+			at(d, doc(d).list("codex")[2]["id"], "trail", 0)
+		}, "trail[0]", "roomNoSuchEntry"},
 		{"a dangling mention", "d20", func(d map[string]any) {
 			at(d, "See @[Gone](00000000-0000-4000-8000-000000000999).", "codex", 3, "body")
 		}, "codex[3].body", "roomNoSuchEntry"},

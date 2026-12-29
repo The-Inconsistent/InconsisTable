@@ -2,12 +2,10 @@ package codex
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/campaign/eventlog"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core"
 	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
 )
@@ -43,47 +41,13 @@ func Begin(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result,
 		return cs.Result{}, err
 	}
 
-	var lines struct {
-		Reveals []struct {
-			ID      string `json:"id"`
-			Label   string `json:"label"`
-			EntryID string `json:"entryId"`
-		} `json:"reveals"`
+	lines, err := revealLines(prep)
+	if err != nil {
+		return cs.Result{}, err
 	}
-	if prep != nil {
-		if err := json.Unmarshal(prep, &lines); err != nil {
-			return cs.Result{}, err
-		}
-	}
-	sent, revealed := 0, []string{}
-	for _, line := range lines.Reveals {
-		var sealed bool
-		err := tx.QueryRow(ctx, `SELECT visibility = 'gm' FROM codex_entry WHERE id = $1 AND campaign_id = $2`, line.EntryID, cid).
-			Scan(&sealed)
-		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-			return cs.Result{}, err
-		}
-		reveal := cs.Action{"type": "codex.reveal", "id": line.EntryID, "visibility": "party", "audienceMode": "all",
-			"audience": []any{}}
-		refusal := cs.RequirePerm(c, cs.ActionPerms["codex.reveal"], "")
-		if refusal == nil {
-			_, err = Reveal(ctx, tx, c, reveal)
-			if !errors.As(err, &refusal) && err != nil {
-				return cs.Result{}, err
-			}
-		}
-		if refusal != nil {
-			name := line.Label
-			if name == "" {
-				name = line.ID
-			}
-			cs.Notify(ctx, cs.RevealSkipped(name, refusal.Code))
-			continue
-		}
-		sent++
-		if sealed {
-			revealed = append(revealed, line.EntryID)
-		}
+	sent, revealed, err := sendReveals(ctx, tx, c, lines)
+	if err != nil {
+		return cs.Result{}, err
 	}
 	var id string
 	if err := tx.QueryRow(ctx, `INSERT INTO scene_begin (campaign_id, scene_id, before_id, scene_status, revealed)
@@ -124,28 +88,8 @@ func UndoBegin(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Res
 			return cs.Result{}, err
 		}
 	}
-	// Sealed again as a codex.reveal to the GM leaves an entry: no readers, no time. An entry deleted since is not there.
-	rows, err := tx.Query(ctx, `UPDATE codex_entry SET visibility = 'gm', audience_mode = 'all', revealed_at = NULL
-		WHERE campaign_id = $1 AND id = ANY($2::uuid[]) RETURNING id::text`, cid, revealed)
-	if err != nil {
+	if err := sealAgain(ctx, tx, c, revealed); err != nil {
 		return cs.Result{}, err
-	}
-	sealed, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return cs.Result{}, err
-	}
-	if _, err := tx.Exec(ctx, `DELETE FROM codex_reveal WHERE entry_id = ANY($1::uuid[])`, sealed); err != nil {
-		return cs.Result{}, err
-	}
-	// A sealed entry's card comes down, as a codex.reveal to the GM takes it down.
-	if _, err := tx.Exec(ctx, `DELETE FROM spotlight WHERE campaign_id = $1 AND entry_id = ANY($2::uuid[])`, cid, sealed); err != nil {
-		return cs.Result{}, err
-	}
-	for _, entry := range sealed {
-		if err := eventlog.LogEvent(ctx, tx, c, "codex.reveal",
-			map[string]any{"entryId": entry, "visibility": "gm", "audienceMode": "all"}); err != nil {
-			return cs.Result{}, err
-		}
 	}
 	_, err = tx.Exec(ctx, `DELETE FROM scene_begin WHERE id = $1`, id)
 	return cs.Done(""), err

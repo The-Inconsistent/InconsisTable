@@ -686,6 +686,18 @@ type (
 		// LatestBegin is the room's latest scene begin while its scene is still active (what scene.undoBegin takes back),
 		// else nil. The codex and secrets sides only (house decision #105).
 		LatestBegin *LatestBegin `json:"latestBegin"`
+		// Arrival is the party's latest arrival, what area.undoEnter takes back; nil before the first. The codex and
+		// secrets sides only (house decision #248).
+		Arrival *Arrival `json:"arrival"`
+		// Trail is the places the party has been, oldest first, at most MaxTrail; the last is where it is. Another seat
+		// gets only the places it can read, so a move to a sealed one is not told.
+		Trail []string `json:"trail"`
+	}
+	// Arrival is one arrival at a place: its id, the place and the entry ids it revealed.
+	Arrival struct {
+		ID         string   `json:"id"`
+		LocationID string   `json:"locationId"`
+		Revealed   []string `json:"revealed"`
 	}
 	// LatestBegin is a scene begin: its id, its scene and the entry ids it revealed.
 	LatestBegin struct {

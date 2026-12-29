@@ -37,3 +37,15 @@ Feature: Where the party is
     Then the party is at "Salt cave"
     When "Gwen" takes the way "Follow the draught"
     Then the party is at "Gate"
+
+  Scenario: The phone shows only the places the players were shown
+    When "Gwen" goes to the place "Mill"
+    And "Ana" opens her notebook
+    And "Ana" looks at where the party is
+    Then "Ana" sees "Where you are"
+    And "Ana" sees "Mill"
+    Given the place "Gate" is written "Someone oiled the hinges."
+    And the party is taken to "Gate"
+    Then "Ana" sees "Mill"
+    And "Ana" never sees "Gate"
+    And "Ana" never sees "Someone oiled the hinges."

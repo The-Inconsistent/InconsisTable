@@ -5386,11 +5386,12 @@ textarea.mf-json {
 }
 
 /* ---------- The phone's notebook (#218): INBOX / MISSION / ARCHIVE in one tab ---------- */
-/* The view switch: three equal buttons that wrap rather than scroll on a narrow phone. */
+/* The view switch: buttons that share the width and wrap rather than scroll on a narrow phone. */
 .notebook-views {
   flex-wrap: wrap;
 }
 .notebook-views .btn {
+  flex: 1 1 auto;
   min-width: 0;
   padding-inline: 8px;
 }

@@ -188,13 +188,17 @@ func TestAnInjuryAsksWhatAFieldWriteAsks(t *testing.T) {
 		foe := p.room.Actor(t, tx, "creature", "Foe", "hero")
 		dbtest.Exec(t, tx, `INSERT INTO actor_field (actor_id, field_id, ordinal, int_value) VALUES ($1, 'grit', 0, 2)`, foe)
 		p.counters(foe, map[string]int{"wounds": 0, "strain": 0})
+		// A sheet the rules cannot read yet: no grit, which the wound limit needs. Counting an injury reads none of it.
+		blank := p.room.Actor(t, tx, "pc", "Blank", "hero")
+		p.counters(blank, map[string]int{"wounds": 0, "strain": 0})
+		p.refused(p.room.GM(), hit(blank, 1, 0), "incomplete")
 		cogm := func(scope string) cs.Ctx {
 			c := p.room.Seat(t, tx, dbtest.User(t, tx, "Co "+scope))
 			c.Seat.Role, c.Seat.Scopes = "cogm", []string{scope}
 			return c
 		}
 		seats := map[string]cs.Ctx{
-			"gm": p.room.GM(), "holder": p.room.Seat(t, tx, dbtest.User(t, tx, "Ana"), hal),
+			"gm": p.room.GM(), "holder": p.room.Seat(t, tx, dbtest.User(t, tx, "Ana"), hal, blank),
 			"other player": p.room.Seat(t, tx, dbtest.User(t, tx, "Ben")),
 			"party co-GM":  cogm("party"), "combat co-GM": cogm("combat"), "codex co-GM": cogm("codex"),
 		}
@@ -211,7 +215,7 @@ func TestAnInjuryAsksWhatAFieldWriteAsks(t *testing.T) {
 		}
 		seen := map[string]int{}
 		compare := func(who string, c cs.Ctx) {
-			for name, id := range map[string]string{"Hal": hal, "Foe": foe} {
+			for name, id := range map[string]string{"Hal": hal, "Foe": foe, "Blank": blank} {
 				set := code(c, map[string]any{"type": "field.set", "actorId": id, "field": "scars", "value": 1.0})
 				tap := code(c, harmOp("injure", map[string]any{"actorId": id}))
 				if set != tap {

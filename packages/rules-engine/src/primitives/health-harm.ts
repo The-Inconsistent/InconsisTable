@@ -89,8 +89,8 @@ const addTo = (actorId: string, resource: string, value: number): Delta => ({
   value,
 });
 
-/** The actor, the profile its type falls under, and its scope. */
-function load({
+/** The actor and the profile its type falls under. */
+function profileOf({
   params,
   state,
   actorId,
@@ -98,15 +98,27 @@ function load({
   params: P;
   state: RuleState;
   actorId: string;
-}): { actor: ActorState; profile: HarmProfile; at: number; scope: ExprRecord } | Refusal {
+}): { actor: ActorState; profile: HarmProfile; at: number } | Refusal {
   const actor = own(state.actors, actorId);
   if (actor === undefined) return refuse("unknownActor", `no actor "${actorId}"`);
   const entity = actor.entity;
   const at = entity === undefined ? -1 : params.profiles.findIndex((p) => p.entities.includes(entity));
   const profile = params.profiles[at];
   if (profile === undefined) return refuse("noHarmHere", `"${actorId}" takes no hits under this ruleset`);
-  if (actor.scope === undefined) return refuse("wrongState", `"${actorId}" has values that cannot be read yet`);
-  return { actor, profile, at, scope: actor.scope };
+  return { actor, profile, at };
+}
+
+/** `profileOf` with the actor's scope, for an op that reads the block's expressions. */
+function load(args: {
+  params: P;
+  state: RuleState;
+  actorId: string;
+}): { actor: ActorState; profile: HarmProfile; at: number; scope: ExprRecord } | Refusal {
+  const found = profileOf(args);
+  if (isRefusal(found)) return found;
+  const scope = found.actor.scope;
+  if (scope === undefined) return refuse("wrongState", `"${args.actorId}" has values that cannot be read yet`);
+  return { ...found, scope };
 }
 
 const resourceOf = (actor: ActorState, id: string | undefined): ResourceState | undefined =>
@@ -170,13 +182,13 @@ const injured = ({ actor, field }: { actor: ActorState; field: string }): Delta 
   return { target: { actorId: actor.id, field }, kind: "set", value: (typeof had === "number" ? had : 0) + 1 };
 };
 
-/** `injure`: one injury by hand, whether the actor is down or not. Refused where the profile counts none. */
+/** `injure`: one injury by hand, down or not, on an unreadable sheet too. Refused where the profile counts none. */
 function injure({ params, state, input }: { params: P; state: RuleState; input: InjureInput }): Delta[] | Refusal {
-  const loaded = load({ params, state, actorId: input.actorId });
-  if (isRefusal(loaded)) return loaded;
-  const field = loaded.profile.felled?.injuries;
+  const found = profileOf({ params, state, actorId: input.actorId });
+  if (isRefusal(found)) return found;
+  const field = found.profile.felled?.injuries;
   if (field === undefined) return refuse("wrongState", "this ruleset counts no injuries here");
-  return [injured({ actor: loaded.actor, field })];
+  return [injured({ actor: found.actor, field })];
 }
 
 /** What one hit does, in the order of house decision #66; every expression is read on the actor before it. */

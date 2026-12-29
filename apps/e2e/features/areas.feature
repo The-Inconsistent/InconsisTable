@@ -30,6 +30,14 @@ Feature: Where the party is
     Then the party is at "Flooded cellar"
     And "Gwen" sees "Out of here" in GO TO, with "Mill" been to
 
+  Scenario: The GM goes to a place and starts with a scene there
+    Given the scene "Ambush on the steps" happens at "Gate"
+    And the party is taken to "Mill"
+    When "Gwen" goes to the place "Gate", starting with "Ambush on the steps"
+    Then the party is at "Gate"
+    And the scene "Ambush on the steps" is being played
+    And "Gwen" sees the layer "Scene"
+
   Scenario: The GM prepares a place and goes there from PREP
     When "Gwen" makes the place "Salt cave" in PREP
     And "Gwen" writes the exit "Follow the draught" to the place "Gate"
@@ -45,7 +53,13 @@ Feature: Where the party is
     Then "Ana" sees "Where you are"
     And "Ana" sees "Mill"
     Given the place "Gate" is written "Someone oiled the hinges."
+    And the place "Coast" shows itself to whoever arrives
     And the party is taken to "Gate"
-    Then "Ana" sees "Mill"
+    When the party is taken to "Coast"
+    Then "Ana" sees "Where you've been"
+    And "Ana" sees "Coast"
     And "Ana" never sees "Gate"
     And "Ana" never sees "Someone oiled the hinges."
+    When "Gwen" takes back arriving at "Coast"
+    Then "Ana" no longer sees "Coast"
+    And "Ana" sees "Mill"

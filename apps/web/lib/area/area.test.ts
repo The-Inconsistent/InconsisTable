@@ -105,6 +105,7 @@ test("areaLayer: the layer asked for when it can be, else the fight, the scene p
   assert.equal(areaLayer({ ...base, playing: { ...playing, links: [] }, here: place("gate") }), "scene");
   assert.equal(areaLayer({ ...base, playing: null, asked: "scene" }), "area");
   assert.equal(areaLayer({ ...base, asked: "area" }), "area");
+  assert.equal(areaLayer({ ...base, asked: "area", here: null }), "scene"); // nowhere: there is no place to open
   assert.equal(areaLayer({ ...base, fighting: true }), "fight");
   assert.equal(areaLayer({ ...base, fighting: true, asked: "area" }), "area");
   assert.equal(areaLayer({ ...base, fighting: true, canFight: false }), "scene");

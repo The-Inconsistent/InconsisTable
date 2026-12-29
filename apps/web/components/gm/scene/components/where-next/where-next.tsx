@@ -14,7 +14,7 @@ type WhereNextProps = {
   world: PrepWorld;
   /** The adventure's scenes: OTHER SCENE lists the ones not being played, to preview. */
   strip: PlayStrip;
-  /** The place the party is at: the places one step away follow the written exits. */
+  /** The place the party is at: the places one step away follow the written exits. Null for a seat that can't move it. */
   here: CodexEntry | null;
   act: (a: ActionInput) => Promise<ActionResult>;
   onPreview: (sceneId: string) => void;
@@ -26,8 +26,16 @@ export function WhereNext({ sender, world, strip, here, act, onPreview }: WhereN
   const t = useTranslations("scene.whereNext");
   const tPrep = useTranslations("prep");
   const [others, setOthers] = useState(false);
+  const [moving, setMoving] = useState(false);
   const rest = strip.filter((s) => !s.playing);
   const ways = waysOn({ entries: world.entries, here, exits: sender.prep.exits });
+  // A place one step away: the party arrives there.
+  const handleWay = (locationId: string) => async () => {
+    setMoving(true);
+    await act({ type: "area.enter", locationId });
+    setMoving(false);
+  };
+
   return (
     <footer className="card stack scene-next" aria-label={t("title")}>
       <h2 className="head">{t("title")}</h2>
@@ -61,11 +69,7 @@ export function WhereNext({ sender, world, strip, here, act, onPreview }: WhereN
         })}
         {ways.map(({ place, why }) => (
           <li key={place.id}>
-            <button
-              className="btn scene-exit"
-              disabled={sender.busy !== null}
-              onClick={() => act({ type: "area.enter", locationId: place.id })}
-            >
+            <button className="btn scene-exit" disabled={moving || sender.busy !== null} onClick={handleWay(place.id)}>
               <span className="small dim">{t(`way.${why}`)}</span> {place.title}
             </button>
           </li>

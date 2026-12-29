@@ -16,7 +16,7 @@ type AreaBarProps = {
   canMove: boolean;
   /** The seat may show a place to the party (`codex:reveal`). */
   canReveal: boolean;
-  act: (a: ActionInput) => Promise<ActionResult>;
+  act: (a: ActionInput, then?: ActionInput) => Promise<ActionResult>;
   onOpenEntry: (entryId: string) => void;
 };
 
@@ -25,6 +25,7 @@ type AreaBarProps = {
 export function AreaBar({ codex, ruleset, canMove, canReveal, act, onOpenEntry }: AreaBarProps) {
   const t = useTranslations("area");
   const [going, setGoing] = useState(false);
+  const [busy, setBusy] = useState(false);
   const entries = codex?.entries ?? [];
   const { here, been } = whereabouts(codex);
   const arrival = codex?.arrival ?? null;
@@ -32,7 +33,10 @@ export function AreaBar({ codex, ruleset, canMove, canReveal, act, onOpenEntry }
 
   // TAKE BACK: the party goes back to where it was, and what the arrival showed is sealed again.
   const handleTakeBack = async () => {
-    if (arrival) await act({ type: "area.undoEnter", visitId: arrival.id });
+    if (!arrival) return;
+    setBusy(true);
+    await act({ type: "area.undoEnter", visitId: arrival.id });
+    setBusy(false);
   };
 
   return (
@@ -65,7 +69,7 @@ export function AreaBar({ codex, ruleset, canMove, canReveal, act, onOpenEntry }
       {canMove && (
         <div className="row">
           {arrival && here && (
-            <button className="btn" onClick={handleTakeBack}>
+            <button className="btn" disabled={busy} onClick={handleTakeBack}>
               {t("takeBack", { place: here.title })}
             </button>
           )}

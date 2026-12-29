@@ -17,7 +17,8 @@ type GoToProps = {
   been: readonly CodexEntry[];
   ruleset: Ruleset | null;
   canReveal: boolean;
-  act: (a: ActionInput) => Promise<ActionResult>;
+  /** Sends the arrival, then the scene to begin there, if any; the answer is the arrival's. */
+  act: (a: ActionInput, then?: ActionInput) => Promise<ActionResult>;
   onClose: () => void;
 };
 
@@ -70,6 +71,7 @@ export function GoTo({ entries, here, been, ruleset, canReveal, act, onClose }: 
       found
         ? { type: "area.enter", locationId: found.id, ...shown }
         : { type: "area.make", title: name, ...(spot?.parentId ? { parentId: spot.parentId } : {}), ...shown },
+      start && { type: "scene.begin", sceneId: start.id },
     );
     if (!r.ok) {
       setBusy(false);
@@ -77,7 +79,6 @@ export function GoTo({ entries, here, been, ruleset, canReveal, act, onClose }: 
       return;
     }
     onClose();
-    if (start) await act({ type: "scene.begin", sceneId: start.id });
   };
 
   return (

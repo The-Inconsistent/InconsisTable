@@ -98,7 +98,7 @@ export function areaLayer({
   entries: readonly CodexEntry[];
 }): SceneLayer {
   if (canFight && (asked ?? (fighting ? "fight" : undefined)) === "fight") return "fight";
-  if (playing === null || asked === "area") return "area";
+  if (playing === null || (asked === "area" && here)) return "area";
   if (asked === "scene" || here === null) return "scene";
   const places = scenePlaces({ scene: playing, entries });
   return places.length === 0 || places.some((p) => p.id === here.id) ? "scene" : "area";

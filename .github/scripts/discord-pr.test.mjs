@@ -10,7 +10,7 @@ const script = fileURLToPath(new URL("./discord-pr.mjs", import.meta.url));
 const BOT = "999";
 const URL_480 = "https://github.com/acme/app/pull/480";
 
-let server, base, pulls, reviews, permissions, messages, writes, rateLimits, fail;
+let server, base, pulls, reviews, permissions, messages, writes, rateLimits, fail, noHistory;
 
 const pull = (over = {}) => ({
   number: 480,
@@ -52,6 +52,7 @@ before(async () => {
       }
       if (p === "/discord/users/@me") return send(200, { id: BOT });
       if (p === "/discord/channels/42/messages" && req.method === "GET") {
+        if (noHistory) return send(200, []);
         const before = url.searchParams.get("before");
         const newest = [...messages].reverse();
         const from = before ? newest.findIndex((x) => x.id === before) + 1 : 0;
@@ -84,6 +85,7 @@ beforeEach(() => {
   writes = [];
   rateLimits = 0;
   fail = false;
+  noHistory = false;
 });
 
 function run(env = {}) {
@@ -248,4 +250,31 @@ test("a refusal from Discord fails the run without printing the token", async ()
   assert.equal(r.code, 1);
   assert.match(r.out, /403.*Missing Permissions/);
   assert.ok(!r.out.includes("s3cret"));
+});
+
+test("a malformed token or channel is refused without being printed", async () => {
+  for (const env of [
+    { DISCORD_BOT_TOKEN: "part1\npart2" },
+    { DISCORD_BOT_TOKEN: "part1 part2" },
+    { DISCORD_BOT_TOKEN: "part1\u{1F600}part2" },
+    { DISCORD_CHANNEL_ID: "part1/part2" },
+  ]) {
+    const r = await run(env);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /is not a valid/);
+    assert.ok(!/part[12]/.test(r.out), r.out);
+  }
+  assert.deepEqual(writes, []);
+});
+
+test("a token pasted with a trailing line break still works", async () => {
+  await ok({ DISCORD_BOT_TOKEN: "s3cret\n", DISCORD_CHANNEL_ID: " 42\n" });
+  assert.deepEqual(kinds(), ["post"]);
+});
+
+test("a bot that cannot read the history fails the run instead of passing quietly", async () => {
+  noHistory = true;
+  const r = await run();
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /Read Message History/);
 });

@@ -28,6 +28,10 @@ posts nothing, and editing a message pings nobody. Only reviews from people with
 
 Without the token or the channel, the workflow passes and posts nothing.
 
+If a run fails with "cannot read the channel's history", or the channel shows the same pull request twice and never
+"Merged", the bot lacks **Read Message History** in that channel. Discord then returns an empty list instead of an error.
+Grant it and delete the extra message.
+
 ## Turn off the old webhook
 
 Do this after the bot has posted. In the repository, **Settings → Webhooks**, edit the `discord.com` webhook, choose
@@ -40,12 +44,18 @@ comments** and **Pull request review threads**.
 - `.github/workflows/discord-pr.yml` then runs `.github/scripts/discord-pr.mjs` from `main`, which reads the pull request
   back from GitHub and posts or edits. Nothing is written to the pull request: the bot finds its message again by the
   pull request's link, among the channel's last 500 messages.
-- To use it in another repository, copy those three files and `discord-pr.test.mjs`, then do the setup there. A private
-  repository on the free plan has no environment limit, so there anyone who can push a branch can read its secrets.
+- To use it in another repository, copy those three files and `discord-pr.test.mjs`, then do the setup there.
+- A private repository on the free plan has no environments, so step 3 does not work there. Instead, add the same three
+  names as **repository secrets** (**Settings → Secrets and variables → Actions**) and delete the `environment:` block
+  from `discord-pr.yml`. Anyone who can push a branch there can then read them with a workflow of their own. To avoid
+  that, use a separate bot with its own token for that repository, or a plan with environments (Pro or Team).
 
 ## Limits
 
-- It starts working once it is on `main`.
+- It starts working once it is on `main`. A pull request that was already ready then gets no message by itself.
+- A pull request stacked on another branch gets none while its merge with that base lacks these workflow files.
+- To get a message for either: make sure the branch or its base has `main` with these files (or retarget it to `main`),
+  then **Convert to draft** and **Ready for review** again. A review alone never starts one.
 - GitHub runs no pull request workflow while a branch conflicts with its base, so such a change is not seen.
 - A first-time contributor's run waits for approval, and so does their message.
 

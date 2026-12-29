@@ -126,15 +126,25 @@ async function sync(pr) {
   const body = { content, allowed_mentions: { parse: [], users, roles }, flags: SUPPRESS_EMBEDS };
   const channel = `/channels/${env.DISCORD_CHANNEL_ID}/messages`;
   if (message) await discord(`${channel}/${message.id}`, "PATCH", body);
-  else await discord(channel, "POST", body);
+  else {
+    await discord(channel, "POST", body);
+    // Without Read Message History Discord lists nothing and says nothing, and every later event would post again.
+    if (!(await discord(`${channel}?limit=1`)).length)
+      throw new Error("Posted, but the bot cannot read the channel's history: give it Read Message History");
+  }
   console.log(`${message ? "Updated" : "Posted"} the message for #${pr.number}`);
 }
 
 async function main() {
+  // A pasted secret often carries a line break or a space at its end.
+  for (const key of ["DISCORD_BOT_TOKEN", "DISCORD_CHANNEL_ID"]) env[key] = (env[key] ?? "").trim();
   if (!env.DISCORD_BOT_TOKEN || !env.DISCORD_CHANNEL_ID) {
     console.log("::notice::Discord is not set up (DISCORD_BOT_TOKEN, DISCORD_CHANNEL_ID); nothing was posted");
     return;
   }
+  // Checked here, not by fetch: its error for a bad header prints the value, and these logs can be public.
+  if (!/^[\w.-]+$/.test(env.DISCORD_BOT_TOKEN)) throw new Error("DISCORD_BOT_TOKEN is not a valid bot token");
+  if (!/^\d+$/.test(env.DISCORD_CHANNEL_ID)) throw new Error("DISCORD_CHANNEL_ID is not a valid channel ID");
   const head = encodeURIComponent(`${env.HEAD_OWNER}:${env.HEAD_BRANCH}`);
   const all = await github(`/pulls?state=all&head=${head}&sort=updated&direction=desc&per_page=100`);
   // The pull requests at this commit; after a newer push, the open ones of the branch.

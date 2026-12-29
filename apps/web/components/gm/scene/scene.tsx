@@ -98,6 +98,8 @@ export function Scene({
     if (first.ok && (done.type === "area.enter" || done.type === "area.make"))
       onNav({ layer: "area", preview: undefined });
     if (first.ok && done.type === "scene.begin") onNav({ layer: "scene", preview: undefined });
+    // A layer pinned by the lines above would hide the fight just started (house decision #106).
+    if (first.ok && done.type === "encounter.start") onNav({ layer: undefined });
     return first;
   };
 

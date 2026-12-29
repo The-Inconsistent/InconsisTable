@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import type { ActionInput } from "@inconsistable/core-schema";
+import { SAMPLE_PACK } from "../../../packages/rules-engine/src/fixtures/sample-pack.ts";
 import { table as connect } from "../../smoke/scripts/client.ts";
 import { Given, Then, When, type Table } from "./table.ts";
 
@@ -82,6 +83,16 @@ Given("the scene {string} happens at {string}", async ({ table }, title: string,
     const { id } = await gm.send({ type: "codex.save", kind: "scene", title });
     await gm.send({ type: "codex.link", id: id!, targetId });
   });
+});
+
+Given("an Ember Wisp waits in the scene {string}", async ({ table }, title: string) => {
+  const id = await idOf(table, title);
+  const roster = [{ id: "wisp", pack: SAMPLE_PACK.id, key: "ember-wisp", count: 1 }];
+  await asGm(table, (gm) => gm.send({ type: "codex.save", id, kind: "scene", prep: { roster } }));
+});
+
+When("{string} starts the fight of the scene", async ({ table }, gm: string) => {
+  await table.page(gm).getByRole("button", { name: "Start the fight" }).click();
 });
 
 When(

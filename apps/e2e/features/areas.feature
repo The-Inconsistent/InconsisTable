@@ -38,6 +38,16 @@ Feature: Where the party is
     And the scene "Ambush on the steps" is being played
     And "Gwen" sees the layer "Scene"
 
+  Scenario: A fight started in the scene just begun opens the tracker
+    Given the sample bestiary is attached to the room
+    And a session "One" is running
+    And the scene "Ambush on the steps" happens at "Gate"
+    And an Ember Wisp waits in the scene "Ambush on the steps"
+    When "Gwen" goes to the place "Gate", starting with "Ambush on the steps"
+    Then "Gwen" sees the layer "Scene"
+    When "Gwen" starts the fight of the scene
+    Then "Gwen" sees the layer "Fight"
+
   Scenario: The GM prepares a place and goes there from PREP
     When "Gwen" makes the place "Salt cave" in PREP
     And "Gwen" writes the exit "Follow the draught" to the place "Gate"

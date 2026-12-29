@@ -1,0 +1,54 @@
+# Discord pull request messages
+
+One message per pull request, posted by your own bot when the pull request is ready for review (opened ready, marked
+ready or reopened). The same message then shows changes requested, approved, merged, closed or back to draft. A push
+posts nothing, and editing a message pings nobody. Only reviews from people with write access count.
+
+## Set it up
+
+1. In Discord's [Developer Portal](https://discord.com/developers/applications), choose **New Application**, then open
+   **Bot**. Leave every privileged intent off. Choose **Reset Token** and copy the token. Paste it only into GitHub.
+   To stop others adding the bot, set **Installation → Install Link** to None, then turn off **Bot → Public Bot**.
+2. Invite it, with the Application ID from **General Information** in place of `APP_ID`. It asks for View Channel, Send
+   Messages and Read Message History only:
+   `https://discord.com/oauth2/authorize?client_id=APP_ID&scope=bot&permissions=68608`
+   If the channel is private, add the bot to it with those three permissions.
+3. In the GitHub repository, **Settings → Environments → New environment**, named `discord`. Under **Deployment
+   branches and tags**, choose selected branches and add `main`. Then add these **environment secrets**:
+
+   | Secret | Value |
+   | --- | --- |
+   | `DISCORD_BOT_TOKEN` | the token from step 1 |
+   | `DISCORD_CHANNEL_ID` | the channel's ID |
+   | `DISCORD_TAG` | who to tag, separated by spaces |
+
+   For an ID, turn on **User Settings → Advanced → Developer Mode** in Discord, then right-click a channel, person or
+   role and choose **Copy ID**. `DISCORD_TAG` takes `user:<id>` and `role:<id>`. Write `user:<id>:<GitHub login>` to
+   skip that person on their own pull requests. A role must be mentionable, or the bot also needs that permission.
+
+Without the token or the channel, the workflow passes and posts nothing.
+
+## Turn off the old webhook
+
+Do this after the bot has posted. In the repository, **Settings → Webhooks**, edit the `discord.com` webhook, choose
+**Let me select individual events**, and clear **Pull requests**, **Pull request reviews**, **Pull request review
+comments** and **Pull request review threads**.
+
+## How it works
+
+- `.github/workflows/discord-pr-event.yml` notices the change. It has no secret and no permission.
+- `.github/workflows/discord-pr.yml` then runs `.github/scripts/discord-pr.mjs` from `main`, which reads the pull request
+  back from GitHub and posts or edits. Nothing is written to the pull request: the bot finds its message again by the
+  pull request's link, among the channel's last 500 messages.
+- To use it in another repository, copy those three files and `discord-pr.test.mjs`, then do the setup there. A private
+  repository on the free plan has no environment limit, so there anyone who can push a branch can read its secrets.
+
+## Limits
+
+- It starts working once it is on `main`.
+- GitHub runs no pull request workflow while a branch conflicts with its base, so such a change is not seen.
+- A first-time contributor's run waits for approval, and so does their message.
+
+## Test
+
+`node --test .github/scripts/discord-pr.test.mjs` runs the script against a local stand-in for GitHub and Discord.

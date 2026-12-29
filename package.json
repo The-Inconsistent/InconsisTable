@@ -9,7 +9,7 @@
     "dev:api": "bun --filter @inconsistable/api-go dev",
     "dev:web": "bun --filter @inconsistable/web dev",
     "typecheck": "tsc -p tsconfig.json && tsc -p apps/smoke/tsconfig.json --noEmit && tsc -p apps/e2e/tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json",
-    "test": "bun test packages apps/web apps/api-go/vectors",
+    "test": "bun test packages apps/web apps/api-go/vectors ./.github/scripts",
     "test:smoke": "bun --filter @inconsistable/smoke test:smoke",
     "test:e2e": "bun --filter @inconsistable/e2e test:e2e",
     "vectors": "bun apps/api-go/vectors/generate.ts && bun apps/api-go/vectors/core.ts && bun apps/api-go/vectors/table.ts && bun apps/api-go/vectors/ledger.ts",

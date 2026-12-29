@@ -10,7 +10,7 @@ const script = fileURLToPath(new URL("./discord-pr.mjs", import.meta.url));
 const BOT = "999";
 const URL_480 = "https://github.com/acme/app/pull/480";
 
-let server, base, pulls, reviews, permissions, messages, writes, rateLimits, fail, noHistory;
+let server, base, pulls, reviews, permissions, messages, writes, rateLimits, fail, noHistory, lastId;
 
 const pull = (over = {}) => ({
   number: 480,
@@ -51,6 +51,7 @@ before(async () => {
         if (rateLimits-- > 0) return send(429, { retry_after: 0.01 });
       }
       if (p === "/discord/users/@me") return send(200, { id: BOT });
+      if (p === "/discord/channels/42") return send(200, { last_message_id: messages.at(-1)?.id ?? lastId });
       if (p === "/discord/channels/42/messages" && req.method === "GET") {
         if (noHistory) return send(200, []);
         const before = url.searchParams.get("before");
@@ -86,6 +87,7 @@ beforeEach(() => {
   rateLimits = 0;
   fail = false;
   noHistory = false;
+  lastId = null;
 });
 
 function run(env = {}) {
@@ -272,9 +274,31 @@ test("a token pasted with a trailing line break still works", async () => {
   assert.deepEqual(kinds(), ["post"]);
 });
 
-test("a bot that cannot read the history fails the run instead of passing quietly", async () => {
+test("a bot that cannot read the history fails without posting, however often it runs", async () => {
+  messages = [{ id: "1", author: { id: "someone" }, content: "chat" }];
   noHistory = true;
+  for (let i = 0; i < 2; i++) {
+    const r = await run();
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /Read Message History/);
+  }
+  assert.deepEqual(writes, []);
+});
+
+test("in a never used channel it posts at most once without the history permission", async () => {
+  noHistory = true;
+  await ok();
+  for (let i = 0; i < 2; i++) assert.equal((await run()).code, 1);
+  assert.deepEqual(kinds(), ["post"]);
+});
+
+test("an emptied channel says how to go on, and one message is enough", async () => {
+  lastId = "77";
   const r = await run();
   assert.equal(r.code, 1, r.out);
-  assert.match(r.out, /Read Message History/);
+  assert.match(r.out, /send a message/);
+  assert.deepEqual(writes, []);
+  messages = [{ id: "78", author: { id: "someone" }, content: "hi" }];
+  await ok();
+  assert.deepEqual(kinds(), ["post"]);
 });

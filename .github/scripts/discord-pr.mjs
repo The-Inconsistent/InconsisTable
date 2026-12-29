@@ -100,6 +100,12 @@ async function find(url) {
   let before = "";
   for (let page = 0; page < PAGES; page++) {
     const batch = await discord(`/channels/${env.DISCORD_CHANNEL_ID}/messages?limit=100${before}`);
+    // Without Read Message History Discord lists nothing and says nothing, and posting would repeat on every event.
+    // The channel still names its last message. That message may be deleted, so an emptied channel stops here too.
+    if (!page && !batch.length && (await discord(`/channels/${env.DISCORD_CHANNEL_ID}`)).last_message_id)
+      throw new Error(
+        "The channel lists no messages: give the bot Read Message History, or send a message in it if it was emptied",
+      );
     const found = batch.find((m) => m.author.id === me.id && m.content.split("\n").includes(url));
     if (found || batch.length < 100) return found;
     before = `&before=${batch.at(-1).id}`;
@@ -126,12 +132,7 @@ async function sync(pr) {
   const body = { content, allowed_mentions: { parse: [], users, roles }, flags: SUPPRESS_EMBEDS };
   const channel = `/channels/${env.DISCORD_CHANNEL_ID}/messages`;
   if (message) await discord(`${channel}/${message.id}`, "PATCH", body);
-  else {
-    await discord(channel, "POST", body);
-    // Without Read Message History Discord lists nothing and says nothing, and every later event would post again.
-    if (!(await discord(`${channel}?limit=1`)).length)
-      throw new Error("Posted, but the bot cannot read the channel's history: give it Read Message History");
-  }
+  else await discord(channel, "POST", body);
   console.log(`${message ? "Updated" : "Posted"} the message for #${pr.number}`);
 }
 

@@ -28,9 +28,9 @@ posts nothing, and editing a message pings nobody. Only reviews from people with
 
 Without the token or the channel, the workflow passes and posts nothing.
 
-If a run fails with "cannot read the channel's history", or the channel shows the same pull request twice and never
-"Merged", the bot lacks **Read Message History** in that channel. Discord then returns an empty list instead of an error.
-Grant it and delete the extra message.
+If a run fails with "The channel lists no messages", give the bot **Read Message History** in that channel; without it
+Discord returns an empty list instead of an error, and nothing is posted. If every message in the channel was deleted,
+send any message there. Then run the failed job again.
 
 ## Turn off the old webhook
 

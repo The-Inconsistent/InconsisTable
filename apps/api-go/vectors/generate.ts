@@ -914,6 +914,12 @@ function opVectors() {
     const input = { actorId: hrnd(20) === 0 ? "nobody" : "h", amount };
     run({ primitive: "health.harm", op: "convert", p: hpick(HARM_PARAMS), state: harmState(), input });
   }
+  // `injure` (issue #418): profiles with and without an injuries field, on counts held and not.
+  for (let i = 0; i < 400; i++) {
+    const valid = { actorId: hrnd(20) === 0 ? "nobody" : "h" };
+    const input = hrnd(20) === 0 ? hpick([{ actorId: "" }, {}, { actorId: 1 }, null]) : valid;
+    run({ primitive: "health.harm", op: "injure", p: hpick(HARM_PARAMS), state: harmState(), input });
+  }
   // Sides: the paths a random state seldom lines up for (a paid seize, an automatic wrap, a lifted bar).
   const sideTurn = (over: Partial<TurnState>, gold = 3, tin = 3): number =>
     STATES.push({

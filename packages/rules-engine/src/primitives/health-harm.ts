@@ -42,6 +42,10 @@ export type MusterInput = z.infer<typeof MusterInput>;
 export const ConvertInput = z.object({ actorId: z.string().min(1), amount: z.int().min(1).max(100) });
 export type ConvertInput = z.infer<typeof ConvertInput>;
 
+/** One more injury on the count the server holds: the tap names no total, so two taps are two (issue #418). */
+export const InjureInput = z.object({ actorId: z.string().min(1) });
+export type InjureInput = z.infer<typeof InjureInput>;
+
 type P = HealthHarmParams;
 
 /** One expression of the block read on the actor. The manifest's text is parsed here: the validator checked it. */
@@ -160,6 +164,21 @@ function convert({ params, state, input }: { params: P; state: RuleState; input:
   return [addTo(id, params.wounds, -moved), addTo(id, params.shock, moved)];
 }
 
+/** One more on the profile's injuries field. */
+const injured = ({ actor, field }: { actor: ActorState; field: string }): Delta => {
+  const had = own(actor.fields, field);
+  return { target: { actorId: actor.id, field }, kind: "set", value: (typeof had === "number" ? had : 0) + 1 };
+};
+
+/** `injure`: one injury by hand, whether the actor is down or not. Refused where the profile counts none. */
+function injure({ params, state, input }: { params: P; state: RuleState; input: InjureInput }): Delta[] | Refusal {
+  const loaded = load({ params, state, actorId: input.actorId });
+  if (isRefusal(loaded)) return loaded;
+  const field = loaded.profile.felled?.injuries;
+  if (field === undefined) return refuse("wrongState", "this ruleset counts no injuries here");
+  return [injured({ actor: loaded.actor, field })];
+}
+
 /** What one hit does, in the order of house decision #66; every expression is read on the actor before it. */
 function hit({ params, state, input }: { params: P; state: RuleState; input: HitInput }): Delta[] | Refusal {
   const loaded = load({ params, state, actorId: input.actorId });
@@ -228,11 +247,7 @@ function hit({ params, state, input }: { params: P; state: RuleState; input: Hit
   }
   if (felled !== undefined && down) {
     if (wounds > 0) {
-      if (felled.injuries !== undefined) {
-        const had = own(actor.fields, felled.injuries);
-        const value = (typeof had === "number" ? had : 0) + 1;
-        deltas.push({ target: { actorId: id, field: felled.injuries }, kind: "set", value });
-      }
+      if (felled.injuries !== undefined) deltas.push(injured({ actor, field: felled.injuries }));
       return deltas;
     }
     let cap = Infinity;
@@ -329,6 +344,21 @@ export const healthHarm: Primitive<HealthHarmParams> = {
           deltas.push({ target: { actorId: actor.id, field: mob.start }, kind: "set", value: input.members });
         if (input.members !== members.value) deltas.push(addTo(actor.id, mob.members, input.members - members.value));
         return deltas;
+      },
+    }),
+    injure: defineOp<P, InjureInput>({
+      input: InjureInput,
+      // What writing the field by hand asks, then its `editableBy`: this op replaced that write on the hit pad.
+      perm: "character:edit:own",
+      touches: "state",
+      targets,
+      validate: ({ ctx: { params, state }, input }) => {
+        const r = injure({ params, state, input });
+        return isRefusal(r) ? r : null;
+      },
+      apply: ({ ctx: { params, state }, input }) => {
+        const r = injure({ params, state, input });
+        return isRefusal(r) ? [] : r;
       },
     }),
     convert: defineOp<P, ConvertInput>({

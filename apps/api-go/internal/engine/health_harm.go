@@ -293,6 +293,32 @@ func (p harmParams) convert(state *RuleState, in convertInput) ([]Delta, *Refusa
 	return []Delta{addResource(id, p.wounds, -moved), addResource(id, *p.shock, moved)}, nil
 }
 
+func parseInjureInput(raw any) (string, *Refusal) {
+	r, ok := readObject(raw)
+	if !ok {
+		return "", refuse("badInput", "not an object")
+	}
+	return r.str("actorId"), r.refusal("badInput")
+}
+
+// injured is one more on the profile's injuries field.
+func injured(actor *ActorState, field string) Delta {
+	had, _ := actor.Fields[field].(float64)
+	return setField(actor.ID, field, had+1)
+}
+
+// injure is health-harm.ts injure: one injury by hand, whether the actor is down or not (issue #418).
+func (p harmParams) injure(state *RuleState, actorID string) ([]Delta, *Refusal) {
+	actor, profile, _, refusal := p.load(state, actorID)
+	if refusal != nil {
+		return nil, refusal
+	}
+	if profile.injuries == nil {
+		return nil, refuse("wrongState", "this ruleset counts no injuries here")
+	}
+	return []Delta{injured(actor, *profile.injuries)}, nil
+}
+
 // hit is what one hit does, in the order of house decision #66; every expression is read on the actor before it.
 func (p harmParams) hit(state *RuleState, in hitInput) ([]Delta, *Refusal) {
 	actor, profile, at, refusal := p.load(state, in.actorID)
@@ -392,8 +418,7 @@ func (p harmParams) hit(state *RuleState, in hitInput) ([]Delta, *Refusal) {
 	if down {
 		if wounds > 0 {
 			if profile.injuries != nil {
-				had, _ := actor.Fields[*profile.injuries].(float64)
-				deltas = append(deltas, setField(id, *profile.injuries, had+1))
+				deltas = append(deltas, injured(actor, *profile.injuries))
 			}
 			return deltas, nil
 		}
@@ -475,6 +500,16 @@ var healthHarm = definePrimitive(parseHarmParams, map[string]primitiveOp{
 			if in.members != members.Value {
 				deltas = append(deltas, addResource(actor.ID, p.members, in.members-members.Value))
 			}
+			return deltas
+		}),
+	// What writing the field by hand asks, then its editableBy: this op replaced that write on the hit pad.
+	"injure": defineOp("character:edit:own", parseInjureInput, harmParams.targets,
+		func(p harmParams, state *RuleState, actorID string) *Refusal {
+			_, refusal := p.injure(state, actorID)
+			return refusal
+		},
+		func(p harmParams, state *RuleState, actorID string) []Delta {
+			deltas, _ := p.injure(state, actorID)
 			return deltas
 		}),
 	"convert": defineOp("encounter:run", parseConvertInput, harmParams.targets,

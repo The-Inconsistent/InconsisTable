@@ -36,6 +36,7 @@ Feature: Where the party is
     When "Gwen" goes to the place "Gate", starting with "Ambush on the steps"
     Then the party is at "Gate"
     And the scene "Ambush on the steps" is being played
+    And "Gwen" sees "At Gate: nothing revealed"
     And "Gwen" sees the layer "Scene"
 
   Scenario: A fight started in the scene just begun opens the tracker

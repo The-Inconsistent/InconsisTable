@@ -144,3 +144,18 @@ test("arriving: a scene of one place takes the party there first; any other acti
   // The arrival refused: the scene is not begun.
   assert.deepEqual(await sent({ links: ["mill"], refuse: true }), [false, "area.enter"]);
 });
+
+test("arriving: the begin is sent as following the arrival, whose notices then stay", async () => {
+  const arrival: ActionResult = {
+    ok: true,
+    notices: [{ code: "revealSkipped", params: { line: "Miller", reason: "entryNotFound" } }],
+  };
+  const followed: (ActionResult | undefined)[] = [];
+  const send = async (a: ActionInput, after?: ActionResult): Promise<ActionResult> => {
+    followed.push(after);
+    return a.type === "area.enter" ? arrival : { ok: true };
+  };
+  const begin = arriving({ codex: codex(["gate"], [...PLACES, scene("s", ["mill"])]), send });
+  await begin({ type: "scene.begin", sceneId: "s" });
+  assert.deepEqual(followed, [undefined, arrival]);
+});

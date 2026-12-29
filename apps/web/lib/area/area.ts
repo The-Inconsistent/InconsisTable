@@ -109,7 +109,7 @@ export function areaLayer({
  * arrival of its own with its own TAKE BACK; any other scene begins where the party is.
  */
 export const arriving =
-  ({ codex, send }: { codex: Codex | null; send: (a: ActionInput) => Promise<ActionResult> }) =>
+  ({ codex, send }: { codex: Codex | null; send: (a: ActionInput, after?: ActionResult) => Promise<ActionResult> }) =>
   async (a: ActionInput): Promise<ActionResult> => {
     const scene = a.type === "scene.begin" ? codex?.entries.find((e) => e.id === a.sceneId) : undefined;
     const places = scene && codex ? scenePlaces({ scene, entries: codex.entries }) : [];
@@ -117,6 +117,7 @@ export const arriving =
     if (places.length === 1 && to && to.id !== codex?.trail.at(-1)) {
       const arrived = await send({ type: "area.enter", locationId: to.id });
       if (!arrived.ok) return arrived;
+      return send(a, arrived);
     }
     return send(a);
   };

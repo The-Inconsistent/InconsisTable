@@ -92,7 +92,7 @@ export function Scene({
   // refusal of either. Going somewhere opens the place, beginning a scene opens the scene. The answer is the first's.
   const act = async (a: ActionInput, then?: ActionInput) => {
     const first = await arriving({ codex, send })(a);
-    const last = first.ok && then ? await send(then) : first;
+    const last = first.ok && then ? await send(then, first) : first;
     setError(last.ok ? null : last.error);
     const done = last.ok && then ? then : a;
     if (first.ok && (done.type === "area.enter" || done.type === "area.make"))

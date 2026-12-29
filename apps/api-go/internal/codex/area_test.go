@@ -132,7 +132,7 @@ func TestAPlaceMadeOnTheSpotIsEnteredAndStaysWhenTakenBack(t *testing.T) {
 	})
 }
 
-// A place deleted between two arrivals leaves one stop, and the trail holds the last cs.MaxTrail.
+// A place deleted between two arrivals leaves one stop, and the whole trail is loaded (a seat's view cuts it).
 func TestTheTrail(t *testing.T) {
 	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
 		room := dbtest.NewRoom(t, tx)
@@ -150,7 +150,7 @@ func TestTheTrail(t *testing.T) {
 			run(t, tx, room, Enter, enter(c, false))
 			run(t, tx, room, Enter, enter(a, false))
 		}
-		if got := loaded(t, tx, room).Trail; len(got) != cs.MaxTrail || got[len(got)-1] != a {
+		if got := loaded(t, tx, room).Trail; len(got) != 2*cs.MaxTrail+1 || got[len(got)-1] != a {
 			t.Fatalf("%d stops: %v", len(got), got)
 		}
 	})

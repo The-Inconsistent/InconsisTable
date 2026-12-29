@@ -203,8 +203,8 @@ func exportRoom(ctx context.Context, conn core.Conn, campaignID string, pictures
 	if list := ex.codex(entries.Entries, pictures); len(list) > 0 {
 		d["codex"] = list
 	}
-	if len(entries.Trail) > 0 {
-		d["trail"] = entries.Trail
+	if trail := entries.Trail; len(trail) > 0 {
+		d["trail"] = trail[max(0, len(trail)-cs.MaxTrail):]
 	}
 	for key, read := range map[string]func() ([]any, error){"sessions": ex.sessions, "clocks": ex.clocks} {
 		list, err := read()

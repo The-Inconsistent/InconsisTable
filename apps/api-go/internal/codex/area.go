@@ -108,11 +108,12 @@ func loadArrival(ctx context.Context, conn core.Conn, campaignID string) (*cs.Ar
 	return &v, nil
 }
 
-// loadTrail is the places of the room's last cs.MaxTrail arrivals, oldest first, so the last is where the party is. A
+// loadTrail is the places of the room's arrivals, oldest first, so the last is where the party is. All of them: a seat's
+// view keeps the last cs.MaxTrail it can read, so moves among sealed places push nothing off a phone. A
 // place deleted since is gone from it, and two arrivals it stood between then count as one.
 func loadTrail(ctx context.Context, conn core.Conn, campaignID string) ([]string, error) {
 	rows, err := conn.Query(ctx, `SELECT location_id::text FROM area_visit WHERE campaign_id = $1
-		ORDER BY created_at DESC, id DESC LIMIT $2`, campaignID, cs.MaxTrail)
+		ORDER BY created_at, id`, campaignID)
 	if err != nil {
 		return nil, err
 	}
@@ -120,6 +121,5 @@ func loadTrail(ctx context.Context, conn core.Conn, campaignID string) ([]string
 	if err != nil {
 		return nil, err
 	}
-	slices.Reverse(trail)
 	return slices.Compact(append([]string{}, trail...)), nil
 }

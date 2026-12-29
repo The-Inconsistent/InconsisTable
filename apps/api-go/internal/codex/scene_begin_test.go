@@ -72,7 +72,8 @@ func TestBeginRevealsAndTakingItBackSealsWhatItRevealed(t *testing.T) {
 		if !reflect.DeepEqual(notices, want) {
 			t.Fatalf("notices %+v, want %+v", notices, want)
 		}
-		if n := dbtest.Scalar[int64](t, tx, `SELECT count(*) FROM codex_reveal`); n != 0 {
+		if n := dbtest.Scalar[int64](t, tx, `SELECT count(*) FROM codex_reveal r JOIN codex_entry e ON e.id = r.entry_id
+			WHERE e.campaign_id = $1`, room.ID); n != 0 {
 			t.Fatal("no listed readers")
 		}
 

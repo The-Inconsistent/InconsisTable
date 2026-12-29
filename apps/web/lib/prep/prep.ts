@@ -11,6 +11,10 @@ export const LINKABLE_KINDS = [
   "quest",
 ] as const satisfies readonly CodexKind[];
 
+/** The kinds an entry can link: a place is found in the tree, so it links no other place (house decision #248). */
+export const linkableKinds = (from: CodexKind): readonly CodexKind[] =>
+  from === "location" ? LINKABLE_KINDS.filter((k) => k !== "location") : LINKABLE_KINDS;
+
 /** The most Tests a scene plans (the action's own limit). */
 export const PLANNED_TESTS_MAX = 10;
 
@@ -63,7 +67,8 @@ export function linkCandidates({
   const q = query.trim().toLowerCase();
   return entries.filter(
     (e) =>
-      (LINKABLE_KINDS as readonly string[]).includes(e.kind) &&
+      linkableKinds(entry.kind).includes(e.kind) &&
+      e.id !== entry.id &&
       !entry.links.includes(e.id) &&
       (q === "" || e.title.toLowerCase().includes(q)),
   );
@@ -85,7 +90,7 @@ export function namedNotLinked({ scene, entries }: { scene: CodexEntry; entries:
         !found ||
         found.id === scene.id ||
         scene.links.includes(found.id) ||
-        !(LINKABLE_KINDS as readonly string[]).includes(found.kind)
+        !linkableKinds(scene.kind).includes(found.kind)
       )
         return [];
       seen.add(found.id);

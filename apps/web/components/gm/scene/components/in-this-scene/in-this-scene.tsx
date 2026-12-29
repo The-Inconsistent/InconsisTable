@@ -26,6 +26,8 @@ type InThisSceneProps = {
   canFollow: { give: boolean; field: boolean };
   /** A name opens the entry in Codex (the peek is the codex layer's, P105). */
   onOpenEntry: (entryId: string) => void;
+  /** A place: opens it in PREP, to add who and what is there. */
+  onPrepare?: () => void;
   /** A preview shows the cast as names only. */
   readOnly?: boolean;
 };
@@ -42,6 +44,7 @@ export function InThisScene({
   canGive,
   canFollow,
   onOpenEntry,
+  onPrepare,
   readOnly = false,
 }: InThisSceneProps) {
   const t = useTranslations("scene.inScene");
@@ -56,7 +59,14 @@ export function InThisScene({
   const creatures = sender.prep.roster.reduce((sum, l) => sum + l.count, 0);
   return (
     <aside className="card stack scene-side" aria-label={t(isPlace ? "titleArea" : "title")} style={{ minWidth: 0 }}>
-      <h2 className="head">{t(isPlace ? "titleArea" : "title")}</h2>
+      <div className="row between">
+        <h2 className="head">{t(isPlace ? "titleArea" : "title")}</h2>
+        {onPrepare && (
+          <button className="btn sm" onClick={onPrepare}>
+            {t("prepare")}
+          </button>
+        )}
+      </div>
       {scene.links.length === 0 && <p className="dim">{t(isPlace ? "emptyArea" : "empty")}</p>}
       {cast.map(({ kind, entries: linked }) => (
         <section key={kind} className="stack" data-kind={kind}>

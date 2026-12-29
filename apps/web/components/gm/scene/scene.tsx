@@ -46,7 +46,7 @@ type SceneProps = {
   /** A name opens the entry in Codex. */
   onOpenCodex: (entryId: string) => void;
   /** Opens PREP, where scenes are added; absent when the seat cannot open it. */
-  onOpenPrep?: () => void;
+  onOpenPrep?: (id?: string) => void;
 };
 
 // AREA: the GM's first tab (house decision #248, SCENE before it). Where the party is, on top; under it the place's page,
@@ -162,6 +162,7 @@ export function Scene({
           known={known}
           act={act}
           offers={play.playing ? [] : offers}
+          onPrepare={onOpenPrep && (() => onOpenPrep(here.id))}
           onOpenCodex={onOpenCodex}
           previewId={address.preview ?? null}
           onPreview={(id) => onNav({ preview: id ?? undefined })}
@@ -173,7 +174,7 @@ export function Scene({
           busy={beginning}
           onBegin={(scene) => handleBegin(scene.id)}
           onFight={() => setLayer("fight")}
-          onOpenPrep={onOpenPrep}
+          onOpenPrep={onOpenPrep && (() => onOpenPrep())}
         />
       )}
     </div>

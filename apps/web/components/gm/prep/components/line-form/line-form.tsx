@@ -137,13 +137,17 @@ export function LineForm({
           {t("form.scene")}
           <select id="line-scene" value={String(d.sceneId ?? "")} onChange={(e) => set({ sceneId: e.target.value })}>
             <option value="">{t("form.pick")}</option>
-            {entries
-              .filter((e) => e.kind === "scene" && e.id !== scene.id)
-              .map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.title}
-                </option>
-              ))}
+            {(["location", "scene"] as const).map((to) => (
+              <optgroup key={to} label={t(`form.to.${to}`)}>
+                {entries
+                  .filter((e) => e.kind === to && e.id !== scene.id)
+                  .map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.title}
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
           </select>
         </label>
       )}
@@ -518,7 +522,7 @@ function TestFields({ d, set, state }: FieldsProps & { state: LineFormProps["sta
   );
 }
 
-// A reveal line: another entry of the room, shown to the party when the line is sent.
+// A reveal line: another entry of the room, or the place itself, shown to the party when the line is sent.
 function RevealField({ d, set, entries, scene }: FieldsProps & { entries: readonly CodexEntry[]; scene: CodexEntry }) {
   const t = useTranslations("prep");
   const tCodex = useTranslations("codex");
@@ -528,7 +532,7 @@ function RevealField({ d, set, entries, scene }: FieldsProps & { entries: readon
       <select id="line-entry" value={String(d.entryId ?? "")} onChange={(e) => set({ entryId: e.target.value })}>
         <option value="">{t("form.pick")}</option>
         {entries
-          .filter((e) => e.id !== scene.id)
+          .filter((e) => e.id !== scene.id || scene.kind === "location")
           .map((e) => (
             <option key={e.id} value={e.id}>
               {e.title} · {tCodex(`kind.${e.kind}`)}

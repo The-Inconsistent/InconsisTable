@@ -1173,7 +1173,8 @@
       "emptyArea": "Chưa có gì gắn với [area] này. Gắn người và vật luôn có ở đây trong Chuẩn bị.",
       "open": "Mở {name} trong [Codex]",
       "fight": "[Fight] đã chuẩn bị",
-      "creatures": "{count, plural, =0 {Chưa chuẩn bị [creature] nào} other {Đã chuẩn bị # [creature]}}"
+      "creatures": "{count, plural, =0 {Chưa chuẩn bị [creature] nào} other {Đã chuẩn bị # [creature]}}",
+      "prepare": "Chuẩn bị"
     },
     "whereNext": {
       "title": "Đi tiếp",
@@ -2466,7 +2467,7 @@
     "call": "Gọi",
     "unplan": "Bỏ dự kiến {id}",
     "lines": "Các dòng chuẩn bị",
-    "noLines": "[Scene] này chưa chuẩn bị gì.",
+    "noLines": "Chưa chuẩn bị gì.",
     "kind": {
       "reveals": "Cho cả [party] xem",
       "tests": "Test",
@@ -2522,7 +2523,7 @@
       "poolFrom": "Từ gói: {type}",
       "amountHint": "Dương là thêm, âm là tiêu. Không bao giờ là 0.",
       "text": "Dùng để làm gì",
-      "scene": "[Scene]",
+      "scene": "Dẫn đến",
       "entry": "Mục",
       "pick": "Chọn…",
       "label": "Nhãn (tuỳ chọn)",
@@ -2542,7 +2543,11 @@
       "pickFrom": "Chọn từ",
       "pickField": "Danh sách nào",
       "pickRows": "Các dòng của {field}",
-      "noRows": "Mục đó chưa có dòng nào."
+      "noRows": "Mục đó chưa có dòng nào.",
+      "to": {
+        "location": "[Area]",
+        "scene": "[Scene]"
+      }
     },
     "saveLine": "Lưu dòng",
     "edit": "Sửa",
@@ -2592,13 +2597,13 @@
     "glance": {
       "label": "{title} trong một cái nhìn",
       "empty": "Chưa liên kết hay chuẩn bị gì.",
-      "holds": "[Scene] có gì",
+      "holds": "Có gì",
       "count": "{label} {count}",
       "tests": "Test",
       "fight": "Kẻ [foe]",
       "exits": "Lối ra",
-      "onEntry": "Hiện khi vào [scene]",
-      "nothingOnEntry": "Không có gì hiện khi vào [scene].",
+      "onEntry": "Hiện khi vào",
+      "nothingOnEntry": "Không có gì hiện khi vào.",
       "readyForTable": "Sẵn sàng cho bàn chơi",
       "toFix": "Còn {count} việc cần sửa",
       "fixField": "Điền {label}",
@@ -2616,14 +2621,24 @@
       "nothingWritten": "Chưa viết gì.",
       "edit": "Sửa {part}",
       "closeEdit": "Thôi sửa {part}",
-      "close": "Đóng"
+      "close": "Đóng",
+      "scenesHere": "Các [scene] diễn ra ở đây",
+      "waysOn": "Đường đi tiếp",
+      "waysOnHint": "Theo vị trí của [area] này. Chỉ cần viết lối ra cho đường tắt."
     },
     "newEntry": "{kind} mới: {title}",
     "newEntryShort": "+ {kind}",
     "newEntryGroup": "Tạo “{title}” thành mục mới",
-    "newNotLinked": "Đã tạo “{title}” nhưng chưa liên kết với [scene] này.",
+    "newNotLinked": "Đã tạo “{title}” nhưng chưa liên kết.",
     "linkNamed": "Liên kết mọi mục được nhắc ({count})",
-    "linkedNamed": "Đã liên kết {done} trên {total}."
+    "linkedNamed": "Đã liên kết {done} trên {total}.",
+    "places": {
+      "title": "[Area]",
+      "empty": "Chưa có [area] nào. Đặt tên trước, hoặc đặt tên ngay tại bàn khi [party] đến nơi.",
+      "here": "[Party] đang ở đây",
+      "name": "Tên [area] mới",
+      "new": "[Area] mới"
+    }
   },
   "safety": {
     "card": {

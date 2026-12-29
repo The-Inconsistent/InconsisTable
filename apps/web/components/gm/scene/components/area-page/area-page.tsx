@@ -33,6 +33,8 @@ type AreaPageProps = {
   /** Each adventure's next scene, offered here when it is not one of this place's. */
   offers: ReturnType<typeof nextUp>;
   onOpenCodex: (entryId: string) => void;
+  /** Opens this place in PREP; absent for a seat without it. */
+  onPrepare?: () => void;
   /** The address: the scene previewed (null: none). */
   previewId: string | null;
   onPreview: (id: string | null) => void;
@@ -51,6 +53,7 @@ export function AreaPage({
   act,
   offers,
   onOpenCodex,
+  onPrepare,
   previewId,
   onPreview,
 }: AreaPageProps) {
@@ -125,6 +128,7 @@ export function AreaPage({
           field: canInCampaign({ ctx: me, perm: "encounter:run" }),
         }}
         onOpenEntry={onOpenCodex}
+        onPrepare={onPrepare}
       />
     </div>
   );

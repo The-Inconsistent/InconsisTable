@@ -29,3 +29,11 @@ Feature: Where the party is
     When "Gwen" makes the place "Flooded cellar" inside "Mill" and goes there
     Then the party is at "Flooded cellar"
     And "Gwen" sees "Out of here" in GO TO, with "Mill" been to
+
+  Scenario: The GM prepares a place and goes there from PREP
+    When "Gwen" makes the place "Salt cave" in PREP
+    And "Gwen" writes the exit "Follow the draught" to the place "Gate"
+    And "Gwen" goes to "Salt cave" from its page
+    Then the party is at "Salt cave"
+    When "Gwen" takes the way "Follow the draught"
+    Then the party is at "Gate"

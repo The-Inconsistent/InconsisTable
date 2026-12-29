@@ -5135,6 +5135,10 @@ textarea.mf-json {
 .scene-pick > :nth-child(n + 3) {
   grid-column: 1 / -1;
 }
+/* A place's card has no number: one column. */
+.scene-pick.place-pick {
+  grid-template-columns: minmax(0, 1fr);
+}
 .scene-title,
 .scene-tagline,
 .scene-to {

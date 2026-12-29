@@ -192,6 +192,16 @@ test("sceneFixes: ready is the empty list; no ready declared leaves only exits",
   assert.deepEqual(sceneFixes({ ruleset: null, scene: entry("s"), entries: [] }), []);
 });
 
+test("sceneFixes: a place answers for its own kind's fields, not a scene's, and for its exits", () => {
+  const place = entry("p", {
+    kind: "location",
+    prep: prepOf({ exits: [exitTo("e", "gone")] }) as CodexEntry["prep"],
+  });
+  assert.deepEqual(sceneFixes({ ruleset: readyRules, scene: place, entries: [place] }), [
+    { kind: "exit", lineId: "e", label: "To gone" },
+  ]);
+});
+
 test("sceneFixes: a seat without secrets is not sent gm values, so a gm ready field is not a fix", () => {
   const hidden = entry("s", { fields: { aloud: "ok" } });
   assert.deepEqual(sceneFixes({ ruleset: readyRules, scene: hidden, entries: [hidden], secrets: false }), []);

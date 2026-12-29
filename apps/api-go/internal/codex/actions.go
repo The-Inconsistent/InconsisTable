@@ -460,6 +460,11 @@ func Delete(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result
 	if err := dropUnused(ctx, tx, cid, picture); err != nil {
 		return cs.Result{}, err
 	}
+	if kind == "location" {
+		if err := joinArrivals(ctx, tx, cid); err != nil {
+			return cs.Result{}, err
+		}
+	}
 	if parent != nil {
 		if err := renumber(ctx, tx, cid, kind, parent, nil, 0); err != nil {
 			return cs.Result{}, err

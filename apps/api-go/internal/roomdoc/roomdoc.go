@@ -1266,9 +1266,10 @@ func (im *importer) readers(i int, e map[string]any, id string) error {
 }
 
 // trail is where the party has been (house decision #248), written as rows: arriving again would send the places'
-// prepared reveals, and the document already says who reads each entry. Nothing of it can be taken back to sealed.
+// prepared reveals, and the document already says who reads each entry. Nothing of it can be taken back to sealed. A
+// place written twice in a row is one arrival, as area.enter has it.
 func (im *importer) trail() error {
-	for _, place := range strs(im.d["trail"]) {
+	for _, place := range slices.Compact(strs(im.d["trail"])) {
 		if _, err := im.tx.Exec(im.ctx, `INSERT INTO area_visit (campaign_id, location_id) VALUES ($1, $2)`, im.gm.CampaignID,
 			im.entries[place]); err != nil {
 			return err

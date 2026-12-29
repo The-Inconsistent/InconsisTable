@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"math"
-	"slices"
 
 	"github.com/jackc/pgx/v5"
 
@@ -108,18 +107,28 @@ func loadArrival(ctx context.Context, conn core.Conn, campaignID string) (*cs.Ar
 	return &v, nil
 }
 
-// loadTrail is the places of the room's arrivals, oldest first, so the last is where the party is. All of them: a seat's
-// view keeps the last cs.MaxTrail it can read, so moves among sealed places push nothing off a phone. A
-// place deleted since is gone from it, and two arrivals it stood between then count as one.
+// joinArrivals makes one of the arrivals at one place that a place just deleted stood between, so the party never goes
+// back to where it is. The latest stays: taking it back seals what it showed, not what an earlier one did.
+func joinArrivals(ctx context.Context, tx core.Conn, campaignID string) error {
+	_, err := tx.Exec(ctx, `DELETE FROM area_visit WHERE id IN (SELECT id FROM (
+			SELECT id, location_id, lead(location_id) OVER (ORDER BY created_at, id) AS next
+			FROM area_visit WHERE campaign_id = $1) v
+		WHERE next = location_id)`, campaignID)
+	return err
+}
+
+// trailRead is how many of a room's arrivals are read.
+// ponytail: past it a phone forgets its last places after that many sealed moves, filter by seat in SQL if one ever does.
+const trailRead = 1000
+
+// loadTrail is the places of the room's latest arrivals, oldest first, so the last is where the party is. Far more than
+// a trail holds: a seat's view keeps the last cs.MaxTrail it can read, so moves among sealed places push nothing off a
+// phone.
 func loadTrail(ctx context.Context, conn core.Conn, campaignID string) ([]string, error) {
-	rows, err := conn.Query(ctx, `SELECT location_id::text FROM area_visit WHERE campaign_id = $1
-		ORDER BY created_at, id`, campaignID)
+	rows, err := conn.Query(ctx, `SELECT location_id::text FROM (SELECT id, location_id, created_at FROM area_visit
+		WHERE campaign_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2) v ORDER BY created_at, id`, campaignID, trailRead)
 	if err != nil {
 		return nil, err
 	}
-	trail, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return nil, err
-	}
-	return slices.Compact(append([]string{}, trail...)), nil
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }

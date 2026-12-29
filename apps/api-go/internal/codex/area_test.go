@@ -132,25 +132,32 @@ func TestAPlaceMadeOnTheSpotIsEnteredAndStaysWhenTakenBack(t *testing.T) {
 	})
 }
 
-// A place deleted between two arrivals leaves one stop, and the whole trail is loaded (a seat's view cuts it).
+// A place deleted between two arrivals leaves one stop, the later one, which TAKE BACK takes back whole; and the trail
+// is loaded past what a seat is sent (its view cuts it).
 func TestTheTrail(t *testing.T) {
 	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
 		room := dbtest.NewRoom(t, tx)
 		a := run(t, tx, room, Save, save("location", "A", nil))
 		b := run(t, tx, room, Save, save("location", "B", nil))
-		for _, id := range []string{a, b, a} {
-			run(t, tx, room, Enter, enter(id, false))
+		c := run(t, tx, room, Save, save("location", "C", nil))
+		latest := ""
+		for _, id := range []string{c, a, b, a, b, a} {
+			latest = run(t, tx, room, Enter, enter(id, false))
 		}
 		run(t, tx, room, Delete, cs.Action{"type": "codex.delete", "id": b})
-		if got := loaded(t, tx, room).Trail; !reflect.DeepEqual(got, []string{a}) {
-			t.Fatalf("one stop: %v", got)
+		if got := loaded(t, tx, room); !reflect.DeepEqual(got.Trail, []string{c, a}) || got.Arrival.ID != latest {
+			t.Fatalf("one stop, the later: %v %+v", got.Trail, got.Arrival)
 		}
-		c := run(t, tx, room, Save, save("location", "C", nil))
+		run(t, tx, room, UndoEnter, leave(latest))
+		if got := loaded(t, tx, room).Trail; !reflect.DeepEqual(got, []string{c}) {
+			t.Fatalf("taken back whole: %v", got)
+		}
+		run(t, tx, room, Enter, enter(a, false))
 		for range cs.MaxTrail {
 			run(t, tx, room, Enter, enter(c, false))
 			run(t, tx, room, Enter, enter(a, false))
 		}
-		if got := loaded(t, tx, room).Trail; len(got) != 2*cs.MaxTrail+1 || got[len(got)-1] != a {
+		if got := loaded(t, tx, room).Trail; len(got) != 2*cs.MaxTrail+2 || got[len(got)-1] != a {
 			t.Fatalf("%d stops: %v", len(got), got)
 		}
 	})

@@ -57,6 +57,16 @@ Feature: Where the party is
     When "Gwen" takes the way "Follow the draught"
     Then the party is at "Gate"
 
+  Scenario: A place sealed under a reader moves the notebook once
+    Given the codex holds a handout "Letter" reading "Meet at dawn", for "Mira" alone
+    When "Gwen" goes to the place "Mill"
+    And "Ana" opens her notebook
+    And "Ana" looks at where the party is
+    Then "Ana" sees "Where you are"
+    When "Gwen" takes back arriving at "Mill"
+    And "Ana" marks everything read
+    Then "Ana" sees "Nothing new. The archive holds the rest."
+
   Scenario: The phone shows only the places the players were shown
     When "Gwen" goes to the place "Mill"
     And "Ana" opens her notebook

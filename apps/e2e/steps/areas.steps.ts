@@ -63,6 +63,10 @@ When("{string} looks at where the party is", async ({ table }, player: string) =
   await table.page(player).getByRole("group", { name: "Notebook views" }).getByRole("button", { name: "Here" }).click();
 });
 
+When("{string} marks everything read", async ({ table }, player: string) => {
+  await table.page(player).getByRole("button", { name: "Mark all read" }).click();
+});
+
 Given("the party is taken to {string}", async ({ table }, place: string) => {
   const locationId = await idOf(table, place);
   await asGm(table, (gm) => gm.send({ type: "area.enter", locationId }));

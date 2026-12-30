@@ -3,11 +3,13 @@ package table
 import (
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core/dbtest"
+	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
 )
 
 // Spends (house decision #84) on the invented sides and harm fixtures: asked, approved, refused, cleared, done in one
@@ -353,6 +355,58 @@ func TestAPersonalSpendAndAConversionAreOneActionEach(t *testing.T) {
 		p.send(gm, map[string]any{"type": "request.approve", "id": id})
 		if w, s := p.res(hero, "wounds"), p.res(hero, "strain"); w != 2 || s != 2 {
 			t.Fatalf("approved: wounds %d strain %d", w, s)
+		}
+	})
+}
+
+// Issue #481: approving or doing a spend that injures or restores takes `session` for the spend and, for its op, what
+// the hit pad asks: `combat` or `party`. Neither `session` nor `combat` is enough alone.
+func TestASpendThatInjuresOrRestoresAsksWhatTheHitPadAsks(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		run := func(op string) map[string]any {
+			return map[string]any{"id": op, "label": op, "cite": "Fixture p.8", "entities": []any{"hero"}, "cost": []any{},
+				"run": []any{map[string]any{"primitive": "health.harm", "op": op, "input": map[string]any{"actorId": "ctx.self"}}}}
+		}
+		p := newHarmPlay(t, tx)
+		p.room.Pin(t, tx, withSpends(t, strings.Replace(harmFixture, `"go-harm"`, `"go-harm-spends"`, 1),
+			[]any{run("injure"), run("restore")}, 0))
+		seats := []struct {
+			who, want string
+			c         cs.Ctx
+		}{
+			{"gm", "ok", p.room.GM()},
+			{"session and combat", "ok", p.cogm("session", "combat")},
+			{"session and party", "ok", p.cogm("session", "party")},
+			{"session", "notYourCharacter", p.cogm("session")},
+			{"combat", "noPermission", p.cogm("combat")},
+			{"combat and party", "noPermission", p.cogm("combat", "party")},
+		}
+		for _, s := range seats {
+			for _, op := range []string{"injure", "restore"} {
+				for _, how := range []string{"approves", "does"} {
+					hero := p.hero("Hal", 0, 0)
+					dbtest.Exec(t, tx, `INSERT INTO actor_field (actor_id, field_id, ordinal, int_value)
+						VALUES ($1, 'scars', 0, 1), ($1, 'gone', 0, 1)`, hero)
+					action := doSpend(hero, op, nil)
+					if how == "approves" {
+						player := p.room.Seat(t, tx, dbtest.User(t, tx, "P"), hero)
+						action = map[string]any{"type": "request.approve", "id": p.send(player, ask(hero, op, nil)).ID}
+					}
+					if got := p.asked(s.c, action); got != s.want {
+						t.Errorf("%s %s %s: answers %s, want %s", s.who, how, op, got, s.want)
+					}
+					scars, gone := 1, true
+					if s.want == "ok" && op == "injure" {
+						scars = 2
+					}
+					if s.want == "ok" && op == "restore" {
+						gone = false
+					}
+					if got := p.intField(hero, "scars"); *got != scars || p.boolField(hero, "gone") != gone {
+						t.Errorf("%s %s %s: scars %d gone %v", s.who, how, op, *got, p.boolField(hero, "gone"))
+					}
+				}
+			}
 		}
 	})
 }

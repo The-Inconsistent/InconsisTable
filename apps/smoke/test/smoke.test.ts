@@ -7065,7 +7065,7 @@ const HARM_PACK = {
   ],
 };
 
-const harm = (op: "hit" | "muster" | "injure", input: Record<string, unknown>) =>
+const harm = (op: "hit" | "muster" | "injure" | "restore", input: Record<string, unknown>) =>
   ({ type: "rule.op", primitive: "health.harm", op, input }) as ActionInput;
 
 test("health.harm: hit down, scarred, healed, destroyed, a mob thinned and mustered, Undo, and what each seat receives", async () => {
@@ -7145,6 +7145,30 @@ test("health.harm: hit down, scarred, healed, destroyed, a mob thinned and muste
   ok(await owner.send(harm("hit", { actorId: ogre, wounds: 7 })));
   s = await owner.until((x) => actorIn(x, ogre)?.fields.gone === true);
   assert.equal(actorIn(s, ogre)?.resources.wounds, wounded);
+
+  // A co-GM who runs only the fight adds an injury and takes back a destroying hit, on a character and on a creature
+  // (issue #481), and still writes no field by hand; one without that scope does neither, nor does the hero's player.
+  const combat = await coGm({ owner, campaignId, name: "co-combat-Harm", scopes: ["combat"] });
+  const codex = await coGm({ owner, campaignId, name: "co-codex-Harm", scopes: ["codex"] });
+  ok(await combat.send(harm("injure", { actorId: hero })));
+  await combat.until((x) => actorIn(x, hero)?.fields.scars === 4);
+  ok(await combat.send(harm("hit", { actorId: hero, wounds: -5 })));
+  ok(await combat.send(harm("hit", { actorId: hero, wounds: 20 })));
+  await combat.until((x) => actorIn(x, hero)?.fields.gone === true);
+  for (const actorId of [hero, ogre]) {
+    refused(await ana.send(harm("restore", { actorId })), actorId === hero ? "gmOnly" : "notYourCharacter");
+    refused(await codex.send(harm("restore", { actorId })), "notYourCharacter");
+    refused(await combat.send({ type: "field.set", actorId, field: "gone", value: false }), "notYourCharacter");
+    ok(await combat.send(harm("restore", { actorId })));
+    await combat.until((x) => actorIn(x, actorId)?.fields.gone === false);
+  }
+  refused(await codex.send(harm("injure", { actorId: hero })), "notYourCharacter");
+  refused(await combat.send({ type: "field.set", actorId: hero, field: "scars", value: 0 }), "notYourCharacter");
+  // Undo takes back the fight as it stood before the co-GM, for what follows.
+  for (let i = 0; i < 5; i++) ok(await combat.send({ type: "event.undo" }));
+  s = await owner.until((x) => actorIn(x, hero)?.fields.scars === 3 && actorIn(x, ogre)?.fields.gone === true);
+  assert.equal(actorIn(s, hero)?.resources.wounds, 5);
+  for (const c of [combat, codex]) c.socket.close();
 
   // The swarm loses members, is mustered past its start, and Undo takes the last hit back.
   ok(await owner.send(harm("hit", { actorId: rats, wounds: 2 })));

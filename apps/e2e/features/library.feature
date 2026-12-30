@@ -36,3 +36,18 @@ Feature: Rulesets, packs and game modules
     And "Gwen" starts a quick game "Tidewater night" with the sample game module
     Then "Gwen" is at the GM table of "Tidewater night"
     And the server serves "Tidewater night" of "Gwen" the sample d20 ruleset, its bestiary pack and the Tidewater World
+
+  Scenario: A pack delete the server refuses says why
+    Given "Gwen" keeps the sample d20 ruleset in her library
+    And "Gwen" keeps the sample bestiary pack in her library
+    When "Gwen" opens her library on a tablet
+    And the sample bestiary pack of "Gwen" is deleted from another device
+    And "Gwen" deletes the sample bestiary pack
+    Then "Gwen" is told why: "Pack not found"
+
+  Scenario: A World delete the server refuses says why
+    Given "Gwen" keeps the sample World in her library
+    When "Gwen" opens her library on a tablet
+    And the sample World of "Gwen" is deleted from another device
+    And "Gwen" deletes the sample World
+    Then "Gwen" is told why: "World not found"

@@ -1630,22 +1630,51 @@ label {
   margin: 0;
   border-bottom: 1px solid var(--brass-lo);
 }
-/* How many wait: a button held at the screen's foot, the page visible around it. `bottom` lifts it there on a long
-   page, `top` (its own height and margins above the foot) drops it there on a short one. */
+/* How many wait, on a tab without the fight bar: a button held at the screen's foot. `bottom` lifts it there on a long
+   page, `top` (its own height above the foot) drops it there on a short one. Its height is kept while it is empty, so the
+   page's end does not jump when the last request goes. */
 .request-count {
   --foot: max(12px, env(safe-area-inset-bottom));
-  position: sticky;
-  top: calc(100dvh - var(--tap) - 8px - var(--foot));
-  bottom: 0;
-  z-index: 2;
+  --count-h: calc(var(--tap) + 8px + var(--foot));
   display: grid;
   justify-items: center;
   pointer-events: none;
 }
-.request-count > .btn {
+.gm-shell > .request-count {
+  position: sticky;
+  top: calc(100dvh - var(--count-h));
+  bottom: 0;
+  z-index: 2;
+  min-height: var(--count-h);
+}
+.gm-shell > .request-count > .btn {
   margin: 8px 12px var(--foot);
   filter: drop-shadow(var(--lift-2)) drop-shadow(var(--lift-3));
+}
+.request-count > .btn {
   pointer-events: auto;
+}
+/* Over an open sheet, which is at most this tall. */
+.gm-shell:has(.bottom-sheet) > .request-count {
+  top: auto;
+  bottom: 70vh;
+}
+.gm-shell:has(.fightbar) > .request-count {
+  display: none;
+}
+/* In the fight bar: a slot kept free at all times, so a request moves no button of the fight. Two short lines. */
+.fightbar > .request-count {
+  width: 7rem;
+  min-height: var(--tap);
+  margin-right: auto;
+}
+.fightbar > .request-count > .btn {
+  width: 100%;
+  padding: 2px 8px;
+  font-size: var(--fs-small);
+  line-height: 1.2;
+  text-wrap: balance;
+  white-space: normal;
 }
 .request-line {
   justify-content: space-between;
@@ -3415,7 +3444,6 @@ summary {
 .fightbar .round {
   font-size: 30px;
   font-weight: 700;
-  margin-right: auto;
   animation: tick var(--dur-quick) var(--ease-out); /* remounted by key on a new round */
   color: var(--candle);
   text-shadow: 0 0 14px color-mix(in srgb, var(--candle) 60%, transparent);
@@ -3424,7 +3452,14 @@ summary {
 .fightbar .turn-primary {
   min-width: 120px;
 }
-/* Phone: the round on a line of its own, then the buttons three to a row, so five of them take two rows (#223). TURN
+/* A long TURN BACK takes a second line: with the request slot, the bar still holds one row at 1024px in Vietnamese. */
+.fightbar .turn-back {
+  max-width: 14rem;
+  padding-block: 2px;
+  line-height: 1.2;
+  white-space: normal;
+}
+/* Phone: the round and the request slot on a line of their own, then the buttons three to a row, so five of them take two rows (#223). TURN
    BACK spans two columns; a long label wraps inside its button rather than pushing a row of its own. */
 @media (max-width: 480px) {
   .fightbar {
@@ -3432,7 +3467,10 @@ summary {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .fightbar .round {
-    grid-column: 1 / -1;
+    grid-column: span 2;
+  }
+  .fightbar > .request-count {
+    width: auto;
   }
   .fightbar > .btn {
     min-width: 0;
@@ -3443,6 +3481,7 @@ summary {
   }
   .fightbar .turn-back {
     grid-column: span 2;
+    max-width: none;
   }
 }
 .track {

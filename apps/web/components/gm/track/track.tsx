@@ -182,6 +182,7 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent }: Track
           sessionRunning={state.session !== null}
           run={run}
           mode={mode}
+          requests={state.requests.length}
           sides={sides ?? undefined}
         />
       )}

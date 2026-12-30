@@ -12,9 +12,10 @@ const handleShow = () => {
   bar?.focus({ preventScroll: true });
 };
 
-// How many spend requests wait, at the foot of the screen on every tab and however far the page is scrolled (#402). Last
-// in the page, so its arrival moves nothing under the GM's finger. The live region stays mounted while empty: a screen
-// reader only tells what changes inside a region it already knows.
+// How many spend requests wait, in view however far the page is scrolled (#402). In the fight it has a slot of its own in
+// the fight bar, so its arrival neither covers nor moves a control; on the other tabs, which have no such bar, it stands
+// at the foot of the screen (globals.css shows one of the two). The live region stays mounted while empty: a screen reader
+// only tells what changes inside a region it already knows.
 export function RequestCount({ count }: RequestCountProps) {
   const t = useTranslations("spendRequest");
   return (

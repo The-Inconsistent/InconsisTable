@@ -99,3 +99,26 @@ Feature: The fight
       | language | one                 | two                  |
       | en       | See 1 spend request | See 2 spend requests |
       | vi       | Xem 1 yêu cầu tiêu  | Xem 2 yêu cầu tiêu   |
+
+  Scenario: A spend request takes no tap meant for the fight
+    Given a fight is running between "Mira", "Orrin" and the hidden "Ember Wisp"
+    And "Mira" is a finished character
+    And "Ana" opens the table on her phone
+    And "Gwen" opens the table on her tablet
+    And "Gwen" reads the table in "en" on a screen 1024 by 768
+    When "Gwen" readies 3 damage to "Ember Wisp" with the button at the foot of the screen
+    And "Ana" asks to spend a "Spare Vigour" and nothing moves under the finger of "Gwen"
+    And "Gwen" taps where the damage button was
+    Then the server has "Ember Wisp" on 4 Vigour of 7
+
+  Scenario: A spend request shows over an open sheet, and on the other tabs
+    Given a fight is running between "Mira", "Orrin" and the hidden "Ember Wisp"
+    And "Mira" is a finished character
+    And "Ana" opens the table on her phone
+    And "Gwen" opens the table on her tablet
+    And "Gwen" reads the table in "en" on a screen 1024 by 768
+    When "Gwen" opens the sheet of "Mira" from down in the fight
+    And "Ana" asks to spend a "Spare Vigour"
+    Then "Gwen" hears "See 1 spend request" without scrolling
+    When "Gwen" opens the "Rules" tab and scrolls to its foot
+    Then "Gwen" hears "See 1 spend request" without scrolling

@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import type { LiveState } from "@inconsistable/core-schema";
 import { call } from "../../smoke/scripts/client.ts";
 import { LOCALE_COOKIE } from "../../web/lib/locale/locale.ts";
@@ -177,11 +177,76 @@ When("{string} scrolls to the foot of the fight", async ({ table }, gm: string) 
   await expect(page.getByRole("tablist").first()).not.toBeInViewport();
 });
 
-When("{string} asks to spend a {string}", async ({ table }, name: string, resource: string) => {
-  const page = table.page(name);
+// ASK: the player's phone, on their character's sheet.
+async function ask(page: Page, resource: string) {
   await page.getByRole("button", { name: `Ask the GM to spend ${resource}` }).click();
   await page.getByRole("button", { name: "Send request" }).click();
   await expect(page.getByRole("button", { name: "Send request" })).toBeHidden();
+}
+When("{string} asks to spend a {string}", ({ table }, name: string, resource: string) =>
+  ask(table.page(name), resource),
+);
+
+// Where each button of the fight stands on the screen, the count itself left out.
+const fightButtons = (page: Page) =>
+  page.locator(".fightbar > .btn, .combatant-panel .btn").evaluateAll((all) =>
+    all.map((b) => {
+      const { x, y, width, height } = b.getBoundingClientRect();
+      return [b.textContent, Math.round(x), Math.round(y), Math.round(width), Math.round(height)];
+    }),
+  );
+const middleOfDamage = (page: Page) =>
+  page.getByRole("button", { name: "Damage" }).evaluate((b) => {
+    const { x, y, width, height } = b.getBoundingClientRect();
+    return { x: x + width / 2, y: y + height / 2 };
+  });
+
+When(
+  "{string} readies {int} damage to {string} with the button at the foot of the screen",
+  async ({ table }, gm: string, amount: number, name: string) => {
+    const page = table.page(gm);
+    await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+    for (const digit of String(amount)) await page.getByRole("button", { name: digit, exact: true }).click();
+    // 12px clear of the edge, where the thumb rests
+    await page
+      .getByRole("button", { name: "Damage" })
+      .evaluate((b) => window.scrollBy(0, b.getBoundingClientRect().bottom - window.innerHeight + 12));
+    await expect(page.locator(".gm-tabs")).not.toBeInViewport();
+  },
+);
+
+When(
+  "{string} asks to spend a {string} and nothing moves under the finger of {string}",
+  async ({ table }, name: string, resource: string, gm: string) => {
+    const page = table.page(gm);
+    const before = await fightButtons(page);
+    await ask(table.page(name), resource);
+    await expect(page.getByRole("button", { name: "See 1 spend request" })).toBeVisible();
+    expect(await fightButtons(page)).toEqual(before);
+  },
+);
+
+// By place, not by name: a tap lands on whatever is on top there.
+When("{string} taps where the damage button was", async ({ table }, gm: string) => {
+  const page = table.page(gm);
+  const { x, y } = await middleOfDamage(page);
+  await page.touchscreen.tap(x, y);
+});
+
+When("{string} opens the sheet of {string} from down in the fight", async ({ table }, gm: string, name: string) => {
+  const page = table.page(gm);
+  await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  await page.locator(".combatant-panel").evaluate((p) => window.scrollBy(0, p.getBoundingClientRect().top - 84));
+  await page.locator(".combatant-panel").getByRole("button", { name: "Sheet", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+When("{string} opens the {string} tab and scrolls to its foot", async ({ table }, gm: string, tab: string) => {
+  const page = table.page(gm);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByRole("tab", { name: tab, exact: true }).click();
+  await expect(page.locator(".fightbar")).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 });
 
 // In a live region, so a screen reader hears it, and wholly on the screen where the GM is, with nothing over it.

@@ -1,5 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import type { CodexEntry } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
@@ -31,6 +32,8 @@ type PlayPageProps = {
   names: LineNames;
   /** A preview: the same page with no status buttons, no line button and no switch. */
   readOnly?: boolean;
+  /** Drawn over the text: where a place with none yet is written. */
+  children?: ReactNode;
   onOpenEntry: (entryId: string) => void;
 };
 
@@ -49,6 +52,7 @@ export function PlayPage({
   world,
   names,
   readOnly = false,
+  children,
   onOpenEntry,
 }: PlayPageProps) {
   const t = useTranslations("scene");
@@ -81,6 +85,7 @@ export function PlayPage({
         </p>
       )}
       <FieldBlocks {...fieldProps} fields={open} reminders />
+      {children}
       {scene.body && (
         <p className="scene-body">
           <MentionText body={scene.body} entries={entries} onOpen={onOpenEntry} />

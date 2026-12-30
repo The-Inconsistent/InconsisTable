@@ -164,6 +164,7 @@ export function Scene({
           key={here.id}
           me={me}
           place={here}
+          playing={play.playing}
           entries={entries}
           world={world}
           names={names}

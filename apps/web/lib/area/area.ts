@@ -27,6 +27,20 @@ export const lastBeen = (been: readonly CodexEntry[]) => been.slice(-BEEN_SHOWN)
 export const scenePlaces = ({ scene, entries }: { scene: CodexEntry; entries: readonly CodexEntry[] }) =>
   entries.filter((e) => e.kind === "location" && scene.links.includes(e.id));
 
+/** Whether a scene is played where the party is: it links that place, or no place at all. */
+export function playedAt({
+  scene,
+  here,
+  entries,
+}: {
+  scene: CodexEntry;
+  here: CodexEntry;
+  entries: readonly CodexEntry[];
+}) {
+  const places = scenePlaces({ scene, entries });
+  return places.length === 0 || places.some((p) => p.id === here.id);
+}
+
 /** The scenes that link a place, in play order. */
 export const scenesAt = ({ placeId, entries }: { placeId: string; entries: readonly CodexEntry[] }) =>
   entries
@@ -117,8 +131,7 @@ export function areaLayer({
   if (canFight && (asked ?? (fighting ? "fight" : undefined)) === "fight") return "fight";
   if (playing === null || (asked === "area" && here)) return "area";
   if (asked === "scene" || here === null) return "scene";
-  const places = scenePlaces({ scene: playing, entries });
-  return places.length === 0 || places.some((p) => p.id === here.id) ? "scene" : "area";
+  return playedAt({ scene: playing, here, entries }) ? "scene" : "area";
 }
 
 /**

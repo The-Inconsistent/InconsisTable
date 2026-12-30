@@ -1175,7 +1175,9 @@
       "fight": "[Fight] đã chuẩn bị",
       "creatures": "{count, plural, =0 {Chưa chuẩn bị [creature] nào} other {Đã chuẩn bị # [creature]}}",
       "prepare": "Chuẩn bị",
-      "alsoIn": "Cũng ở {places}"
+      "alsoIn": "Cũng ở {places}",
+      "besideScene": "Và từ {title}, đang diễn ra ở đây:",
+      "besideArea": "Và ở đây, trong {title}:"
     },
     "whereNext": {
       "title": "Đi tiếp",
@@ -1274,7 +1276,13 @@
       "line": "{name} ×{count}",
       "open": "Sửa {name}"
     },
-    "takeOut": "Đưa ra khỏi {place}"
+    "takeOut": "Đưa ra khỏi {place}",
+    "see": {
+      "title": "Những gì họ thấy",
+      "sealed": "[Player] đọc được khi [area] này được cho xem.",
+      "shown": "[Player] đọc được ngay khi bạn lưu.",
+      "save": "Lưu"
+    }
   },
   "gmApp": {
     "campaigns": "← Campaign",

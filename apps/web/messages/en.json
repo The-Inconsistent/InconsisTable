@@ -1175,7 +1175,9 @@
       "fight": "Prepared [fight]",
       "creatures": "{count, plural, =0 {No [creature*] prepared} one {# [creature] prepared} other {# [creature*] prepared}}",
       "prepare": "Prepare",
-      "alsoIn": "Also in {places}"
+      "alsoIn": "Also in {places}",
+      "besideScene": "Also from {title}, being played here:",
+      "besideArea": "Also here, in {title}:"
     },
     "whereNext": {
       "title": "Where next",
@@ -1274,7 +1276,13 @@
       "line": "{name} ×{count}",
       "open": "Change {name}"
     },
-    "takeOut": "Take out of {place}"
+    "takeOut": "Take out of {place}",
+    "see": {
+      "title": "What they see",
+      "sealed": "The [player*] read it once this [area] is shown.",
+      "shown": "The [player*] read it as soon as you save it.",
+      "save": "Save"
+    }
   },
   "gmApp": {
     "campaigns": "← Campaigns",

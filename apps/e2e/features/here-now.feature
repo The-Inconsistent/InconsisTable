@@ -48,3 +48,24 @@ Feature: What is in the place being played
     And "Cole" opens the table on his tablet
     Then "Cole" sees "Mill" here
     And "Cole" is offered nothing to add here
+
+  Scenario: A new place gets a line of text, which the phones read once it is shown
+    When "Gwen" writes "Rust, heat, a deck slick with fuel." as what they see
+    Then the place "Mill" reads "Rust, heat, a deck slick with fuel."
+    And "Ana" never sees "Rust, heat, a deck slick with fuel."
+    When "Gwen" shows "Mill"
+    And "Ana" opens her notebook
+    And "Ana" looks at where the party is
+    Then "Ana" sees "Rust, heat, a deck slick with fuel."
+
+  Scenario: The fight takes the creatures of the place and of the scene played there
+    Given a session "One" is running
+    And the scene "Ambush on the steps" happens at "Mill"
+    And an Ember Wisp waits in the scene "Ambush on the steps"
+    When "Gwen" makes the creature "Old Ash" here with the stat block "Ember Wisp"
+    And "Gwen" begins the scene "Ambush on the steps" from here
+    Then "Gwen" sees the layer "Scene"
+    And "Gwen" sees "Also here, in Mill:"
+    When "Gwen" starts the fight of the scene
+    Then "Gwen" sees the layer "Fight"
+    And 2 creatures are in the fight, one of them "Old Ash"

@@ -69,7 +69,7 @@ export function InThisScene({
       .map((p) => p.title)
       .join(", ");
   const characters = world.state.actors.filter((a) => a.kind === "pc");
-  const creatures = sender.prep.roster.reduce((sum, l) => sum + l.count, 0);
+  const creatures = sender.roster.reduce((sum, l) => sum + l.count, 0);
   return (
     <aside className="card stack scene-side" aria-label={t(isPlace ? "titleArea" : "title")} style={{ minWidth: 0 }}>
       <div className="row between">
@@ -122,6 +122,12 @@ export function InThisScene({
         <h3 className="w-label">{t("fight")}</h3>
         <p>{t("creatures", { count: creatures })}</p>
         <CreatureLines holder={scene} world={world} names={names} act={act} canEdit={canAdd && !readOnly} />
+        {sender.beside?.prep?.roster.length ? (
+          <>
+            <p className="small dim">{t(isPlace ? "besideScene" : "besideArea", { title: sender.beside.title })}</p>
+            <CreatureLines holder={sender.beside} world={world} names={names} act={act} canEdit={false} />
+          </>
+        ) : null}
         {creatures > 0 && !readOnly && <FightButton sender={sender} world={world} />}
       </section>
     </aside>

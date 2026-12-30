@@ -9,6 +9,7 @@ import {
   newPlaceSpots,
   otherPlaces,
   placesAround,
+  playedAt,
   scenesAt,
   waysOn,
   whereabouts,
@@ -182,4 +183,10 @@ test("otherPlaces: a person or an item is told to be elsewhere too; a scene that
   ];
   assert.deepEqual(ids(otherPlaces({ entry: npc, place: mill, entries })), ["gate"]);
   assert.deepEqual(otherPlaces({ entry: cult, place: mill, entries }), []);
+});
+
+test("playedAt: a scene is played here when it links this place, or none; one of another place is not", () => {
+  const here = place("mill");
+  const played = (links: string[]) => playedAt({ scene: scene("s", links), here, entries: PLACES });
+  assert.deepEqual([played(["mill", "gate"]), played([]), played(["gate"])], [true, true, false]);
 });

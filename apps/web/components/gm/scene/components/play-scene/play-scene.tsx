@@ -15,6 +15,7 @@ import { ScenePreview } from "@/components/gm/scene/components/scene-preview/sce
 import { SceneStrip } from "@/components/gm/scene/components/scene-strip/scene-strip";
 import { WhereNext } from "@/components/gm/scene/components/where-next/where-next";
 import { useLineSender } from "@/hooks/use-line-sender/use-line-sender";
+import { playedAt } from "@/lib/area/area";
 import type { RulesEntry } from "@/lib/library/library";
 import { sceneNumber, type scenePlay } from "@/lib/scene-play/scene-play";
 import type { LineNames, PrepWorld } from "@/lib/scene-prep/scene-prep";
@@ -31,7 +32,7 @@ type PlaySceneProps = {
   known: readonly RulesEntry[];
   act: (a: ActionInput) => Promise<ActionResult>;
   latestBegin: LatestBegin | null;
-  /** The place the party is at, for WHERE NEXT; null when nowhere yet. */
+  /** The place the party is at, for WHERE NEXT and its creatures; null when nowhere yet. */
   here: CodexEntry | null;
   onOpenCodex: (entryId: string) => void;
   /** The address: the scene previewed (null: none), and a move of it, one step of the browser's history. */
@@ -59,6 +60,7 @@ export function PlayScene({
 }: PlaySceneProps) {
   const sender = useLineSender({
     scene,
+    beside: here && playedAt({ scene, here, entries }) ? here : null,
     world,
     names,
     act,

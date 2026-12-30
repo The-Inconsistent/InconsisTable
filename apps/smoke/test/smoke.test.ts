@@ -1112,11 +1112,12 @@ test("spend requests: a player asks, the GM approves or denies, nobody else sees
   refused(await ana2.send({ type: "request.send", actorId: wren, resourceId: "tempHp", amount: 1 }), "requestLimit");
   refused(await ana2.send({ type: "request.send", actorId: hero, resourceId: "tempHp", amount: 1 }), "requestLimit");
   ana2.socket.close();
-  // Abandoning cancels none of them; the next session's start does, so none is approved or counted in it (issue #412).
+  // Abandoning cancels them all, so none is approved between sessions (issue #493) or counted in the next (issue #412).
   ok(await owner.send({ type: "session.abandon" }));
-  ok(await owner.send({ type: "session.start" }));
-  await owner.until((s) => s.requests.length === 0);
+  await owner.until((s) => s.session === null && s.requests.length === 0);
+  await ana.until((s) => s.session === null && s.requests.length === 0);
   refused(await owner.send({ type: "request.approve", id: first }), "requestAnswered");
+  ok(await owner.send({ type: "session.start" }));
   const fresh = ok(await ana.send({ type: "request.send", actorId: hero, resourceId: "tempHp", amount: 1 })).id!;
   ok(await owner.send({ type: "request.approve", id: fresh }));
   await ana.until((s) => spare(s, hero) === 4 && s.requests.length === 0);

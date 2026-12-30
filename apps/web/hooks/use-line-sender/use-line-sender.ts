@@ -93,6 +93,8 @@ export function useLineSender({
 
   // TAKE BACK: the room's latest begin, which the server carries only while its scene is the one being played.
   const taken = beginTakenBack({ begin: latestBegin, entries: world.entries });
+  // The place its begin took the party to, which taking it back leaves again.
+  const takenFrom = world.entries.find((e) => e.id === taken?.begin.locationId)?.title;
   const revealedTitles = taken ? revealedNames({ begin: taken.begin, entries: world.entries }) : "";
   const handleTakeBack = async () => {
     if (!taken) return;
@@ -136,7 +138,6 @@ export function useLineSender({
   return {
     scene,
     prep,
-    beside,
     roster,
     busy,
     sent,
@@ -144,6 +145,7 @@ export function useLineSender({
     setAsking,
     filled,
     taken,
+    takenFrom,
     revealedTitles,
     handleSend,
     handleStatus,

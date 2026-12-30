@@ -12,7 +12,8 @@ import (
 )
 
 // The party goes to a place (house decision #248): each arrival is a row of area_visit, the latest being where the party
-// is. A place is entered whether it was prepared or not; the scene being played, if any, is not touched.
+// is. A place is entered whether it was prepared or not. The scene being played waits when it is not played at the new
+// place too (house decision #250).
 
 // Enter is area.enter: the party is at this place now, and the place's prepared reveal lines are sent as scene.begin
 // sends a scene's. With `show` the place itself is shown to the party too. The answer's id is the arrival's.
@@ -38,6 +39,17 @@ func Enter(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result,
 	if now != nil && now.LocationID == id {
 		return cs.Result{}, cs.Fail("alreadyThere")
 	}
+	// A scene that links this place, or none, goes on here; any other is left half played.
+	var left *string
+	err = tx.QueryRow(ctx, `UPDATE codex_entry s SET status = 'waiting'
+		WHERE campaign_id = $1 AND kind = 'scene' AND status = 'active'
+			AND EXISTS (SELECT 1 FROM codex_link l JOIN codex_entry p ON p.id = l.target_id
+				WHERE l.entry_id = s.id AND p.kind = 'location')
+			AND NOT EXISTS (SELECT 1 FROM codex_link l WHERE l.entry_id = s.id AND l.target_id = $2)
+		RETURNING id::text`, cid, id).Scan(&left)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return cs.Result{}, err
+	}
 	revealed := []string{}
 	if show, _ := a["show"].(bool); show {
 		if _, revealed, err = sendReveals(ctx, tx, c, []revealLine{{Label: title, EntryID: id}}); err != nil {
@@ -53,8 +65,8 @@ func Enter(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result,
 		return cs.Result{}, err
 	}
 	var visit string
-	if err := tx.QueryRow(ctx, `INSERT INTO area_visit (campaign_id, location_id, revealed) VALUES ($1, $2, $3::uuid[])
-		RETURNING id::text`, cid, id, append(revealed, unsealed...)).Scan(&visit); err != nil {
+	if err := tx.QueryRow(ctx, `INSERT INTO area_visit (campaign_id, location_id, revealed, left_id) VALUES ($1, $2, $3::uuid[], $4)
+		RETURNING id::text`, cid, id, append(revealed, unsealed...), left).Scan(&visit); err != nil {
 		return cs.Result{}, err
 	}
 	cs.Notify(ctx, cs.AreaEntered(title, sent))
@@ -76,8 +88,10 @@ func Make(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, 
 	return Enter(ctx, tx, c, cs.Action{"type": "area.enter", "locationId": made.ID, "show": a["show"]})
 }
 
-// UndoEnter is area.undoEnter: only the room's latest arrival. The party is back where it was (nowhere, if that was the
-// first), and what the arrival itself showed is sealed again. A place area.make made stays in the codex.
+// UndoEnter is area.undoEnter: only the room's latest arrival, and not while a scene begun with it or after it is being
+// played, whose begin is then what is taken back. The party is back where it was (nowhere, if that was the first), the
+// scene the arrival left waiting is played again, and what the arrival itself showed is sealed again. A place area.make
+// made stays in the codex.
 func UndoEnter(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
 	now, err := loadArrival(ctx, tx, c.CampaignID)
 	if err != nil {
@@ -86,11 +100,31 @@ func UndoEnter(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Res
 	if now == nil || now.ID != a.Str("visitId") {
 		return cs.Result{}, cs.Fail("notLatestVisit")
 	}
-	if err := sealAgain(ctx, tx, c, now.Revealed); err != nil {
+	begin, err := loadLatestBegin(ctx, tx, c.CampaignID)
+	if err != nil {
 		return cs.Result{}, err
 	}
-	_, err = tx.Exec(ctx, `DELETE FROM area_visit WHERE id = $1`, now.ID)
-	return cs.Done(""), err
+	if begin != nil {
+		return cs.Result{}, cs.Fail("notLatestStep")
+	}
+	return cs.Done(""), takeBackVisit(ctx, tx, c, now.ID)
+}
+
+// takeBackVisit undoes one arrival. The scene it left waiting is played again unless it is finished
+// by now, or another is played.
+func takeBackVisit(ctx context.Context, tx core.Conn, c cs.Ctx, id string) error {
+	var left *string
+	var revealed []string
+	err := tx.QueryRow(ctx, `DELETE FROM area_visit WHERE id = $1 RETURNING left_id::text, revealed::text[]`, id).
+		Scan(&left, &revealed)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE codex_entry SET status = 'active' WHERE id = $1 AND status = 'waiting' AND NOT EXISTS (
+		SELECT 1 FROM codex_entry WHERE campaign_id = $2 AND kind = 'scene' AND status = 'active')`, left, c.CampaignID); err != nil {
+		return err
+	}
+	return sealAgain(ctx, tx, c, revealed)
 }
 
 // loadArrival is the room's latest arrival, nil when the party has been nowhere yet.

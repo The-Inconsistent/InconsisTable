@@ -60,8 +60,8 @@ func TestBeginRevealsAndTakingItBackSealsWhatItRevealed(t *testing.T) {
 
 		firstBegin, _ := begin(t, tx, room, first)
 		id, notices := begin(t, tx, room, second)
-		if statusOf(t, tx, first) != "done" || statusOf(t, tx, second) != "active" {
-			t.Fatal("the scene being played goes to done, the begun one is active")
+		if statusOf(t, tx, first) != "waiting" || statusOf(t, tx, second) != "active" {
+			t.Fatal("the scene being played waits, the begun one is active")
 		}
 		for _, e := range []string{npc, map1, known} {
 			if v, at := shown(t, tx, e); v != "party" || !at {

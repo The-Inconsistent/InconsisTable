@@ -36,3 +36,23 @@ export const unseen = ({
   answers: readonly RequestAnswer[];
   seen: ReadonlySet<string>;
 }): RequestAnswer[] => answers.filter((a) => !seen.has(a.id)).reverse();
+
+/** Gone requests that keep their row at once: enough for a tap in flight, too few to push the page off the screen. */
+export const GONE_ROWS_MAX = 3;
+
+/**
+ * The rows the GM's bar shows: the ones it showed, in their places, then the new ones. A gone one (answered or withdrawn)
+ * keeps its row, so nothing moves under a finger; past the cap the first gone ones go, and `moved` says the rest did move.
+ */
+export function requestRows({ rows, live }: { rows: readonly SpendRequest[]; live: readonly SpendRequest[] }): {
+  rows: readonly SpendRequest[];
+  moved: boolean;
+} {
+  const waits = new Set(live.map((q) => q.id));
+  const shown = new Set(rows.map((q) => q.id));
+  let extra = rows.filter((q) => !waits.has(q.id)).length - GONE_ROWS_MAX;
+  const kept = rows.filter((q) => waits.has(q.id) || extra-- <= 0);
+  const fresh = live.filter((q) => !shown.has(q.id));
+  const moved = kept.length < rows.length;
+  return { rows: moved || fresh.length > 0 ? [...kept, ...fresh] : rows, moved };
+}

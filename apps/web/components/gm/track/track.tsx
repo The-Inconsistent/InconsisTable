@@ -15,6 +15,7 @@ import {
 import { compileRuleset, partySide, type Ruleset } from "@inconsistable/rules-engine";
 
 import { Creatures } from "@/components/gm/creatures/creatures";
+import { RequestBar } from "@/components/gm/request-bar/request-bar";
 import { SpendButtons } from "@/components/gm/spend-buttons/spend-buttons";
 import { SustainedListEditor } from "@/components/ui/sustained-list/sustained-list";
 import { StrikeGuide } from "@/components/ui/strike-guide/strike-guide";
@@ -46,6 +47,8 @@ import { gmSideOf } from "@/lib/ledger/table";
 import type { Spent, SpentInputs } from "@/lib/spends/spends";
 import { sustainedChips } from "@/lib/sustained/sustained";
 import { rangeOf } from "@/lib/sheet/sheet";
+import { lacksTurnOrder } from "@/lib/area/area";
+import { resourceLabels } from "@/lib/spend-request/spend-request";
 import { currentOf } from "@/lib/track/track";
 import { lookupFor, trackTables } from "@/lib/track-tables/track-tables";
 import { type OpenedTable, type TrackMode } from "@/components/gm/track/constants";
@@ -83,7 +86,7 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent }: Track
   // The party side (house decision #228): a creature on it is an ally, chipped on its row and run from its panel.
   const party = partySide(rules?.initiative);
 
-  const noTurnOrder = rules != null && rules.initiative === undefined; // a game without a turn order has no fight to run
+  const noTurnOrder = lacksTurnOrder(rules);
 
   // RUN: sends one action, keeps the api's refusal with where it came from (a combatant's panel, or null for the
   // tracker), and says whether it went through.
@@ -182,7 +185,12 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent }: Track
           sessionRunning={state.session !== null}
           run={run}
           mode={mode}
-          requests={state.requests.length}
+          requests={{
+            count: state.requests.length,
+            list: (
+              <RequestBar state={state} labels={resourceLabels(rules)} ruleset={rules} send={send} onSpent={onSpent} />
+            ),
+          }}
           sides={sides ?? undefined}
         />
       )}

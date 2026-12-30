@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Codex, CodexEntry } from "@inconsistable/core-schema";
+import { Ruleset } from "@inconsistable/rules-engine";
 
+import { SAMPLE_D20 } from "../../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 import {
   areaLayer,
   beginsAt,
@@ -11,6 +13,7 @@ import {
   otherPlaces,
   placesAround,
   scenesAt,
+  showsFightBar,
   waysOn,
   whereabouts,
 } from "./area.ts";
@@ -170,4 +173,16 @@ test("otherPlaces: a person or an item is told to be elsewhere too; a scene that
   ];
   assert.deepEqual(ids(otherPlaces({ entry: npc, place: mill, entries })), ["gate"]);
   assert.deepEqual(otherPlaces({ entry: cult, place: mill, entries }), []);
+});
+
+test("the fight bar shows on the fight layer of a game with a turn order, for a seat that runs the fight", () => {
+  const ruleset = Ruleset.parse(SAMPLE_D20);
+  const fight = { asked: undefined, fighting: true, canFight: true, ruleset };
+  assert.equal(showsFightBar(fight), true);
+  assert.equal(showsFightBar({ ...fight, ruleset: null }), true);
+  assert.equal(showsFightBar({ ...fight, fighting: false, asked: "fight" }), true);
+  assert.equal(showsFightBar({ ...fight, fighting: false }), false);
+  assert.equal(showsFightBar({ ...fight, asked: "area" }), false);
+  assert.equal(showsFightBar({ ...fight, canFight: false }), false);
+  assert.equal(showsFightBar({ ...fight, ruleset: { ...ruleset, initiative: undefined } }), false);
 });

@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import type { BookSource } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
@@ -28,26 +28,33 @@ export function RulesReader({ campaignId, ruleset, first, books, requestPage }: 
   const tDuration = useTranslations("duration");
   const [q, setQ] = useState("");
   const [type, setType] = useState("");
+  // The search whose entries are on screen: SHOW MORE continues it, whatever the box says or a failed search asked for.
+  const [shown, setShown] = useState({ q: "", type: "" });
   const [entries, setEntries] = useState(first.entries);
   const [total, setTotal] = useState(first.total);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const latest = useRef(0);
   const defs = new Map(ruleset?.entities.map((e) => [e.id, e]));
 
   // Reads one page of entries for a search and type; `append` adds to what is shown instead of replacing it.
+  // The type filter works while a page is on its way, so a reply that a newer read has overtaken is dropped.
   const load = async ({ q, type, append }: { q: string; type: string; append: boolean }) => {
+    const read = ++latest.current;
     setBusy(true);
     try {
       const res = await fetch(rulesUrl({ campaignId, q, type, offset: append ? entries.length : 0 }));
       const page = RulesReply.safeParse(res.ok ? await res.json() : null);
       if (!page.success) throw new Error("bad reply");
+      if (read !== latest.current) return;
+      setShown({ q, type });
       setEntries((cur) => (append ? appendPage({ shown: cur, next: page.data.entries }) : page.data.entries));
       setTotal(page.data.total);
       setError(null);
     } catch {
-      setError(t("failed"));
+      if (read === latest.current) setError(t("failed"));
     } finally {
-      setBusy(false);
+      if (read === latest.current) setBusy(false);
     }
   };
   // SEARCH: looks the name up among the pack entries.
@@ -156,7 +163,7 @@ export function RulesReader({ campaignId, ruleset, first, books, requestPage }: 
           </ul>
         )}
         {entries.length < total && (
-          <button className="btn" disabled={busy} onClick={() => load({ q, type, append: true })}>
+          <button className="btn" disabled={busy} onClick={() => load({ ...shown, append: true })}>
             {t("showMore", { left: total - entries.length })}
           </button>
         )}

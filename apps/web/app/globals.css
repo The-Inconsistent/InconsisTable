@@ -4734,6 +4734,25 @@ button.chip {
   min-height: 44px;
   font-weight: 800;
 }
+/* Why a touch did not go through: right under the button, as wide as the header band (or the card held up) it sits in, and
+   out of the flow, so the button stays under the finger for the next try. */
+.xcard-spot {
+  display: block;
+}
+.xcard-refused {
+  display: block; /* on a line of its own, so its resting place is under the button, not beside it */
+  position: absolute;
+  z-index: 1;
+  inset-inline: 16px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 2px solid var(--accent-ink);
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  text-align: center;
+}
 
 /* GUIDED FORM for a ruleset or a pack: a ledger over the JSON. A rail of sections on a desk or tablet (a scrolling strip
    when narrow), rows ruled in the margin, and what the validator says printed right under the row it is about. */

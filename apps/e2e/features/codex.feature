@@ -41,3 +41,111 @@ Feature: The codex and what the table is shown
     And "Gwen" sees "To Mira"
     And "Ben" never sees "The cellar door is unlocked."
     And "the TV" never sees "The cellar door is unlocked."
+
+  Scenario: Closing a whisper marks it read for the GM
+    When "Gwen" whispers "The cellar door is unlocked." to "Mira"
+    Then "Ana" sees "The cellar door is unlocked."
+    And "Gwen" has the whisper as "Not read"
+    When "Ana" closes the whisper
+    Then the whisper is gone from "Ana"'s screen
+    And "Gwen" has the whisper as "Read"
+
+  Scenario: A whisper closed without a signal says so, and can still be put away
+    Given "Ana"'s phone can drop off the network
+    When "Gwen" whispers "The cellar door is unlocked." to "Mira"
+    Then "Ana" sees "The cellar door is unlocked."
+    When "Ana"'s phone drops off the network
+    And "Ana" taps twice to close the whisper
+    Then "Ana" reads "No clear answer from the server, so the GM may still see this whisper as unread. It is safe to close it again." on the whisper
+    And "Gwen" has the whisper as "Not read"
+    And "Gwen" never sees "may still see this whisper"
+    And "Ben" never sees "whisper"
+    And "the TV" never sees "whisper"
+    When "Ana" closes the whisper anyway
+    Then the whisper is gone from "Ana"'s screen
+    And "Gwen" has the whisper as "Not read"
+
+  Scenario: A whisper that could not be closed is closed again once the signal is back
+    Given "Ana"'s phone can drop off the network
+    When "Gwen" whispers "The cellar door is unlocked." to "Mira"
+    Then "Ana" sees "The cellar door is unlocked."
+    When "Ana"'s phone drops off the network
+    And "Ana" closes the whisper
+    Then "Ana" reads "No clear answer from the server, so the GM may still see this whisper as unread. It is safe to close it again." on the whisper
+    When "Ana"'s phone is back on the network
+    And "Ana" closes the whisper
+    Then the whisper is gone from "Ana"'s screen
+    And "Gwen" has the whisper as "Read"
+
+  Scenario: A close the server refuses says why
+    Given the server will refuse "Ana"'s next close as "whisperGone"
+    When "Gwen" whispers the longest line allowed to "Mira"
+    Then "Ana" sees "The cellar door is unlocked."
+    When "Ana" closes the whisper
+    Then "Ana" reads "That whisper is gone." on the whisper
+    And "Ana" never sees "may still see this whisper"
+    And "Gwen" has the whisper as "Not read"
+
+  Scenario: A close whose reply is late does not claim the GM missed it
+    Given the server's word to "Ana" about a close is held back
+    When "Gwen" whispers "The cellar door is unlocked." to "Mira"
+    Then "Ana" sees "The cellar door is unlocked."
+    When "Ana" taps twice to close the whisper
+    Then "Gwen" has the whisper as "Read"
+    And "Ana" reads "No clear answer from the server, so the GM may still see this whisper as unread. It is safe to close it again." on the whisper
+    And "Ana" never sees "Check before retrying"
+    And "Ana"'s phone asked to close the whisper once
+    When the server's word reaches "Ana"
+    Then the whisper is gone from "Ana"'s screen
+
+  Scenario Outline: On a small screen the way past a failed close is in view, clear of Close
+    Given "Ana" holds a <width> by <height> phone
+    And "Ana"'s phone can drop off the network
+    When "Gwen" whispers the longest line allowed to "Mira"
+    Then "Ana" sees "The cellar door is unlocked."
+    When "Ana"'s phone drops off the network
+    And "Ana" taps twice to close the whisper
+    Then "Ana" can press "Close anyway" without scrolling, clear of where Close was
+    When "Ana" closes the whisper anyway
+    Then the whisper is gone from "Ana"'s screen
+
+    Examples:
+      | width | height |
+      | 320   | 568    |
+      | 390   | 664    |
+      | 390   | 844    |
+      | 844   | 390    |
+
+  Scenario Outline: A second tap on "Close anyway" presses nothing that was under it
+    Given "Ana" holds a <width> by <height> phone
+    And "Ana"'s phone can drop off the network
+    When "Gwen" whispers "The cellar door is unlocked." to "Mira"
+    Then "Ana" sees "The cellar door is unlocked."
+    When "Ana"'s phone drops off the network
+    And "Ana" closes the whisper
+    Then "Ana" reads "No clear answer from the server, so the GM may still see this whisper as unread. It is safe to close it again." on the whisper
+    When "Ana"'s phone is back on the network
+    And "Ana" taps twice, <gap> ms apart, where "Close anyway" covers "Leave this table"
+    Then the whisper is gone from "Ana"'s screen
+    And "Ana" is still at the table
+
+    Examples:
+      | width | height | gap |
+      | 390   | 664    | 90  |
+      | 390   | 664    | 250 |
+      | 375   | 667    | 90  |
+      | 375   | 667    | 250 |
+
+  Scenario: Just after a whisper closes, a stray tap presses nothing but the X-Card
+    When "Gwen" whispers "The cellar door is unlocked." to "Mira"
+    Then "Ana" sees "The cellar door is unlocked."
+    When "Ana" closes the whisper and at once taps the "Notebook" tab
+    Then "Ana"'s "Notebook" tab is not selected
+    When "Ana" opens her notebook a moment later
+    Then "Ana"'s "Notebook" tab is selected
+
+  Scenario: The X-Card answers at once after a whisper closes
+    When "Gwen" whispers "Do not trust the ferryman." to "Mira"
+    Then "Ana" sees "Do not trust the ferryman."
+    When "Ana" closes the whisper and at once touches the X-Card
+    Then "Gwen" is shown the X-Card

@@ -27,6 +27,8 @@ When(
   async ({ table }, name: string, device: Device) => {
     const page = await table.open(name, device);
     await page.goto(`/c/${table.campaignId}`);
+    // Done once the room's state is read: what a phone holds at that moment counts as seen, and what comes after is new.
+    await expect(page.getByRole("tablist").first()).toBeVisible();
   },
 );
 

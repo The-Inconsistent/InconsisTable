@@ -119,7 +119,7 @@ Then("the place {string} reads {string}", async ({ table }, place: string, body:
 When("{string} begins the scene {string} from here", async ({ table }, gm: string, scene: string) => {
   const page = table.page(gm);
   await page
-    .getByRole("navigation", { name: "Scenes" })
+    .getByRole("navigation", { name: "Moments" })
     .getByRole("button", { name: new RegExp(`^${scene}`) })
     .click();
   await page.getByRole("button", { name: `Begin ${scene}` }).click();

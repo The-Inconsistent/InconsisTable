@@ -15,9 +15,10 @@ import (
 // the one tap the GM's prepared reveals ride on, recorded in scene_begin so it can be taken back. A scene that happens
 // somewhere else takes the party there in the same step (house decision #250).
 
-// Begin is scene.begin: the party goes to the scene's place when it is at none of them (area.enter, with `show`), the scene being played waits (house decision #250), this one becomes active, then each of its prepared reveal
-// lines is sent as the codex.reveal a tap on it sends. A line that is refused (its entry gone, no codex:reveal) is
-// skipped and named in the answer; it does not fail the begin. The answer's id is the begin's.
+// Begin is scene.begin: the party goes to the scene's place when it is at none of them (area.enter, with `show`), the
+// scene being played waits (house decision #250), this one becomes active, then each of its prepared reveal lines is sent
+// as the codex.reveal a tap on it sends. A line that is refused (its entry gone, no codex:reveal) is skipped and named in
+// the answer; it does not fail the begin. The answer's id is the begin's.
 func Begin(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
 	cid, sceneID := c.CampaignID, a.Str("sceneId")
 	var kind, title, status string

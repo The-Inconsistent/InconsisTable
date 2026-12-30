@@ -162,7 +162,7 @@ When("{string} goes back to the scene {string}", async ({ table }, gm: string, s
 
 When("{string} begins the scene {string}, which follows the party", async ({ table }, gm: string, scene: string) => {
   const page = table.page(gm);
-  const moments = page.getByRole("navigation", { name: "Scenes" });
+  const moments = page.getByRole("navigation", { name: "Moments" });
   await moments.locator("summary").click();
   await moments.getByRole("button", { name: new RegExp(`^${scene}`) }).click();
   await page.getByRole("button", { name: `Begin ${scene}` }).click();
@@ -284,8 +284,8 @@ When(
     const page = table.page(gm);
     await page.goto(`/c/${table.campaignId}?tab=prep`);
     const section = page.getByRole("region", { name: adventure });
-    await section.getByRole("button", { name: "New scene" }).click();
-    await section.getByLabel("Scene title").fill(scene);
+    await section.getByRole("button", { name: "New moment" }).click();
+    await section.getByLabel("Moment title").fill(scene);
     await section.getByLabel("Where it happens").selectOption(where);
     await section.getByRole("button", { name: "Create" }).click();
     await expect(page.getByRole("heading", { name: scene })).toBeVisible();

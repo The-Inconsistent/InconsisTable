@@ -74,7 +74,7 @@ export function momentsAround({
   };
 }
 
-/** The scenes that link a place, in play order. */
+/** The scenes that link a place, in their order in the adventure. */
 export const scenesAt = ({ placeId, entries }: { placeId: string; entries: readonly CodexEntry[] }) =>
   entries
     .filter((e) => e.kind === "scene" && e.links.includes(placeId))

@@ -42,7 +42,11 @@ const DEVICES: Record<Device, BrowserContextOptions> = {
 // What the pages did, for scripts/coverage.ts: the paths they loaded and the action types they sent over the socket.
 const COVERAGE = new URL("../test-results/coverage/", import.meta.url);
 const seen = { routes: new Set<string>(), actions: new Set<string>() };
+// The action types each page sent, in order, for a step that counts them.
+export const sentBy = new WeakMap<Page, string[]>();
 function record(page: Page) {
+  const sent: string[] = [];
+  sentBy.set(page, sent);
   page.on("framenavigated", (f) => {
     if (f === page.mainFrame()) seen.routes.add(new URL(f.url()).pathname);
   });
@@ -51,7 +55,9 @@ function record(page: Page) {
       const m = /^42\d*(\[.*)$/s.exec(String(payload));
       if (!m) return;
       const [event, body] = JSON.parse(m[1]!) as [unknown, { type?: unknown }?];
-      if (event === "action" && typeof body?.type === "string") seen.actions.add(body.type);
+      if (event !== "action" || typeof body?.type !== "string") return;
+      seen.actions.add(body.type);
+      sent.push(body.type);
     }),
   );
 }

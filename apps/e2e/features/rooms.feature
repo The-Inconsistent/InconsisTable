@@ -11,6 +11,28 @@ Feature: Rooms
     When "Gwen" goes back to the workspace rooms
     Then "Gwen" sees "Ashfall" among her campaigns
 
+  Scenario: A quick game shows the invite QR once, not on every return to Party
+    Given "Gwen" keeps the sample d20 ruleset in her library
+    When "Gwen" opens the workspace rooms on her tablet
+    And "Gwen" starts a quick game "Ashfall" with the sample d20 game
+    Then "Gwen" is shown the invite QR
+    When "Gwen" closes the invite QR
+    And "Gwen" leaves the party tab for Rules and comes back
+    Then "Gwen" sees no invite QR and was asked for 1 invite
+    When "Gwen" asks for the room QR
+    Then "Gwen" is shown the invite QR
+
+  Scenario: A quick game without a GM shows the invite QR once
+    Given "Gwen" keeps the sample words ruleset in her library
+    When "Gwen" opens the workspace rooms on her phone
+    And "Gwen" starts a quick game "Lantern" with the sample words game and no GM
+    Then "Gwen" is shown the invite QR
+    When "Gwen" closes the invite QR
+    And "Gwen" leaves the room tab for the fight and comes back
+    Then "Gwen" sees no invite QR and was asked for 1 invite
+    When "Gwen" leaves the run tab for her sheet and comes back
+    Then "Gwen" sees no invite QR and was asked for 1 invite
+
   Scenario: The campaign wizard makes a room with the sample ruleset
     Given "Gwen" keeps the sample d20 ruleset in her library
     When "Gwen" opens the campaign wizard on her tablet

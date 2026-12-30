@@ -92,6 +92,7 @@ export function Scene({
       setFinished(null);
       onNav({ layer: "area", preview: undefined });
     }
+    if (r.ok && a.type === "area.undoEnter") setFinished(null);
     if (r.ok && a.type === "codex.save" && a.status === "done") setFinished(a.id ?? null);
     // A layer pinned by the lines above would hide the fight just started (house decision #106).
     if (r.ok && a.type === "encounter.start") onNav({ layer: undefined });

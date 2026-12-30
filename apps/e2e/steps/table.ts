@@ -50,16 +50,19 @@ function record(page: Page) {
   page.on("framenavigated", (f) => {
     if (f === page.mainFrame()) seen.routes.add(new URL(f.url()).pathname);
   });
-  page.on("websocket", (ws) =>
-    ws.on("framesent", ({ payload }) => {
-      const m = /^42\d*(\[.*)$/s.exec(String(payload));
-      if (!m) return;
-      const [event, body] = JSON.parse(m[1]!) as [unknown, { type?: unknown }?];
-      if (event !== "action" || typeof body?.type !== "string") return;
-      seen.actions.add(body.type);
-      sent.push(body.type);
-    }),
-  );
+  // Socket.IO starts on HTTP long-polling and upgrades to a WebSocket: an action goes by either.
+  const read = (packet: string) => {
+    const m = /^42\d*(\[.*)$/s.exec(packet);
+    if (!m) return;
+    const [event, body] = JSON.parse(m[1]!) as [unknown, { type?: unknown }?];
+    if (event !== "action" || typeof body?.type !== "string") return;
+    seen.actions.add(body.type);
+    sent.push(body.type);
+  };
+  page.on("websocket", (ws) => ws.on("framesent", ({ payload }) => read(String(payload))));
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().includes("/socket.io/")) r.postData()?.split("\x1e").forEach(read);
+  });
 }
 
 type Person = { name: string; secret: string; cookie: string; page?: Page };

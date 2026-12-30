@@ -367,9 +367,14 @@ export const Action = z.discriminatedUnion("type", [
   // nothing.
   z.object({ type: z.literal("spotlight.show"), entryId: id, audience: z.array(id).max(50).default([]) }),
   z.object({ type: z.literal("spotlight.clear") }),
-  // A scene begun: the one being played goes to done, this one is active, its prepared reveals are sent (house decision
-  // #86). The answer's id is the begin's, which scene.undoBegin takes back while it is the room's latest.
-  z.object({ type: z.literal("scene.begin"), sceneId: id }),
+  // A scene begun: the one being played waits, this one is active, its prepared reveals are sent (house decisions #86,
+  // #250). With the party at none of its places it goes to one, `locationId` if given, shown to the party with `show`. The answer's id is the begin's, which scene.undoBegin takes back while it is the room's latest.
+  z.object({
+    type: z.literal("scene.begin"),
+    sceneId: id,
+    locationId: id.optional(),
+    show: z.boolean().optional(),
+  }),
   z.object({ type: z.literal("scene.undoBegin"), beginId: id }),
   // The party goes to a place and its prepared reveals are sent; `show` shows the place itself to the party too. Its
   // answer's id is the arrival's, which area.undoEnter takes back while it is the room's latest (house decision #248).

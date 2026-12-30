@@ -402,7 +402,7 @@ var ActionSchema = schema.Union("type",
 	variant("spotlight.show", schema.Req("entryId", id), schema.Def("audience", schema.Array(id).Max(50), []any{})),
 	variant("spotlight.clear"),
 	// Beginning a scene and taking the begin back (house decision #86).
-	variant("scene.begin", schema.Req("sceneId", id)),
+	variant("scene.begin", schema.Req("sceneId", id), schema.Opt("locationId", id), schema.Opt("show", schema.Bool())),
 	variant("scene.undoBegin", schema.Req("beginId", id)),
 	// The party goes to a place, one it has or one made on the spot, and the arrival taken back (house decision #248).
 	variant("area.enter", schema.Req("locationId", id), schema.Opt("show", schema.Bool())),

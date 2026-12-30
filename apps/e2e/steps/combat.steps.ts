@@ -46,7 +46,7 @@ Given(
 
 When("{string} starts a fight without a scene", async ({ table }, gm: string) => {
   const page = table.page(gm);
-  await page.getByRole("button", { name: "Start a fight without a scene" }).click();
+  await page.getByRole("button", { name: "Start a fight without a moment" }).click();
   await page.getByRole("button", { name: "Start fight" }).click();
 });
 

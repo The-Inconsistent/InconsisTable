@@ -15,11 +15,12 @@ const (
 	maxTestOutcomes = 6
 )
 
-// SceneStatuses are a scene's statuses; QuestStatuses a quest's. At most one scene of a room is active.
+// SceneStatuses are a scene's statuses; QuestStatuses a quest's. At most one scene of a room is active; one begun and
+// left is waiting (house decision #250).
 var (
-	SceneStatuses = []string{"planned", "active", "done", "skipped"}
+	SceneStatuses = []string{"planned", "active", "waiting", "done", "skipped"}
 	QuestStatuses = questStatuses
-	entryStatuses = []string{"open", "done", "failed", "planned", "active", "skipped"}
+	entryStatuses = []string{"open", "done", "failed", "planned", "active", "waiting", "skipped"}
 )
 
 // spawnOptionIDs are the ruleset's spawn options a spawn takes, each once (prep.ts SpawnOptionIds, house decision #92).
@@ -104,7 +105,7 @@ var ScenePrep = schema.Refined(
 	),
 	// JSON.stringify's UTF-8 length; key order does not change it, so canonical JSON measures the same.
 	func(v any) bool { return len(engine.CanonicalJSON(v)) <= MaxPrepBytes },
-	"The scene's prepared lines are over 32 KB",
+	"The prepared lines are over 32 KB",
 )
 
 // MaxPickedRows caps the rows one pick line holds (core-schema MAX_PICKED_ROWS).

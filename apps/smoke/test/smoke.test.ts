@@ -1595,11 +1595,11 @@ test("scenes: a begin sends its reveals and can be taken back, an exit begins th
   await eventually(() => owner.codex()?.latestBegin === null, "the taken-back begin leaves the payload");
   refused(await owner.send({ type: "scene.undoBegin", beginId: begun.id! }), "notLatestBegin");
 
-  // An exit is scene.begin of the scene it names: the one being played goes to done.
+  // An exit is scene.begin of the scene it names: the one being played waits (house decision #250).
   const again = ok(await owner.send({ type: "scene.begin", sceneId: gate })).id!;
   const inside = ok(await owner.send({ type: "scene.begin", sceneId: hall }));
   assert.deepEqual(inside.notices, [{ code: "sceneBegun", params: { title: "Hall", revealed: 0 } }]);
-  await eventually(() => statusOf(gate) === "done" && statusOf(hall) === "active", "the exit began the next scene");
+  await eventually(() => statusOf(gate) === "waiting" && statusOf(hall) === "active", "the exit began the next scene");
   refused(await owner.send({ type: "scene.undoBegin", beginId: again }), "notLatestBegin");
   ok(await owner.send({ type: "codex.save", id: hall, kind: "scene", status: "done" }));
   refused(await owner.send({ type: "scene.undoBegin", beginId: inside.id! }), "sceneNotActive");
@@ -1674,6 +1674,52 @@ test("areas: the party goes to a place, a phone follows as far as it reads, and 
   await eventually(() => been()?.length === 2, "the copy's party has been to the same places");
   assert.deepEqual(been(), ["Gate", "Back alley"]);
   copy.socket.close();
+  for (const c of [owner, ana]) c.socket.close();
+});
+
+test("moments: a scene takes the party to its place, waits when it is left, and is taken back whole (#250)", async () => {
+  const { owner, campaignId } = await newRoom("Moments");
+  const ana = connect({ auth: { campaignId, cookie: await seatPlayer(owner, "ana-moments") } });
+  await ana.until(() => true);
+  const save = async (a: Record<string, unknown>) => ok(await owner.send({ type: "codex.save", ...a } as never)).id!;
+  const gate = await save({ kind: "location", title: "Gate" });
+  const mill = await save({ kind: "location", title: "Mill" });
+  const guards = await save({ kind: "scene", title: "Guards" });
+  const miller = await save({ kind: "scene", title: "Miller" });
+  ok(await owner.send({ type: "codex.link", id: guards, targetId: gate }));
+  ok(await owner.send({ type: "codex.link", id: miller, targetId: mill }));
+  const statusOf = (id: string) => owner.codex()?.entries.find((e) => e.id === id)?.status;
+  const holds = (at: string, a: string, b: string) => () =>
+    owner.codex()?.trail.at(-1) === at && statusOf(guards) === a && statusOf(miller) === b;
+
+  refused(await owner.send({ type: "scene.begin", sceneId: guards, locationId: mill }), "notItsPlace");
+  const first = ok(await owner.send({ type: "scene.begin", sceneId: guards, show: true }));
+  assert.deepEqual(first.notices, [
+    { code: "areaEntered", params: { title: "Gate", revealed: 0 } },
+    { code: "sceneBegun", params: { title: "Guards", revealed: 0 } },
+  ]);
+  await eventually(holds(gate, "active", "planned"), "the party is at the scene's place");
+  await eventually(() => ana.codex()?.trail.at(-1) === gate, "the phone follows to the place shown");
+
+  const second = ok(await owner.send({ type: "scene.begin", sceneId: miller })).id!;
+  await eventually(holds(mill, "waiting", "active"), "the scene left half played waits");
+  assert.deepEqual(owner.codex()?.latestBegin, { id: second, sceneId: miller, locationId: mill, revealed: [] });
+  assert.equal(owner.codex()?.arrival, null, "one step is offered to take back");
+  refused(await owner.send({ type: "scene.undoBegin", beginId: first.id! }), "notLatestBegin");
+  ok(await owner.send({ type: "scene.undoBegin", beginId: second }));
+  await eventually(holds(gate, "active", "planned"), "taken back whole");
+
+  ok(await owner.send({ type: "area.enter", locationId: mill }));
+  await eventually(holds(mill, "waiting", "planned"), "going on leaves it waiting");
+  const arrived = owner.codex()!.arrival!.id;
+  const here = ok(await owner.send({ type: "scene.begin", sceneId: miller })).id!;
+  refused(await owner.send({ type: "area.undoEnter", visitId: arrived }), "notLatestStep");
+  ok(await owner.send({ type: "scene.undoBegin", beginId: here }));
+  await eventually(holds(mill, "waiting", "planned"), "the begin is taken back before the arrival under it");
+  ok(await owner.send({ type: "scene.begin", sceneId: guards }));
+  await eventually(holds(gate, "active", "planned"), "and it is picked up again where it happens");
+  const phone = JSON.stringify([ana.codex(), await ana.until(() => true)]);
+  for (const hidden of ["Mill", "Guards", "waiting", miller]) assert.ok(!phone.includes(hidden), hidden);
   for (const c of [owner, ana]) c.socket.close();
 });
 
@@ -2713,9 +2759,13 @@ test("scene prep: each line is sent as the action it stands for; players and the
   ok(await owner.send({ type: "event.undo" }));
   await owner.until((s) => menace(s) === before);
 
-  // Making the next scene active leaves this one done.
+  // Making the next scene active leaves this one waiting, which no player reads (house decision #250).
   ok(await owner.send({ type: "codex.save", id: well, kind: "scene", status: "active" }));
-  await eventually(() => gmYard()?.status === "done", "one scene is active at a time");
+  await eventually(() => gmYard()?.status === "waiting", "one scene is active at a time");
+  for (const c of [ana.c, screen]) {
+    const seen = c.codex()?.entries.find((e) => e.id === yard);
+    assert.deepEqual([seen?.title, seen?.status], ["The yard", null]);
+  }
   for (const c of [owner, ana.c, ben.c, screen]) c.socket.close();
 });
 

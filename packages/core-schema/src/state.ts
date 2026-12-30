@@ -473,7 +473,7 @@ export const CodexText = z.string().max(20_000);
 export const QuestStatus = z.enum(["open", "done", "failed"]);
 export type QuestStatus = z.infer<typeof QuestStatus>;
 // Every status `codex.save` takes: a quest's, or a scene's (house decision #73). The api checks it fits the kind.
-export const EntryStatus = z.enum(["open", "done", "failed", "planned", "active", "skipped"]);
+export const EntryStatus = z.enum(["open", "done", "failed", "planned", "active", "waiting", "skipped"]);
 
 export const MAX_PLANNED_TESTS = 10;
 
@@ -548,13 +548,19 @@ export const SessionRecap = z.object({
 });
 export type SessionRecap = z.infer<typeof SessionRecap>;
 
-// The room's latest scene begin while its scene is still active: what scene.undoBegin takes back. The codex and secrets
-// sides only; every other seat gets null (house decision #105).
-export const LatestBegin = z.object({ id: z.string(), sceneId: z.string(), revealed: z.array(z.string()) });
+// The latest begin of the scene being played, while the party has gone nowhere since: what scene.undoBegin
+// takes back. `locationId` is the place it took the party to, null when it was there. The codex and
+// secrets sides only; every other seat gets null (house decisions #105, #250).
+export const LatestBegin = z.object({
+  id: z.string(),
+  sceneId: z.string(),
+  locationId: z.string().nullable(),
+  revealed: z.array(z.string()),
+});
 export type LatestBegin = z.infer<typeof LatestBegin>;
 
-// The party's latest arrival at a place: what area.undoEnter takes back. The codex and secrets sides only; every other
-// seat gets null (house decision #248).
+// The party's latest arrival at a place: what area.undoEnter takes back, null while `latestBegin` is what is taken
+// back. The codex and secrets sides only; every other seat gets null (house decision #248).
 export const Arrival = z.object({ id: z.string(), locationId: z.string(), revealed: z.array(z.string()) });
 export type Arrival = z.infer<typeof Arrival>;
 

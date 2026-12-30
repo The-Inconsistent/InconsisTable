@@ -1,5 +1,5 @@
-import { expect } from "@playwright/test";
-import type { ActionInput } from "@inconsistable/core-schema";
+import { expect, type Page, type WebSocketRoute } from "@playwright/test";
+import { WHISPER_MAX, type ActionInput } from "@inconsistable/core-schema";
 import { table as connect } from "../../smoke/scripts/client.ts";
 import { Given, Then, When, type Table } from "./table.ts";
 
@@ -48,13 +48,21 @@ When("{string} opens her/his/their notebook", async ({ table }, player: string) 
   await table.page(player).getByRole("tab", { name: "Notebook" }).click();
 });
 
-When("{string} whispers {string} to {string}", async ({ table }, gm: string, text: string, character: string) => {
-  const page = table.page(gm);
+async function whisper(page: Page, text: string, character: string) {
   await page.getByRole("button", { name: /^Whisper to characters/ }).click();
   const sheet = page.getByRole("dialog", { name: "Whisper" });
   await sheet.getByRole("button", { name: character, exact: true }).click();
   await sheet.getByRole("textbox", { name: "One line to them" }).fill(text);
   await sheet.getByRole("button", { name: "Send" }).click();
+}
+
+When("{string} whispers {string} to {string}", async ({ table }, gm: string, text: string, character: string) => {
+  await whisper(table.page(gm), text, character);
+});
+
+// Long enough to scroll inside the phone's sheet.
+When("{string} whispers the longest line allowed to {string}", async ({ table }, gm: string, character: string) => {
+  await whisper(table.page(gm), "The cellar door is unlocked. ".repeat(WHISPER_MAX).slice(0, WHISPER_MAX), character);
 });
 
 Then("the server is showing an entry to everyone", async ({ table }) => {
@@ -67,4 +75,113 @@ Then("the server holds the whisper {string} for {string} alone", async ({ table 
   const state = await table.state();
   const whisper = state.whispers.find((w) => w.text === text);
   expect(whisper?.readers.map((r) => r.actorId)).toEqual([await characterOf(table, character)]);
+});
+
+const whisperSheet = (page: Page) => page.getByRole("dialog", { name: "A whisper from the GM" });
+const closeButton = (page: Page) => whisperSheet(page).getByRole("button", { name: /^Close A whisper/ });
+
+// Engine.io's packet that ends its upgrade from polling: from here on the WebSocket alone carries the table.
+const UPGRADED = "5";
+// Socket.io's packets: an action from the phone (with its reply number), a reply to one, and a new state.
+const CLOSE = /^42(\d+)\["action",\{"type":"whisper\.read"/;
+const REPLY = /^43\d+/;
+const STATE = /^42\["state"/;
+
+// What a test holds of one phone's socket. `refuseWith`: answer the next close with this refusal, unsent. `hold`: from
+// the first close on, keep what the server says until it is let go. `closes`: the closes the phone sent.
+type Line = { ws?: WebSocketRoute; refuseWith?: string; hold?: boolean; held: (string | Buffer)[]; closes: number };
+const lines = new WeakMap<Page, Line>();
+
+// Loads the page again with its socket in the test's hands.
+async function holdLine(page: Page, plan: Pick<Line, "refuseWith" | "hold"> = {}) {
+  const line: Line = { ...plan, held: [], closes: 0 };
+  lines.set(page, line);
+  await page.routeWebSocket(/socket\.io/, (ws) => {
+    const server = ws.connectToServer();
+    ws.onMessage((message) => {
+      const close = CLOSE.exec(String(message));
+      if (close) line.closes += 1;
+      if (close && line.refuseWith) {
+        ws.send(`43${close[1]}[${JSON.stringify({ ok: false, error: "refused", code: line.refuseWith })}]`);
+        line.refuseWith = undefined;
+        return;
+      }
+      server.send(message);
+      if (message === UPGRADED) line.ws = ws;
+    });
+    server.onMessage((message) => {
+      const text = String(message);
+      if (line.hold && line.closes > 0 && (REPLY.test(text) || STATE.test(text))) line.held.push(message);
+      else ws.send(message);
+    });
+  });
+  await page.reload();
+  await expect.poll(() => line.ws !== undefined).toBe(true);
+  await expect(page.getByRole("tablist").first()).toBeVisible();
+}
+
+Given("{string}'s phone can drop off the network", async ({ table }, player: string) => {
+  await holdLine(table.page(player));
+});
+
+Given("the server will refuse {string}'s next close as {string}", async ({ table }, player: string, code: string) => {
+  await holdLine(table.page(player), { refuseWith: code });
+});
+
+Given("the server's word to {string} about a close is held back", async ({ table }, player: string) => {
+  await holdLine(table.page(player), { hold: true });
+});
+
+// Going offline leaves an open WebSocket open, so the socket is dropped too.
+When("{string}'s phone drops off the network", async ({ table }, player: string) => {
+  const page = table.page(player);
+  await page.context().setOffline(true);
+  await lines.get(page)!.ws!.close();
+  await expect(page.locator(".badge-offline")).toBeVisible();
+});
+
+When("{string}'s phone is back on the network", async ({ table }, player: string) => {
+  const page = table.page(player);
+  await page.context().setOffline(false);
+  await expect(page.locator(".badge-offline")).toBeHidden({ timeout: 20_000 });
+});
+
+When("the server's word reaches {string}", async ({ table }, player: string) => {
+  const line = lines.get(table.page(player))!;
+  line.hold = false;
+  for (const message of line.held.splice(0)) line.ws!.send(message);
+});
+
+When("{string} closes the whisper", async ({ table }, player: string) => {
+  await closeButton(table.page(player)).click();
+});
+
+// Two taps on the same spot of the glass, as a finger does it: the second lands wherever the sheet has moved to.
+When("{string} taps twice to close the whisper", async ({ table }, player: string) => {
+  const page = table.page(player);
+  await closeButton(page).click({ trial: true }); // the sheet has stopped moving
+  const box = (await closeButton(page).boundingBox())!;
+  await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2, { delay: 30 });
+});
+
+When("{string} closes the whisper anyway", async ({ table }, player: string) => {
+  await whisperSheet(table.page(player)).getByRole("button", { name: "Close anyway" }).click();
+});
+
+Then("the whisper is gone from {string}'s screen", async ({ table }, player: string) => {
+  await expect(whisperSheet(table.page(player))).toHaveCount(0);
+});
+
+Then("{string} reads {string} on the whisper", async ({ table }, player: string, text: string) => {
+  const alert = whisperSheet(table.page(player)).getByRole("alert").filter({ hasText: text });
+  await expect(alert).toBeInViewport({ ratio: 1 });
+});
+
+Then("{string} has the whisper as {string}", async ({ table }, gm: string, mark: string) => {
+  const sheet = table.page(gm).getByRole("dialog", { name: "Whisper" });
+  await expect(sheet.getByRole("listitem").getByText(mark, { exact: true })).toBeVisible();
+});
+
+Then("{string}'s phone asked to close the whisper once", async ({ table }, player: string) => {
+  expect(lines.get(table.page(player))!.closes).toBe(1);
 });

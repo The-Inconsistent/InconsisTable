@@ -779,6 +779,8 @@
     "unread": "Chưa đọc",
     "gone": "(không còn)",
     "sheetTitle": "[gm] thì thầm với bạn",
+    "closeUnsure": "[gm] có thể vẫn thấy lời thì thầm này là chưa đọc. Bạn cứ bấm Đóng thêm lần nữa.",
+    "closeAnyway": "Vẫn đóng",
     "fromGm": "Từ [gm]",
     "forName": "Gửi {name}",
     "more": "{count, plural, other {Còn # lời sau lời này}}",

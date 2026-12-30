@@ -2,13 +2,13 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import type { Actor, Whisper } from "@inconsistable/core-schema";
+import type { Actor, Refused, Whisper } from "@inconsistable/core-schema";
 
 import { buzz } from "@/components/ui/alerts-switch/alerts-switch";
 import { BottomSheet } from "@/components/ui/bottom-sheet/bottom-sheet";
 import { WhisperReply } from "@/components/ui/whisper-reply/whisper-reply";
 import type { Send } from "@/hooks/use-table/use-table";
-import { unreadOf } from "@/lib/whispers/whispers";
+import { unreadOf, type Unread } from "@/lib/whispers/whispers";
 
 type WhisperSheetProps = {
   whispers: readonly Whisper[];
@@ -23,8 +23,7 @@ type WhisperSheetProps = {
 // A whisper the GM sent pops over whatever tab is open (house decision #93), oldest unread first, one at a time, with a
 // buzz as it arrives. Closing it or replying marks it read for that reader; the notebook keeps it to reread.
 export function WhisperSheet({ whispers, actors, several, waiting, send }: WhisperSheetProps) {
-  const t = useTranslations("whisper");
-  // Closed on this page: the sheet moves on at once, even before (or without) the server's read mark.
+  // Put away on this page: the sheet moves on, even before (or without) the server's read mark.
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
   const unread = unreadOf({ whispers, closed });
   const current = waiting ? undefined : unread[0];
@@ -36,24 +35,64 @@ export function WhisperSheet({ whispers, actors, several, waiting, send }: Whisp
   }, [currentKey]);
 
   if (!current) return null;
-  const { whisper, reader, key } = current;
-  // Put away: closed here, and read for that reader on the server.
-  const handleClose = () => {
-    setClosed((cur) => new Set(cur).add(key));
-    void send({ type: "whisper.read", whisperId: whisper.id, actorId: reader.actorId });
-  };
-  const name = actors.find((a) => a.id === reader.actorId)?.name ?? "";
+  const { key, reader } = current;
   return (
-    <BottomSheet key={key} title={t("sheetTitle")} onClose={handleClose}>
-      {several && <p className="small dim">{t("forName", { name })}</p>}
+    <OpenWhisper
+      key={key}
+      unread={current}
+      name={several ? (actors.find((a) => a.id === reader.actorId)?.name ?? "") : null}
+      more={unread.length - 1}
+      send={send}
+      onDone={() => setClosed((cur) => new Set(cur).add(key))}
+    />
+  );
+}
+
+type OpenWhisperProps = {
+  unread: Unread;
+  /** Which character it is to, when the seat holds more than one. */
+  name: string | null;
+  more: number;
+  send: Send;
+  onDone: () => void;
+};
+
+// The whisper on screen. It stays until the server has the read mark; a close that failed, or may have, says so and offers
+// a way past, so a phone without a signal is never stuck behind it.
+function OpenWhisper({ unread, name, more, send, onDone }: OpenWhisperProps) {
+  const t = useTranslations("whisper");
+  const [failed, setFailed] = useState<Refused | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { whisper, reader } = unread;
+  // Close: marks it read for that reader. A second tap while the first waits for its answer does nothing.
+  const handleClose = async () => {
+    if (busy) return;
+    setBusy(true);
+    const r = await send({ type: "whisper.read", whisperId: whisper.id, actorId: reader.actorId });
+    setBusy(false);
+    if (!r.ok) return setFailed(r);
+    onDone();
+  };
+  return (
+    <BottomSheet title={t("sheetTitle")} onClose={handleClose}>
+      {/* Above the text: a long whisper scrolls, and this must be in sight of the Close just tapped. */}
+      {failed && (
+        <div className="error" role="alert">
+          <p>{failed.error}</p>
+          {/* No code: the server's answer never came, which doesn't prove that it missed the close. */}
+          {!failed.code && <p>{t("closeUnsure")}</p>}
+        </div>
+      )}
+      {name !== null && <p className="small dim">{t("forName", { name })}</p>}
       <p className="whisper-text">{whisper.text}</p>
-      <WhisperReply
-        whisperId={whisper.id}
-        reader={reader}
-        send={send}
-        onSent={() => setClosed((cur) => new Set(cur).add(key))}
-      />
-      {unread.length > 1 && <p className="small dim">{t("more", { count: unread.length - 1 })}</p>}
+      <WhisperReply whisperId={whisper.id} reader={reader} send={send} onSent={onDone} />
+      {more > 0 && <p className="small dim">{t("more", { count: more })}</p>}
+      {/* Last in the sheet, away from Close, so a double tap on Close can't land on it. */}
+      {failed && (
+        <button className="btn" onClick={onDone}>
+          {t("closeAnyway")}
+        </button>
+      )}
     </BottomSheet>
   );
 }

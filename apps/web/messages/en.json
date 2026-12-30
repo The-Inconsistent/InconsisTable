@@ -779,6 +779,8 @@
     "unread": "Not read",
     "gone": "(gone)",
     "sheetTitle": "A whisper from the [gm]",
+    "closeUnsure": "The [gm] may still see this whisper as unread. It is safe to close it again.",
+    "closeAnyway": "Close anyway",
     "fromGm": "From the [gm]",
     "forName": "To {name}",
     "more": "{count, plural, one {# more after this} other {# more after this}}",

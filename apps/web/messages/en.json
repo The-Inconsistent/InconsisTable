@@ -2743,6 +2743,7 @@
     "new": "New",
     "viewsLabel": "Notebook views",
     "views": {
+      "here": "Here",
       "inbox": "Inbox",
       "mission": "Mission",
       "archive": "Archive"
@@ -2764,7 +2765,9 @@
       "failed": "Failed"
     },
     "follows": "Follows {name}",
-    "followsAs": "{label} {name}"
+    "followsAs": "{label} {name}",
+    "youAreIn": "Where you are",
+    "youHaveBeen": "Where you've been"
   },
   "archivedBanner": {
     "title": "Read only",

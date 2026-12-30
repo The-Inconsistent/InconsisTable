@@ -7,6 +7,7 @@ import type { Ruleset } from "@inconsistable/rules-engine";
 
 import { Archive } from "@/components/player/notebook/components/archive/archive";
 import type { CardScope } from "@/components/player/notebook/components/entry-card/entry-card";
+import { Here } from "@/components/player/notebook/components/here/here";
 import { Inbox } from "@/components/player/notebook/components/inbox/inbox";
 import { Mission } from "@/components/player/notebook/components/mission/mission";
 import { NOTEBOOK_VIEWS, type NotebookView } from "@/components/player/notebook/constants";
@@ -14,6 +15,7 @@ import { SafetySection } from "@/components/player/notebook/safety-section";
 import { NextSessionCard } from "@/components/ui/next-session-card/next-session-card";
 import { WhisperReply } from "@/components/ui/whisper-reply/whisper-reply";
 import type { Send } from "@/hooks/use-table/use-table";
+import { whereabouts } from "@/lib/area/area";
 import type { RulesEntry } from "@/lib/library/library";
 import { inboxEntries } from "@/lib/seen/seen";
 
@@ -43,9 +45,9 @@ type NotebookProps = {
   next: { at: string | null; place: string };
 };
 
-// The phone's notebook (#218), three views in one tab: INBOX (this session's whispers and what is new since the last
+// The phone's notebook (#218), its views in one tab: HERE (where the party is and has been, once a place was shown), INBOX (this session's whispers and what is new since the last
 // visit), MISSION (the premise, the table's lines, the quests, the adventures and the recaps) and ARCHIVE (everything the
-// seat holds, searchable). It opens on INBOX when that holds something, else on ARCHIVE.
+// seat holds, searchable). It opens on INBOX when that holds something, else on HERE, else on ARCHIVE.
 export function Notebook({
   codex,
   whispers,
@@ -68,7 +70,10 @@ export function Notebook({
   const recaps = codex?.recaps ?? [];
   const inbox = inboxEntries({ entries, fresh });
   const [picked, setPicked] = useState<NotebookView | null>(null);
-  const view = picked ?? (inbox.length > 0 || whispers.length > 0 ? "inbox" : "archive");
+  const { here, been } = whereabouts(codex);
+  const first = inbox.length > 0 || whispers.length > 0 ? "inbox" : here ? "here" : "archive";
+  // A place sealed again leaves nothing to show under HERE.
+  const view = picked === null || (picked === "here" && !here) ? first : picked;
   // Adjusting state during render: the view first chosen once the codex is read stays, so MARK ALL READ or a new
   // reveal never moves the player.
   if (picked === null && codex !== null) setPicked(view);
@@ -108,7 +113,7 @@ export function Notebook({
     <div className="stack">
       <NextSessionCard campaignId={me.campaignId} at={next.at} place={next.place} />
       <div className="seg notebook-views" role="group" aria-label={t("viewsLabel")}>
-        {NOTEBOOK_VIEWS.map((v) => {
+        {NOTEBOOK_VIEWS.filter((v) => v !== "here" || here).map((v) => {
           const count = v === "inbox" ? inbox.length : 0;
           return (
             <button
@@ -128,7 +133,9 @@ export function Notebook({
           );
         })}
       </div>
-      {view === "inbox" ? (
+      {view === "here" && here ? (
+        <Here here={here} been={been} scope={scope} />
+      ) : view === "inbox" ? (
         <Inbox inbox={inbox} scope={scope} whispers={whisperSection} onMarkAll={onMarkAll} />
       ) : view === "mission" ? (
         <Mission scope={scope} recaps={recaps} safety={<SafetySection me={me} safety={safety} send={send} />} />

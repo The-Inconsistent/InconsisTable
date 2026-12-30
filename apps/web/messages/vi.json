@@ -2743,6 +2743,7 @@
     "new": "Mới",
     "viewsLabel": "Các phần của sổ tay",
     "views": {
+      "here": "Nơi này",
       "inbox": "Hộp thư",
       "mission": "Cốt truyện",
       "archive": "Lưu trữ"
@@ -2764,7 +2765,9 @@
       "failed": "Thất bại"
     },
     "follows": "Đi theo {name}",
-    "followsAs": "{label} {name}"
+    "followsAs": "{label} {name}",
+    "youAreIn": "Bạn đang ở",
+    "youHaveBeen": "Những nơi đã qua"
   },
   "archivedBanner": {
     "title": "Chỉ đọc",

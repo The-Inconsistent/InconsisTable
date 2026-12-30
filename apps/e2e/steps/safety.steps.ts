@@ -35,9 +35,10 @@ Given("{string} loses the signal", async ({ table }, player: string) => {
     });
   });
   await page.reload();
+  const ws = await socket;
   await expect(touchButton(page)).toBeVisible();
   await page.context().setOffline(true);
-  await (await socket).close();
+  await ws.close();
   await expect(page.locator(".badge-offline")).toBeVisible();
 });
 

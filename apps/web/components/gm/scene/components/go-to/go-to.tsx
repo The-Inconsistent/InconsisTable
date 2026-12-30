@@ -17,8 +17,7 @@ type GoToProps = {
   been: readonly CodexEntry[];
   ruleset: Ruleset | null;
   canReveal: boolean;
-  /** Sends the arrival, then the scene to begin there, if any; the answer is the arrival's. */
-  go: (step: { a: ActionInput; then?: ActionInput }) => Promise<ActionResult>;
+  act: (a: ActionInput) => Promise<ActionResult>;
   onClose: () => void;
 };
 
@@ -26,8 +25,8 @@ type GoToProps = {
 const NEW = "new";
 
 // GO TO: one field that finds a place or names a new one, every place by where it is from here, and beside it what
-// waits at the one chosen. Arriving, and beginning a scene there, are the ordinary actions, sent one after the other.
-export function GoTo({ entries, here, been, ruleset, canReveal, go, onClose }: GoToProps) {
+// waits at the one chosen: the party arrives, or begins a scene there, which takes it there in the same step.
+export function GoTo({ entries, here, been, ruleset, canReveal, act, onClose }: GoToProps) {
   const t = useTranslations("area.goToSheet");
   const tStatus = useTranslations("codex.status");
   const [query, setQuery] = useState("");
@@ -64,16 +63,17 @@ export function GoTo({ entries, here, been, ruleset, canReveal, go, onClose }: G
     setStartWith(null);
   };
 
-  // GO: arrives (or makes the place and arrives), then begins the scene picked. The sheet stays open on a refusal.
+  // GO: begins the scene picked, else arrives (or makes the place and arrives). The sheet stays open on a refusal.
   const handleGo = async () => {
     setBusy(true);
     const shown = asksShow && show ? { show: true } : {};
-    const r = await go({
-      a: found
-        ? { type: "area.enter", locationId: found.id, ...shown }
-        : { type: "area.make", title: name, ...(spot?.parentId ? { parentId: spot.parentId } : {}), ...shown },
-      ...(start ? { then: { type: "scene.begin", sceneId: start.id } } : {}),
-    });
+    const r = await act(
+      found && start
+        ? { type: "scene.begin", sceneId: start.id, locationId: found.id, ...shown }
+        : found
+          ? { type: "area.enter", locationId: found.id, ...shown }
+          : { type: "area.make", title: name, ...(spot?.parentId ? { parentId: spot.parentId } : {}), ...shown },
+    );
     if (!r.ok) {
       setBusy(false);
       setError(r.error);

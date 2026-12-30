@@ -1,6 +1,7 @@
-import type { ActionInput, ActionResult, Codex, CodexEntry, ExitLine } from "@inconsistable/core-schema";
+import type { Codex, CodexEntry, ExitLine } from "@inconsistable/core-schema";
 
 import { entryPath } from "../codex/codex.ts";
+import { prepTree } from "../prep/prep.ts";
 import type { SceneLayer } from "./constants.ts";
 
 // Where the party is and where it can go (house decision #248), worked out from the entries and the trail this seat
@@ -27,21 +28,53 @@ export const lastBeen = (been: readonly CodexEntry[]) => been.slice(-BEEN_SHOWN)
 export const scenePlaces = ({ scene, entries }: { scene: CodexEntry; entries: readonly CodexEntry[] }) =>
   entries.filter((e) => e.kind === "location" && scene.links.includes(e.id));
 
-/** Whether a scene is played where the party is: it links that place, or no place at all. */
-export function playedAt({
+/**
+ * The places beginning a scene can take the party to: none when it is played where the party is (it links that place, or
+ * no place at all).
+ */
+export function beginsAt({
   scene,
   here,
   entries,
 }: {
   scene: CodexEntry;
-  here: CodexEntry;
+  here: CodexEntry | null;
   entries: readonly CodexEntry[];
 }) {
   const places = scenePlaces({ scene, entries });
-  return places.length === 0 || places.some((p) => p.id === here.id);
+  return places.some((p) => p.id === here?.id) ? [] : places;
 }
 
-/** The scenes that link a place, in play order. */
+/**
+ * The scenes the page lists, each once, in the adventures' order: at this place whatever became of them, with the one
+ * being played first when it is of no place or another; left half played somewhere else; and the rest still to be
+ * played, which follow the party, or with the party nowhere are all of them. The waiting ones come first there.
+ */
+export function momentsAround({
+  entries,
+  here,
+  playing,
+}: {
+  entries: readonly CodexEntry[];
+  here: CodexEntry | null;
+  playing: CodexEntry | null;
+}) {
+  const { adventures, loose } = prepTree(entries);
+  const all = [...adventures.flatMap((a) => a.scenes), ...loose];
+  const isHere = (s: CodexEntry) => here !== null && s.links.includes(here.id);
+  const anywhere = (s: CodexEntry) => scenePlaces({ scene: s, entries }).length === 0;
+  const away = all.filter((s) => !isHere(s) && s.id !== playing?.id);
+  const open = away.filter((s) => (here === null || anywhere(s)) && s.status !== "done" && s.status !== "skipped");
+  const left = away.filter((s) => s.status === "waiting" && !anywhere(s));
+  const others = open.filter((s) => !left.includes(s));
+  return {
+    atHere: [...(playing && !isHere(playing) ? [playing] : []), ...all.filter(isHere)],
+    left,
+    others: [...others.filter((s) => s.status === "waiting"), ...others.filter((s) => s.status !== "waiting")],
+  };
+}
+
+/** The scenes that link a place, in their order in the adventure. */
 export const scenesAt = ({ placeId, entries }: { placeId: string; entries: readonly CodexEntry[] }) =>
   entries
     .filter((e) => e.kind === "scene" && e.links.includes(placeId))
@@ -112,42 +145,15 @@ export function newPlaceSpots({ entries, here }: { entries: readonly CodexEntry[
   ];
 }
 
-/** The layer the tab shows: the one asked for when it can be, else the fight, the scene played here, or the place. */
+/** The layer the tab shows: the one asked for when it can be, else the fight, or what is happening here. */
 export function areaLayer({
   asked,
   fighting,
   canFight,
-  playing,
-  here,
-  entries,
 }: {
   asked: SceneLayer | undefined;
   fighting: boolean;
   canFight: boolean;
-  playing: CodexEntry | null;
-  here: CodexEntry | null;
-  entries: readonly CodexEntry[];
 }): SceneLayer {
-  if (canFight && (asked ?? (fighting ? "fight" : undefined)) === "fight") return "fight";
-  if (playing === null || (asked === "area" && here)) return "area";
-  if (asked === "scene" || here === null) return "scene";
-  return playedAt({ scene: playing, here, entries }) ? "scene" : "area";
+  return canFight && (asked ?? (fighting ? "fight" : "area")) === "fight" ? "fight" : "area";
 }
-
-/**
- * The one send path of a scene's begin: a scene that links exactly one place takes the party there first, as an
- * arrival of its own with its own TAKE BACK; any other scene begins where the party is.
- */
-export const arriving =
-  ({ codex, send }: { codex: Codex | null; send: (a: ActionInput, after?: ActionResult) => Promise<ActionResult> }) =>
-  async (a: ActionInput): Promise<ActionResult> => {
-    const scene = a.type === "scene.begin" ? codex?.entries.find((e) => e.id === a.sceneId) : undefined;
-    const places = scene && codex ? scenePlaces({ scene, entries: codex.entries }) : [];
-    const [to] = places;
-    if (places.length === 1 && to && to.id !== codex?.trail.at(-1)) {
-      const arrived = await send({ type: "area.enter", locationId: to.id });
-      if (!arrived.ok) return arrived;
-      return send(a, arrived);
-    }
-    return send(a);
-  };

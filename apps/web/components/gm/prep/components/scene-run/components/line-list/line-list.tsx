@@ -20,7 +20,7 @@ type LineListProps = {
   kinds: readonly PrepKind[];
   /** A read-only page (a preview): the lines as text, no button and no switch. */
   readOnly?: boolean;
-  /** The roster's heading carries START THE FIGHT (the run view); the SCENE tab puts it in its side panel. */
+  /** The roster's heading carries START THE FIGHT (the run view); the AREA tab puts it in its side panel. */
   fightInHeading?: boolean;
 };
 

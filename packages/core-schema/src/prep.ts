@@ -12,8 +12,9 @@ export const MAX_PREP_LINES = 40; // of each kind
 export const MAX_PREP_BYTES = 32 * 1024; // the document, serialized
 export const MAX_TEST_OUTCOMES = 6;
 
-// The scene's own place in play. At most one scene of a room is active; making one active leaves the other done.
-export const SceneStatus = z.enum(["planned", "active", "done", "skipped"]);
+// The scene's own place in play. At most one scene of a room is active; one begun and left is waiting
+// (house decision #250).
+export const SceneStatus = z.enum(["planned", "active", "waiting", "done", "skipped"]);
 export type SceneStatus = z.infer<typeof SceneStatus>;
 
 const id = z.uuid();
@@ -124,7 +125,7 @@ export const ScenePrep = z
   }, "Two lines share an id")
   .refine(
     (p) => new TextEncoder().encode(JSON.stringify(p)).length <= MAX_PREP_BYTES,
-    "The scene's prepared lines are over 32 KB",
+    "The prepared lines are over 32 KB",
   );
 export type ScenePrep = z.infer<typeof ScenePrep>;
 export type PrepLine = ScenePrep[PrepKind][number];

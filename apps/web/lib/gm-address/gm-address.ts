@@ -16,7 +16,7 @@ export type GmAddress = {
   scene?: string;
   /** PREP: how that page is looked at. */
   mode?: PrepMode;
-  /** AREA: the layer: the place, the scene or the fight. */
+  /** AREA: the layer: what is happening here, or the fight. */
   layer?: SceneLayer;
   /** AREA: a previewed scene. */
   preview?: string;
@@ -50,7 +50,8 @@ export function parseGmAddress(params: { get(key: string): string | null }): GmA
     entry: asId(params.get("entry")),
     scene: asId(params.get("scene")),
     mode: asOne(params.get("mode"), PREP_MODES),
-    layer: asOne(params.get("layer"), SCENE_LAYERS),
+    // The scene had a layer of its own before house decision #250.
+    layer: params.get("layer") === "scene" ? "area" : asOne(params.get("layer"), SCENE_LAYERS),
     preview: asId(params.get("preview")),
     test: asId(params.get("test")),
   };

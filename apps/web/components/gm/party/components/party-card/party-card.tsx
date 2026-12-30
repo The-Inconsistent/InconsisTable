@@ -20,7 +20,8 @@ type PartyCardProps = {
 };
 
 // One character on PARTY (house decision #222): its picture, name, line and player, its health as bars, its other
-// numbers in one line, the states that hold and its objectives. The whole card is one button: it opens the drawer.
+// numbers in one line, the states that hold, its Conditions and its objectives. The whole card is one button: it opens
+// the drawer.
 export function PartyCard({ campaignId, actor, card, seat, objectives, xp, onOpen }: PartyCardProps) {
   const t = useTranslations("party");
   return (
@@ -71,11 +72,16 @@ export function PartyCard({ campaignId, actor, card, seat, objectives, xp, onOpe
           {xp !== null && <span data-stat="xp">{t.rich("xpShort", { xp, b: (x) => <strong>{x}</strong> })}</span>}
         </span>
       )}
-      {(card.states.length > 0 || objectives.total > 0) && (
+      {(card.states.length > 0 || card.conditions.length > 0 || objectives.total > 0) && (
         <span className="row small" style={{ gap: 6 }}>
           {card.states.map((s) => (
             <span key={s} className="chip" data-state="health">
               {s}
+            </span>
+          ))}
+          {card.conditions.map((c) => (
+            <span key={c.id} className="chip" data-condition={c.id}>
+              {c.label}
             </span>
           ))}
           {objectives.total > 0 && (

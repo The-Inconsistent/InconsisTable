@@ -473,6 +473,8 @@
       "otherTier": "dựng ở Bậc {tier}",
       "otherVersion": "làm với phiên bản {version}: {detail}",
       "unreadable": "Không đọc được [character] đó.",
+      "someFailed": "{count, plural, other {Không tải được # [character] nên danh sách còn thiếu.}} Đóng rồi mở lại để thử.",
+      "allFailed": "Không tải được [character] nào của bạn. Đóng rồi mở lại để thử.",
       "failed": "Không kết nối được thư viện của bạn. Hãy thử lại."
     },
     "save": {

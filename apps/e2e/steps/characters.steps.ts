@@ -137,3 +137,47 @@ When("{string} opens the library character of {string} on a phone", async ({ tab
   const page = await table.open(name, "phone");
   await page.goto(`/characters/${mapOf(characters, table).get(owner)}`);
 });
+
+const READS = /\/api\/library\/[0-9a-f-]+$/;
+
+When(
+  "the library character {string} cannot be read by {string}",
+  async ({ table }, character: string, name: string) => {
+    const mine = await libraryOf((await table.person(name)).cookie);
+    const { id } = mine.find((c) => c.name === character)!;
+    await table
+      .page(name)
+      .route(READS, (route) => (route.request().url().endsWith(id) ? route.abort() : route.fallback()));
+  },
+);
+
+When("the library can be read again by {string}", async ({ table }, name: string) => {
+  await table.page(name).unroute(READS);
+});
+
+When("{string} opens the library import", async ({ table }, name: string) => {
+  await table.page(name).getByRole("button", { name: "Import from library" }).click();
+});
+
+When("{string} closes and opens the library import", async ({ table }, name: string) => {
+  const page = table.page(name);
+  await page.locator("#import-from-library").getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Import from library" }).click();
+});
+
+Then("{string} is told {string}", async ({ table }, name: string, message: string) => {
+  await expect(table.page(name).locator("#import-from-library").getByRole("alert")).toHaveText(message);
+});
+
+Then("the import lists {string} for {string}", async ({ table }, character: string, name: string) => {
+  const rows = table.page(name).locator("#import-from-library").getByRole("listitem");
+  await expect(rows.filter({ hasText: character })).toBeVisible();
+});
+
+Then("{string} is told of no unread character", async ({ table }, name: string) => {
+  await expect(table.page(name).locator("#import-from-library").getByRole("alert")).toHaveCount(0);
+});
+
+Then("{string} is not told the library is empty", async ({ table }, name: string) => {
+  await expect(table.page(name).locator("#import-from-library")).not.toContainText("Nothing in your library yet");
+});

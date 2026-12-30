@@ -32,12 +32,14 @@ export function ImportFromLibrary({ room, params, catalogue, onLoad }: ImportFro
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [list, setList] = useState<{ entry: LibraryEntry; refused: NotHere | null }[] | null>(null);
+  const [unread, setUnread] = useState(0);
 
   // IMPORT FROM LIBRARY: the list, each character read whole to say whether it can come.
   const handleOpen = async () => {
     setOpen(true);
     setBusy(true);
     setError(null);
+    setUnread(0);
     const cards = await listLibrary();
     if (!cards.ok) {
       setBusy(false);
@@ -49,6 +51,7 @@ export function ImportFromLibrary({ room, params, catalogue, onLoad }: ImportFro
         r.ok ? [{ entry: r.value, refused: notHere({ entry: r.value, room, params, catalogue }) }] : [],
       ),
     );
+    setUnread(read.filter((r) => !r.ok).length);
     setBusy(false);
   };
   // USE THIS ONE: its build in the builder's place.
@@ -89,7 +92,12 @@ export function ImportFromLibrary({ room, params, catalogue, onLoad }: ImportFro
           {error}
         </p>
       )}
-      {list?.length === 0 && <p className="dim">{t("empty")}</p>}
+      {unread > 0 && (
+        <p className="error" role="alert">
+          {list?.length ? t("someFailed", { count: unread }) : t("allFailed")}
+        </p>
+      )}
+      {list?.length === 0 && unread === 0 && <p className="dim">{t("empty")}</p>}
       {list && list.length > 0 && (
         <ul className="stack" style={{ listStyle: "none", margin: 0, padding: 0 }}>
           {list.map(({ entry, refused }) => (

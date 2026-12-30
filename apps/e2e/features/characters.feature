@@ -22,6 +22,33 @@ Feature: The character library
     Then the server holds the build of "Wren" as the draft of "Pip"
     And the library still holds "Wren" for "Pat"
 
+  Scenario: A library character that cannot be read is counted beside the list
+    Given "Pat" keeps the sample ledger ruleset in her library
+    And "Pat" has a finished library character "Wren"
+    And "Pat" has a finished library character "Tam"
+    And "Gwen" runs a room "Lamplight" with the sample ledger rules at tier 1
+    And "Pat" plays "Pip"
+    When "Pat" opens the builder of "Pip" on her phone
+    And the library character "Tam" cannot be read by "Pat"
+    And "Pat" opens the library import
+    Then "Pat" is told "1 character couldn't be loaded, so it isn't listed. Close this and open it again to retry."
+    And the import lists "Wren" for "Pat"
+    When the library can be read again by "Pat"
+    And "Pat" closes and opens the library import
+    Then the import lists "Tam" for "Pat"
+    And "Pat" is told of no unread character
+
+  Scenario: A library whose every read fails does not look empty
+    Given "Pat" keeps the sample ledger ruleset in her library
+    And "Pat" has a finished library character "Wren"
+    And "Gwen" runs a room "Lamplight" with the sample ledger rules at tier 1
+    And "Pat" plays "Pip"
+    When "Pat" opens the builder of "Pip" on her phone
+    And the library character "Wren" cannot be read by "Pat"
+    And "Pat" opens the library import
+    Then "Pat" is told "None of your characters could be loaded. Close this and open it again to retry."
+    And "Pat" is not told the library is empty
+
   Scenario: Another user cannot open a library character
     Given "Pat" keeps the sample ledger ruleset in her library
     And "Pat" has a finished library character "Wren"

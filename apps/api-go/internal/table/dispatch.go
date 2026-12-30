@@ -61,9 +61,13 @@ func TouchesOf(a cs.Action) Touches {
 		return Touches{State: true, Codex: true} // it clears the codex item's `give.clears` fields (issue #228)
 	case t == "codex.follow" || t == "codex.unfollow":
 		return Touches{State: true, Codex: true} // a logged step, as a GIVE: the fight's log in the state lists it
+	case t == "scene.begin" || t == "scene.undoBegin":
+		return Touches{State: true, Codex: true} // what a seat reads changes, so clock links do; the card can come down
+	case t == "campaign.setRuleset" || t == "campaign.unpinRuleset":
+		return Touches{State: true, Codex: true} // codex fields are cut by the ruleset
 	case t == "spotlight.clear":
 		return Touches{State: true}
-	case strings.HasPrefix(t, "codex.") || strings.HasPrefix(t, "scene."):
+	case strings.HasPrefix(t, "codex."):
 		return Touches{Codex: true}
 	case t == "session.end" || t == "session.edit" || t == "session.abandon" || t == "session.delete":
 		return Touches{State: true, Codex: true} // the recaps ride the codex snapshot

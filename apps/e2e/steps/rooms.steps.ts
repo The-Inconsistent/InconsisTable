@@ -1,6 +1,6 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { call } from "../../smoke/scripts/client.ts";
-import { Then, When } from "./table.ts";
+import { sentBy, Then, When } from "./table.ts";
 
 // Steps for the workspace's rooms page and the new-campaign wizard (`/`, `/new`).
 
@@ -30,6 +30,70 @@ When(
     await form.getByRole("button", { name: "Start" }).click();
   },
 );
+
+When("{string} opens the workspace rooms on her/his/their phone", async ({ table }, name: string) => {
+  const page = await table.open(name, "phone");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Rooms", level: 1 })).toBeVisible();
+});
+
+When(
+  "{string} starts a quick game {string} with the sample words game and no GM",
+  async ({ table }, name: string, room: string) => {
+    const page = table.page(name);
+    await page.getByRole("button", { name: "Quick game" }).click();
+    const form = page.locator("form#quick-game");
+    await form.getByRole("button", { name: /Words/ }).click();
+    await form.getByLabel("Name").fill(room);
+    await form.getByRole("combobox", { name: /How the table sits/ }).selectOption("gmless");
+    await form.getByRole("button", { name: "Start" }).click();
+  },
+);
+
+const INVITE_QR = /^Campaign invite/;
+
+Then("{string} is shown the invite QR", async ({ table }, name: string) => {
+  await expect(table.page(name).getByRole("dialog", { name: INVITE_QR })).toBeVisible();
+});
+
+When("{string} closes the invite QR", async ({ table }, name: string) => {
+  const dialog = table.page(name).getByRole("dialog", { name: INVITE_QR });
+  await dialog.getByRole("button", { name: /^Close/ }).click();
+  await expect(dialog).toBeHidden();
+});
+
+// Leaves a tab and comes back, so the Party screen is made anew.
+async function leaveAndReturn(page: Page, tablist: string, away: string, back: string) {
+  const tab = (name: string) => page.getByRole("tablist", { name: tablist }).getByRole("tab", { name, exact: true });
+  await tab(away).click();
+  await expect(tab(away)).toHaveAttribute("aria-selected", "true");
+  await tab(back).click();
+  await expect(page.getByRole("button", { name: "Room QR" })).toBeVisible();
+}
+
+When("{string} leaves the party tab for Rules and comes back", async ({ table }, name: string) => {
+  await leaveAndReturn(table.page(name), "GM tabs", "Rules", "Crew");
+});
+
+When("{string} leaves the room tab for the fight and comes back", async ({ table }, name: string) => {
+  await leaveAndReturn(table.page(name), "Run the table", "Fight", "Room");
+});
+
+When("{string} leaves the run tab for her/his/their sheet and comes back", async ({ table }, name: string) => {
+  await leaveAndReturn(table.page(name), "Player tabs", "Sheet", "Run the table");
+});
+
+Then("{string} sees no invite QR and was asked for {int} invite(s)", async ({ table }, name: string, count: number) => {
+  const page = table.page(name);
+  // the QR is drawn after the api answers: give a second ask the time to show
+  await page.waitForTimeout(1000);
+  await expect(page.getByRole("dialog", { name: INVITE_QR })).toBeHidden();
+  expect(sentBy.get(page)!.filter((a) => a === "invite.create")).toHaveLength(count);
+});
+
+When("{string} asks for the room QR", async ({ table }, name: string) => {
+  await table.page(name).getByRole("button", { name: "Room QR" }).click();
+});
 
 Then("{string} is at the GM table of {string}", async ({ table }, name: string, room: string) => {
   const page = table.page(name);

@@ -554,3 +554,47 @@ Then("the head of the {string} drawer of {string} is not covered", async ({ tabl
 When("{string} opens the spend requests with the keyboard", async ({ table }, gm: string) => {
   await table.page(gm).keyboard.press("Enter");
 });
+
+Given("{string} is a co-GM who runs the fights and the session", async ({ table }, name: string) => {
+  await table.coGm(name, ["combat", "session"]);
+});
+
+Given("the {string} pool gains {int}", async ({ table }, label: string, delta: number) => {
+  const pool = (await table.state()).pools.find((p) => p.label === label)!;
+  await table.send({
+    type: "rule.op",
+    primitive: "resource.capped",
+    op: "adjustPool",
+    input: { resource: pool.id, delta },
+  });
+});
+
+// A spend-ask from the player's own seat (house decision #84).
+When(
+  "{string} asks for the {string} spend for {string}",
+  async ({ table }, player: string, label: string, name: string) => {
+    await asPlayer(table, player, (send, id) =>
+      send({ type: "request.send", actorId: id(name), spendId: label.toLowerCase() }),
+    );
+  },
+);
+
+Then("{string} reads {string} with nothing to answer it", async ({ table }, name: string, asks: string) => {
+  const bar = table.page(name).locator(".request-bar");
+  await expect(bar.getByText(asks)).toBeVisible();
+  await expect(bar.getByRole("button")).toHaveCount(0);
+});
+
+Then("{string} can approve or deny {string}", async ({ table }, name: string, what: string) => {
+  const bar = table.page(name).locator(".request-bar");
+  await expect(bar.getByRole("button", { name: `Approve ${what}` })).toBeEnabled();
+  await expect(bar.getByRole("button", { name: `Deny ${what}` })).toBeEnabled();
+});
+
+When("{string} approves {string}", async ({ table }, name: string, what: string) => {
+  await table
+    .page(name)
+    .locator(".request-bar")
+    .getByRole("button", { name: `Approve ${what}` })
+    .tap();
+});

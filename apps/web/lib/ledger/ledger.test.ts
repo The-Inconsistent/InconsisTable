@@ -20,6 +20,7 @@ import {
   ledgerGroups,
   lookupsOf,
   openingStep,
+  owedElsewhere,
   pickArchetype,
   pickAscension,
   pickBackgroundBonus,
@@ -69,6 +70,17 @@ test("a build resolves once it names an archetype or Advanced Creation, and a ma
   assert.equal(bad.resolved, null);
   assert.ok(bad.error);
   assert.equal(isReady(null), false);
+});
+
+test("a made character held to the official books: its player is told what only the GM can settle (#246)", () => {
+  const build: LedgerBuild = { ...lamplighter, fills: { "[GUILD]": { id: "ashen" } } };
+  const play = { tier: 1, xpEarned: 40 };
+  const { resolved } = resolveDraft({ params, catalogue: { ...catalogue, homebrew: false }, build, play });
+  const told = (gm: boolean) =>
+    owedElsewhere({ resolved, steps: stepsFor({ build, lookups, play, gm }) }).problems.map((p) => p.what);
+  assert.ok(told(false).some((w) => /Ashen is homebrew/.test(w)));
+  assert.deepEqual(told(true), []); // the GM has the step itself
+  assert.deepEqual(owedElsewhere({ resolved: null, steps: [] }), { pending: [], problems: [] });
 });
 
 test("the steps: ascension only when the build ascends, advance only in play, a player in play buys with earned XP", () => {
@@ -333,6 +345,39 @@ test("the faction step offers each placeholder's sub-factions, and the tables an
   const filled = setFill({ build: lamplighter, keyword: "[GUILD]", fill: { id: "ironhand" } });
   const after = factionOffers({ params, catalogue, lookups, build: filled, resolved: run(filled) });
   assert.deepEqual(after.placeholders.find((p) => p.keyword === "[GUILD]")?.fill, { id: "ironhand" });
+});
+
+test("a homebrew option in an official group and a homebrew language are offered only where homebrew is let in", () => {
+  const withHomebrew = (homebrew: boolean) => ({
+    ...catalogue,
+    homebrew,
+    creation: {
+      ...catalogue.creation,
+      "option-groups": catalogue.creation["option-groups"].map((g) =>
+        g.id === "marks" ? { ...g, options: [...g.options, { ...g.options[0]!, name: "Scrap", source: "extra" }] } : g,
+      ),
+      languages: [
+        ...catalogue.creation.languages,
+        { ...catalogue.creation.languages[0]!, id: "scrap-cant", name: "Scrap-cant", source: "extra" },
+      ],
+    },
+  });
+  const offers = (homebrew: boolean, build: LedgerBuild = lamplighter) => {
+    const c = withHomebrew(homebrew);
+    const { resolved } = resolveDraft({ params, catalogue: c, build });
+    const input = { params, catalogue: c, build, resolved: resolved! };
+    return {
+      option: factionOffers({ ...input, lookups: lookupsOf(c.creation) })
+        .groups.find((g) => g.id === "marks")!
+        .options.some((o) => o.name === "Scrap"),
+      language: languageRows(input).rows.some((r) => r.language.id === "scrap-cant"),
+    };
+  };
+  assert.deepEqual(offers(true), { option: true, language: true });
+  assert.deepEqual(offers(false), { option: false, language: false });
+  // one already taken stays listed, so it can be given back
+  const taken = toggleOption({ build: lamplighter, groupId: "marks", name: "Scrap" });
+  assert.equal(offers(false, taken).option, true);
 });
 
 test("ascension: at creation below the Tier or Advanced, in play above it, with the faction's higher archetypes", () => {

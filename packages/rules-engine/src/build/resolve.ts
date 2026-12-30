@@ -419,7 +419,7 @@ export function resolveBuild({
             what: `${pw?.name ?? p} is not in ${g.fromDisciplines.join(", ")}`,
             cite: o.cite,
           });
-        else s.powers.add(pw.id);
+        else if (allowed(pw, o.step)) s.powers.add(pw.id);
       }
       choose(
         {
@@ -455,7 +455,7 @@ export function resolveBuild({
             what: `${w?.name ?? wid} doesn't qualify for this pick`,
             cite: o.cite,
           });
-        else addItem({ name: w.name, qty: 1, wargearId: w.id, scope: "character" }, o);
+        else if (allowed(w, o.step)) addItem({ name: w.name, qty: 1, wargearId: w.id, scope: "character" }, o);
       }
       if (g.wargearOf.upgrade || g.wargearOf.condition)
         problem({
@@ -550,7 +550,7 @@ export function resolveBuild({
         (x): x is string => typeof x === "string" && ix.disciplines.has(x),
       );
       const ok = picked.filter((d) => !from || from.includes(d)).slice(0, g.chooseDisciplines);
-      ok.forEach((d) => s.disciplines.add(d));
+      for (const d of ok) if (allowed(ix.disciplines.get(d)!, o.step)) s.disciplines.add(d);
       choose(
         {
           path: o.path,
@@ -606,6 +606,8 @@ export function resolveBuild({
           },
           !!disc,
         );
+      const chosen = d.discipline || !disc ? undefined : ix.disciplines.get(disc);
+      if (chosen && !allowed(chosen, o.step)) return;
       return void s.xpDiscounts.disciplines.push({ id: disc, multiplier: d.multiplier });
     }
     if ("story" in g) return problem({ step: o.step, severity: "gm", path: o.path, what: g.story, cite: o.cite });
@@ -1173,6 +1175,9 @@ export function resolveBuild({
       continue;
     }
     if (!allowed(group, "faction")) continue;
+    // An option may come from another source than its group: a homebrew one kept in an official group.
+    const { source = group.source, page = group.page } = opt;
+    if (!allowed({ name: opt.name, source, page }, "faction")) continue;
     const n = taken.get(group.id) ?? 0;
     taken.set(group.id, n + 1);
     const go: Origin = {
@@ -1486,7 +1491,9 @@ export function resolveBuild({
   }
 
   // ── languages (Auspex ruling §11.48) ──
-  const qualifying = catalogue.creation.languages.filter((l) => l.keywords.some((k) => s.keywords.includes(k)));
+  const qualifying = catalogue.creation.languages.filter(
+    (l) => l.keywords.some((k) => s.keywords.includes(k)) && (catalogue.homebrew || official(l.source)),
+  );
   const allowance =
     (qualifying.length ? params.languages.freeFromKeywords : 0) +
     s.languageGrants.reduce<number>((n, g) => n + (typeof g === "number" ? g : (skills[g.skill] ?? 0)), 0);
@@ -1521,8 +1528,10 @@ export function resolveBuild({
       cite: params.languages.cite,
     });
   const learned = build.advancement.languages;
-  for (const l of [...picks, ...bought, ...learned])
-    if (!ix.languages.has(l))
+  for (const l of [...picks, ...bought, ...learned]) {
+    const known = ix.languages.get(l);
+    if (known) allowed(known, "detail");
+    else
       problem({
         step: "detail",
         severity: "gm",
@@ -1530,6 +1539,7 @@ export function resolveBuild({
         what: `A language the table doesn't list: ${l}`,
         cite: params.cites.writeInLanguage,
       });
+  }
   for (const l of bought)
     ledger.push({
       what: `${ix.languages.get(l)?.name ?? l} (language)`,

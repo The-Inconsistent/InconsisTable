@@ -1,12 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import {
+  HOMEBREW_CREATION_RAW,
+  HOMEBREW_PICKS,
+  HOMEBREW_WARGEAR_RAW,
+  OFFICIAL_PICKS,
+} from "./fixtures/sample-ledger-homebrew.ts";
 import { SAMPLE_PARAMS, SAMPLE_PARAMS_INPUT, SAMPLE_WARGEAR, sampleCatalogue } from "./fixtures/sample-ledger.ts";
 import { BuildParams } from "./params.ts";
 import { meets, outOfReach, wargearMatches, type BuildCtx } from "./requirements.ts";
 import { resolveBuild } from "./resolve.ts";
-import type { CharacterBuildInput } from "./schemas.ts";
-import { buildReady, purchaseKey } from "./types.ts";
+import { buildSchemas, type CharacterBuildInput, type Creation } from "./schemas.ts";
+import { buildReady, purchaseKey, type BuildCatalogue } from "./types.ts";
 
 // Invented game throughout (fixtures/sample-ledger.ts): its prices and limits are the fixture's own.
 
@@ -494,6 +500,53 @@ test("the homebrew gate follows the sources' official flag", () => {
     run(lamplighter, { homebrew: true }).pending.find((p) => p.path === "fill/guild")?.of,
     "Ironhand, Sparrow, Ashen",
   );
+});
+
+test("the homebrew gate holds for what a grant's choice, an option and a language bring in (house decision #246)", () => {
+  const S = buildSchemas(params);
+  const raw = HOMEBREW_CREATION_RAW;
+  const catalogue = (homebrew: boolean): BuildCatalogue => ({
+    creation: {
+      ...sampleCatalogue().creation,
+      archetypes: raw["archetypes"]!.map((x) => S.Archetype.parse(x)),
+      disciplines: raw["disciplines"]!.map((x) => S.Discipline.parse(x)),
+      powers: raw["powers"]!.map((x) => S.PsychicPower.parse(x)),
+      languages: raw["languages"]!.map((x) => S.Language.parse(x)),
+      "option-groups": raw["option-groups"]!.map((x) => S.OptionGroup.parse(x)),
+    } satisfies Creation,
+    wargear: new Map(HOMEBREW_WARGEAR_RAW.map((w) => S.Wargear.parse(w)).map((w) => [w.id, w])),
+    homebrew,
+  });
+  const picks = (build: CharacterBuildInput, homebrew: boolean) =>
+    resolveBuild({ params, catalogue: catalogue(homebrew), build });
+  const refused = (r: ReturnType<typeof picks>) => [
+    ...new Set(whats(r).flatMap((w) => /^(.*) is homebrew \(Extra\)/.exec(w)?.[1] ?? [])),
+  ];
+  const has = (r: ReturnType<typeof picks>) => ({
+    power: r.sheet.powers?.map((p) => p.name),
+    gear: r.sheet.gear,
+    mark: r.sheet.abilities.some((a) => a.name === "Scrap Mark"),
+  });
+
+  const closed = picks(HOMEBREW_PICKS, false);
+  assert.deepEqual(refused(closed).toSorted(), ["Flare", "Junk Horn", "Scrap Mark", "Scrap-cant", "Static"]);
+  assert.deepEqual(has(closed), { power: undefined, gear: [], mark: false });
+  assert.ok(!buildReady(closed));
+
+  const open = picks(HOMEBREW_PICKS, true);
+  assert.deepEqual(refused(open), []);
+  assert.deepEqual(has(open).power, ["Flare"]);
+  assert.match(has(open).gear?.join() ?? "", /Junk Horn/);
+  assert.ok(has(open).mark);
+
+  const official = picks(OFFICIAL_PICKS, false);
+  assert.deepEqual(refused(official), []);
+  assert.deepEqual(has(official).power, ["Spark"]);
+  // a homebrew language is not named among the free ones either
+  const { languages: _, ...unspoken } = OFFICIAL_PICKS;
+  const asked = (homebrew: boolean) => picks(unspoken, homebrew).pending.find((p) => p.path === "languages")?.of;
+  assert.equal(asked(false), "Trade-tongue, Birdsong");
+  assert.equal(asked(true), "Trade-tongue, Birdsong, Scrap-cant");
 });
 
 test("a gm requirement is approved by its id, not its wording, and a story grant by where it sits", () => {

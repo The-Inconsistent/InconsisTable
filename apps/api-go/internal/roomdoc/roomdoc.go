@@ -658,7 +658,7 @@ func (im *importer) actorRows() error {
 				}
 			} else if err := im.inPlay(i, id, a); err != nil {
 				return err
-			} else if _, err := im.run(map[string]any{"type": "build.save", "actorId": id, "build": build}, "actors", i, "build"); err != nil {
+			} else if err := im.saveBuild(i, id, build); err != nil {
 				return err
 			}
 		}
@@ -696,6 +696,46 @@ func (im *importer) actorRows() error {
 		}
 	}
 	return nil
+}
+
+// saveBuild saves an actor's build under the room's own homebrew value. One that is not ready there may have been made
+// while the room had it the other way, so it is tried once more with the value turned over, which is then put back
+// (house decision #246). When neither lets it in, the refusal is the room's own.
+func (im *importer) saveBuild(i int, id string, build any) error {
+	save := func() error {
+		_, err := im.run(map[string]any{"type": "build.save", "actorId": id, "build": build}, "actors", i, "build")
+		return err
+	}
+	refused := save()
+	var refusal *Problem
+	if !errors.As(refused, &refusal) || refusal.Code != "buildNotReady" {
+		return refused
+	}
+	rules, err := compiled.Load(im.ctx, im.tx, im.gm.CampaignID)
+	if err != nil {
+		return err
+	}
+	field := rules.Ruleset.Build.Homebrew
+	if field == nil {
+		return refused
+	}
+	values, err := actor.LoadCampaign(im.ctx, im.tx, im.gm.CampaignID, rules)
+	if err != nil {
+		return err
+	}
+	let := values[*field] != false
+	set := func(value bool) error {
+		_, err := im.run(map[string]any{"type": "campaign.setField", "fieldId": *field, "value": value}, "campaignFields", *field)
+		return err
+	}
+	if err := set(!let); err != nil {
+		return err
+	}
+	retried := save()
+	if errors.As(retried, &refusal) {
+		retried = refused
+	}
+	return cmp.Or(retried, set(let))
 }
 
 // xpAwards puts back a character's single XP awards (house decision #233): the rows only, linked to their session by

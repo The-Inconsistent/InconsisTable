@@ -1630,6 +1630,23 @@ label {
   margin: 0;
   border-bottom: 1px solid var(--brass-lo);
 }
+/* How many wait: a button held at the screen's foot, the page visible around it. `bottom` lifts it there on a long
+   page, `top` (its own height and margins above the foot) drops it there on a short one. */
+.request-count {
+  --foot: max(12px, env(safe-area-inset-bottom));
+  position: sticky;
+  top: calc(100dvh - var(--tap) - 8px - var(--foot));
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.request-count > .btn {
+  margin: 8px 12px var(--foot);
+  filter: drop-shadow(var(--lift-2)) drop-shadow(var(--lift-3));
+  pointer-events: auto;
+}
 .request-line {
   justify-content: space-between;
   align-items: center;
@@ -1685,7 +1702,7 @@ label {
 .spend-asks {
   margin: 0;
 }
-.motion :is(.request-bar, .spend-notice) {
+.motion :is(.request-bar, .spend-notice, .request-count > .btn) {
   animation: rise var(--dur-move) var(--ease-out) backwards;
 }
 

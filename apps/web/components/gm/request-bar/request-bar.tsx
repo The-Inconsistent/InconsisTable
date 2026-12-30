@@ -5,6 +5,7 @@ import { useId, useMemo, useState, type FormEvent } from "react";
 import type { LiveState, SpendRequest } from "@inconsistable/core-schema";
 import { compileRuleset, type Ruleset } from "@inconsistable/rules-engine";
 
+import { REQUEST_BAR_ID } from "@/components/gm/request-bar/constants";
 import type { Send } from "@/hooks/use-table/use-table";
 import { changeFields, itemChange } from "@/lib/acquire-change/acquire-change";
 import { REQUEST_NOTE_MAX } from "@/lib/spend-request/spend-request";
@@ -101,7 +102,7 @@ export function RequestBar({ state, labels, ruleset, send, onSpent }: RequestBar
   };
 
   return (
-    <section className="request-bar stack" aria-label={t("barTitle")}>
+    <section id={REQUEST_BAR_ID} className="request-bar stack" aria-label={t("barTitle")} tabIndex={-1}>
       {state.requests.map((q) => {
         const name = state.actors.find((a) => a.id === q.actorId)?.name ?? "";
         const spent = q.spendId !== null || q.acquire !== undefined;

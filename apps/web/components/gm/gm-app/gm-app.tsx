@@ -18,6 +18,7 @@ import { Codex } from "@/components/gm/codex/codex";
 import { Party } from "@/components/gm/party/party";
 import { Prep } from "@/components/gm/prep/prep";
 import { RequestBar } from "@/components/gm/request-bar/request-bar";
+import { RequestCount } from "@/components/gm/request-count/request-count";
 import { RulesPanel } from "@/components/gm/rules/rules-panel";
 import { RulesReader } from "@/components/rules/rules-reader/rules-reader";
 import { SetupChecklist } from "@/components/gm/setup-checklist/setup-checklist";
@@ -381,6 +382,7 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
             )}
           </main>
         </CreatureDesk>
+        <RequestCount count={state.requests.length} />
       </div>
     </CiteProvider>
   );

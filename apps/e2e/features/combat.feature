@@ -77,3 +77,25 @@ Feature: The fight
     Then the server has no fight
     And "Ana" sees "No fight"
     And "Ana" never sees "Ember Wisp"
+
+  Scenario Outline: A spend request reaches the GM down in the fight
+    Given a fight is running between "Mira", "Orrin" and the hidden "Ember Wisp"
+    And "Mira" is a finished character
+    And "Ana" opens the table on her phone
+    And "Gwen" opens the table on her tablet
+    And "Gwen" reads the table in "<language>" on a screen 1024 by 768
+    Then "Gwen" has no word of a spend request
+    When "Gwen" scrolls to the foot of the fight
+    And "Ana" asks to spend a "Spare Vigour"
+    Then "Gwen" hears "<one>" without scrolling
+    When "Ana" asks to spend a "Spare Vigour"
+    Then "Gwen" hears "<two>" without scrolling
+    When "Gwen" taps "<two>"
+    Then "Gwen" is at the spend requests
+    When "Gwen" denies every spend request
+    Then "Gwen" has no word of a spend request
+
+    Examples:
+      | language | one                 | two                  |
+      | en       | See 1 spend request | See 2 spend requests |
+      | vi       | Xem 1 yêu cầu tiêu  | Xem 2 yêu cầu tiêu   |

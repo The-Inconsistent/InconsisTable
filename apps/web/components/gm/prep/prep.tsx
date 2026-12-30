@@ -22,7 +22,7 @@ import { SceneRun } from "@/components/gm/prep/components/scene-run/scene-run";
 import { PrintRunSheet } from "@/components/print/print-run-sheet/print-run-sheet";
 import { PrintScene } from "@/components/print/print-scene/print-scene";
 import type { Send } from "@/hooks/use-table/use-table";
-import { arriving, whereabouts } from "@/lib/area/area";
+import { whereabouts } from "@/lib/area/area";
 import type { SceneLayer } from "@/lib/area/constants";
 import { fromKinds } from "@/lib/entry-fields/entry-fields";
 import type { RulesEntry } from "@/lib/library/library";
@@ -103,7 +103,7 @@ export function Prep({
 
   // Sends an action and shows its refusal, if any.
   const act = async (a: ActionInput) => {
-    const r = await arriving({ codex, send })(a);
+    const r = await send(a);
     setError(r.ok ? null : r.error);
     return r;
   };

@@ -257,7 +257,7 @@ const codex: Codex = {
     entry("for-lyra", { audienceMode: "listed", audience: ["lyra", "kael"] }),
   ],
   recaps: [{ sessionId: "s2", number: 2, title: "", endedAt: "2026-02-01T10:00:00.000Z", recap: "They crossed." }],
-  latestBegin: { id: "b1", sceneId: "open", revealed: ["secret"] },
+  latestBegin: { id: "b1", sceneId: "open", locationId: "secret", revealed: ["secret"] },
   arrival: { id: "a1", locationId: "secret", revealed: [] },
   trail: ["open", "secret", "open", "for-lyra", "secret"],
 };

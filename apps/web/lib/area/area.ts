@@ -1,4 +1,4 @@
-import type { ActionInput, ActionResult, Codex, CodexEntry, ExitLine } from "@inconsistable/core-schema";
+import type { Codex, CodexEntry, ExitLine } from "@inconsistable/core-schema";
 
 import { entryPath } from "../codex/codex.ts";
 import type { SceneLayer } from "./constants.ts";
@@ -133,21 +133,3 @@ export function areaLayer({
   if (asked === "scene" || here === null) return "scene";
   return playedAt({ scene: playing, here, entries }) ? "scene" : "area";
 }
-
-/**
- * The one send path of a scene's begin: a scene that links exactly one place takes the party there first, as an
- * arrival of its own with its own TAKE BACK; any other scene begins where the party is.
- */
-export const arriving =
-  ({ codex, send }: { codex: Codex | null; send: (a: ActionInput, after?: ActionResult) => Promise<ActionResult> }) =>
-  async (a: ActionInput): Promise<ActionResult> => {
-    const scene = a.type === "scene.begin" ? codex?.entries.find((e) => e.id === a.sceneId) : undefined;
-    const places = scene && codex ? scenePlaces({ scene, entries: codex.entries }) : [];
-    const [to] = places;
-    if (places.length === 1 && to && to.id !== codex?.trail.at(-1)) {
-      const arrived = await send({ type: "area.enter", locationId: to.id });
-      if (!arrived.ok) return arrived;
-      return send(a, arrived);
-    }
-    return send(a);
-  };

@@ -683,10 +683,11 @@ type (
 	Codex struct {
 		Entries []CodexEntry   `json:"entries"`
 		Recaps  []SessionRecap `json:"recaps"`
-		// LatestBegin is the room's latest scene begin while its scene is still active (what scene.undoBegin takes back),
-		// else nil. The codex and secrets sides only (house decision #105).
+		// LatestBegin is the room's latest scene begin while its scene is still active and the party has gone nowhere
+		// since (what scene.undoBegin takes back), else nil. The codex and secrets sides only (house decision #105).
 		LatestBegin *LatestBegin `json:"latestBegin"`
-		// Arrival is the party's latest arrival, what area.undoEnter takes back; nil before the first. The codex and
+		// Arrival is the party's latest arrival, what area.undoEnter takes back; nil before the first, and while
+		// LatestBegin is what is taken back. The codex and
 		// secrets sides only (house decision #248).
 		Arrival *Arrival `json:"arrival"`
 		// Trail is the places the party has been, oldest first, at most MaxTrail; the last is where it is. Another seat
@@ -699,11 +700,13 @@ type (
 		LocationID string   `json:"locationId"`
 		Revealed   []string `json:"revealed"`
 	}
-	// LatestBegin is a scene begin: its id, its scene and the entry ids it revealed.
+	// LatestBegin is a scene begin: its id, its scene, the place it took the party to (nil when it was there) and the
+	// entry ids it revealed, that arrival's included.
 	LatestBegin struct {
-		ID       string   `json:"id"`
-		SceneID  string   `json:"sceneId"`
-		Revealed []string `json:"revealed"`
+		ID         string   `json:"id"`
+		SceneID    string   `json:"sceneId"`
+		LocationID *string  `json:"locationId"`
+		Revealed   []string `json:"revealed"`
 	}
 	// SessionRecap is an ended session's recap, newest first, at most 50, never empty. Never the session's notes.
 	SessionRecap struct {

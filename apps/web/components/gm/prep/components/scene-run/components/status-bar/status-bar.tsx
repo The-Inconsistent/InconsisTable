@@ -10,11 +10,11 @@ type StatusBarProps = {
   sender: LineSender;
 };
 
-// The scene's four status buttons (PLAY THIS SCENE begins it), TAKE BACK of the room's latest begin with the names it
-// revealed, and the line saying what was just sent.
+// The scene's four status buttons (PLAY THIS SCENE begins it), TAKE BACK of the room's latest begin with the place it
+// went to and the names it revealed, and the line saying what was just sent.
 export function StatusBar({ scene, sender }: StatusBarProps) {
   const t = useTranslations("prep");
-  const { taken, sent, revealedTitles } = sender;
+  const { taken, takenFrom, sent, revealedTitles } = sender;
   return (
     <>
       <div className="row" role="group" aria-label={t("sceneStatus")}>
@@ -29,6 +29,7 @@ export function StatusBar({ scene, sender }: StatusBarProps) {
           </button>
         )}
       </div>
+      {takenFrom && <p className="small dim">{t("takeBackFrom", { place: takenFrom })}</p>}
       {taken && revealedTitles && <p className="small dim">{t("takeBackRevealed", { titles: revealedTitles })}</p>}
       {sent && (
         <p className="small" role="status">

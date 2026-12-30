@@ -548,8 +548,8 @@ export const SessionRecap = z.object({
 });
 export type SessionRecap = z.infer<typeof SessionRecap>;
 
-// The room's latest scene begin while its scene is still active and the party has gone nowhere since: what
-// scene.undoBegin takes back. `locationId` is the place it took the party to, null when it was there. The codex and
+// The latest begin of the scene being played, while the party has gone nowhere since: what scene.undoBegin
+// takes back. `locationId` is the place it took the party to, null when it was there. The codex and
 // secrets sides only; every other seat gets null (house decisions #105, #250).
 export const LatestBegin = z.object({
   id: z.string(),

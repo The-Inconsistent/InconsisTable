@@ -215,3 +215,47 @@ func TestWhereASceneOfSeveralPlacesBegins(t *testing.T) {
 		refuses(t, tx, m.room, Begin, at(follows, gate), "notItsPlace")
 	})
 }
+
+func TestABeginHiddenByAFinishedOneIsStillTakenBackWithItsArrival(t *testing.T) {
+	// How the first scene comes to be played again once the one begun after it is finished.
+	for name, again := range map[string]func(m moments, atGate string){
+		"the arrival is taken back": func(m moments, _ string) { m.takeBack() },
+		"the GM sets its status": func(m moments, atGate string) {
+			run(m.t, m.tx, m.room, Save, cs.Action{"type": "codex.save", "kind": "scene", "id": atGate, "status": "active"})
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+				m, gate, _, atGate, atMill, follows := newMoments(t, tx)
+				letter := run(t, tx, m.room, Save, save("handout", "Letter", nil))
+				a := reveals(letter)
+				a["type"], a["id"], a["kind"] = "codex.save", atGate, "scene"
+				run(t, tx, m.room, Save, a)
+				begin(t, tx, m.room, atGate)
+				arrival := dbtest.Scalar[string](t, tx, `SELECT id::text FROM area_visit WHERE campaign_id = $1`, m.room.ID)
+				second := atMill
+				if name != "the arrival is taken back" {
+					second = follows
+				}
+				begin(t, tx, m.room, second)
+				run(t, tx, m.room, Save, cs.Action{"type": "codex.save", "kind": "scene", "id": second, "status": "done"})
+				again(m, atGate)
+				if s := m.now(); s.at != gate || s.statuses[0] != "active" {
+					t.Fatalf("the first scene is played again: %+v", s)
+				}
+
+				refuses(t, tx, m.room, UndoEnter, leave(arrival), "notLatestStep")
+				if c := loaded(t, tx, m.room); c.LatestBegin == nil || c.LatestBegin.SceneID != atGate || c.Arrival != nil {
+					t.Fatalf("its begin is what is offered: %+v %+v", c.LatestBegin, c.Arrival)
+				}
+				m.takeBack()
+				if s := m.now(); s.at != "" || s.statuses[0] != "planned" {
+					t.Fatalf("the scene and the place are both given back: %+v", s)
+				}
+				if v, _ := shown(t, tx, letter); v != "gm" {
+					t.Fatalf("what it revealed is sealed again: %s", v)
+				}
+			})
+		})
+	}
+}

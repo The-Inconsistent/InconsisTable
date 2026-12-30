@@ -93,15 +93,20 @@ func Load(ctx context.Context, conn core.Conn, campaignID string) (cs.Codex, err
 const noLaterVisit = `NOT EXISTS (SELECT 1 FROM area_visit v
 	WHERE v.campaign_id = b.campaign_id AND (v.created_at, v.id) > (b.created_at, b.id))`
 
-// loadLatestBegin is the room's latest scene begin, nil unless its scene is still active and the party has gone nowhere
-// since: the one scene.undoBegin takes back (house decisions #105, #250). It revealed what its own arrival did too.
+// latestBeginFirst picks the begin of the scene being played (the latest, if it was begun twice), else the room's latest:
+// one begun after it and finished since does not hide it. For a scene_begin b and its scene e.
+const latestBeginFirst = `WHERE b.campaign_id = $1
+	ORDER BY coalesce(e.status, '') = 'active' DESC, b.created_at DESC, b.id DESC`
+
+// loadLatestBegin is the latest begin of the scene being played, nil when the party has gone somewhere since: the one
+// scene.undoBegin takes back (house decisions #105, #250). It revealed what its own arrival did too.
 func loadLatestBegin(ctx context.Context, conn core.Conn, campaignID string) (*cs.LatestBegin, error) {
 	var b cs.LatestBegin
 	var active bool
 	err := conn.QueryRow(ctx, `SELECT b.id::text, b.scene_id::text, (coalesce(a.revealed, '{}') || b.revealed)::text[], a.location_id::text,
 			coalesce(e.status, '') = 'active' AND `+noLaterVisit+`
 		FROM scene_begin b JOIN codex_entry e ON e.id = b.scene_id LEFT JOIN area_visit a ON a.id = b.visit_id
-		WHERE b.campaign_id = $1 ORDER BY b.created_at DESC, b.id DESC LIMIT 1`, campaignID).
+		`+latestBeginFirst+` LIMIT 1`, campaignID).
 		Scan(&b.ID, &b.SceneID, &b.Revealed, &b.LocationID, &active)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !active) {
 		return nil, nil

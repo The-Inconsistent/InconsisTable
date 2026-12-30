@@ -683,8 +683,8 @@ type (
 	Codex struct {
 		Entries []CodexEntry   `json:"entries"`
 		Recaps  []SessionRecap `json:"recaps"`
-		// LatestBegin is the room's latest scene begin while its scene is still active and the party has gone nowhere
-		// since (what scene.undoBegin takes back), else nil. The codex and secrets sides only (house decision #105).
+		// LatestBegin is the latest begin of the scene being played, while the party has gone nowhere since
+		// (what scene.undoBegin takes back), else nil. The codex and secrets sides only (house decision #105).
 		LatestBegin *LatestBegin `json:"latestBegin"`
 		// Arrival is the party's latest arrival, what area.undoEnter takes back; nil before the first, and while
 		// LatestBegin is what is taken back. The codex and

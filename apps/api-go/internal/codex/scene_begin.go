@@ -107,7 +107,7 @@ func beginPlace(ctx context.Context, tx core.Conn, campaignID, sceneID string, a
 	return places[0], nil
 }
 
-// UndoBegin is scene.undoBegin: only the room's latest begin, only while its scene is still the one being played, and not
+// UndoBegin is scene.undoBegin: only the latest begin of the scene being played, and not
 // once the party has gone on, when that arrival is what is taken back.
 // The begun scene goes back to the status it had, the scene it replaced is active again (none, if there was none or it
 // is gone), and the entries the begin itself revealed are sealed again; one revealed before it stays revealed. An arrival
@@ -121,7 +121,7 @@ func UndoBegin(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Res
 	err := tx.QueryRow(ctx, `SELECT b.id::text, b.scene_id::text, b.before_id::text, b.scene_status, b.revealed::text[],
 			coalesce(e.status, ''), b.visit_id::text, `+noLaterVisit+`
 		FROM scene_begin b JOIN codex_entry e ON e.id = b.scene_id
-		WHERE b.campaign_id = $1 ORDER BY b.created_at DESC, b.id DESC LIMIT 1`, cid).
+		`+latestBeginFirst+` LIMIT 1`, cid).
 		Scan(&id, &sceneID, &before, &status, &revealed, &sceneNow, &visit, &standing)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return cs.Result{}, err

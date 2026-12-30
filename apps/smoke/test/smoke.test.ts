@@ -6095,6 +6095,28 @@ test("encounter: only the combat side runs it, undo moves past a combatant who l
   for (const c of [owner, ana.c, ben.c, tv, other.owner, other.ana.c, other.ben.c]) c.socket.close();
 });
 
+test("encounter: deleting the last of a ranked order on their turn starts the next round", async () => {
+  const { owner, ana, ben } = await buildRoom("DeleteOnTurn");
+  for (const p of [ana, ben]) ok(await p.c.send({ type: "actor.build", actorId: p.held, answers: GOOD_ANSWERS }));
+  ok(await owner.send({ type: "session.start" }));
+  ok(await owner.send({ type: "encounter.start" }));
+  ok(await owner.send({ type: "encounter.add", actorIds: [ana.held, ben.held], side: "party", visibility: "full" }));
+  const added = await owner.until((s) => s.encounter?.combatants.length === 2);
+  const [a, b] = [ana.held, ben.held].map((id) => added.encounter!.combatants.find((c) => c.actorId === id)!);
+  ok(await owner.send({ type: "encounter.setInitiative", combatantId: a!.id, score: 20 }));
+  ok(await owner.send({ type: "encounter.setInitiative", combatantId: b!.id, score: 10 }));
+  ok(await owner.send({ type: "turn.next" }));
+  ok(await owner.send({ type: "turn.next" }));
+  await owner.until((s) => s.encounter?.currentId === b!.id);
+
+  refused(await ana.c.send({ type: "actor.delete", id: ben.held }), "noPermission");
+  ok(await owner.send({ type: "actor.delete", id: ben.held }));
+  const after = await owner.until((s) => s.encounter?.combatants.length === 1);
+  assert.equal(after.encounter?.round, 2);
+  assert.equal(after.encounter?.currentId, a!.id);
+  for (const c of [owner, ana.c, ben.c]) c.socket.close();
+});
+
 test("encounter: a full combatant's health stays home where the viewer view hides it", async () => {
   const ownerDevice = await device("owner-HpHide");
   const me = caller(ownerDevice);

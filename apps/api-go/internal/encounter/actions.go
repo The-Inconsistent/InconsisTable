@@ -126,7 +126,7 @@ func Action(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result
 	case "encounter.add":
 		return add(ctx, tx, cid, a)
 	case "encounter.remove":
-		return remove(ctx, tx, c, a.Str("combatantId"))
+		return remove(ctx, tx, c, a.Str("combatantId"), false)
 	case "encounter.setInitiative":
 		return setInitiative(ctx, tx, cid, a)
 	case "encounter.move":
@@ -226,7 +226,9 @@ func add(ctx context.Context, tx core.Conn, cid string, a cs.Action) (cs.Result,
 // RemoveActor takes an actor's combatant out of the running fight as encounter.remove does, before the actor is deleted
 // (actor.delete, and the undo of a spawn, house decision #238); an actor not in the fight is left as it is. Unlike
 // encounter.remove it also works between sessions, when nothing ticks (house decision #28).
-func RemoveActor(ctx context.Context, tx core.Conn, c cs.Ctx, actorID string) error {
+// undoing is a spawn's undo, which takes the creature back and must not move the fight on: the last of a ranked order
+// then leaves nobody acting.
+func RemoveActor(ctx context.Context, tx core.Conn, c cs.Ctx, actorID string, undoing bool) error {
 	var id string
 	err := tx.QueryRow(ctx, `SELECT cb.id::text FROM combatant cb JOIN encounter e ON e.id = cb.encounter_id
 		WHERE e.campaign_id = $1 AND e.active AND cb.actor_id = $2`, c.CampaignID, actorID).Scan(&id)
@@ -236,11 +238,11 @@ func RemoveActor(ctx context.Context, tx core.Conn, c cs.Ctx, actorID string) er
 	if err != nil {
 		return err
 	}
-	_, err = remove(ctx, tx, c, id)
+	_, err = remove(ctx, tx, c, id, undoing)
 	return err
 }
 
-func remove(ctx context.Context, tx core.Conn, c cs.Ctx, combatantID string) (cs.Result, error) {
+func remove(ctx context.Context, tx core.Conn, c cs.Ctx, combatantID string, undoing bool) (cs.Result, error) {
 	cid := c.CampaignID
 	encounterID, err := ownCombatant(ctx, tx, cid, combatantID)
 	if err != nil {
@@ -269,12 +271,12 @@ func remove(ctx context.Context, tx core.Conn, c cs.Ctx, combatantID string) (cs
 		if _, err := tx.Exec(ctx, `UPDATE encounter SET current_combatant_id = NULL WHERE id = $1`, e.ID); err != nil {
 			return cs.Result{}, err
 		}
-	} else if strategy == "ranked" && acting && at == len(rows)-1 && len(rows) > 1 {
+	} else if strategy == "ranked" && acting && at == len(rows)-1 && len(rows) > 1 && !undoing {
 		if err := removeRankedLast(ctx, tx, c); err != nil {
 			return cs.Result{}, err
 		}
 	} else if strategy != "sides" && acting {
-		// The one whose turn it is leaves: the turn passes to whoever follows, or to nobody when none is left.
+		// The one whose turn it is leaves: the turn passes to whoever follows, or to nobody when there is none.
 		var following *string
 		if at+1 < len(rows) {
 			following = &rows[at+1].ID

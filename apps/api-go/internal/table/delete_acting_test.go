@@ -326,6 +326,34 @@ func TestTheLastOfAnOrderRolledEachRoundMayLeave(t *testing.T) {
 	})
 }
 
+// Undoing a spawn takes the creature back out without ending the round, even when it was last and acting: nobody acts.
+func TestUndoingASpawnNeverEndsTheRound(t *testing.T) {
+	for way, leave := range map[string]func(*play, string) map[string]any{
+		"removed": func(p *play, id string) map[string]any {
+			return map[string]any{"type": "encounter.remove", "combatantId": p.combatant(id)}
+		},
+		"deleted": func(_ *play, id string) map[string]any { return deletes(id) },
+	} {
+		t.Run("the one before it "+way, func(t *testing.T) {
+			dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+				p, ids := newOrderPlay(t, tx, orderFixture(t, rankedOrder()), 3)
+				gm := p.room.GM()
+				version := p.attachPack()
+				dbtest.Exec(t, tx, `INSERT INTO pack_entry (pack_version_id, key, type, name, tags, visibility, cite, content_hash, body)
+					VALUES ($1, 'boar', 'beast', 'boar', '{}', 'public', 'Fixture p.1', 'h', '{"level": 2}')`, version)
+				made := p.send(gm, map[string]any{"type": "actor.spawn", "packVersionId": version, "key": "boar",
+					"count": 1.0, "name": "Sample Boar"}).ID
+				p.addCondition(ids["Ash"], "dazed")
+				p.send(gm, leave(p, ids["Cy"])) // the boar is up, and last
+				p.send(gm, undoLine(made))
+				if got, n := p.at(ids), p.conditions(ids["Ash"]); got != "1///" || n != 1 {
+					t.Fatalf("the turn is at %s and Ash holds %d conditions, want 1/// and 1", got, n)
+				}
+			})
+		})
+	}
+}
+
 // Whoever may remove a combatant may do so on its turn even when the round's end takes a condition that seat may not
 // edit, in a room without a GM too; TURN NEXT still refuses the same seat (house decision #53, owner 2026-12-30).
 func TestRemovingTheOneActingIsNotAskedForTheConditionsThatEnd(t *testing.T) {

@@ -122,3 +122,18 @@ Feature: The fight
     Then "Gwen" hears "See 1 spend request" without scrolling
     When "Gwen" opens the "Rules" tab and scrolls to its foot
     Then "Gwen" hears "See 1 spend request" without scrolling
+
+  Scenario Outline: A spend request moves no control of the fight, wherever the GM has scrolled
+    Given a fight is running between "Mira", "Orrin" and the hidden "Ember Wisp"
+    And "Mira" is a finished character
+    And "Orrin" is a finished character
+    And "Gwen" opens the table on her tablet
+    And "Gwen" reads the table in "en" on a screen <width> by <height>
+    Then two spend requests of "Ana" for "Mira" come and go at every scroll and move no control of "Gwen"
+    When "Gwen" takes the next turn
+    Then two spend requests of "Ben" for "Orrin" come and go at every scroll and move no control of "Gwen"
+
+    Examples:
+      | width | height |
+      | 1024  | 768    |
+      | 1180  | 820    |

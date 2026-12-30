@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import type { LiveState } from "@inconsistable/core-schema";
-import { call } from "../../smoke/scripts/client.ts";
+import { call, table as seatAt } from "../../smoke/scripts/client.ts";
 import { LOCALE_COOKIE } from "../../web/lib/locale/locale.ts";
 import { SAMPLE_PACK } from "../../../packages/rules-engine/src/fixtures/sample-pack.ts";
 import { Given, Then, When, type Table } from "./table.ts";
@@ -282,3 +282,65 @@ Then("{string} has no word of a spend request", async ({ table }, gm: string) =>
   await expect(page.locator(".request-bar")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /spend request|yêu cầu tiêu/ })).toHaveCount(0);
 });
+
+When("{string} takes the next turn", async ({ table }, gm: string) => {
+  const page = table.page(gm);
+  const turn = (await table.state()).encounter!.currentId;
+  await page.getByRole("button", { name: /^Next/ }).click();
+  await expect.poll(async () => (await table.state()).encounter!.currentId).not.toBe(turn);
+});
+
+// Where every button of the fight's page stands on the screen, by its text, the count of requests left out.
+const pageButtons = (page: Page) =>
+  page.locator("main.page button:not(.request-count > *)").evaluateAll((all) =>
+    all.map((b) => {
+      const { x, y } = b.getBoundingClientRect();
+      return `${b.textContent} at ${Math.round(x)}, ${Math.round(y)}`;
+    }),
+  );
+// Pixels between two scroll positions tried: less than the request bar's height, so none of its edges is stepped over,
+// and few enough that a seat keeps under its 120 actions a minute.
+const SCROLL_STEP = 60;
+
+Then(
+  "two spend requests of {string} for {string} come and go at every scroll and move no control of {string}",
+  async ({ table }, player: string, character: string, gm: string) => {
+    const page = table.page(gm);
+    const { cookie } = await table.person(player);
+    const seat = await seatAt({ campaignId: table.campaignId!, cookie });
+    const mira = actorId(await table.state(), character);
+    const count = page.getByRole("button", { name: /^See \d spend request/ });
+    const moved: string[] = [];
+    try {
+      const end = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+      for (let y = 0; y < end + SCROLL_STEP; y += SCROLL_STEP) {
+        await page.evaluate((to) => window.scrollTo(0, to), y);
+        let before = await pageButtons(page);
+        const check = async (when: string) => {
+          // two frames: the browser's own scroll anchoring has run
+          await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+          const now = await pageButtons(page);
+          const first = now.findIndex((b, i) => b !== before[i]);
+          if (first >= 0) moved.push(`scroll ${y}, ${when}: ${before[first]} -> ${now[first]}`);
+          before = now;
+        };
+        const ask = () => seat.send({ type: "request.send", actorId: mira, resourceId: "tempHp", amount: 1 });
+        const one = (await ask()).id!;
+        await expect(count).toHaveText("See 1 spend request");
+        await check("the first arrives");
+        const two = (await ask()).id!;
+        await expect(count).toHaveText("See 2 spend requests");
+        await check("the second arrives");
+        await seat.send({ type: "request.cancel", id: one });
+        await expect(count).toHaveText("See 1 spend request");
+        await check("one goes");
+        await seat.send({ type: "request.cancel", id: two });
+        await expect(count).toHaveCount(0);
+        await check("the last goes");
+      }
+    } finally {
+      seat.close();
+    }
+    expect(moved).toEqual([]);
+  },
+);

@@ -1711,6 +1711,11 @@ test("moments: a scene takes the party to its place, waits when it is left, and 
 
   ok(await owner.send({ type: "area.enter", locationId: mill }));
   await eventually(holds(mill, "waiting", "planned"), "going on leaves it waiting");
+  const arrived = owner.codex()!.arrival!.id;
+  const here = ok(await owner.send({ type: "scene.begin", sceneId: miller })).id!;
+  refused(await owner.send({ type: "area.undoEnter", visitId: arrived }), "notLatestStep");
+  ok(await owner.send({ type: "scene.undoBegin", beginId: here }));
+  await eventually(holds(mill, "waiting", "planned"), "the begin is taken back before the arrival under it");
   ok(await owner.send({ type: "scene.begin", sceneId: guards }));
   await eventually(holds(gate, "active", "planned"), "and it is picked up again where it happens");
   const phone = JSON.stringify([ana.codex(), await ana.until(() => true)]);

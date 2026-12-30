@@ -2670,7 +2670,8 @@
       "text": "Skip or change what just happened. No questions asked.",
       "dismiss": "Back to the game",
       "touchLabel": "Touch the X-Card. Nobody is told who touched it.",
-      "sent": "The table has been told."
+      "sent": "The table has been told.",
+      "unsure": "No clear answer from the server: the table may already have been told. Speak up if you can, or wait a moment and touch again."
     },
     "panel": {
       "title": "Lines and veils",

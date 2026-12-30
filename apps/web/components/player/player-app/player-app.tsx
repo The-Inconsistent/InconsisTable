@@ -48,6 +48,7 @@ import { useOwnCreatures } from "@/hooks/use-own-creatures/use-own-creatures";
 import { useTable } from "@/hooks/use-table/use-table";
 import { useSeen } from "@/hooks/use-seen/use-seen";
 import { useWorldRefresh } from "@/hooks/use-world-refresh/use-world-refresh";
+import { useXCard } from "@/hooks/use-xcard/use-xcard";
 import { needsBuild } from "@/lib/builder/builder";
 import { playerEntryOf, usesLedger, xpToSpendOf } from "@/lib/ledger/table";
 import { layoutRows } from "@/lib/panels/panels";
@@ -147,6 +148,8 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
   const [dismissedAt, setDismissedAt] = useState<string | null>(null);
   // The X-card's touch count when it last came down: until then a card held or shown yields to it.
   const [xcardClosed, setXcardClosed] = useState(0);
+  // This phone's own touches: one line for the header's button and a card's, so a card opened over it hides nothing.
+  const touched = useXCard(send);
 
   // Syncs with the browser history: a tab the seat may not open is replaced in the address once the room is read.
   useEffect(() => {
@@ -265,7 +268,7 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
           )}
           <span className="row">
             {state.session && <span className="chip">{tTable("session", { number: state.session.number })}</span>}
-            <XCardButton me={me} state={state} send={send} />
+            <XCardButton me={me} state={state} note={touched.note} onTouch={touched.touch} />
             <SettingsMenu />
           </span>
         </header>
@@ -308,7 +311,7 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
             campaign={state.campaign.fields}
             kicker={tSpot("holding")}
             onClose={handleLetDown}
-            xcard={<XCardButton me={me} state={state} send={send} />}
+            xcard={<XCardButton me={me} state={state} note={touched.note} onTouch={touched.touch} />}
           />
         ) : (
           spotEntry &&
@@ -323,7 +326,7 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
               campaign={state.campaign.fields}
               kicker={tSpot("fromGm")}
               onClose={handleDismissSpot}
-              xcard={<XCardButton me={me} state={state} send={send} />}
+              xcard={<XCardButton me={me} state={state} note={touched.note} onTouch={touched.touch} />}
             />
           )
         )}

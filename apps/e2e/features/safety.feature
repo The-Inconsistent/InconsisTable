@@ -63,3 +63,42 @@ Feature: Safety at the table
     When "Ana" touches the X-Card
     Then "Ana" can read "Wait a moment before touching it again." beside the X-Card
     And "Ana" can still read "Wait a moment before touching it again." five seconds later
+
+  Scenario Outline: A touch with no clear reply says that the table may have been told
+    Given "Ana" reads her phone in "<language>"
+    And "Ana" will get <reply> reply to her next action
+    When "Ana" touches the X-Card
+    Then "Gwen" is shown the X-Card
+    And "Ana" can read "<unsure>" beside the X-Card
+    And "Gwen" never sees "<unsure>"
+    And "Ben" never sees "<unsure>"
+    And "the TV" never sees "<unsure>"
+
+    Examples:
+      | language | reply         | unsure |
+      | en       | no            | No clear answer from the server: the table may already have been told. Speak up if you can, or wait a moment and touch again. |
+      | vi       | an unreadable | Máy chủ chưa trả lời rõ: có thể cả bàn đã được báo rồi. Hãy lên tiếng nếu được, hoặc chờ một chút rồi chạm lại. |
+
+  Scenario: The GM shows a card while a touch waits for its reply
+    Given the codex holds the NPC "Lamplighter", written up as "Keeps the quay lamps lit", with the GM note "secretly a spy"
+    And "Ana" will get no reply to her next action
+    When "Ana" touches the X-Card
+    And "Gwen" puts the X-Card away
+    And "Gwen" shows "Lamplighter" to the table
+    Then "Ana" sees "Keeps the quay lamps lit"
+    And "Ana" can read "No clear answer from the server: the table may already have been told. Speak up if you can, or wait a moment and touch again." beside the X-Card
+
+  Scenario: An earlier touch's lost reply does not replace a later touch's answer
+    Given "Ana" will get no reply to her next action
+    When "Ana" touches the X-Card
+    Then "Gwen" is shown the X-Card
+    When "Ana" touches the X-Card
+    Then "Ana" can read "Wait a moment before touching it again." beside the X-Card
+    And "Ana" can still read "Wait a moment before touching it again." five seconds later
+
+  Scenario: A second refusal is said to a screen reader again
+    When "Ana" touches the X-Card
+    Then "Ana" is told that the table has been told
+    When "Ana" touches the X-Card
+    Then "Ana" can read "Wait a moment before touching it again." beside the X-Card
+    When "Ana" touches the X-Card and hears "Wait a moment before touching it again." again

@@ -7,6 +7,7 @@ import { call, deviceIp, person, room, table } from "../../smoke/scripts/client.
 import { SAMPLE_D20 } from "../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 import { SAMPLE_HARM } from "../../../packages/rules-engine/src/fixtures/sample-harm.ts";
 import { SAMPLE_POOL } from "../../../packages/rules-engine/src/fixtures/sample-pool.ts";
+import { SAMPLE_WORDS } from "../../../packages/rules-engine/src/fixtures/sample-words.ts";
 
 // The harm sample sits its players around a board; a fight with creatures needs an order that is rolled.
 const HARM_FIGHT = {
@@ -22,7 +23,12 @@ const HARM_FIGHT = {
     cite: "Sample p.7",
   },
 };
-export const SAMPLES = { d20: SAMPLE_D20, pool: SAMPLE_POOL, harm: HARM_FIGHT };
+// The d20 sample in two languages, playable without a GM as well.
+const WORDS = {
+  ...SAMPLE_WORDS,
+  game: { title: "Words", players: { min: 1, max: 6 }, modes: ["gm", "gmless"], cite: "Sample p.1" },
+};
+export const SAMPLES = { d20: SAMPLE_D20, pool: SAMPLE_POOL, harm: HARM_FIGHT, words: WORDS };
 export type Sample = keyof typeof SAMPLES;
 
 // The device a person holds at the table: the GM's tablet, a player's phone, the TV that shows the table.

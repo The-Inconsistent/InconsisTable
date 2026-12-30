@@ -131,7 +131,7 @@ export function Party({ me, state, send, draftRecap, sheet, entries, autoQr = fa
   const cardOf = (a: Actor) => {
     const card = ruleset
       ? partyCardOf({ ruleset, compiled, actor: a, characters: pcs.length, campaign: state.campaign.fields })
-      : { line: null, bars: [], numbers: [], states: [] };
+      : { line: null, bars: [], numbers: [], states: [], conditions: [] };
     const mine = entries ? objectivesOf({ entries, actorId: a.id }) : [];
     const objectives = { total: mine.length, done: mine.filter((e) => e.status === "done").length };
     return (

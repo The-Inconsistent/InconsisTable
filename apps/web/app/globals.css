@@ -1616,7 +1616,7 @@ label {
   overflow-wrap: anywhere;
 }
 
-/* ---------- Spend requests: a slip pinned under the tabs while a player waits on the GM ----------
+/* ---------- Spend requests: a slip pinned under the tabs, or in a fight a panel, while a player waits on the GM ----------
    The GM's bar and the phone's notices are strips with a candle-lit edge; the bar rises in when the first slip arrives
    and the notice when an answer lands. Layout never moves under a finger: they sit above the page, not inside it. */
 .request-bar,
@@ -1675,6 +1675,26 @@ label {
   line-height: 1.2;
   text-wrap: balance;
   white-space: normal;
+}
+/* In a fight the requests open here, on a tap, and not under the tabs, where they moved the fight's controls (#491). It
+   hangs from the bar and takes no room of its own; a long list scrolls inside it. */
+.request-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline: 12px;
+  max-width: 34rem;
+  max-height: 60dvh;
+  overflow-y: auto;
+  border: 1px solid var(--brass);
+  border-radius: var(--radius-md);
+  box-shadow: var(--lift-3);
+}
+.request-panel > .request-bar {
+  border-bottom: 0;
+}
+/* The part of the screen an open sheet leaves. */
+.gm-shell:has(.bottom-sheet) .request-panel {
+  max-height: calc(30dvh - 84px);
 }
 .request-line {
   justify-content: space-between;

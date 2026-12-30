@@ -2833,6 +2833,7 @@
     "deniedWhy": "Bị từ chối: {amount} {label} của {name}. {reason}",
     "barTitle": "Yêu cầu tiêu",
     "show": "Xem {count, plural, other {# yêu cầu tiêu}}",
+    "hide": "Ẩn {count, plural, other {# yêu cầu tiêu}}",
     "asks": "{name} xin tiêu {amount} {label}.",
     "change": "Đổi",
     "changeAria": "Đổi giá trị {item} của {name} cho phép thử này",

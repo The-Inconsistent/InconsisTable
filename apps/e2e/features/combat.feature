@@ -123,6 +123,24 @@ Feature: The fight
     When "Gwen" opens the "Rules" tab and scrolls to its foot
     Then "Gwen" hears "See 1 spend request" without scrolling
 
+  Scenario: The GM answers a spend request over the fight without losing their place
+    Given a fight is running between "Mira", "Orrin" and the hidden "Ember Wisp"
+    And "Mira" is a finished character
+    And "Ana" opens the table on her phone
+    And "Gwen" opens the table on her tablet
+    And "Gwen" reads the table in "en" on a screen 1024 by 768
+    When "Gwen" readies 3 damage to "Ember Wisp" with the button at the foot of the screen
+    And "Ana" asks to spend a "Spare Vigour" and nothing moves under the finger of "Gwen"
+    And "Gwen" taps "See 1 spend request" and nothing moves under her finger
+    Then "Gwen" is at the spend requests
+    When "Gwen" presses Escape
+    Then the spend requests of "Gwen" are closed and "See 1 spend request" has the focus
+    When "Gwen" taps "See 1 spend request" and nothing moves under her finger
+    And "Gwen" taps "Approve Mira spending 1 Spare Vigour" and nothing moves under her finger
+    Then "Gwen" has no word of a spend request
+    When "Ana" asks to spend a "Spare Vigour" and nothing moves under the finger of "Gwen"
+    Then the spend requests of "Gwen" are closed
+
   Scenario Outline: A spend request moves no control of the fight, wherever the GM has scrolled
     Given a fight is running between "Mira", "Orrin" and the hidden "Ember Wisp"
     And "Mira" is a finished character

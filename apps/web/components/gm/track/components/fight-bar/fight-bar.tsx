@@ -1,10 +1,12 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 import type { Encounter } from "@inconsistable/core-schema";
 import type { SidesInitiative } from "@inconsistable/rules-engine";
 
+import { REQUEST_BAR_ID } from "@/components/gm/request-bar/constants";
 import { RequestCount } from "@/components/gm/request-count/request-count";
 import { SidesControls } from "@/components/gm/track/components/sides-controls/sides-controls";
 import { TURN_BACK_ASKS_OVER, type Run, type TrackMode } from "@/components/gm/track/constants";
@@ -14,8 +16,8 @@ type FightBarProps = {
   sessionRunning: boolean;
   run: Run;
   mode: TrackMode;
-  /** How many spend requests wait: counted in a slot of the bar that is kept free for it. */
-  requests: number;
+  /** The spend requests that wait: counted in a slot of the bar that is kept free for it, listed in a panel under it. */
+  requests: { count: number; list: ReactNode };
   /** The pinned ruleset's sides order, when it has one: the turn buttons follow it. */
   sides?: SidesInitiative;
 };
@@ -28,6 +30,7 @@ export function FightBar({ encounter, sessionRunning, run, mode, requests, sides
   const [ending, setEnding] = useState(false);
   const [endingGame, setEndingGame] = useState(false);
   const [turningBack, setTurningBack] = useState(false);
+  const [listing, setListing] = useState(false);
   const back = encounter?.turnBack;
 
   // END: the first tap asks, the second ends and clears the temporary creatures nobody marked Keep.
@@ -51,17 +54,37 @@ export function FightBar({ encounter, sessionRunning, run, mode, requests, sides
     await run({ type: "event.turnBack" });
   };
 
-  const count = <RequestCount count={requests} />;
+  // Closed with the last answer, so the next request does not open over the fight by itself.
+  if (listing && requests.count === 0) setListing(false);
+
+  // SEE REQUESTS: opens the list under the bar and puts it in focus, or closes it. The page does not scroll.
+  const handleList = () => {
+    flushSync(() => setListing(!listing));
+    document.getElementById(REQUEST_BAR_ID)?.focus({ preventScroll: true });
+  };
+  // ESCAPE: closes the list and gives the focus back to its button.
+  const handleKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Escape" || !listing) return;
+    setListing(false);
+    e.currentTarget.querySelector<HTMLButtonElement>(".request-count > button")?.focus({ preventScroll: true });
+  };
+
+  const waiting = (
+    <>
+      <RequestCount count={requests.count} panel={{ open: listing, onToggle: handleList }} />
+      {listing && <div className="request-panel">{requests.list}</div>}
+    </>
+  );
 
   return (
-    <div className="fightbar" role="toolbar" aria-label={t("label", { mode })}>
+    <div className="fightbar" role="toolbar" aria-label={t("label", { mode })} onKeyDown={handleKey}>
       {encounter ? (
         <>
           <span key={encounter.round} className="round">
             {/* A sides fight that has not begun is still being set up: there is no round yet. */}
             {encounter.begun === false ? t("setup") : t("round", { round: encounter.round })}
           </span>
-          {count}
+          {waiting}
           {sides ? (
             <SidesControls encounter={encounter} run={run} />
           ) : (
@@ -82,7 +105,7 @@ export function FightBar({ encounter, sessionRunning, run, mode, requests, sides
       ) : (
         <>
           <span className="round">{t("noFight", { mode })}</span>
-          {count}
+          {waiting}
           <button
             className="btn primary"
             disabled={!sessionRunning}

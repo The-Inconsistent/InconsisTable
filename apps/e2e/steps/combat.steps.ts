@@ -285,9 +285,21 @@ Then("{string} has no word of a spend request", async ({ table }, gm: string) =>
 
 When("{string} takes the next turn", async ({ table }, gm: string) => {
   const page = table.page(gm);
-  const turn = (await table.state()).encounter!.currentId;
+  const acting = page.locator("main.page button").filter({ hasText: /acting/i });
+  const was = await acting.allTextContents();
   await page.getByRole("button", { name: /^Next/ }).click();
-  await expect.poll(async () => (await table.state()).encounter!.currentId).not.toBe(turn);
+  await expect
+    .poll(async () => (await acting.count()) === 1 && (await acting.allTextContents())[0] !== was[0])
+    .toBe(true);
+  // the row whose turn it is slides in
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+        .map((a) => a.finished),
+    ),
+  );
 });
 
 // Where every button of the fight's page stands on the screen, by its text, the count of requests left out.
@@ -342,5 +354,28 @@ Then(
       seat.close();
     }
     expect(moved).toEqual([]);
+  },
+);
+
+When("{string} taps {string} and nothing moves under her finger", async ({ table }, gm: string, button: string) => {
+  const page = table.page(gm);
+  const before = await fightButtons(page);
+  const tapped = page.getByRole("button", { name: button, exact: true });
+  // By place: `tap` scrolls a sticky button's page first, which a finger does not.
+  const { x, y, width, height } = (await tapped.boundingBox())!;
+  await page.touchscreen.tap(x + width / 2, y + height / 2);
+  await expect(tapped).toHaveCount(0);
+  expect(await fightButtons(page)).toEqual(before);
+});
+
+Then("the spend requests of {string} are closed", async ({ table }, gm: string) => {
+  await expect(table.page(gm).locator(".request-bar")).toHaveCount(0);
+});
+
+Then(
+  "the spend requests of {string} are closed and {string} has the focus",
+  async ({ table }, gm: string, button: string) => {
+    await expect(table.page(gm).locator(".request-bar")).toHaveCount(0);
+    await expect(table.page(gm).getByRole("button", { name: button, exact: true })).toBeFocused();
   },
 );

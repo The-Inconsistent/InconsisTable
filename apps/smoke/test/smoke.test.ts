@@ -1112,11 +1112,12 @@ test("spend requests: a player asks, the GM approves or denies, nobody else sees
   refused(await ana2.send({ type: "request.send", actorId: wren, resourceId: "tempHp", amount: 1 }), "requestLimit");
   refused(await ana2.send({ type: "request.send", actorId: hero, resourceId: "tempHp", amount: 1 }), "requestLimit");
   ana2.socket.close();
-  // Abandoning cancels none of them; the next session's start does, so none is approved or counted in it (issue #412).
+  // Abandoning cancels them all, so none is approved between sessions (issue #493) or counted in the next (issue #412).
   ok(await owner.send({ type: "session.abandon" }));
-  ok(await owner.send({ type: "session.start" }));
-  await owner.until((s) => s.requests.length === 0);
+  await owner.until((s) => s.session === null && s.requests.length === 0);
+  await ana.until((s) => s.session === null && s.requests.length === 0);
   refused(await owner.send({ type: "request.approve", id: first }), "requestAnswered");
+  ok(await owner.send({ type: "session.start" }));
   const fresh = ok(await ana.send({ type: "request.send", actorId: hero, resourceId: "tempHp", amount: 1 })).id!;
   ok(await owner.send({ type: "request.approve", id: fresh }));
   await ana.until((s) => spare(s, hero) === 4 && s.requests.length === 0);
@@ -6145,6 +6146,28 @@ test("encounter: only the combat side runs it, undo moves past a combatant who l
   for (const c of [owner, ana.c, ben.c, tv, other.owner, other.ana.c, other.ben.c]) c.socket.close();
 });
 
+test("encounter: deleting the last of a ranked order on their turn starts the next round", async () => {
+  const { owner, ana, ben } = await buildRoom("DeleteOnTurn");
+  for (const p of [ana, ben]) ok(await p.c.send({ type: "actor.build", actorId: p.held, answers: GOOD_ANSWERS }));
+  ok(await owner.send({ type: "session.start" }));
+  ok(await owner.send({ type: "encounter.start" }));
+  ok(await owner.send({ type: "encounter.add", actorIds: [ana.held, ben.held], side: "party", visibility: "full" }));
+  const added = await owner.until((s) => s.encounter?.combatants.length === 2);
+  const [a, b] = [ana.held, ben.held].map((id) => added.encounter!.combatants.find((c) => c.actorId === id)!);
+  ok(await owner.send({ type: "encounter.setInitiative", combatantId: a!.id, score: 20 }));
+  ok(await owner.send({ type: "encounter.setInitiative", combatantId: b!.id, score: 10 }));
+  ok(await owner.send({ type: "turn.next" }));
+  ok(await owner.send({ type: "turn.next" }));
+  await owner.until((s) => s.encounter?.currentId === b!.id);
+
+  refused(await ana.c.send({ type: "actor.delete", id: ben.held }), "noPermission");
+  ok(await owner.send({ type: "actor.delete", id: ben.held }));
+  const after = await owner.until((s) => s.encounter?.combatants.length === 1);
+  assert.equal(after.encounter?.round, 2);
+  assert.equal(after.encounter?.currentId, a!.id);
+  for (const c of [owner, ana.c, ben.c]) c.socket.close();
+});
+
 test("encounter: a full combatant's health stays home where the viewer view hides it", async () => {
   const ownerDevice = await device("owner-HpHide");
   const me = caller(ownerDevice);
@@ -7065,7 +7088,7 @@ const HARM_PACK = {
   ],
 };
 
-const harm = (op: "hit" | "muster" | "injure", input: Record<string, unknown>) =>
+const harm = (op: "hit" | "muster" | "injure" | "restore", input: Record<string, unknown>) =>
   ({ type: "rule.op", primitive: "health.harm", op, input }) as ActionInput;
 
 test("health.harm: hit down, scarred, healed, destroyed, a mob thinned and mustered, Undo, and what each seat receives", async () => {
@@ -7145,6 +7168,30 @@ test("health.harm: hit down, scarred, healed, destroyed, a mob thinned and muste
   ok(await owner.send(harm("hit", { actorId: ogre, wounds: 7 })));
   s = await owner.until((x) => actorIn(x, ogre)?.fields.gone === true);
   assert.equal(actorIn(s, ogre)?.resources.wounds, wounded);
+
+  // A co-GM who runs only the fight adds an injury and takes back a destroying hit, on a character and on a creature
+  // (issue #481), and still writes no field by hand; one without that scope does neither, nor does the hero's player.
+  const combat = await coGm({ owner, campaignId, name: "co-combat-Harm", scopes: ["combat"] });
+  const codex = await coGm({ owner, campaignId, name: "co-codex-Harm", scopes: ["codex"] });
+  ok(await combat.send(harm("injure", { actorId: hero })));
+  await combat.until((x) => actorIn(x, hero)?.fields.scars === 4);
+  ok(await combat.send(harm("hit", { actorId: hero, wounds: -5 })));
+  ok(await combat.send(harm("hit", { actorId: hero, wounds: 20 })));
+  await combat.until((x) => actorIn(x, hero)?.fields.gone === true);
+  for (const actorId of [hero, ogre]) {
+    refused(await ana.send(harm("restore", { actorId })), actorId === hero ? "gmOnly" : "notYourCharacter");
+    refused(await codex.send(harm("restore", { actorId })), "notYourCharacter");
+    refused(await combat.send({ type: "field.set", actorId, field: "gone", value: false }), "notYourCharacter");
+    ok(await combat.send(harm("restore", { actorId })));
+    await combat.until((x) => actorIn(x, actorId)?.fields.gone === false);
+  }
+  refused(await codex.send(harm("injure", { actorId: hero })), "notYourCharacter");
+  refused(await combat.send({ type: "field.set", actorId: hero, field: "scars", value: 0 }), "notYourCharacter");
+  // Undo takes back the fight as it stood before the co-GM, for what follows.
+  for (let i = 0; i < 5; i++) ok(await combat.send({ type: "event.undo" }));
+  s = await owner.until((x) => actorIn(x, hero)?.fields.scars === 3 && actorIn(x, ogre)?.fields.gone === true);
+  assert.equal(actorIn(s, hero)?.resources.wounds, 5);
+  for (const c of [combat, codex]) c.socket.close();
 
   // The swarm loses members, is mustered past its start, and Undo takes the last hit back.
   ok(await owner.send(harm("hit", { actorId: rats, wounds: 2 })));

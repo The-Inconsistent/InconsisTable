@@ -101,17 +101,23 @@ func applied(rc *Context, ctx context.Context, deltas []engine.Delta, charged bo
 	return cs.Done(id), nil
 }
 
+// AuthorizeOp is the refusal when the seat may not run the op with this input, else nil: the permission the op declares,
+// on the actor its input names.
+func AuthorizeOp(c cs.Ctx, primitive, op string, input map[string]any) *cs.Error {
+	perm, known := engine.OpPerm(primitive, op)
+	if !known {
+		return cs.Fail("noOperation", cs.Params{"primitive": primitive, "op": op})
+	}
+	target, _ := input["actorId"].(string)
+	return cs.RequireOpPerm(c, perm, engine.OpGMPerm(primitive, op), target)
+}
+
 // RuleOp is rule.op, steps 3-7 of docs/design.md §5.3: the op's own permission, the op, then every delta through the
 // pipeline. The context refuses turn-driven ops while the session is paused (house decision #28).
 func RuleOp(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
 	primitive, op := a.Str("primitive"), a.Str("op")
-	perm, known := engine.OpPerm(primitive, op)
-	if !known {
-		return cs.Result{}, cs.Fail("noOperation", cs.Params{"primitive": primitive, "op": op})
-	}
 	input, _ := a["input"].(map[string]any)
-	target, _ := input["actorId"].(string)
-	if refused := cs.RequirePerm(c, perm, target); refused != nil {
+	if refused := AuthorizeOp(c, primitive, op, input); refused != nil {
 		return cs.Result{}, refused
 	}
 	rc, err := Open(ctx, tx, c)

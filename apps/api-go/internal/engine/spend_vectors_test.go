@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"testing"
@@ -26,6 +27,7 @@ type spendVectorFile struct {
 		} `json:"cases"`
 	} `json:"spends"`
 	OpInputKeys map[string][]string `json:"opInputKeys"`
+	OpGMPerms   map[string]string   `json:"opGmPerms"`
 }
 
 func loadSpendVectors(t *testing.T) spendVectorFile {
@@ -80,6 +82,21 @@ func TestPlanSpendMatchesTypeScript(t *testing.T) {
 	}
 	if failed > 0 {
 		t.Errorf("%d of %d spend cases differ", failed, len(v.Spends.Cases))
+	}
+}
+
+func TestOpGMPermsMatchTypeScript(t *testing.T) {
+	v := loadSpendVectors(t)
+	got := map[string]string{}
+	for id, p := range primitives {
+		for name := range p.ops {
+			if perm := OpGMPerm(id, name); perm != "" {
+				got[id+"."+name] = perm
+			}
+		}
+	}
+	if len(got) == 0 || !maps.Equal(got, v.OpGMPerms) {
+		t.Errorf("Go says %v, TypeScript %v", got, v.OpGMPerms)
 	}
 }
 

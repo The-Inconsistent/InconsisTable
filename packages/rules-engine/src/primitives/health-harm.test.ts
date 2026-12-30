@@ -6,6 +6,7 @@ import { actorScope, deriveValues, resourceBounds, type FieldValue } from "../de
 import { SAMPLE_HARM_BEFORE_GENERATORS as SAMPLE_HARM, SAMPLE_HARM_BEFORE_STRIKES } from "../fixtures/sample-harm.ts";
 import { HealthHarmParams } from "./health-harm.ts";
 import type { ActorState, Delta, ResourceState, RuleState } from "./primitive.ts";
+import { PRIMITIVES } from "./registry.ts";
 import { applyDeltas, deltas, refusal } from "./test-helpers.ts";
 
 // House decision #66 on an invented ruleset: heroes fall past their wound limit, brutes take no strain, swarms are mobs.
@@ -121,6 +122,36 @@ test("injure is refused where the profile counts no injuries", () => {
   assert.equal(refused(brute(), {}, "injure"), "wrongState");
   assert.equal(refused(state(), {}, "injure"), "unknownActor");
   assert.equal(refused(hero(), { actorId: "" }, "injure"), "badInput");
+});
+
+test("restore clears the destroyed field and nothing else, whatever it holds", () => {
+  const restore = (s: RuleState) =>
+    deltas({ primitive: "health.harm", op: "restore", params: HARM, state: s, input: { actorId: "a" } });
+  const back: Delta[] = [{ target: { actorId: "a", field: "gone" }, kind: "set", value: false }];
+  const gone = applyDeltas(hero(3, 1), hit(hero(3, 1), { wounds: 11 }));
+  assert.equal(gone.actors.a?.fields.gone, true);
+  assert.deepEqual(restore(gone), back);
+  // Not destroyed: the same delta, so the caller's `editableBy` answers and the op tells nobody what the field holds.
+  assert.deepEqual(restore(hero()), back);
+  assert.deepEqual(restore(brute()), back);
+  const { scope: _scope, ...unread } = hero().actors.a!;
+  assert.deepEqual(restore(state(unread)), back, "a sheet that cannot be read yet");
+});
+
+test("restore is refused where the profile destroys nothing", () => {
+  assert.equal(refused(swarm(3), {}, "restore"), "wrongState");
+  assert.equal(refused(state(), {}, "restore"), "unknownActor");
+  assert.equal(refused(hero(), { actorId: "" }, "restore"), "badInput");
+});
+
+test("only injure and restore are open to whoever runs the fight besides their own permission", () => {
+  const open = Object.entries(PRIMITIVES).flatMap(([p, prim]) =>
+    Object.entries(prim.ops).flatMap(([op, def]) => (def.gmPerm === undefined ? [] : [[p, op, def.perm, def.gmPerm]])),
+  );
+  assert.deepEqual(open, [
+    ["health.harm", "injure", "character:edit:own", "encounter:run"],
+    ["health.harm", "restore", "character:edit:own", "encounter:run"],
+  ]);
 });
 
 test("one hit past twice the limit destroys outright and changes nothing else", () => {

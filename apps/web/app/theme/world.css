@@ -231,7 +231,8 @@ html:has([data-world]) {
 }
 
 /* ---------- Rules and outlines read the line tokens; brass stays for the main action ---------- */
-[data-world] :is(.mention, .tabs, .tab:not([aria-selected="true"]), .playing-card, .request-bar, .build-bar) {
+[data-world]
+  :is(.mention, .tabs, .tab:not([aria-selected="true"]), .playing-card, .request-bar, .request-panel, .build-bar) {
   border-color: var(--line);
 }
 [data-world] :is(.lb-banner, .bottom-sheet, .side-drawer, .end-notice, .game-mine) {

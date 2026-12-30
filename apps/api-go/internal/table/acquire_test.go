@@ -166,6 +166,24 @@ func TestAnAcquisitionAskedFromAPhoneIsCalledReportedAndGrantedOnce(t *testing.T
 	})
 }
 
+// An acquisition's ask goes with the session it was asked in, as any other (house decision #85).
+func TestAbandoningASessionCancelsAnAcquisitionAsk(t *testing.T) {
+	db := dbtest.Open(t)
+	lib := importLedger(t, db)
+	dbtest.Tx(t, db, func(tx pgx.Tx) {
+		r := newAcquireRoom(t, tx, lib)
+		ask := r.send(r.ana, acquire(r.hero, "wargear.hunting-bow", map[string]any{"push": 1.0})).ID
+		r.send(r.gm, map[string]any{"type": "session.abandon"})
+		if got := r.requestStatus(ask); got != "cancelled" {
+			t.Errorf("after the abandon: got %s", got)
+		}
+		r.refusedWith(r.gm, map[string]any{"type": "request.approve", "id": ask}, "requestAnswered")
+		if call := r.call(r.ana); call != nil {
+			t.Fatalf("no Test is called: %+v", call)
+		}
+	})
+}
+
 // A seat names only entries it reads: for the others the answer is the one a key that is nowhere gets.
 func TestAnItemIsNamedOnlyByASeatThatReadsItsEntry(t *testing.T) {
 	db := dbtest.Open(t)

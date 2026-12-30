@@ -779,6 +779,8 @@
     "unread": "Chưa đọc",
     "gone": "(không còn)",
     "sheetTitle": "[gm] thì thầm với bạn",
+    "closeUnsure": "Máy chủ chưa trả lời rõ, nên [gm] có thể vẫn thấy lời thì thầm này là chưa đọc. Bạn cứ bấm Đóng thêm lần nữa.",
+    "closeAnyway": "Vẫn đóng",
     "fromGm": "Từ [gm]",
     "forName": "Gửi {name}",
     "more": "{count, plural, other {Còn # lời sau lời này}}",
@@ -2680,7 +2682,10 @@
       "text": "Bỏ qua hoặc đổi những gì vừa xảy ra. Không cần giải thích.",
       "dismiss": "Quay lại ván chơi",
       "touchLabel": "Chạm X-Card. Không ai biết ai đã chạm.",
-      "sent": "Cả bàn đã được báo."
+      "sent": "Cả bàn đã được báo.",
+      "already": "Cả bàn đã được báo rồi. Chờ một chút là chạm lại được.",
+      "earlier": "Máy chủ đã nhận lần chạm trước, nên có thể cả bàn đã được báo rồi. Hãy lên tiếng nếu được, hoặc chờ một chút rồi chạm lại.",
+      "unsure": "Máy chủ chưa trả lời rõ: có thể cả bàn đã được báo rồi. Hãy lên tiếng nếu được, hoặc chờ một chút rồi chạm lại."
     },
     "panel": {
       "title": "Ranh giới và màn che",
@@ -2843,6 +2848,7 @@
     "deniedWhy": "Bị từ chối: {amount} {label} của {name}. {reason}",
     "barTitle": "Yêu cầu tiêu",
     "show": "Xem {count, plural, other {# yêu cầu tiêu}}",
+    "hide": "Ẩn {count, plural, other {# yêu cầu tiêu}}",
     "asks": "{name} xin tiêu {amount} {label}.",
     "change": "Đổi",
     "changeAria": "Đổi giá trị {item} của {name} cho phép thử này",

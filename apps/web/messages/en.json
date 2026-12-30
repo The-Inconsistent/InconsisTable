@@ -779,6 +779,8 @@
     "unread": "Not read",
     "gone": "(gone)",
     "sheetTitle": "A whisper from the [gm]",
+    "closeUnsure": "No clear answer from the server, so the [gm] may still see this whisper as unread. It is safe to close it again.",
+    "closeAnyway": "Close anyway",
     "fromGm": "From the [gm]",
     "forName": "To {name}",
     "more": "{count, plural, one {# more after this} other {# more after this}}",
@@ -2680,7 +2682,10 @@
       "text": "Skip or change what just happened. No questions asked.",
       "dismiss": "Back to the game",
       "touchLabel": "Touch the X-Card. Nobody is told who touched it.",
-      "sent": "The table has been told."
+      "sent": "The table has been told.",
+      "already": "The table has already been told. You can touch it again in a moment.",
+      "earlier": "An earlier touch reached the server, so the table may already have been told. Speak up if you can, or wait a moment and touch again.",
+      "unsure": "No clear answer from the server: the table may already have been told. Speak up if you can, or wait a moment and touch again."
     },
     "panel": {
       "title": "Lines and veils",
@@ -2843,6 +2848,7 @@
     "deniedWhy": "Denied: {amount} {label} for {name}. {reason}",
     "barTitle": "Spend requests",
     "show": "See {count, plural, one {# spend request} other {# spend requests}}",
+    "hide": "Hide {count, plural, one {# spend request} other {# spend requests}}",
     "asks": "{name} asks to spend {amount} {label}.",
     "change": "Change",
     "changeAria": "Change what {name}'s {item} reads for this Test",

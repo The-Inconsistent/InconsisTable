@@ -1,4 +1,5 @@
 import type { Codex, CodexEntry, ExitLine } from "@inconsistable/core-schema";
+import type { Ruleset } from "@inconsistable/rules-engine";
 
 import { entryPath } from "../codex/codex.ts";
 import { prepTree } from "../prep/prep.ts";
@@ -145,6 +146,24 @@ export function newPlaceSpots({ entries, here }: { entries: readonly CodexEntry[
   ];
 }
 
+/** Whether AREA shows its FIGHT layer: asked for, or a fight runs and no other layer was picked. */
+const fightAsked = ({
+  asked,
+  fighting,
+  canFight,
+}: {
+  asked: SceneLayer | undefined;
+  fighting: boolean;
+  canFight: boolean;
+}) => canFight && (asked ?? (fighting ? "fight" : undefined)) === "fight";
+
+/** A game without a turn order has no fight to run, so its FIGHT layer has no fight bar. */
+export const lacksTurnOrder = (ruleset: Ruleset | null) => ruleset !== null && ruleset.initiative === undefined;
+
+/** Whether AREA shows the fight bar, which then holds the spend requests in place of the strip under the tabs (#491). */
+export const showsFightBar = ({ ruleset, ...layer }: Parameters<typeof fightAsked>[0] & { ruleset: Ruleset | null }) =>
+  fightAsked(layer) && !lacksTurnOrder(ruleset);
+
 /** The layer the tab shows: the one asked for when it can be, else the fight, or what is happening here. */
 export function areaLayer({
   asked,
@@ -155,5 +174,6 @@ export function areaLayer({
   fighting: boolean;
   canFight: boolean;
 }): SceneLayer {
-  return canFight && (asked ?? (fighting ? "fight" : "area")) === "fight" ? "fight" : "area";
+  if (fightAsked({ asked, fighting, canFight })) return "fight";
+  return "area";
 }

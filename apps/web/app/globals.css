@@ -1770,7 +1770,7 @@ label {
   overflow-wrap: anywhere;
 }
 
-/* ---------- Spend requests: a slip pinned under the tabs while a player waits on the GM ----------
+/* ---------- Spend requests: a slip pinned under the tabs, or in a fight a panel, while a player waits on the GM ----------
    The GM's bar and the phone's notices are strips with a candle-lit edge; the bar rises in when the first slip arrives
    and the notice when an answer lands. Layout never moves under a finger: they sit above the page, not inside it. */
 .request-bar,
@@ -1829,6 +1829,50 @@ label {
   line-height: 1.2;
   text-wrap: balance;
   white-space: normal;
+}
+/* In a fight the requests open here, on a tap, and not under the tabs, where they moved the fight's controls (#491). It
+   hangs from the bar and takes no room of its own; a long list scrolls inside it. */
+.request-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline: 12px;
+  max-width: 34rem;
+  max-height: 60dvh;
+  overflow-y: auto;
+  border: 1px solid var(--brass);
+  border-radius: var(--radius-md);
+  box-shadow: var(--lift-3);
+}
+.request-panel > .request-bar {
+  border-bottom: 0;
+}
+/* The list fills the panel, which clips what overflows: its focus ring is drawn inside it, as a tab's is. */
+.request-panel > .request-bar:focus-visible {
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 6px var(--focus-halo);
+}
+/* Opened by a tap, so it lies over a sheet that was open before it (.bottom-sheet, 10 and 11). Only then: the whole bar
+   is raised with it, and would otherwise cover the head of a drawer (.side-drawer, 9). */
+.gm-shell:has(.bottom-sheet):not(:has(.side-drawer)) .fightbar:has(> .request-panel) {
+  z-index: 12;
+}
+/* Beside a drawer the panel keeps to the room left of it, so its buttons are not under the drawer. */
+.gm-shell:has(.side-drawer) .request-panel {
+  max-width: max(16rem, min(34rem, 100vw - 560px - 24px));
+}
+/* Just moved: a tap now may have been meant for the row that was there. */
+.request-bar[data-moved="true"] :is(.btn, input, select) {
+  pointer-events: none;
+}
+/* Answered or withdrawn: it keeps its room, so no other request moves under a finger. */
+.request-item[inert] {
+  opacity: 0.55;
+}
+.request-item[inert] .request-text {
+  text-decoration: line-through;
+}
+.request-item[inert] :is(.btn, form) {
+  visibility: hidden;
 }
 .request-line {
   justify-content: space-between;
@@ -4887,6 +4931,25 @@ button.chip {
   min-width: 44px;
   min-height: 44px;
   font-weight: 800;
+}
+/* Why a touch did not go through: right under the button, as wide as the header band (or the card held up) it sits in, and
+   out of the flow, so the button stays under the finger for the next try. */
+.xcard-spot {
+  display: block;
+}
+.xcard-refused {
+  display: block; /* on a line of its own, so its resting place is under the button, not beside it */
+  position: absolute;
+  z-index: 1;
+  inset-inline: 16px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 2px solid var(--accent-ink);
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  text-align: center;
 }
 
 /* GUIDED FORM for a ruleset or a pack: a ledger over the JSON. A rail of sections on a desk or tablet (a scrolling strip

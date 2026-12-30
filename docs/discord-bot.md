@@ -4,6 +4,8 @@ One message per pull request, posted by your own bot when the pull request is re
 ready or reopened). The same message then shows changes requested, approved, merged, closed or back to draft. A push
 posts nothing, and editing a message pings nobody. Only reviews from people with write access count.
 
+The messages alone leave the bot shown as offline. To show it online, also [keep it running](#show-the-bot-online).
+
 ## Set it up
 
 1. In Discord's [Developer Portal](https://discord.com/developers/applications), choose **New Application**, then open
@@ -31,6 +33,24 @@ Without the token or the channel, the workflow passes and posts nothing.
 If a run fails with "The channel lists no messages", give the bot **Read Message History** in that channel; without it
 Discord returns an empty list instead of an error, and nothing is posted. If every message in the channel was deleted,
 send any message there. Then run the failed job again.
+
+## Show the bot online
+
+Discord shows a bot online only while a program holds a connection to its gateway, so the GitHub workflow cannot do it.
+`.github/scripts/discord-online.mjs` is that program. It asks for no intents, reads no messages and answers nothing.
+
+On any machine that stays on and can reach Discord, with Node 22 or newer (or Bun) and a copy of that one file:
+
+1. Give it the token from step 1 in the `DISCORD_BOT_TOKEN` environment variable. Use the host's own way of keeping a
+   secret, never a file in the repository or an argument on the command line.
+2. Run `node discord-online.mjs`. `Online` appears, and the bot shows online within a few seconds.
+3. Have the host start it at boot, and start it again if it exits, after a wait of at least two minutes.
+
+It reconnects by itself after a dropped connection, waiting longer after each failure, up to two minutes. It exits with
+an error when Discord refuses the token, so a restart cannot help until the token is fixed. The wait between restarts
+matters because the program counts its own tries only while it runs, and Discord resets the token of a bot that connects
+more than 1000 times in a day. After a **Reset Token**, update both the GitHub secret and the host. Stopping it shows the bot offline
+again, and changes nothing about the pull request messages.
 
 ## Turn off the old webhook
 
@@ -61,4 +81,5 @@ comments** and **Pull request review threads**.
 
 ## Test
 
-`node --test .github/scripts/discord-pr.test.mjs` runs the script against a local stand-in for GitHub and Discord.
+`node --test .github/scripts/discord-pr.test.mjs` runs the script against a local stand-in for GitHub and Discord, and
+`node --test .github/scripts/discord-online.test.mjs` runs the online program against a stand-in connection and clock.

@@ -243,6 +243,7 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
         </nav>
         {!inFight && (
           <RequestBar
+            me={me}
             state={state}
             labels={resourceLabels(view?.ruleset ?? null)}
             ruleset={view?.ruleset ?? null}

@@ -2,7 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 
-import type { LiveState, SpendRequest } from "@inconsistable/core-schema";
+import { canInCampaign, type LiveState, type Me, type SpendRequest } from "@inconsistable/core-schema";
 import { compileRuleset, type Ruleset } from "@inconsistable/rules-engine";
 
 import { RequestItem } from "@/components/gm/request-bar/components/request-item/request-item";
@@ -12,6 +12,7 @@ import { requestRows } from "@/lib/spend-request/spend-request";
 import { costText, inputsText, offersOf, spendOf, type Spent } from "@/lib/spends/spends";
 
 type RequestBarProps = {
+  me: Me;
   state: LiveState;
   /** The resource labels of the pinned ruleset; an id stands in when it is not loaded. */
   labels: ReadonlyMap<string, string>;
@@ -23,9 +24,11 @@ type RequestBarProps = {
 };
 
 // A compact bar under the GM's tabs while players are waiting on a spend: who asks for what, Approve or Deny (a reason
-// is optional). Approving spends through the normal delta path, so Undo takes it back.
-export function RequestBar({ state, labels, ruleset, send, onSpent }: RequestBarProps) {
+// is optional). Approving spends through the normal delta path, so Undo takes it back. A seat that may not answer (a
+// co-GM without `session`, who sees a spend a shared pool pays for, house decision #84) only reads it.
+export function RequestBar({ me, state, labels, ruleset, send, onSpent }: RequestBarProps) {
   const t = useTranslations("spendRequest");
+  const canAnswer = canInCampaign({ ctx: me, perm: "request:resolve" });
   // The rows shown, in the order they came: one that is answered or withdrawn keeps its row, so the next one's Approve
   // does not move under a finger that was meant for it. Only so many are kept; when one more goes and the rest do move,
   // their buttons take no tap for a moment.
@@ -96,6 +99,7 @@ export function RequestBar({ state, labels, ruleset, send, onSpent }: RequestBar
           <RequestItem
             key={q.id}
             request={q}
+            canAnswer={canAnswer}
             name={state.actors.find((a) => a.id === q.actorId)?.name ?? ""}
             label={
               q.acquire

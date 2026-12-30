@@ -135,7 +135,10 @@ Feature: The fight
     Then "Gwen" is at the spend requests
     When "Gwen" presses Escape
     Then the spend requests of "Gwen" are closed and "See 1 spend request" has the focus
-    When "Gwen" taps "See 1 spend request" and nothing moves under her finger
+    When "Gwen" opens the spend requests with the keyboard
+    Then the focus ring of the spend requests of "Gwen" is drawn inside them
+    When "Gwen" presses Escape
+    And "Gwen" taps "See 1 spend request" and nothing moves under her finger
     And "Gwen" taps "Approve Mira spending 1 Spare Vigour" and nothing moves under her finger
     Then "Gwen" has no word of a spend request
     When "Ana" asks to spend a "Spare Vigour" and nothing moves under the finger of "Gwen"

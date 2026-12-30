@@ -521,3 +521,36 @@ When(
     await page.touchscreen.tap(x, y);
   },
 );
+
+// The list fills its panel and the panel clips what overflows, so a ring drawn outside the list is cut off.
+Then("the focus ring of the spend requests of {string} is drawn inside them", async ({ table }, gm: string) => {
+  const bar = table.page(gm).locator(".request-bar");
+  await expect(bar).toBeFocused();
+  // polled: a focus ring settles into place
+  await expect
+    .poll(() =>
+      bar.evaluate((b) => {
+        const s = getComputedStyle(b);
+        return parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth);
+      }),
+    )
+    .toBeLessThanOrEqual(0);
+});
+
+When("{string} opens the {string} table from the fight", async ({ table }, gm: string, title: string) => {
+  const page = table.page(gm);
+  await page.getByRole("button", { name: new RegExp(`^${title}`) }).click();
+  await page
+    .getByRole("dialog", { name: title })
+    .getByRole("button", { name: /^Close/ })
+    .click({ trial: true });
+});
+
+Then("the head of the {string} drawer of {string} is not covered", async ({ table }, title: string, gm: string) => {
+  const drawer = table.page(gm).getByRole("dialog", { name: title });
+  await drawer.getByRole("heading", { name: title }).click({ trial: true });
+});
+
+When("{string} opens the spend requests with the keyboard", async ({ table }, gm: string) => {
+  await table.page(gm).keyboard.press("Enter");
+});

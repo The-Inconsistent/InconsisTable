@@ -188,7 +188,14 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent }: Track
           requests={{
             count: state.requests.length,
             list: (
-              <RequestBar state={state} labels={resourceLabels(rules)} ruleset={rules} send={send} onSpent={onSpent} />
+              <RequestBar
+                me={me}
+                state={state}
+                labels={resourceLabels(rules)}
+                ruleset={rules}
+                send={send}
+                onSpent={onSpent}
+              />
             ),
           }}
           sides={sides ?? undefined}

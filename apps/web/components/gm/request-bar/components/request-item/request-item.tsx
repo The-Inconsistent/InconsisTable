@@ -12,6 +12,8 @@ import type { Spent } from "@/lib/spends/spends";
 
 type RequestItemProps = {
   request: SpendRequest;
+  /** This seat holds `request:resolve`; without it the row is only read. */
+  canAnswer: boolean;
   /** The character who asks, and what for, in the ruleset's words. */
   name: string;
   label: string;
@@ -26,10 +28,11 @@ type RequestItemProps = {
   onSpent: (spent: Spent) => void;
 };
 
-// One waiting request: who asks for what, Approve or Deny (a reason is optional), and CHANGE on an acquisition. Each row
-// holds its own open form, so opening one never folds another above it.
+// One waiting request: who asks for what and, for a seat that may answer, Approve or Deny (a reason is optional) and
+// CHANGE on an acquisition. Each row holds its own open form, so opening one never folds another above it.
 export function RequestItem({
   request: q,
+  canAnswer,
   name,
   label,
   host,
@@ -97,35 +100,37 @@ export function RequestItem({
           <strong>{asks}</strong>
           {q.note && <span className="dim"> {q.note}</span>}
         </span>
-        <span className="row">
-          <button
-            className="btn sm primary"
-            aria-label={spent ? t("spendApproveAria", values) : t("approveAria", values)}
-            onClick={handleApprove}
-          >
-            {t("approve")}
-          </button>
-          {q.acquire && ruleset && (
+        {canAnswer && (
+          <span className="row">
+            <button
+              className="btn sm primary"
+              aria-label={spent ? t("spendApproveAria", values) : t("approveAria", values)}
+              onClick={handleApprove}
+            >
+              {t("approve")}
+            </button>
+            {q.acquire && ruleset && (
+              <button
+                className="btn sm"
+                aria-label={t("changeAria", { name, item: q.acquire.name })}
+                aria-expanded={changing}
+                onClick={handleChanging}
+              >
+                {t("change")}
+              </button>
+            )}
             <button
               className="btn sm"
-              aria-label={t("changeAria", { name, item: q.acquire.name })}
-              aria-expanded={changing}
-              onClick={handleChanging}
+              aria-label={spent ? t("spendDenyAria", values) : t("denyAria", values)}
+              aria-expanded={denying}
+              onClick={() => setDenying(!denying)}
             >
-              {t("change")}
+              {t("deny")}
             </button>
-          )}
-          <button
-            className="btn sm"
-            aria-label={spent ? t("spendDenyAria", values) : t("denyAria", values)}
-            aria-expanded={denying}
-            onClick={() => setDenying(!denying)}
-          >
-            {t("deny")}
-          </button>
-        </span>
+          </span>
+        )}
       </div>
-      {changing && q.acquire && ruleset && (
+      {canAnswer && changing && q.acquire && ruleset && (
         <form className="stack" onSubmit={handleApproveChanged}>
           <p className="small dim">{t("changeHint")}</p>
           {changeFields({ ruleset, type: q.acquire.type }).map((f) => (
@@ -160,7 +165,7 @@ export function RequestItem({
           </button>
         </form>
       )}
-      {denying && (
+      {canAnswer && denying && (
         <form className="row" onSubmit={handleDeny}>
           <label htmlFor={id}>{t("reason")}</label>
           <input id={id} value={reason} maxLength={REQUEST_NOTE_MAX} onChange={(e) => setReason(e.target.value)} />

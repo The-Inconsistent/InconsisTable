@@ -28,7 +28,12 @@ const WORDS = {
   ...SAMPLE_WORDS,
   game: { title: "Words", players: { min: 1, max: 6 }, modes: ["gm", "gmless"], cite: "Sample p.1" },
 };
-export const SAMPLES = { d20: SAMPLE_D20, pool: SAMPLE_POOL, harm: HARM_FIGHT, words: WORDS };
+// The d20 sample with a spend a shared pool pays for: asking for it reaches every seat that sees the pool.
+const SHARED = {
+  ...SAMPLE_D20,
+  spends: [{ id: "rally", label: "Rally", cite: "Sample p.7", cost: [{ pool: "luck", amount: "1" }] }],
+};
+export const SAMPLES = { d20: SAMPLE_D20, pool: SAMPLE_POOL, harm: HARM_FIGHT, words: WORDS, shared: SHARED };
 export type Sample = keyof typeof SAMPLES;
 
 // The device a person holds at the table: the GM's tablet, a player's phone, the TV that shows the table.

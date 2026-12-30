@@ -1442,6 +1442,7 @@
       "title": "The [gm]'s override",
       "value": "{label} set to",
       "hint": "Blank: the worked-out number returns.",
+      "whole": "Type a whole number, or leave the box blank.",
       "set": "Set",
       "clear": "Clear"
     },
@@ -3370,6 +3371,8 @@
     },
     "issues": {
       "label": "What this step still needs",
+      "elsewhere": "This [character] can't be saved until the [gm] settles these:",
+      "elsewhereLabel": "What the [gm] has to settle",
       "todo": "To do",
       "fix": "Fix",
       "gm": "[gm]",

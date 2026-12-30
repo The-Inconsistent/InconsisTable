@@ -11,6 +11,7 @@ import { CallForm } from "@/components/gm/tests/components/call-form/call-form";
 import { ResourceRow } from "@/components/ui/resource-row/resource-row";
 import type { Send } from "@/hooks/use-table/use-table";
 import { harmPadOf } from "@/lib/harm/harm";
+import { conditionsOf } from "@/lib/party-card/party-card";
 import { rangeOf, restsOf, shownResource, stepAction, stepsOf } from "@/lib/sheet/sheet";
 
 import { Objectives } from "../objectives/objectives";
@@ -37,7 +38,7 @@ export function StatusTab({ actor, ruleset, compiled, state, send, act, gm, may,
   const tRest = useTranslations("rest");
   const characters = state.actors.filter((a) => a.kind === "pc").length;
   const resources = ruleset.resources.filter((r) => actor.resources[r.id] !== undefined);
-  const held = actor.conditions.flatMap((id) => ruleset.conditions.find((c) => c.id === id) ?? []);
+  const held = conditionsOf({ ruleset, actor });
   const addable = ruleset.conditions.filter((c) => !actor.conditions.includes(c.id));
   const rests = gm ? restsOf(ruleset) : [];
   const rangeFor = (resource: string) =>

@@ -1442,6 +1442,7 @@
       "title": "[gm] ghi đè",
       "value": "Đặt {label} thành",
       "hint": "Để trống: con số tính được quay lại.",
+      "whole": "Nhập số nguyên, hoặc để trống ô này.",
       "set": "Đặt",
       "clear": "Xoá"
     },
@@ -3370,6 +3371,8 @@
     },
     "issues": {
       "label": "Bước này còn cần",
+      "elsewhere": "Chưa lưu được [character] này cho đến khi [gm] xử lý những điều sau:",
+      "elsewhereLabel": "Những điều [gm] phải xử lý",
       "todo": "Cần làm",
       "fix": "Sửa",
       "gm": "[gm]",

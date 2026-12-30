@@ -15,6 +15,7 @@ import {
   playerEntryOf,
   playOf,
   roomBudget,
+  roomHomebrew,
   roomTier,
   sheetLinesOf,
   startingBuild,
@@ -136,6 +137,20 @@ test("the room's starting XP budget is a whole number above 0 in the field the b
   } as typeof budgeted;
   assert.equal(roomBudget({ ruleset: defaulted, campaign: {} }), 50);
   assert.equal(roomBudget({ ruleset: ledger, campaign: { budget: 50 } }), undefined); // the ruleset names none
+});
+
+test("unofficial sources are let in unless the room's field says no (house decision #246)", () => {
+  const field = (value: boolean) =>
+    ({
+      ...ledger,
+      build: { ...ledger.build!, homebrew: "homebrew" },
+      campaignFields: { homebrew: { type: "bool", label: "Homebrew", default: value, cite: "x" } },
+    }) as typeof ledger;
+  assert.equal(roomHomebrew({ ruleset: ledger, campaign: { homebrew: false } }), true); // the ruleset names none
+  assert.equal(roomHomebrew({ ruleset: field(true), campaign: {} }), true);
+  assert.equal(roomHomebrew({ ruleset: field(true), campaign: { homebrew: false } }), false);
+  assert.equal(roomHomebrew({ ruleset: field(false), campaign: {} }), false);
+  assert.equal(roomHomebrew({ ruleset: field(false), campaign: { homebrew: true } }), true);
 });
 
 test("a new build takes the room's budget; a stored one keeps its own", () => {

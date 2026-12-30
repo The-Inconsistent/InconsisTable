@@ -171,6 +171,19 @@ export function issuesByStep(r: ResolvedBuild | null): Record<BuildStep, StepIss
   return out;
 }
 
+// What the build owes on steps this seat does not have: a player whose character is in play has no creation steps left,
+// so nothing else on the page would say why the save waits (house decision #246 makes that ordinary).
+export function owedElsewhere({
+  resolved,
+  steps,
+}: {
+  resolved: ResolvedBuild | null;
+  steps: readonly BuildStep[];
+}): Pick<StepIssues, "pending" | "problems"> {
+  const elsewhere = (x: { step: BuildStep }) => !steps.includes(x.step);
+  return { pending: resolved?.pending.filter(elsewhere) ?? [], problems: resolved?.problems.filter(elsewhere) ?? [] };
+}
+
 // ── the ledger ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export type LedgerGroup = { step: BuildStep; rows: LedgerRow[]; xp: number };
@@ -345,11 +358,16 @@ export function factionOffers({
       params.vocabulary.backgroundRows.some((row) => rowsOf(t, row).length > 0) &&
       offered({ params, catalogue, source: t.source, taken: build.background?.tableId === t.id }),
   );
-  const groups = catalogue.creation["option-groups"].filter(
-    (g) =>
-      owns(g.owner) &&
-      offered({ params, catalogue, source: g.source, taken: (build.options ?? []).some((o) => o.groupId === g.id) }),
-  );
+  const groups = catalogue.creation["option-groups"].flatMap((g) => {
+    if (!owns(g.owner)) return [];
+    const taken = (build.options ?? []).filter((o) => o.groupId === g.id);
+    if (!offered({ params, catalogue, source: g.source, taken: taken.length > 0 })) return [];
+    // An option may name a source of its own: a homebrew one kept in an official group.
+    const options = g.options.filter((o) =>
+      offered({ params, catalogue, source: o.source ?? g.source, taken: taken.some((x) => x.name === o.name) }),
+    );
+    return options.length > 0 ? [{ ...g, options }] : [];
+  });
   return { placeholders, tables, groups };
 }
 
@@ -700,7 +718,8 @@ export function languageRows({
   resolved: ResolvedBuild;
 }) {
   const keywords = new Set(resolved.sheet.keywords);
-  const qualifies = (l: { keywords: readonly string[] }) => l.keywords.some((k) => keywords.has(k));
+  const qualifies = (l: { source: string; keywords: readonly string[] }) =>
+    offered({ params, catalogue, source: l.source }) && l.keywords.some((k) => keywords.has(k));
   const owed = resolved.pending.find((p) => p.path === "languages")?.choose ?? 0;
   const picks = build.languages?.picks ?? [];
   // the engine's allowance is the picks plus what is owed; past the keywords' own it comes from a grant

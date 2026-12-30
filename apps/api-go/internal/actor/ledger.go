@@ -222,6 +222,10 @@ func SaveBuild(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action, catalog
 	if err != nil {
 		return cs.Result{}, err
 	}
+	// The room may keep the builder to the official sources (house decision #246).
+	if field := rules.Ruleset.Build.Homebrew; field != nil {
+		cat.Homebrew = campaign[*field] != false
+	}
 	resolved, err := ledger.Resolve(rules.Build.Params, cat, build, play)
 	if err != nil {
 		return cs.Result{}, cs.Fail("buildInvalid", cs.Params{"detail": cut(err.Error())})

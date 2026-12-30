@@ -93,6 +93,7 @@ export function Prep({
   const [error, setError] = useState<string | null>(null);
   const entries = useMemo(() => codex?.entries ?? [], [codex]);
   const tree = useMemo(() => prepTree(entries), [entries]);
+  const titles = useMemo(() => new Map(entries.map((e) => [e.id, e.title])), [entries]);
   const opened = entries.find((e) => e.id === openId && holdsPrep(e)) ?? null;
   const isPlace = opened?.kind === "location";
   const { here } = whereabouts(codex);
@@ -173,7 +174,7 @@ export function Prep({
   const places = treeRows(entries.filter((e) => e.kind === "location")).map((r) => r.entry);
   const adventureList = tree.adventures.map((a) => a.adventure);
   const board = (scenes: readonly CodexEntry[]) => {
-    const props = { scenes, entries, ruleset, secrets, onOpen: handleFlip };
+    const props = { scenes, entries, titles, ruleset, secrets, onOpen: handleFlip };
     return reordering ? (
       <SceneBoard {...props} onStep={handleStep} />
     ) : (
@@ -311,7 +312,14 @@ export function Prep({
                     </select>
                   )}
                   <button className="btn primary">{t("create")}</button>
-                  <button type="button" className="btn" onClick={() => setSceneFor(null)}>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                      setSceneAt("");
+                      setSceneFor(null);
+                    }}
+                  >
                     {t("cancel")}
                   </button>
                 </form>
@@ -350,6 +358,7 @@ export function Prep({
             hereId={here?.id ?? null}
             ruleset={ruleset}
             secrets={secrets}
+            reordering={reordering}
             act={act}
             onOpen={handleFlip}
           />

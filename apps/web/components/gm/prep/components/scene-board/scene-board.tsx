@@ -11,6 +11,7 @@ type SceneBoardProps = {
   /** One adventure's scenes, in the order they are listed (or the scenes outside any adventure). */
   scenes: readonly CodexEntry[];
   entries: readonly CodexEntry[];
+  titles: ReadonlyMap<string, string>;
   ruleset: Ruleset | null;
   /** The seat holds `codex:read_secret`: only then do `gm` fields count as fixes. */
   secrets: boolean;
@@ -22,13 +23,21 @@ type SceneBoardProps = {
 
 // REORDER: the scenes of one adventure as one list, numbered, each with its arrows. The order is only how they are listed:
 // they are played in any (house decision #250).
-export function SceneBoard({ scenes, entries, ruleset, secrets, onOpen, onStep }: SceneBoardProps) {
+export function SceneBoard({ scenes, entries, titles, ruleset, secrets, onOpen, onStep }: SceneBoardProps) {
   const t = useTranslations("prep.board");
   return (
     <ol className="scene-board">
       {scenes.map((s, i) => (
         <li key={s.id} className="scene-card">
-          <SceneCard scene={s} entries={entries} ruleset={ruleset} secrets={secrets} number={i + 1} onOpen={onOpen} />
+          <SceneCard
+            scene={s}
+            entries={entries}
+            titles={titles}
+            ruleset={ruleset}
+            secrets={secrets}
+            number={i + 1}
+            onOpen={onOpen}
+          />
           <span className="row">
             <button
               className="btn sm"

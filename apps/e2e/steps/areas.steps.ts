@@ -301,3 +301,13 @@ Then(
     await expect(box.getByRole("button", { name: new RegExp(`^${scene}`) })).toBeVisible();
   },
 );
+
+Then(
+  "{string} still finds the place {string} while she reorders the scenes",
+  async ({ table }, gm: string, place: string) => {
+    const page = table.page(gm);
+    await page.getByRole("button", { name: "Reorder", exact: true }).click();
+    const places = page.getByRole("region", { name: "Areas", exact: true });
+    await expect(places.getByRole("button", { name: new RegExp(place) })).toBeVisible();
+  },
+);

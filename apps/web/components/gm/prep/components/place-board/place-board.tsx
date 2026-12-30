@@ -16,6 +16,8 @@ type PlaceBoardProps = {
   ruleset: Ruleset | null;
   /** The seat holds `codex:read_secret`: only then do `gm` fields count as fixes. */
   secrets: boolean;
+  /** The board above lists scenes only, so every place is listed here. */
+  reordering: boolean;
   act: (a: ActionInput) => Promise<ActionResult>;
   /** A card, or a place just made: opens its page. */
   onOpen: (placeId: string) => void;
@@ -23,12 +25,12 @@ type PlaceBoardProps = {
 
 // The places no scene happens at, and nothing inside them either, as cards in the order of the tree, each naming what it
 // is in, and a field that makes a new one (house decisions #248, #250). The others are on the board above. Where a place sits is changed in CODEX.
-export function PlaceBoard({ entries, hereId, ruleset, secrets, act, onOpen }: PlaceBoardProps) {
+export function PlaceBoard({ entries, hereId, ruleset, secrets, reordering, act, onOpen }: PlaceBoardProps) {
   const t = useTranslations("prep.places");
   const tBoard = useTranslations("prep.board");
   const [name, setName] = useState("");
   const all = entries.filter((e) => e.kind === "location");
-  const drawn = drawnPlaces(entries);
+  const drawn = reordering ? new Set<string>() : drawnPlaces(entries);
   const places = treeRows(all)
     .map((r) => r.entry)
     .filter((p) => !drawn.has(p.id));

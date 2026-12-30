@@ -10,6 +10,8 @@ import { EMPTY_PREP } from "@/lib/scene-prep/scene-prep";
 export type SceneCardProps = {
   scene: CodexEntry;
   entries: readonly CodexEntry[];
+  /** The entries' titles by id, for where the exits lead. */
+  titles: ReadonlyMap<string, string>;
   ruleset: Ruleset | null;
   /** The seat holds `codex:read_secret`: only then do `gm` fields count as fixes. */
   secrets: boolean;
@@ -21,7 +23,7 @@ export type SceneCardProps = {
 
 // A scene on PREP's board: its title, where it stands, whether it is ready for the table, a tagline, and where its exits
 // lead (house decisions #107, #235). Words carry every state, never colour alone.
-export function SceneCard({ scene, entries, ruleset, secrets, number, onOpen }: SceneCardProps) {
+export function SceneCard({ scene, entries, titles, ruleset, secrets, number, onOpen }: SceneCardProps) {
   const t = useTranslations("prep.board");
   const tCodex = useTranslations("codex");
   const fixes = sceneFixes({ ruleset, scene, entries, secrets }).length;
@@ -38,7 +40,7 @@ export function SceneCard({ scene, entries, ruleset, secrets, number, onOpen }: 
       </span>
       {tagline && <span className="small dim scene-tagline">{tagline}</span>}
       {(scene.prep ?? EMPTY_PREP).exits.map((x) => {
-        const to = entries.find((e) => e.id === x.sceneId)?.title;
+        const to = titles.get(x.sceneId);
         return (
           <span key={x.id} className="small scene-to" title={x.label} data-exit={to === undefined ? "nowhere" : ""}>
             {to === undefined ? t("nowhere", { label: x.label }) : t("exit", { scene: to })}

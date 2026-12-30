@@ -125,7 +125,7 @@ export const ScenePrep = z
   }, "Two lines share an id")
   .refine(
     (p) => new TextEncoder().encode(JSON.stringify(p)).length <= MAX_PREP_BYTES,
-    "The scene's prepared lines are over 32 KB",
+    "The prepared lines are over 32 KB",
   );
 export type ScenePrep = z.infer<typeof ScenePrep>;
 export type PrepLine = ScenePrep[PrepKind][number];

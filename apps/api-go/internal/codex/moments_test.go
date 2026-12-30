@@ -169,7 +169,7 @@ func TestABeginAndItsArrivalAreOneStep(t *testing.T) {
 
 func TestAFinishedSceneLeavesTheArrivalToTakeBack(t *testing.T) {
 	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
-		m, gate, _, atGate, atMill, follows := newMoments(t, tx)
+		m, gate, mill, atGate, atMill, follows := newMoments(t, tx)
 		finish := func(id string) {
 			run(t, tx, m.room, Save, cs.Action{"type": "codex.save", "kind": "scene", "id": id, "status": "done"})
 		}
@@ -185,6 +185,18 @@ func TestAFinishedSceneLeavesTheArrivalToTakeBack(t *testing.T) {
 		run(t, tx, m.room, Save, cs.Action{"type": "codex.save", "kind": "scene", "id": follows, "status": "active"})
 		m.takeBack()
 		m.want("one scene is played at a time", gate, "waiting", "done", "active")
+
+		// Nor when it was finished meanwhile, whichever step left it waiting.
+		begin(t, tx, m.room, atGate)
+		run(t, tx, m.room, Enter, enter(mill, false))
+		finish(atGate)
+		m.takeBack()
+		m.want("finished stays finished", gate, "done", "done", "waiting")
+		begin(t, tx, m.room, follows)
+		begin(t, tx, m.room, atGate)
+		finish(follows)
+		m.takeBack()
+		m.want("finished stays finished", gate, "done", "done", "done")
 	})
 }
 

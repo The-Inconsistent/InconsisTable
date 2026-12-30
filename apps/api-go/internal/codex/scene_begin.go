@@ -15,9 +15,10 @@ import (
 // the one tap the GM's prepared reveals ride on, recorded in scene_begin so it can be taken back. A scene that happens
 // somewhere else takes the party there in the same step (house decision #250).
 
-// Begin is scene.begin: the party goes to the scene's place when it is at none of them (area.enter, with `show`), the scene being played waits (house decision #250), this one becomes active, then each of its prepared reveal
-// lines is sent as the codex.reveal a tap on it sends. A line that is refused (its entry gone, no codex:reveal) is
-// skipped and named in the answer; it does not fail the begin. The answer's id is the begin's.
+// Begin is scene.begin: the party goes to the scene's place when it is at none of them (area.enter, with `show`), the
+// scene being played waits (house decision #250), this one becomes active, then each of its prepared reveal lines is sent
+// as the codex.reveal a tap on it sends. A line that is refused (its entry gone, no codex:reveal) is skipped and named in
+// the answer; it does not fail the begin. The answer's id is the begin's.
 func Begin(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
 	cid, sceneID := c.CampaignID, a.Str("sceneId")
 	var kind, title, status string
@@ -109,8 +110,8 @@ func beginPlace(ctx context.Context, tx core.Conn, campaignID, sceneID string, a
 
 // UndoBegin is scene.undoBegin: only the latest begin of the scene being played, and not
 // once the party has gone on, when that arrival is what is taken back.
-// The begun scene goes back to the status it had, the scene it replaced is active again (none, if there was none or it
-// is gone), and the entries the begin itself revealed are sealed again; one revealed before it stays revealed. An arrival
+// The begun scene goes back to the status it had, the scene it left waiting is active again (none, if there was none,
+// or it is gone or finished by now), and the entries the begin itself revealed are sealed again; one revealed before it stays revealed. An arrival
 // the begin made is taken back with it.
 func UndoBegin(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
 	cid := c.CampaignID
@@ -139,7 +140,7 @@ func UndoBegin(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Res
 		return cs.Result{}, err
 	}
 	if before != nil {
-		if _, err := tx.Exec(ctx, `UPDATE codex_entry SET status = 'active' WHERE id = $1`, *before); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE codex_entry SET status = 'active' WHERE id = $1 AND status = 'waiting'`, *before); err != nil {
 			return cs.Result{}, err
 		}
 	}

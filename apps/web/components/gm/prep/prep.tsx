@@ -138,6 +138,7 @@ export function Prep({
     if (!moved.ok) return;
     if (sceneAt && !(await act({ type: "codex.link", id: made.id, targetId: sceneAt })).ok) return;
     setNewScene("");
+    setSceneAt("");
     setSceneFor(null);
     handleFlip(made.id);
   };

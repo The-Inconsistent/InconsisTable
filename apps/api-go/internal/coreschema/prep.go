@@ -105,7 +105,7 @@ var ScenePrep = schema.Refined(
 	),
 	// JSON.stringify's UTF-8 length; key order does not change it, so canonical JSON measures the same.
 	func(v any) bool { return len(engine.CanonicalJSON(v)) <= MaxPrepBytes },
-	"The scene's prepared lines are over 32 KB",
+	"The prepared lines are over 32 KB",
 )
 
 // MaxPickedRows caps the rows one pick line holds (core-schema MAX_PICKED_ROWS).

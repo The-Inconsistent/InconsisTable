@@ -88,15 +88,18 @@ export function Scene({
   const act = async (a: ActionInput) => {
     const r = await send(a);
     setError(r.ok ? null : r.error);
-    if (r.ok && ["area.enter", "area.make", "scene.begin"].includes(a.type))
+    if (r.ok && ["area.enter", "area.make", "scene.begin"].includes(a.type)) {
+      setFinished(null);
       onNav({ layer: "area", preview: undefined });
+    }
+    if (r.ok && a.type === "area.undoEnter") setFinished(null);
     if (r.ok && a.type === "codex.save" && a.status === "done") setFinished(a.id ?? null);
     // A layer pinned by the lines above would hide the fight just started (house decision #106).
     if (r.ok && a.type === "encounter.start") onNav({ layer: undefined });
     return r;
   };
 
-  // FINISHED is taken back from the line that says so, until another scene is played.
+  // FINISHED is taken back from the line that says so, until the GM goes on.
   const over = playing ? undefined : entries.find((e) => e.id === finished && e.status === "done");
 
   return (

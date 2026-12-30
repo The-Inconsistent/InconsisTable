@@ -27,6 +27,20 @@ Feature: Rulesets, packs and game modules
     Then "Gwen" is told to fix "resources[0].cite"
     And the server keeps no ruleset for "Gwen"
 
+  Scenario: A file the form cannot open is explained
+    Given "Gwen" has an empty library
+    When "Gwen" opens her library on a tablet
+    And "Gwen" opens the JSON of a new ruleset
+    And "Gwen" opens the sample d20 ruleset file in the form
+    And "Gwen" opens a file over 5 MB in the form
+    Then "Gwen" is told the file is over 5 MB
+    And "Gwen" can still save the sample d20 ruleset
+    When "Gwen" opens a file that cannot be read in the form
+    Then "Gwen" is told the file could not be read
+    And "Gwen" can still save the sample d20 ruleset
+    When "Gwen" opens the sample d20 ruleset file in the form
+    Then "Gwen" is told nothing about the file
+
   Scenario: A game module file opens a room with all its parts
     Given "Gwen" has an empty library
     When "Gwen" opens her library on a tablet

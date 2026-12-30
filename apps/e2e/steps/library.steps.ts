@@ -17,6 +17,13 @@ async function importFile(page: Page, name: string, doc: unknown) {
   await page.getByRole("button", { name: "Import", exact: true }).click();
 }
 
+// OPEN A JSON FILE in the guided form, with the file the browser's own chooser gives it.
+async function openInForm(page: Page, name: string, buffer: Buffer) {
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Open a JSON file" }).click();
+  await (await chooser).setFiles({ name, mimeType: "application/json", buffer });
+}
+
 const rulesetsOf = async (cookie: string) =>
   (await call({ method: "GET", path: "/rulesets", cookie })) as unknown as Ruleset[];
 
@@ -136,3 +143,50 @@ Then(
     ]);
   },
 );
+
+When("{string} opens the JSON of a new ruleset", async ({ table }, name: string) => {
+  const page = table.page(name);
+  await page.getByRole("button", { name: "New ruleset" }).click();
+  await page.getByRole("tab", { name: "JSON" }).click();
+});
+
+When("{string} opens a file over 5 MB in the form", async ({ table }, name: string) => {
+  await openInForm(table.page(name), "too-big.json", Buffer.alloc(5 * 1024 * 1024 + 1, " "));
+});
+
+// A file the device can no longer read (moved, or its permission gone) is one whose text() rejects.
+When("{string} opens a file that cannot be read in the form", async ({ table }, name: string) => {
+  const page = table.page(name);
+  await page.evaluate(() => {
+    const read = File.prototype.text;
+    File.prototype.text = function () {
+      File.prototype.text = read;
+      return Promise.reject(new DOMException("gone", "NotReadableError"));
+    };
+  });
+  await openInForm(page, "gone.json", Buffer.from("{}"));
+});
+
+When("{string} opens the sample d20 ruleset file in the form", async ({ table }, name: string) => {
+  await openInForm(table.page(name), "sample-d20.json", Buffer.from(JSON.stringify(SAMPLE_D20)));
+});
+
+const fileAlert = (page: Page) => page.locator("#manifest-form").getByRole("alert");
+
+Then("{string} is told the file is over 5 MB", async ({ table }, name: string) => {
+  await expect(fileAlert(table.page(name))).toHaveText("That file is over 5 MB. Split the pack into two.");
+});
+
+Then("{string} is told the file could not be read", async ({ table }, name: string) => {
+  await expect(fileAlert(table.page(name))).toHaveText("Couldn't read that file.");
+});
+
+Then("{string} can still save the sample d20 ruleset", async ({ table }, name: string) => {
+  const page = table.page(name);
+  await expect(page.getByLabel("The whole document (JSON)")).toHaveValue(new RegExp(SAMPLE_D20.id));
+  await expect(page.locator("#manifest-form").getByRole("button", { name: "Save" })).toBeEnabled();
+});
+
+Then("{string} is told nothing about the file", async ({ table }, name: string) => {
+  await expect(fileAlert(table.page(name))).toHaveCount(0);
+});

@@ -71,13 +71,16 @@ function JsonTab({
   onBad: (bad: boolean) => void;
 }) {
   const t = useTranslations("manifestForm");
+  const tImport = useTranslations("importPanel");
   const picker = useRef<HTMLInputElement>(null);
+  const [fileError, setFileError] = useState<"tooBig" | "readFailed" | null>(null);
   const serial = serialize(doc);
   const [draft, setDraft] = useState({ text: serial, applied: serial, error: false });
   // The document changed from a section: show it.
   if (draft.applied !== serial) setDraft({ text: serial, applied: serial, error: false });
 
   const apply = (text: string) => {
+    setFileError(null);
     try {
       const parsed: unknown = JSON.parse(text);
       const shape = kindOf(parsed);
@@ -91,15 +94,16 @@ function JsonTab({
       onBad(true);
     }
   };
-  // FILE: opens an existing document in the form.
+  // FILE: opens an existing document in the form. A file it cannot open leaves the document as it was, and says why.
   const handleFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (!file || file.size > MAX_UPLOAD_BYTES) return;
+    if (!file) return;
+    if (file.size > MAX_UPLOAD_BYTES) return setFileError("tooBig");
     try {
       apply(await file.text());
     } catch {
-      onBad(true);
+      setFileError("readFailed");
     }
   };
   return (
@@ -110,6 +114,11 @@ function JsonTab({
         </button>
         <input ref={picker} type="file" accept=".json,application/json" hidden onChange={handleFile} />
       </div>
+      {fileError && (
+        <p className="mf-warn" role="alert">
+          {tImport(fileError)}
+        </p>
+      )}
       <label className="mf-field">
         <span>{t("jsonLabel")}</span>
         <textarea

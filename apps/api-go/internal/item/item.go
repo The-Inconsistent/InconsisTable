@@ -160,6 +160,15 @@ func num(n *int) any {
 	return float64(*n)
 }
 
+// quantity is how many of a counted item the row is: one when it holds none, as a row written before a new ruleset
+// version made its kind counted does (issue #426).
+func quantity(x actor.ItemRow) int {
+	if x.Quantity == nil {
+		return 1
+	}
+	return *x.Quantity
+}
+
 // add writes a new item for b at the end of its list.
 func (r *room) add(b *actor.Built, fields map[string]any) {
 	ordinal := 0
@@ -378,16 +387,16 @@ func Add(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, e
 		}
 		fields["entryType"], fields["entryKey"], fields["name"], label, key = kind.Entry, entry, "", s.Name, &entry
 	}
-	quantity, _ := a["quantity"].(float64)
+	n, _ := a["quantity"].(float64)
 	if kind.Counted() {
 		for _, x := range b.Items {
 			same := x.Kind == kind.ID && ((key != nil && x.EntryKey != nil && *x.EntryKey == *key) || (key == nil && x.EntryKey == nil && x.Name == name))
 			if same {
-				r.set(x.ID, value(b.Row.ID, x, map[string]any{"quantity": float64(min(MaxQuantity, *x.Quantity+int(quantity)))}))
+				r.set(x.ID, value(b.Row.ID, x, map[string]any{"quantity": float64(min(MaxQuantity, quantity(x)+int(n)))}))
 				return r.write()
 			}
 		}
-		fields["quantity"] = quantity
+		fields["quantity"] = n
 	}
 	if err := canHold(b, kind, key, label); err != nil {
 		return cs.Result{}, err
@@ -666,14 +675,14 @@ func Adjust(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result
 		return cs.Result{}, err
 	}
 	kind := r.items.Kind(x.Kind)
-	if kind == nil || !kind.Counted() || x.Quantity == nil {
+	if kind == nil || !kind.Counted() {
 		return cs.Result{}, cs.Fail("itemNotCounted", cs.Params{"item": x.Label()})
 	}
 	by, _ := a["by"].(float64)
 	if !view.ActorGmSide(c, b.Row.Kind) && (by > 0 || kind.Spend == nil || !*kind.Spend) {
 		return cs.Result{}, cs.Fail("itemOnlySpend", cs.Params{"item": x.Label()})
 	}
-	left := *x.Quantity + int(by)
+	left := quantity(x) + int(by)
 	if left <= 0 {
 		r.remove(b, x)
 	} else {
@@ -714,7 +723,7 @@ func Given(b *actor.Built, kind *engine.ItemKind, keys []string) ([]engine.Delta
 		if line != nil && kind.Counted() {
 			made[key] = len(out)
 			out = append(out, engine.Delta{Target: engine.DeltaTarget{Item: line.ID}, Kind: "set",
-				Value: value(b.Row.ID, *line, map[string]any{"quantity": float64(min(MaxQuantity, *line.Quantity+1))})})
+				Value: value(b.Row.ID, *line, map[string]any{"quantity": float64(min(MaxQuantity, quantity(*line)+1))})})
 			continue
 		}
 		if line != nil && kind.Unique != nil && *kind.Unique {

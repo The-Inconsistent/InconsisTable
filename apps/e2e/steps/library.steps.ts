@@ -3,7 +3,7 @@ import { call } from "../../smoke/scripts/client.ts";
 import { SAMPLE_D20 } from "../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 import { SAMPLE_MODULE } from "../../../packages/rules-engine/src/fixtures/sample-module.ts";
 import { SAMPLE_PACK } from "../../../packages/rules-engine/src/fixtures/sample-pack.ts";
-import { Given, Then, When } from "./table.ts";
+import { Given, SAMPLES, Then, When } from "./table.ts";
 
 // Steps for the library page (`/library`): importing rulesets, packs and game modules as files.
 
@@ -26,6 +26,10 @@ Given("{string} has an empty library", async ({ table }, name: string) => {
 
 Given("{string} keeps the sample d20 ruleset in her/his/their library", async ({ table }, name: string) => {
   await call({ method: "POST", path: "/rulesets", body: SAMPLE_D20, cookie: (await table.person(name)).cookie });
+});
+
+Given("{string} keeps the sample words ruleset in her/his/their library", async ({ table }, name: string) => {
+  await call({ method: "POST", path: "/rulesets", body: SAMPLES.words, cookie: (await table.person(name)).cookie });
 });
 
 When("{string} opens her/his/their library on a tablet", async ({ table }, name: string) => {

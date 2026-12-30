@@ -113,6 +113,7 @@ export function PlayScene({
             scene={scene}
             entries={entries}
             world={world}
+            names={names}
             sender={sender}
             act={act}
             canReveal={canInCampaign({ ctx: me, perm: "codex:reveal" })}

@@ -1170,11 +1170,12 @@
       "title": "In this [scene]",
       "titleArea": "Here now",
       "empty": "Nothing is linked to this [scene]. Link people, places and [handout*] in Prep.",
-      "emptyArea": "Nothing is linked to this [area] yet. Link who and what is always here in Prep.",
+      "emptyArea": "Nobody and nothing is here yet.",
       "open": "Open {name} in [Codex]",
       "fight": "Prepared [fight]",
       "creatures": "{count, plural, =0 {No [creature*] prepared} one {# [creature] prepared} other {# [creature*] prepared}}",
-      "prepare": "Prepare"
+      "prepare": "Prepare",
+      "alsoIn": "Also in {places}"
     },
     "whereNext": {
       "title": "Where next",
@@ -1257,7 +1258,23 @@
       "show": "Show it on the phones",
       "go": "Go to {place}",
       "makeAndGo": "Make it and go"
-    }
+    },
+    "add": {
+      "title": "Add to this [area]",
+      "find": "Find or name anyone or anything",
+      "findBlock": "Find a stat block",
+      "whichBlock": "Which stat block does {name} use?",
+      "noBlock": "No stat block by that name.",
+      "already": "Already here: {names}",
+      "make": "Nothing is called “{name}” yet. Make one:",
+      "sealed": "What you make starts sealed.",
+      "added": "Added: {name}"
+    },
+    "creatures": {
+      "line": "{name} ×{count}",
+      "open": "Change {name}"
+    },
+    "takeOut": "Take out of {place}"
   },
   "gmApp": {
     "campaigns": "← Campaigns",

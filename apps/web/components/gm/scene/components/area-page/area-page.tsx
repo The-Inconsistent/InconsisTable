@@ -126,8 +126,10 @@ export function AreaPage({
         scene={place}
         entries={entries}
         world={world}
+        names={names}
         sender={sender}
         act={act}
+        canAdd={canInCampaign({ ctx: me, perm: "codex:write" })}
         canReveal={canInCampaign({ ctx: me, perm: "codex:reveal" })}
         canGive={canInCampaign({ ctx: me, perm: "codex:write" }) && Boolean(ruleset?.items?.give)}
         canFollow={{

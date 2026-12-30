@@ -1,23 +1,29 @@
 "use client";
 import { useTranslations } from "next-intl";
 
-import type { ActionInput, CodexEntry } from "@inconsistable/core-schema";
+import type { ActionInput, ActionResult, CodexEntry } from "@inconsistable/core-schema";
 
 import { EntryFollow } from "@/components/gm/codex/components/entry-follow/entry-follow";
 import { ItemGive } from "@/components/gm/codex/components/item-give/item-give";
 import { FightButton } from "@/components/gm/prep/components/scene-run/components/fight-button/fight-button";
+import { AddHere } from "@/components/gm/scene/components/add-here/add-here";
+import { CreatureLines } from "@/components/gm/scene/components/creature-lines/creature-lines";
 import { RevealSwitch } from "@/components/ui/reveal-switch/reveal-switch";
 import { ShowButton } from "@/components/gm/codex/components/show-button/show-button";
 import type { LineSender } from "@/hooks/use-line-sender/use-line-sender";
-import type { PrepWorld } from "@/lib/scene-prep/scene-prep";
+import { otherPlaces } from "@/lib/area/area";
+import type { LineNames, PrepWorld } from "@/lib/scene-prep/scene-prep";
 import { sceneCast } from "@/lib/scene-play/scene-play";
 
 type InThisSceneProps = {
   scene: CodexEntry;
   entries: readonly CodexEntry[];
   world: PrepWorld;
+  names: LineNames;
   sender: LineSender;
-  act: (a: ActionInput) => Promise<{ ok: boolean }>;
+  act: (a: ActionInput) => Promise<ActionResult>;
+  /** A place: the seat may add to it and change its creatures (`codex:write`). */
+  canAdd?: boolean;
   /** The seat holds `codex:reveal`: the SHOW / SEAL switch is drawn only then. */
   canReveal: boolean;
   /** The seat can give items (`codex:write`) and the ruleset allows it. */
@@ -38,6 +44,7 @@ export function InThisScene({
   scene,
   entries,
   world,
+  names,
   sender,
   act,
   canReveal,
@@ -45,6 +52,7 @@ export function InThisScene({
   canFollow,
   onOpenEntry,
   onPrepare,
+  canAdd = false,
   readOnly = false,
 }: InThisSceneProps) {
   const t = useTranslations("scene.inScene");
@@ -55,6 +63,11 @@ export function InThisScene({
     ...(isPlace ? [{ kind: "location" as const, entries: [{ entry: scene }] }] : []),
     ...sceneCast({ scene, entries }),
   ];
+  // Who is in two places at once is the GM's to settle, so the row names the others (house decision #249).
+  const alsoIn = (entry: CodexEntry) =>
+    otherPlaces({ entry, place: scene, entries })
+      .map((p) => p.title)
+      .join(", ");
   const characters = world.state.actors.filter((a) => a.kind === "pc");
   const creatures = sender.prep.roster.reduce((sum, l) => sum + l.count, 0);
   return (
@@ -67,6 +80,7 @@ export function InThisScene({
           </button>
         )}
       </div>
+      {canAdd && <AddHere key={scene.id} place={scene} entries={entries} world={world} act={act} />}
       {scene.links.length === 0 && <p className="dim">{t(isPlace ? "emptyArea" : "empty")}</p>}
       {cast.map(({ kind, entries: linked }) => (
         <section key={kind} className="stack" data-kind={kind}>
@@ -90,6 +104,9 @@ export function InThisScene({
                     </span>
                   )}
                 </span>
+                {isPlace && alsoIn(entry) && (
+                  <span className="small dim">{t("alsoIn", { places: alsoIn(entry) })}</span>
+                )}
                 {kind === "item" && canGive && !readOnly && (
                   <ItemGive entry={entry} characters={characters} act={act} />
                 )}
@@ -104,6 +121,7 @@ export function InThisScene({
       <section className="stack" data-kind="roster">
         <h3 className="w-label">{t("fight")}</h3>
         <p>{t("creatures", { count: creatures })}</p>
+        <CreatureLines holder={scene} world={world} names={names} act={act} canEdit={canAdd && !readOnly} />
         {creatures > 0 && !readOnly && <FightButton sender={sender} world={world} />}
       </section>
     </aside>

@@ -33,6 +33,23 @@ export const scenesAt = ({ placeId, entries }: { placeId: string; entries: reado
     .filter((e) => e.kind === "scene" && e.links.includes(placeId))
     .sort((a, b) => (a.parentId ?? "").localeCompare(b.parentId ?? "") || a.position - b.position);
 
+/** The kinds that are somewhere, as people and things are; a faction, lore or a quest is linked wherever it matters. */
+const SOMEWHERE = ["npc", "item"];
+
+/** The other places a person or an item of a place is in too. */
+export const otherPlaces = ({
+  entry,
+  place,
+  entries,
+}: {
+  entry: CodexEntry;
+  place: CodexEntry;
+  entries: readonly CodexEntry[];
+}) =>
+  SOMEWHERE.includes(entry.kind)
+    ? entries.filter((e) => e.kind === "location" && e.id !== place.id && e.links.includes(entry.id))
+    : [];
+
 /** Every other place, by where it is from here. With the party nowhere yet, every place is elsewhere. */
 export function placesAround({ entries, here }: { entries: readonly CodexEntry[]; here: CodexEntry | null }) {
   const places = entries.filter((e) => e.kind === "location" && e.id !== here?.id);

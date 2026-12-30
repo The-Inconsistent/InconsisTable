@@ -3,7 +3,16 @@ import { test } from "node:test";
 
 import type { ActionInput, ActionResult, Codex, CodexEntry } from "@inconsistable/core-schema";
 
-import { areaLayer, arriving, newPlaceSpots, placesAround, scenesAt, waysOn, whereabouts } from "./area.ts";
+import {
+  areaLayer,
+  arriving,
+  newPlaceSpots,
+  otherPlaces,
+  placesAround,
+  scenesAt,
+  waysOn,
+  whereabouts,
+} from "./area.ts";
 
 const entry = (id: string, over: Partial<CodexEntry> = {}): CodexEntry => ({
   id,
@@ -158,4 +167,19 @@ test("arriving: the begin is sent as following the arrival, whose notices then s
   const begin = arriving({ codex: codex(["gate"], [...PLACES, scene("s", ["mill"])]), send });
   await begin({ type: "scene.begin", sceneId: "s" });
   assert.deepEqual(followed, [undefined, arrival]);
+});
+
+test("otherPlaces: a person or an item is told to be elsewhere too; a scene that links it is no place, a faction is nowhere", () => {
+  const npc = entry("npc", { kind: "npc" });
+  const cult = entry("cult", { kind: "faction" });
+  const mill = at("mill", null);
+  const entries = [
+    npc,
+    cult,
+    { ...mill, links: ["npc", "cult"] },
+    entry("gate", { links: ["npc", "cult"] }),
+    scene("ambush", ["npc"]),
+  ];
+  assert.deepEqual(ids(otherPlaces({ entry: npc, place: mill, entries })), ["gate"]);
+  assert.deepEqual(otherPlaces({ entry: cult, place: mill, entries }), []);
 });

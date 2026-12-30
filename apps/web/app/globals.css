@@ -5079,6 +5079,7 @@ textarea.mf-json {
   overflow-wrap: anywhere;
 }
 .go-to-place .chip {
+  white-space: nowrap;
   margin-inline-start: auto;
 }
 .go-to-choices {

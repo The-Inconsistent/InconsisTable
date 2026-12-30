@@ -96,6 +96,12 @@ func CanInCampaign(c Ctx, perm, targetActorID string) bool {
 // RequirePerm is can(perm) for an action or an op (docs/design.md §5.3, step 3): the permission itself, or the GM-side
 // one an :own permission falls back to. It returns the refusal the sender reads, or nil.
 func RequirePerm(c Ctx, perm, targetActorID string) *Error {
+	return RequireOpPerm(c, perm, "", targetActorID)
+}
+
+// RequireOpPerm is RequirePerm for an op that names another GM-side permission, gmPerm, which will do as well
+// (engine.OpGMPerm; "" for none). It never reaches a player, as the fallback does not.
+func RequireOpPerm(c Ctx, perm, gmPerm, targetActorID string) *Error {
 	if CanInCampaign(c, perm, targetActorID) {
 		return nil
 	}
@@ -103,6 +109,9 @@ func RequirePerm(c Ctx, perm, targetActorID string) *Error {
 	// player holds the table permissions, and that must not reach a character they do not hold.
 	gmSide := c.HasGM() || c.Role() != "player"
 	if fallback, ok := OwnFallback[perm]; ok && gmSide && CanInCampaign(c, fallback, targetActorID) {
+		return nil
+	}
+	if gmPerm != "" && gmSide && CanInCampaign(c, gmPerm, targetActorID) {
 		return nil
 	}
 	if c.Seat.Kind == SeatToken && c.Seat.Role == "screen" {

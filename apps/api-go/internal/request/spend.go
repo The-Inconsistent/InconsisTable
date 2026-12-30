@@ -89,12 +89,7 @@ func doSpend(ctx context.Context, tx core.Conn, c cs.Ctx, spendID, actorID strin
 		return rc.Run(ctx, ruleset.Run{Primitive: primitive, Op: op, Input: input})
 	}
 	for _, step := range p.Run {
-		perm, known := engine.OpPerm(step.Primitive, step.Op)
-		if !known {
-			return "", cs.Fail("noOperation", cs.Params{"primitive": step.Primitive, "op": step.Op})
-		}
-		target, _ := step.Input["actorId"].(string)
-		if refused := cs.RequirePerm(c, perm, target); refused != nil {
+		if refused := ruleset.AuthorizeOp(c, step.Primitive, step.Op, step.Input); refused != nil {
 			return "", refused
 		}
 		var more []engine.Delta

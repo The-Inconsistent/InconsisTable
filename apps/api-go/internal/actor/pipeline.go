@@ -209,6 +209,8 @@ func ApplyDeltas(ctx context.Context, tx core.Conn, a Apply) (string, error) {
 			return "", cs.Fail("characterNotFound")
 		}
 		editableBy, visibility, what := "gm", "gm", "that" // undeclared is `gm`, fail-closed
+		// Answered after editableBy: it names the field, and says where a value the seat may not read stands.
+		var invalid *cs.Error
 		switch {
 		case t.Resource != "":
 			res, known := a.Compiled.Resources[t.Resource]
@@ -225,7 +227,7 @@ func ApplyDeltas(ctx context.Context, tx core.Conn, a Apply) (string, error) {
 				// Unsetting a field is always allowed; any other value must fit the declaration.
 				if delta.Value != nil {
 					if bad := engine.CheckFieldValue(def, delta.Value); bad != "" {
-						return "", cs.Fail("fieldInvalid", cs.Params{"label": def.Label, "detail": bad})
+						invalid = cs.Fail("fieldInvalid", cs.Params{"label": def.Label, "detail": bad})
 					}
 				}
 				editableBy, visibility, what = def.EditableBy, def.Visibility, def.Label
@@ -258,6 +260,9 @@ func ApplyDeltas(ctx context.Context, tx core.Conn, a Apply) (string, error) {
 			if refused := CheckEditable(a.Ctx, editableBy, t.ActorID, b.Row.Kind, visibility, delta, what); refused != nil {
 				return "", refused
 			}
+		}
+		if invalid != nil {
+			return "", invalid
 		}
 		w, err := WriteDelta(ctx, tx, write)
 		if err != nil {

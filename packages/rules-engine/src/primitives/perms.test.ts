@@ -6,7 +6,9 @@ import { Permission } from "../../../core-schema/src/permissions.ts";
 import { PRIMITIVES } from "./registry.ts";
 
 test("every primitive op's perm is a core-schema Permission", () => {
-  const ops = Object.values(PRIMITIVES).flatMap((p) => Object.entries(p.ops).map(([op, def]) => [p.id, op, def.perm]));
+  const ops = Object.values(PRIMITIVES).flatMap((p) =>
+    Object.entries(p.ops).flatMap(([op, def]) => [def.perm, def.gmPerm ?? def.perm].map((perm) => [p.id, op, perm])),
+  );
   assert.ok(ops.length > 0);
   for (const [prim, op, perm] of ops) assert.ok(Permission.safeParse(perm).success, `${prim}.${op}: "${perm}"`);
 });

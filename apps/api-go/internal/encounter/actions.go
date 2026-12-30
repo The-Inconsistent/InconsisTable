@@ -269,8 +269,12 @@ func remove(ctx context.Context, tx core.Conn, c cs.Ctx, combatantID string) (cs
 		if _, err := tx.Exec(ctx, `UPDATE encounter SET current_combatant_id = NULL WHERE id = $1`, e.ID); err != nil {
 			return cs.Result{}, err
 		}
+	} else if strategy == "ranked" && acting && at == len(rows)-1 && len(rows) > 1 {
+		if err := removeRankedLast(ctx, tx, c, rows[at].ActorID); err != nil {
+			return cs.Result{}, err
+		}
 	} else if strategy != "sides" && acting {
-		// The one whose turn it is leaves: the turn passes to whoever follows, or to nobody when they were last.
+		// The one whose turn it is leaves: the turn passes to whoever follows, or to nobody when none is left.
 		var following *string
 		if at+1 < len(rows) {
 			following = &rows[at+1].ID
@@ -289,6 +293,46 @@ func remove(ctx context.Context, tx core.Conn, c cs.Ctx, combatantID string) (cs
 		}
 	}
 	return cs.Done(""), renumber(ctx, tx, left)
+}
+
+// Ranked, and the last of the order leaves on their turn: the round ends as #15 says, and the next starts at the top of
+// those left (house decision #27).
+func removeRankedLast(ctx context.Context, tx core.Conn, c cs.Ctx, actorID string) error {
+	rc, err := ruleset.Open(ctx, tx, c)
+	if err != nil {
+		return err
+	}
+	t, err := rc.Turn(ctx)
+	if err != nil {
+		return err
+	}
+	state := rc.State(nil, &t.TurnState)
+	next, err := ruleset.RunPrimitive(rc.Compiled.Ruleset, state, "initiative.ranked", "remove", map[string]any{"id": actorID})
+	if err != nil {
+		return err
+	}
+	// The order itself is the tracker's.
+	next = slices.DeleteFunc(next, func(d engine.Delta) bool { return isTurn(d, turn.Order) })
+	expired, err := ruleset.RunPrimitive(rc.Compiled.Ruleset, state, "conditions.expire", "roundEnd", map[string]any{})
+	if err != nil {
+		return err
+	}
+	return applyLeaving(ctx, tx, rc, c, slices.Concat(next, expired))
+}
+
+// applyLeaving writes the turn change of a combatant that leaves while acting. Between sessions only the turn moves:
+// nothing ticks (house decision #28). It is ruled (#53): whoever may delete a character need not be able to edit the
+// ones whose conditions tick.
+func applyLeaving(ctx context.Context, tx core.Conn, rc *ruleset.Context, c cs.Ctx, deltas []engine.Delta) error {
+	paused, err := ruleset.IsPaused(ctx, tx, c.CampaignID)
+	if err != nil {
+		return err
+	}
+	if paused {
+		deltas = slices.DeleteFunc(deltas, func(d engine.Delta) bool { return d.Target.Turn == "" })
+	}
+	_, err = rc.ApplyRuled(ctx, deltas)
+	return err
 }
 
 // Seated: the engine moves the first player and the turn (#36, #3); the order itself is the tracker's.
@@ -310,15 +354,7 @@ func removeSeated(ctx context.Context, tx core.Conn, c cs.Ctx, rows []Ranked, at
 		if err != nil {
 			return err
 		}
-		paused, err := ruleset.IsPaused(ctx, tx, c.CampaignID)
-		if err != nil {
-			return err
-		}
-		if paused {
-			deltas = slices.DeleteFunc(deltas, func(d engine.Delta) bool { return d.Target.Turn == "" })
-		}
-		// Ruled: whoever may delete a character need not be able to edit the ones whose conditions tick (#53).
-		if _, err := rc.ApplyRuled(ctx, deltas); err != nil {
+		if err := applyLeaving(ctx, tx, rc, c, deltas); err != nil {
 			return err
 		}
 		if t, err = turn.Load(ctx, tx, c.CampaignID); err != nil {

@@ -37,6 +37,10 @@ func orderFixture(t *testing.T, initiative map[string]any, phases ...any) string
 	return string(out)
 }
 
+func rankedOrder() map[string]any {
+	return map[string]any{"strategy": "ranked", "score": "level", "cite": "Fixture p.4"}
+}
+
 func seatedOrder() map[string]any {
 	return map[string]any{"strategy": "seated", "firstPlayer": "rotate", "cite": "Fixture p.4"}
 }
@@ -90,7 +94,6 @@ func (p *play) at(ids map[string]string) string {
 func deletes(id string) map[string]any { return map[string]any{"type": "actor.delete", "id": id} }
 
 func TestDeletingACombatantPassesTheTurnOnAsRemovingItDoes(t *testing.T) {
-	ranked := map[string]any{"strategy": "ranked", "score": "level", "cite": "Fixture p.4"}
 	cases := []struct {
 		name       string
 		initiative map[string]any
@@ -101,9 +104,9 @@ func TestDeletingACombatantPassesTheTurnOnAsRemovingItDoes(t *testing.T) {
 		after      string
 		next       string // after one more turn.next
 	}{
-		{"ranked, the one acting", ranked, nil, 2, "Bo", "1//Bo/", "1//Cy/", "2//Ash/"},
-		{"ranked, the last of the order acting", ranked, nil, 3, "Cy", "1//Cy/", "1///", "1//Ash/"},
-		{"ranked, one not acting", ranked, nil, 2, "Ash", "1//Bo/", "1//Bo/", "1//Cy/"},
+		{"ranked, the one acting", rankedOrder(), nil, 2, "Bo", "1//Bo/", "1//Cy/", "2//Ash/"},
+		{"ranked, the last of the order acting", rankedOrder(), nil, 3, "Cy", "1//Cy/", "2//Ash/", "2//Bo/"},
+		{"ranked, one not acting", rankedOrder(), nil, 2, "Ash", "1//Bo/", "1//Bo/", "1//Cy/"},
 		{"seated, the one acting", seatedOrder(), nil, 2, "Bo", "1//Bo/Ash", "1//Cy/Ash", "2//Cy/Cy"},
 		{"seated, the last of the round acting", seatedOrder(), nil, 3, "Cy", "1//Cy/Ash", "2//Bo/Bo", "2//Ash/Bo"},
 		{"seated, the first player acting", seatedOrder(), nil, 1, "Ash", "1//Ash/Ash", "1//Bo/Bo", "1//Cy/Bo"},
@@ -156,9 +159,10 @@ func TestDeletingTheOneActingInASidesOrderLeavesNobodyActing(t *testing.T) {
 
 // The last one in the fight, and a character that is in no fight, are deleted as before.
 func TestDeletingTheOnlyCombatantAndOneOutsideTheFight(t *testing.T) {
-	for _, phases := range [][]any{nil, planThenAct()} {
+	for _, manifest := range []string{orderFixture(t, rankedOrder()), orderFixture(t, seatedOrder()),
+		orderFixture(t, seatedOrder(), planThenAct()...)} {
 		dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
-			p, ids := newOrderPlay(t, tx, orderFixture(t, seatedOrder(), phases...), 2)
+			p, ids := newOrderPlay(t, tx, manifest, 2)
 			gm := p.room.GM()
 			before := p.at(ids)
 			p.send(gm, deletes(p.character("Dee", 2)))
@@ -171,6 +175,53 @@ func TestDeletingTheOnlyCombatantAndOneOutsideTheFight(t *testing.T) {
 			if turn := p.turn(); len(turn.Order) != 0 || turn.CurrentID != nil || turn.FirstID != nil {
 				t.Fatalf("an empty fight still has a turn: %+v", turn)
 			}
+		})
+	}
+}
+
+// The last of a ranked order leaves on their turn: the round ends, so its conditions tick, once (house decision #27).
+// Between sessions the round moves on and nothing ticks (#28); a co-GM without the combat scope may still delete.
+func TestTheLastOfARankedOrderLeavingEndsTheRound(t *testing.T) {
+	remove := func(p *play, id string) map[string]any {
+		return map[string]any{"type": "encounter.remove", "combatantId": p.combatant(id)}
+	}
+	deleted := func(_ *play, id string) map[string]any { return deletes(id) }
+	for _, c := range []struct {
+		name   string
+		leave  func(*play, string) map[string]any
+		as     func(*play) cs.Ctx
+		paused bool
+		held   int
+	}{
+		{"removed", remove, func(p *play) cs.Ctx { return p.room.GM() }, false, 0},
+		{"deleted", deleted, func(p *play) cs.Ctx { return p.room.GM() }, false, 0},
+		{"deleted by a co-GM of the party", deleted, partyCoGM, false, 0},
+		{"deleted between sessions", deleted, func(p *play) cs.Ctx { return p.room.GM() }, true, 1},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+				p, ids := newOrderPlay(t, tx, orderFixture(t, rankedOrder()), 3)
+				rook := p.beast("Rook", 5) // a creature outside the fight, which only the GM may edit
+				p.addCondition(rook, "dazed")
+				if c.paused {
+					dbtest.Exec(t, tx, `UPDATE session SET ended_at = now() WHERE campaign_id = $1`, p.room.ID)
+				}
+				p.send(c.as(p), c.leave(p, ids["Cy"]))
+				if got := p.at(ids); got != "2//Ash/" {
+					t.Fatalf("the turn is at %s", got)
+				}
+				if n := p.conditions(rook); n != c.held {
+					t.Fatalf("Rook holds %d conditions, want %d", n, c.held)
+				}
+				if c.paused {
+					return
+				}
+				// Undo takes the round's end back; the turn cannot return to the one who left.
+				p.send(p.room.GM(), map[string]any{"type": "event.undo"})
+				if got, n := p.at(ids), p.conditions(rook); got != "1//Ash/" || n != 1 {
+					t.Fatalf("after Undo the turn is at %s and Rook holds %d conditions", got, n)
+				}
+			})
 		})
 	}
 }

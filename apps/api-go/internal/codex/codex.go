@@ -74,7 +74,15 @@ func Load(ctx context.Context, conn core.Conn, campaignID string) (cs.Codex, err
 	if err != nil {
 		return cs.Codex{}, err
 	}
-	return cs.Codex{Entries: entries, Recaps: recaps, LatestBegin: begin}, nil
+	arrival, err := loadArrival(ctx, conn, campaignID)
+	if err != nil {
+		return cs.Codex{}, err
+	}
+	trail, err := loadTrail(ctx, conn, campaignID)
+	if err != nil {
+		return cs.Codex{}, err
+	}
+	return cs.Codex{Entries: entries, Recaps: recaps, LatestBegin: begin, Arrival: arrival, Trail: trail}, nil
 }
 
 // loadLatestBegin is the room's latest scene begin, nil unless its scene is still active: the one scene.undoBegin takes

@@ -249,6 +249,8 @@ export const d20Document = (): RoomDocumentInput => ({
     },
   ],
   clocks: [{ name: "The tide rises", segments: 6, filled: 2, visibility: "party", entryId: IDS.quay }],
+  // Where the party has been, back at the quay now (house decision #248).
+  trail: [IDS.quay, IDS.town, IDS.quay],
   images: [
     { id: IDS.picture, mime: "image/jpeg", base64: TINY_JPEG },
     { id: IDS.maraPicture, mime: "image/jpeg", base64: TINY_JPEG },

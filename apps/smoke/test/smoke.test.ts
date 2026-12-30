@@ -1587,6 +1587,52 @@ test("scenes: a begin sends its reveals and can be taken back, an exit begins th
   for (const c of [owner, ana]) c.socket.close();
 });
 
+test("areas: the party goes to a place, a phone follows as far as it reads, and an arrival is taken back", async () => {
+  const { owner, campaignId } = await newRoom("Areas");
+  const ana = connect({ auth: { campaignId, cookie: await seatPlayer(owner, "ana-areas") } });
+  await ana.until(() => true);
+  const save = async (a: Record<string, unknown>) => ok(await owner.send({ type: "codex.save", ...a } as never)).id!;
+  const keeper = await save({ kind: "npc", title: "Miller" });
+  const gate = await save({ kind: "location", title: "Gate" });
+  const mill = await save({
+    kind: "location",
+    title: "The hidden mill",
+    prep: { reveals: [{ id: "v", entryId: keeper }], exits: [{ id: "x", label: "Out", sceneId: gate }] },
+  });
+  const sees = (id: string) => ana.codex()?.entries.some((e) => e.id === id) ?? false;
+
+  refused(await ana.send({ type: "area.enter", locationId: gate }), "noPermission");
+  refused(await ana.send({ type: "area.make", title: "Mine" }), "noPermission");
+  refused(await owner.send({ type: "area.enter", locationId: keeper }), "notAPlace");
+  ok(await owner.send({ type: "area.enter", locationId: gate, show: true }));
+  await eventually(() => ana.codex()?.trail.at(-1) === gate, "the phone is at the gate");
+  refused(await owner.send({ type: "area.enter", locationId: gate }), "alreadyThere");
+
+  // Into a sealed place: its reveal goes out, the move itself is not told.
+  const inside = ok(await owner.send({ type: "area.enter", locationId: mill }));
+  assert.deepEqual(inside.notices, [{ code: "areaEntered", params: { title: "The hidden mill", revealed: 1 } }]);
+  await eventually(() => sees(keeper), "the place's reveal reaches the player");
+  await eventually(() => owner.codex()?.arrival?.id === inside.id, "the GM side carries the arrival");
+  assert.deepEqual(owner.codex()?.arrival, { id: inside.id, locationId: mill, revealed: [keeper] });
+  assert.deepEqual(owner.codex()?.trail, [gate, mill]);
+  assert.deepEqual([ana.codex()?.arrival, ana.codex()?.trail], [null, [gate]]);
+  assert.ok(!JSON.stringify([ana.codex(), await ana.until(() => true)]).includes("hidden mill"), "nor its name");
+  refused(await owner.send({ type: "codex.delete", id: mill }), "partyIsHere");
+
+  refused(await ana.send({ type: "area.undoEnter", visitId: inside.id! }), "noPermission");
+  ok(await owner.send({ type: "area.undoEnter", visitId: inside.id! }));
+  await eventually(() => !sees(keeper), "taking it back seals what it revealed");
+  assert.deepEqual(owner.codex()?.trail, [gate]);
+  refused(await owner.send({ type: "area.undoEnter", visitId: inside.id! }), "notLatestVisit");
+
+  // A place nobody prepared, made and entered in one step.
+  ok(await owner.send({ type: "area.make", title: "Back alley", parentId: gate, show: true }));
+  await eventually(() => ana.codex()?.trail.length === 2, "the new place is on the phone's trail");
+  const alley = ana.codex()?.entries.find((e) => e.id === ana.codex()?.trail.at(-1));
+  assert.deepEqual([alley?.title, alley?.parentId], ["Back alley", gate]);
+  for (const c of [owner, ana]) c.socket.close();
+});
+
 test("a quest has a status; only a quest", async () => {
   const { owner, campaignId } = await newRoom("Quest");
   const inv = ok(await owner.send({ type: "invite.create", mode: "room" })).token!;

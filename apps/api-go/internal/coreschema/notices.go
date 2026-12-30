@@ -17,6 +17,8 @@ var NoticeParams = map[string][]string{
 	// sceneBegun and revealSkipped answer scene.begin (house decision #86).
 	"sceneBegun":    {"title", "revealed"},
 	"revealSkipped": {"line", "reason"},
+	// areaEntered answers area.enter and area.make (house decision #248).
+	"areaEntered": {"title", "revealed"},
 	// conditionSkipped answers table.apply (house decision #87).
 	"conditionSkipped": {"name", "condition"},
 	// shockSkipped answers table.apply: the shock of a hit its target never takes (house decision #163).
@@ -30,6 +32,11 @@ var NoticeParams = map[string][]string{
 // SceneBegun is the notice that a scene began and revealed that many entries.
 func SceneBegun(title string, revealed int) Notice {
 	return Notice{Code: "sceneBegun", Params: Params{"title": title, "revealed": revealed}}
+}
+
+// AreaEntered is the notice that the party is at a place and that many of its prepared reveals went out.
+func AreaEntered(title string, revealed int) Notice {
+	return Notice{Code: "areaEntered", Params: Params{"title": title, "revealed": revealed}}
 }
 
 // RevealSkipped is the notice that a scene's reveal line (its label or id) was not sent, with the refusal's code.

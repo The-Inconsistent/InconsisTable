@@ -54,6 +54,7 @@ export const ROOM_LIMITS = {
   sessions: 500,
   clocks: MAX_CLOCKS,
   images: 200, // the picture store's count per room
+  trail: 30, // the places the party has been (house decision #248)
   imageBase64: 1_333_336, // one picture of 1 MB, the store's cap, in base64
 } as const;
 
@@ -218,6 +219,8 @@ export const RoomDocument = z
     sessions: z.array(RoomSession).max(ROOM_LIMITS.sessions).optional(),
     clocks: z.array(RoomClock).max(ROOM_LIMITS.clocks).optional(),
     images: z.array(RoomImage).max(ROOM_LIMITS.images).optional(),
+    // The places the party has been, oldest first; the last is where it is (house decision #248).
+    trail: z.array(LocalId).max(ROOM_LIMITS.trail).optional(),
   })
   .superRefine((d, ctx) => {
     const say = (message: string) => ctx.addIssue({ code: "custom", message });

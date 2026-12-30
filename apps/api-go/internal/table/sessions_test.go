@@ -124,12 +124,12 @@ func TestTheJournalReachesTheGMNewestFirstAndNoPlayer(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		gmView := view.Of(view.Snapshot{State: *state, Codex: cs.Codex{Entries: []cs.CodexEntry{}, Recaps: []cs.SessionRecap{}}}, compiled, gm)
+		gmView := view.Of(view.Snapshot{State: *state, Codex: cs.Codex{Entries: []cs.CodexEntry{}, Recaps: []cs.SessionRecap{}, Trail: []string{}}}, compiled, gm)
 		j := gmView.State.Journal
 		if len(j) != 2 || j[0].Title != "Two" || j[0].Notes != "secret" || j[0].EndedAt != nil || !j[1].Abandoned || j[1].EndedAt == nil {
 			t.Fatalf("GM journal %+v", j)
 		}
-		playerView := view.Of(view.Snapshot{State: *state, Codex: cs.Codex{Entries: []cs.CodexEntry{}, Recaps: []cs.SessionRecap{}}}, compiled, player)
+		playerView := view.Of(view.Snapshot{State: *state, Codex: cs.Codex{Entries: []cs.CodexEntry{}, Recaps: []cs.SessionRecap{}, Trail: []string{}}}, compiled, player)
 		if len(playerView.State.Journal) != 0 || playerView.State.Session.Notes != "" {
 			t.Fatalf("player journal %+v", playerView.State.Journal)
 		}

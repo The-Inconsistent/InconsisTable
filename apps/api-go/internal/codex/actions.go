@@ -411,6 +411,14 @@ func Delete(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result
 	if err != nil {
 		return cs.Result{}, err
 	}
+	// The party is never left at a place that is gone (house decision #248).
+	now, err := loadArrival(ctx, tx, cid)
+	if err != nil {
+		return cs.Result{}, err
+	}
+	if now != nil && now.LocationID == id {
+		return cs.Result{}, cs.Fail("partyIsHere")
+	}
 	rows, err := tx.Query(ctx, `SELECT id::text FROM codex_entry WHERE parent_id = $1 AND kind = 'scene'`, id)
 	if err != nil {
 		return cs.Result{}, err

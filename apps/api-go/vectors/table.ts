@@ -1140,6 +1140,9 @@ const CODEX = {
     { sessionId: U(601), number: 1, title: "", endedAt: "2026-01-01T10:00:00.000Z", recap: "They met." },
   ],
   latestBegin: { id: U(610), sceneId: U(540), revealed: [U(541)] },
+  // The shown place, a sealed one, the shown one again, and now the sealed one (house decision #248).
+  arrival: { id: U(611), locationId: U(546), revealed: [U(501)] },
+  trail: [U(545), U(546), U(545), U(546)],
 };
 
 const DRAFTS = { player1: { actorId: PC1, answers: { name: "One" } }, owner: { actorId: PC2, answers: {} } };
@@ -1198,7 +1201,7 @@ const BASE_SNAPSHOTS: {
       tests: [],
       actors: [],
     },
-    codex: { entries: [], recaps: [], latestBegin: null },
+    codex: { entries: [], recaps: [], latestBegin: null, arrival: null, trail: [] },
     drafts: {},
     ruleset: true,
   },
@@ -1608,6 +1611,9 @@ const VALID: Record<string, Record<string, unknown>> = {
   "codex.unfollow": { id: ID },
   "scene.begin": { sceneId: ID },
   "scene.undoBegin": { beginId: ID },
+  "area.enter": { locationId: ID, show: true },
+  "area.make": { title: " The mill ", parentId: ID, show: false },
+  "area.undoEnter": { visitId: ID },
   "codex.reveal": { id: ID, visibility: "party", audienceMode: "listed", audience: [ID], imageRevealed: true },
   "codex.delete": { id: ID, withScenes: true },
   "spotlight.show": { entryId: ID, audience: [ID] },

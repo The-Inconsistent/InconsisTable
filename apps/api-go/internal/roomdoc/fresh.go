@@ -12,6 +12,7 @@ package roomdoc
 func fresh(d doc) doc {
 	delete(d, "sessions")
 	delete(d, "pools")
+	delete(d, "trail") // a new group has been nowhere yet (house decision #248)
 	if room, ok := d["room"].(map[string]any); ok {
 		for _, key := range []string{"nextSessionAt", "nextSessionPlace", "safety"} {
 			delete(room, key)

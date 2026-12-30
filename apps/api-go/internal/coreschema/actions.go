@@ -403,6 +403,11 @@ var ActionSchema = schema.Union("type",
 	// Beginning a scene and taking the begin back (house decision #86).
 	variant("scene.begin", schema.Req("sceneId", id)),
 	variant("scene.undoBegin", schema.Req("beginId", id)),
+	// The party goes to a place, one it has or one made on the spot, and the arrival taken back (house decision #248).
+	variant("area.enter", schema.Req("locationId", id), schema.Opt("show", schema.Bool())),
+	variant("area.make", schema.Req("title", schema.String().Trim().Min(1).Max(200)), schema.Opt("parentId", id),
+		schema.Opt("show", schema.Bool())),
+	variant("area.undoEnter", schema.Req("visitId", id)),
 
 	variant("clock.create",
 		schema.Req("name", clockName),
@@ -585,6 +590,9 @@ var ActionPerms = map[string]string{
 	"spotlight.clear":         "codex:reveal",
 	"scene.begin":             "codex:write",
 	"scene.undoBegin":         "codex:write",
+	"area.enter":              "codex:write",
+	"area.make":               "codex:write",
+	"area.undoEnter":          "codex:write",
 	"codex.move":              "codex:write",
 	"codex.link":              "codex:write",
 	"codex.unlink":            "codex:write",

@@ -1591,6 +1591,7 @@ const VALID: Record<string, Record<string, unknown>> = {
     header: " Notice ",
     prep: { exits: [{ id: "e", label: " On ", sceneId: ID }] },
     source: { entity: "site", key: "old-mill", cite: "Sample p.60" },
+    linkFrom: ID,
   },
   "codex.fromPack": { kind: "location", entity: "site", key: "old-mill", parentId: ID },
   "codex.generate": {

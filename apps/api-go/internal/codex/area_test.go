@@ -187,3 +187,27 @@ func TestArrivingWithoutTheRevealPermission(t *testing.T) {
 		}
 	})
 }
+
+// What is made in a place starts sealed; without a GM nothing can be, so it is the party's at once (house decision #249).
+func TestAnEntryMadeInAPlaceIsLinkedAndSealedWhereItCanBe(t *testing.T) {
+	db := dbtest.Open(t)
+	for mode, want := range map[string]string{cs.TableModeGM: "gm", cs.TableModeGMLess: "party"} {
+		dbtest.Tx(t, db, func(tx pgx.Tx) {
+			room := dbtest.NewRoom(t, tx)
+			mill := run(t, tx, room, Save, save("location", "Mill", nil))
+			dbtest.Exec(t, tx, `UPDATE campaign SET table_mode = $2 WHERE id = $1`, room.ID, mode)
+			c := room.GM()
+			c.TableMode = mode
+			r, err := Save(context.Background(), tx, c, save("npc", "Hask", cs.Action{"linkFrom": mill}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if v, _ := shown(t, tx, r.ID); v != want {
+				t.Fatalf("%s: the new entry is %q, want %q", mode, v, want)
+			}
+			if n := dbtest.Scalar[int](t, tx, `SELECT count(*)::int FROM codex_link WHERE entry_id = $1 AND target_id = $2`, mill, r.ID); n != 1 {
+				t.Fatalf("%s: %d links from the place", mode, n)
+			}
+		})
+	}
+}

@@ -34,9 +34,23 @@ func entryKind(ctx context.Context, tx core.Conn, campaignID, id string) (string
 	return kind, err
 }
 
-// Save is codex.save, a patch: only the fields sent are written. GM notes need the secrets scope too, so a co-GM who
-// was never shown them can't blank or overwrite them (docs/design.md §3.6).
+// Save is codex.save. With `linkFrom` the scene or place named links the entry in the same step, so a refused link leaves
+// no entry behind (house decision #249).
 func Save(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
+	saved, err := saveEntry(ctx, tx, c, a)
+	from, linked := a["linkFrom"].(string)
+	if err != nil || !linked {
+		return saved, err
+	}
+	if _, err := Link(ctx, tx, c, cs.Action{"type": "codex.link", "id": from, "targetId": saved.ID}); err != nil {
+		return cs.Result{}, err
+	}
+	return saved, nil
+}
+
+// saveEntry is a patch: only the fields sent are written. GM notes need the secrets scope too, so a co-GM who
+// was never shown them can't blank or overwrite them (docs/design.md §3.6).
+func saveEntry(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
 	cid := c.CampaignID
 	if _, sent := a["gmNotes"]; sent && !cs.CanInCampaign(c, "codex:read_secret", "") {
 		return cs.Result{}, cs.Fail("needSecretsScope")

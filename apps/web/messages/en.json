@@ -2629,7 +2629,6 @@
     "newEntry": "New {kind}: {title}",
     "newEntryShort": "+ {kind}",
     "newEntryGroup": "Make “{title}” a new entry",
-    "newNotLinked": "“{title}” was made but not linked.",
     "linkNamed": "Link everything named ({count})",
     "linkedNamed": "{done} of {total} linked.",
     "places": {

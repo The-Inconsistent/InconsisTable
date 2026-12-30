@@ -56,8 +56,7 @@ Feature: The codex and what the table is shown
     Then "Ana" sees "The cellar door is unlocked."
     When "Ana"'s phone drops off the network
     And "Ana" taps twice to close the whisper
-    Then "Ana" reads "No signal" on the whisper
-    And "Ana" reads "The GM may still see this whisper as unread." on the whisper
+    Then "Ana" reads "No clear answer from the server, so the GM may still see this whisper as unread. It is safe to close it again." on the whisper
     And "Gwen" has the whisper as "Not read"
     And "Gwen" never sees "may still see this whisper"
     And "Ben" never sees "whisper"
@@ -72,7 +71,7 @@ Feature: The codex and what the table is shown
     Then "Ana" sees "The cellar door is unlocked."
     When "Ana"'s phone drops off the network
     And "Ana" closes the whisper
-    Then "Ana" reads "No signal" on the whisper
+    Then "Ana" reads "No clear answer from the server, so the GM may still see this whisper as unread. It is safe to close it again." on the whisper
     When "Ana"'s phone is back on the network
     And "Ana" closes the whisper
     Then the whisper is gone from "Ana"'s screen
@@ -93,8 +92,26 @@ Feature: The codex and what the table is shown
     Then "Ana" sees "The cellar door is unlocked."
     When "Ana" taps twice to close the whisper
     Then "Gwen" has the whisper as "Read"
-    And "Ana" reads "No reply from server" on the whisper
-    And "Ana" reads "The GM may still see this whisper as unread." on the whisper
+    And "Ana" reads "No clear answer from the server, so the GM may still see this whisper as unread. It is safe to close it again." on the whisper
+    And "Ana" never sees "Check before retrying"
     And "Ana"'s phone asked to close the whisper once
     When the server's word reaches "Ana"
     Then the whisper is gone from "Ana"'s screen
+
+  Scenario Outline: On a small screen the way past a failed close is in view, clear of Close
+    Given "Ana" holds a <width> by <height> phone
+    And "Ana"'s phone can drop off the network
+    When "Gwen" whispers the longest line allowed to "Mira"
+    Then "Ana" sees "The cellar door is unlocked."
+    When "Ana"'s phone drops off the network
+    And "Ana" taps twice to close the whisper
+    Then "Ana" can press "Close anyway" without scrolling, clear of where Close was
+    When "Ana" closes the whisper anyway
+    Then the whisper is gone from "Ana"'s screen
+
+    Examples:
+      | width | height |
+      | 320   | 568    |
+      | 390   | 664    |
+      | 390   | 844    |
+      | 844   | 390    |

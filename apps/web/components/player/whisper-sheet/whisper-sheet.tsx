@@ -75,24 +75,23 @@ function OpenWhisper({ unread, name, more, send, onDone }: OpenWhisperProps) {
   };
   return (
     <BottomSheet title={t("sheetTitle")} onClose={handleClose}>
-      {/* Above the text: a long whisper scrolls, and this must be in sight of the Close just tapped. */}
+      {/* Above the text: a long whisper scrolls, and both must be in sight of the Close just tapped. No code means no
+          answer the app could read, which doesn't prove that the server missed the close. */}
       {failed && (
-        <div className="error" role="alert">
-          <p>{failed.error}</p>
-          {/* No code: the server's answer never came, which doesn't prove that it missed the close. */}
-          {!failed.code && <p>{t("closeUnsure")}</p>}
-        </div>
+        <>
+          <p className="error" role="alert">
+            {failed.code ? failed.error : t("closeUnsure")}
+          </p>
+          {/* On the left, away from Close on the right, so a second tap on Close can't land on it. */}
+          <button className="btn" onClick={onDone} style={{ justifySelf: "start" }}>
+            {t("closeAnyway")}
+          </button>
+        </>
       )}
       {name !== null && <p className="small dim">{t("forName", { name })}</p>}
       <p className="whisper-text">{whisper.text}</p>
       <WhisperReply whisperId={whisper.id} reader={reader} send={send} onSent={onDone} />
       {more > 0 && <p className="small dim">{t("more", { count: more })}</p>}
-      {/* Last in the sheet, away from Close, so a double tap on Close can't land on it. */}
-      {failed && (
-        <button className="btn" onClick={onDone}>
-          {t("closeAnyway")}
-        </button>
-      )}
     </BottomSheet>
   );
 }

@@ -156,12 +156,17 @@ When("{string} closes the whisper", async ({ table }, player: string) => {
   await closeButton(table.page(player)).click();
 });
 
+// Where each phone's Close was just before it was tapped.
+const tappedAt = new WeakMap<Page, { x: number; y: number }>();
+
 // Two taps on the same spot of the glass, as a finger does it: the second lands wherever the sheet has moved to.
 When("{string} taps twice to close the whisper", async ({ table }, player: string) => {
   const page = table.page(player);
   await closeButton(page).click({ trial: true }); // the sheet has stopped moving
   const box = (await closeButton(page).boundingBox())!;
-  await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2, { delay: 30 });
+  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  tappedAt.set(page, at);
+  await page.mouse.dblclick(at.x, at.y, { delay: 30 });
 });
 
 When("{string} closes the whisper anyway", async ({ table }, player: string) => {
@@ -185,3 +190,21 @@ Then("{string} has the whisper as {string}", async ({ table }, gm: string, mark:
 Then("{string}'s phone asked to close the whisper once", async ({ table }, player: string) => {
   expect(lines.get(table.page(player))!.closes).toBe(1);
 });
+
+Given("{string} holds a {int} by {int} phone", async ({ table }, player: string, width: number, height: number) => {
+  await table.page(player).setViewportSize({ width, height });
+});
+
+Then(
+  "{string} can press {string} without scrolling, clear of where Close was",
+  async ({ table }, player: string, name: string) => {
+    const page = table.page(player);
+    const button = whisperSheet(page).getByRole("button", { name, exact: true });
+    await expect(button).toBeInViewport({ ratio: 1 });
+    const box = (await button.boundingBox())!;
+    const { x, y } = tappedAt.get(page)!;
+    // A finger's width to spare on either side.
+    const near = x > box.x - 22 && x < box.x + box.width + 22 && y > box.y - 22 && y < box.y + box.height + 22;
+    expect(near, "a second tap on Close can't land on it").toBe(false);
+  },
+);

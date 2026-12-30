@@ -897,6 +897,7 @@
     "lineComplete": "Hết [round] {round}",
     "lineActing": "{name} đang hành động",
     "lineUnseen": "Có kẻ chưa lộ diện đang hành động",
+    "notShown": "Còn {count} chưa hiện",
     "lineNobody": "Chưa ai có [turn]",
     "mark": {
       "ready": "sẵn sàng",

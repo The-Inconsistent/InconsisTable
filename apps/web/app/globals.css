@@ -1257,23 +1257,25 @@ label {
 .screen-cards > .screen-card {
   min-width: 0;
 }
-/* While a fight runs the TV is the fight's alone, whole on one screen: nobody can scroll it. The header follows the
-   screen's width (a TV's browser may count fewer pixels than the panel has); the rows are sized by --fit, which useFit
-   sets to the largest at which every one is inside. */
+/* While a fight runs the TV is the fight's alone, whole on one screen: nobody can scroll it. Its sizes follow the
+   screen's width, in 1920ths of it (--u), since a TV's browser may count fewer or more pixels than the panel has. The
+   rows are sized by --fit, which useFit sets to the largest at which every one is inside; text stops shrinking at the
+   smallest that still reads. */
 .screen-fight {
   --fit: 1;
+  --u: calc(100vw / 1920);
   height: 100dvh;
-  padding: clamp(16px, 1.7vw, 32px) clamp(24px, 2.5vw, 48px);
+  padding: calc(32 * var(--u)) calc(48 * var(--u));
   overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 .fight-head {
-  --fs-body: clamp(20px, 1.7vw, 32px);
-  --fs-small: clamp(16px, 1.25vw, 24px);
-  --fs-num: clamp(36px, 3.3vw, 64px);
-  --fs-banner: clamp(32px, 2.9vw, 56px);
+  --fs-body: max(20px, 32 * var(--u));
+  --fs-small: max(16px, 24 * var(--u));
+  --fs-num: max(36px, 64 * var(--u));
+  --fs-banner: max(32px, 56 * var(--u));
   font-size: var(--fs-body);
   display: flex;
   align-items: center;
@@ -1283,8 +1285,15 @@ label {
 .fight-turn {
   flex: 1;
   min-width: 0;
-  font-size: clamp(48px, 5vw, 96px);
+  font-size: max(48px, 96 * var(--u));
   overflow-wrap: anywhere;
+}
+/* The longest name a character may have still leaves the rows their room. */
+.fight-turn > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .fight-facts,
 .fight-facts .pools-view > ul,
@@ -1326,26 +1335,27 @@ label {
 }
 /* The sides next to each other, whatever their number. */
 .screen-fight .order-view {
-  --fs-name: calc(40px * var(--fit));
-  --fs-small: max(12px, 24px * var(--fit));
-  --fs-body: calc(28px * var(--fit));
+  --fs-name: max(16px, 40 * var(--u) * var(--fit));
+  --fs-small: max(12px, 24 * var(--u) * var(--fit));
+  --fs-body: max(12px, 28 * var(--u) * var(--fit));
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   align-items: start;
-  gap: 40px;
+  gap: calc(40 * var(--u));
   font-size: var(--fs-body);
 }
 .screen-fight .order-view > .stack {
   gap: 14px;
 }
 .screen-fight .order-view .head {
-  font-size: clamp(22px, 1.7vw, 32px);
+  font-size: max(22px, 32 * var(--u));
 }
 .screen-fight .order {
-  gap: calc(12px * var(--fit));
+  gap: calc(12 * var(--u) * var(--fit));
 }
 .screen-fight .order .combatant {
-  padding: calc(10px * var(--fit)) 20px calc(10px * var(--fit)) 24px;
+  padding: calc(10 * var(--u) * var(--fit)) calc(20 * var(--u)) calc(10 * var(--u) * var(--fit)) calc(24 * var(--u));
+  column-gap: calc(12 * var(--u));
 }
 /* A row is two lines: the name with its chips beside it, then the health bar. */
 .screen-fight .combatant .who {
@@ -1353,26 +1363,48 @@ label {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: calc(6px * var(--fit)) 20px;
+  gap: calc(6 * var(--u) * var(--fit)) calc(20 * var(--u));
+}
+.screen-fight .combatant .row {
+  gap: calc(8 * var(--u));
+}
+.screen-fight .combatant .chip {
+  padding: 0 calc(11 * var(--u));
 }
 .screen-fight .combatant .who > .row:has(> .bar) {
   order: 1;
   flex: 1 0 100%;
 }
 .screen-fight .bar {
-  height: calc(20px * var(--fit));
+  height: calc(20 * var(--u) * var(--fit));
 }
 /* One order for everyone reads down the first column, then the second; a side of many does the same. */
+/* A side that still does not fit takes two or three columns itself (useFit's data-cols). */
+.screen-fight[data-cols] .order,
 .screen-fight .order-view > .order,
 .screen-fight .order:has(> :nth-child(9)) {
   display: block;
   columns: 2;
-  column-gap: 40px;
+  column-gap: calc(40 * var(--u));
 }
+.screen-fight[data-cols="3"] .order {
+  columns: 3;
+}
+.screen-fight[data-cols] .order > .combatant,
 .screen-fight .order-view > .order > .combatant,
 .screen-fight .order:has(> :nth-child(9)) > .combatant {
   break-inside: avoid;
-  margin-bottom: calc(12px * var(--fit));
+  margin-bottom: calc(12 * var(--u) * var(--fit));
+}
+/* How many rows even the smallest size leaves out (useFit). */
+.fight-more {
+  margin: 0;
+  font-size: max(20px, 32 * var(--u));
+  font-weight: 700;
+  text-align: center;
+}
+.screen-fight .combatant[hidden] {
+  display: none;
 }
 
 /* ---------- Clocks: a brass-rimmed disc of wedges, the filled ones lit like a candle ----------

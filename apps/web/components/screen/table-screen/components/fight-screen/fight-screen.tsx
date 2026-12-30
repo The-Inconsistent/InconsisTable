@@ -28,7 +28,7 @@ type FightScreenProps = {
 export function FightScreen({ encounter, state, ruleset, online }: FightScreenProps) {
   const t = useTranslations("orderView");
   const tTable = useTranslations("table");
-  const fit = useFit<HTMLElement>();
+  const fit = useFit<HTMLElement>({ note: (count) => t("notShown", { count }) });
   const sides = ruleset?.initiative?.strategy === "sides" ? ruleset.initiative : undefined;
   const phase = phaseOf(encounter);
   const turn = turnOf({ encounter, sides });
@@ -61,6 +61,8 @@ export function FightScreen({ encounter, state, ruleset, online }: FightScreenPr
           <PoolsView pools={state.pools} />
         </div>
       </header>
+      {/* useFit writes and shows it: rows are only ever left out of the ones this screen was sent. */}
+      <p className="fight-more" role="status" hidden />
       <div className="fight-news">
         <EndNotice encounter={encounter} />
         <OpenTests calls={state.tests} ruleset={ruleset} />

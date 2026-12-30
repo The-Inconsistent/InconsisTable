@@ -81,6 +81,9 @@ const FOES = {
   "Ember Wisp": { pack: SAMPLE_PACK, side: "party" },
 };
 
+// The pack a scenario's fight came from, for foes that join later.
+const attached = new WeakMap<Table, string>();
+
 // Foes the table sees by their bar, characters in full, as the GM's own buttons add them.
 async function startFight(table: Table, count: number, foe: string) {
   const { pack, side } = FOES[foe as keyof typeof FOES];
@@ -88,6 +91,7 @@ async function startFight(table: Table, count: number, foe: string) {
   const { versionId } = await call({ method: "POST", path: "/packs", body: pack, cookie: table.owner!.cookie });
   const packVersionId = versionId as string;
   const actorIds = (await table.state()).actors.filter((a) => a.kind === "pc").map((a) => a.id);
+  attached.set(table, packVersionId);
   await table.send(
     { type: "campaign.attachPack", packVersionId },
     { type: "encounter.start" },
@@ -145,7 +149,7 @@ Then("the TV shows all {int} in the fight without scrolling", async ({ table }, 
     .first()
     .locator(".name")
     .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-  expect(size).toBeGreaterThanOrEqual(24);
+  expect(size).toBeGreaterThanOrEqual(page.viewportSize()!.width >= 1920 ? 24 : 16);
 });
 
 Then("the TV shows the fight and nothing that waits for its end", async ({ table }) => {
@@ -195,3 +199,88 @@ Then("{string} covers the whole TV", async ({ table }, name: string) => {
     )
     .toBe(true);
 });
+
+const LONG = ["Nguyen Thi Ngoc Huyen Dieu 1", "Tran Huu Phuoc Loc Tho Khang 2", "Le Do Quynh Huong An Si Rung 3"];
+Given("five players play under long names", async ({ table }) => {
+  for (const [i, name] of [...LONG, "Pham Vu Dang Y Thien Kiem 4", "Hoang Ngu Lao Dai Truong 5"].entries())
+    await table.seat(`Player ${i}`, name);
+});
+
+Given("{string} plays a character with a name of {int} letters", async ({ table }, player: string, length: number) => {
+  await table.seat(player, "Wilhelmina of the Lower Quay ".repeat(5).slice(0, length).trim().padEnd(length, "a"));
+});
+
+When("every foe carries {int} conditions", async ({ table }, count: number) => {
+  const state = await table.state();
+  const foes = state.actors.filter((a) => a.kind !== "pc");
+  const conditions = state.encounter!.conditionDefs.slice(0, count);
+  await table.send(
+    ...foes.flatMap((a) =>
+      conditions.map((c): ActionInput => ({ type: "condition.add", actorId: a.id, condition: c.id })),
+    ),
+  );
+  // One of them may be kept from the table: at least all but that one show.
+  await expect
+    .poll(() => rowOf(table.page("the TV")).locator("[data-condition]").count())
+    .toBeGreaterThanOrEqual(foes.length * (count - 1));
+});
+
+When("{int} more of {string} join unseen", async ({ table }, count: number, foe: string) => {
+  const key = SAMPLE_SKIRMISH_PACK.entries.find((e) => e.name === foe)!.key;
+  await table.send({ type: "actor.spawn", packVersionId: attached.get(table)!, key, count, visibility: "hidden" });
+});
+
+When("the TV's screen is {int} by {int}", async ({ table }, width: number, height: number) => {
+  await table.page("the TV").setViewportSize({ width, height });
+});
+
+const moreOf = (page: Page) => page.getByRole("main").locator(".fight-more");
+
+Then("the TV says nothing about rows not shown", async ({ table }) => {
+  await expect(moreOf(table.page("the TV"))).toBeHidden();
+});
+
+Then(
+  "the TV shows who is acting and says how many of the {int} it was sent are not shown",
+  async ({ table }, sent: number) => {
+    const page = table.page("the TV");
+    const rows = rowOf(page);
+    await expect(rows).toHaveCount(sent);
+    await expect(moreOf(page)).toBeVisible();
+    await expect(moreOf(page)).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.combatant[data-acting="true"]')).toBeInViewport({ ratio: 0.99 });
+    // Every row is either whole on the screen or counted by the line.
+    await expect
+      .poll(async () => {
+        const shown = rows.filter({ visible: true });
+        const left = Number(/\d+/.exec(await moreOf(page).innerText())?.[0]);
+        for (const row of await shown.all()) await expect(row).toBeInViewport({ ratio: 0.99 });
+        return (await shown.count()) + left;
+      })
+      .toBe(sent);
+    const size = await rows
+      .first()
+      .locator(".name")
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(size).toBeGreaterThanOrEqual(16);
+  },
+);
+
+Then("the TV's turn line is at most two lines", async ({ table }) => {
+  const lines = await table
+    .page("the TV")
+    .getByRole("main")
+    .getByRole("heading", { level: 1 })
+    .evaluate((el) => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight));
+  expect(lines).toBeLessThan(2.3);
+});
+
+Then(
+  "the TV's turn line and names are at least {int} and {int} pixels",
+  async ({ table }, turn: number, name: number) => {
+    const main = table.page("the TV").getByRole("main");
+    const size = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
+    await expect.poll(() => main.getByRole("heading", { level: 1 }).evaluate(size)).toBeGreaterThanOrEqual(turn);
+    await expect.poll(() => main.locator(".combatant .name").first().evaluate(size)).toBeGreaterThanOrEqual(name);
+  },
+);

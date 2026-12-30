@@ -101,3 +101,49 @@ Feature: The table screen
     Then "the TV" sees "Test in progress"
     And the TV shows all 2 in the fight without scrolling
     And "the TV" never sees "17"
+
+  Scenario: A crowded fight shrinks to fit a small TV
+    Given "Gwen" runs a room "Ashfall" with the sample skirmish rules
+    And five players play under long names
+    And a session "The sealed door" is running
+    When the TV joins the table
+    And a fight breaks out between the five and 12 lines of "Ash Hound"
+    And every foe carries 4 conditions
+    And the TV's screen is 1280 by 720
+    Then the TV shows all 17 in the fight without scrolling
+    And the TV says nothing about rows not shown
+
+  Scenario: A fight too large for the TV says how many it leaves out, and keeps who is acting on screen
+    Given "Gwen" runs a room "Ashfall" with the sample skirmish rules
+    And five players play under long names
+    And a session "The sealed door" is running
+    When the TV joins the table
+    And a fight breaks out between the five and 50 lines of "Ash Hound"
+    And 3 more of "Iron Warden" join unseen
+    And it is the turn of "Ash Hound 50"
+    And the TV's screen is 1280 by 720
+    Then the TV shows who is acting and says how many of the 55 it was sent are not shown
+    And "the TV" never sees "Iron Warden"
+
+  Scenario: The longest name takes at most two lines of the TV's header
+    Given "Gwen" runs a room "Ashfall" with the sample skirmish rules
+    And "Ana" plays a character with a name of 100 letters
+    And "Orrin", "Tamsin", "Bertrand" and "Isolde" have players too
+    And a session "The sealed door" is running
+    When the TV joins the table
+    And a fight breaks out between the five and 6 lines of "Ash Hound"
+    And it is the turn of "Wilhelmina"
+    And the TV's screen is 1280 by 720
+    Then the TV's turn line is at most two lines
+    And the TV shows all 11 in the fight without scrolling
+
+  Scenario: A 4K TV draws the fight twice as large
+    Given "Gwen" runs a room "Ashfall" with the sample skirmish rules
+    And "Ana" plays "Mira"
+    And "Orrin", "Tamsin", "Bertrand" and "Isolde" have players too
+    And a session "The sealed door" is running
+    When the TV joins the table
+    And a fight breaks out between the five and 6 lines of "Ash Hound"
+    And the TV's screen is 3840 by 2160
+    Then the TV's turn line and names are at least 180 and 72 pixels
+    And the TV shows all 11 in the fight without scrolling

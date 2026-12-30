@@ -16,6 +16,7 @@ import { PackAdder } from "@/components/gm/codex/components/pack-adder/pack-adde
 import { ImportAdventure } from "@/components/gm/prep/components/import-adventure/import-adventure";
 import { PlaceBoard } from "@/components/gm/prep/components/place-board/place-board";
 import { SceneBoard } from "@/components/gm/prep/components/scene-board/scene-board";
+import { SceneMap } from "@/components/gm/prep/components/scene-map/scene-map";
 import { SceneGlance } from "@/components/gm/prep/components/scene-board/components/scene-glance/scene-glance";
 import { ScenePage } from "@/components/gm/prep/components/scene-page/scene-page";
 import { SceneRun } from "@/components/gm/prep/components/scene-run/scene-run";
@@ -23,6 +24,7 @@ import { PrintRunSheet } from "@/components/print/print-run-sheet/print-run-shee
 import { PrintScene } from "@/components/print/print-scene/print-scene";
 import type { Send } from "@/hooks/use-table/use-table";
 import { whereabouts } from "@/lib/area/area";
+import { entryPath, treeRows } from "@/lib/codex/codex";
 import { fromKinds } from "@/lib/entry-fields/entry-fields";
 import type { RulesEntry } from "@/lib/library/library";
 import { holdsPrep, prepTree, stepIndex } from "@/lib/prep/prep";
@@ -45,7 +47,7 @@ type PrepProps = {
   onOpenCodex: (entryId: string) => void;
   /** Pack entries this seat already read, to name a picked ref in a scene's fields. */
   known: readonly RulesEntry[];
-  /** RUN FROM HERE began a scene, or the party went to a place: the shell goes to the AREA tab, on that layer. */
+  /** A scene was begun, or the party went to a place: the shell goes to the AREA tab. */
   onPlay: () => void;
   /** The address (house decision #111): the scene or place whose page is open and how a scene is looked at. */
   openId: string | null;
@@ -54,8 +56,9 @@ type PrepProps = {
   onNav: (patch: { scene?: string; mode?: PrepMode }) => void;
 };
 
-// PREP: the GM's adventures as scenes in play order, each scene linked to the NPCs, places and handouts it needs and the
-// Tests it plans (docs/design.md §3.4), then the places, each prepared on a page of its own (house decision #248).
+// PREP: each adventure as the places it can happen in, holding their scenes, and the scenes that follow the party (house
+// decision #250), each scene linked to the NPCs, places and handouts it needs and the Tests it plans (docs/design.md
+// §3.4), then the other places, each prepared on a page of its own (#248).
 // Revealing stays in CODEX.
 export function Prep({
   me,
@@ -82,12 +85,15 @@ export function Prep({
   const [newAdventure, setNewAdventure] = useState("");
   const [sceneFor, setSceneFor] = useState<string | null>(null);
   const [newScene, setNewScene] = useState("");
+  // Where the new scene happens; empty: it follows the party.
+  const [sceneAt, setSceneAt] = useState("");
   // The adventure a scene is being made for from a pack entry (house decision #97).
   const [packFor, setPackFor] = useState<string | null>(null);
   const sceneKinds = useMemo(() => fromKinds(ruleset).filter((k) => k.kind === "scene"), [ruleset]);
   const [error, setError] = useState<string | null>(null);
   const entries = useMemo(() => codex?.entries ?? [], [codex]);
   const tree = useMemo(() => prepTree(entries), [entries]);
+  const titles = useMemo(() => new Map(entries.map((e) => [e.id, e.title])), [entries]);
   const opened = entries.find((e) => e.id === openId && holdsPrep(e)) ?? null;
   const isPlace = opened?.kind === "location";
   const { here } = whereabouts(codex);
@@ -115,7 +121,7 @@ export function Prep({
     if ((await act({ type: "codex.save", kind: "adventure", title })).ok) setNewAdventure("");
   };
 
-  // NEW SCENE under an adventure: creates it, puts it last in that adventure and opens it.
+  // NEW SCENE under an adventure: creates it, puts it last in that adventure and at its place, if any, and opens it.
   const handleNewScene = async (e: FormEvent) => {
     e.preventDefault();
     const title = newScene.trim();
@@ -130,6 +136,7 @@ export function Prep({
       position: adventure.scenes.length,
     });
     if (!moved.ok) return;
+    if (sceneAt && !(await act({ type: "codex.link", id: made.id, targetId: sceneAt })).ok) return;
     setNewScene("");
     setSceneFor(null);
     handleFlip(made.id);
@@ -164,18 +171,16 @@ export function Prep({
     </span>
   );
 
+  const places = treeRows(entries.filter((e) => e.kind === "location")).map((r) => r.entry);
   const adventureList = tree.adventures.map((a) => a.adventure);
-  const board = (scenes: readonly CodexEntry[]) => (
-    <SceneBoard
-      scenes={scenes}
-      entries={entries}
-      ruleset={ruleset}
-      secrets={secrets}
-      reordering={reordering}
-      onOpen={handleFlip}
-      onStep={handleStep}
-    />
-  );
+  const board = (scenes: readonly CodexEntry[]) => {
+    const props = { scenes, entries, titles, ruleset, secrets, onOpen: handleFlip };
+    return reordering ? (
+      <SceneBoard {...props} onStep={handleStep} />
+    ) : (
+      <SceneMap {...props} hereId={here?.id ?? null} />
+    );
+  };
 
   return (
     <div className="stack" style={{ gap: 16 }}>
@@ -291,8 +296,30 @@ export function Prep({
                     style={{ flex: 1, minWidth: 0 }}
                     autoFocus
                   />
+                  {places.length > 0 && (
+                    <select
+                      id="prep-new-scene-at"
+                      aria-label={t("sceneAt")}
+                      value={sceneAt}
+                      onChange={(e) => setSceneAt(e.target.value)}
+                    >
+                      <option value="">{t("follows")}</option>
+                      {places.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {[...entryPath({ entries, entry: p }), p].map((e) => e.title).join(" › ")}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                   <button className="btn primary">{t("create")}</button>
-                  <button type="button" className="btn" onClick={() => setSceneFor(null)}>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                      setSceneAt("");
+                      setSceneFor(null);
+                    }}
+                  >
                     {t("cancel")}
                   </button>
                 </form>
@@ -331,6 +358,7 @@ export function Prep({
             hereId={here?.id ?? null}
             ruleset={ruleset}
             secrets={secrets}
+            reordering={reordering}
             act={act}
             onOpen={handleFlip}
           />

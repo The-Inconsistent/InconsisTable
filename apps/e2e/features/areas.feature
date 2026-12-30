@@ -100,6 +100,14 @@ Feature: Where the party is
     When "Gwen" takes the way "Follow the draught"
     Then the party is at "Gate"
 
+  Scenario: The GM writes a scene for a place and one that follows the party
+    Given the codex holds the adventure "The dig"
+    When "Gwen" writes the scene "Ambush on the steps" in "The dig", which happens at "Coast › Gate"
+    And "Gwen" writes the scene "A bell in the night" in "The dig", which happens at "Follows the Crew"
+    Then "Gwen" finds "Ambush on the steps" at "Gate" on the board
+    And "Gwen" finds "A bell in the night" at "Follows the Crew" on the board
+    And "Gwen" still finds the place "Gate" while she reorders the scenes
+
   Scenario: A place sealed under a reader moves the notebook once
     Given the codex holds a handout "Letter" reading "Meet at dawn", for "Mira" alone
     When "Gwen" goes to the place "Mill"

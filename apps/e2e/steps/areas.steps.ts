@@ -273,3 +273,41 @@ Then(
     await expect(group.getByRole("button", { name: new RegExp(`^${place}.*Been`) })).toBeVisible();
   },
 );
+
+Given("the codex holds the adventure {string}", async ({ table }, title: string) => {
+  await asGm(table, (gm) => gm.send({ type: "codex.save", kind: "adventure", title }));
+});
+
+When(
+  "{string} writes the scene {string} in {string}, which happens at {string}",
+  async ({ table }, gm: string, scene: string, adventure: string, where: string) => {
+    const page = table.page(gm);
+    await page.goto(`/c/${table.campaignId}?tab=prep`);
+    const section = page.getByRole("region", { name: adventure });
+    await section.getByRole("button", { name: "New scene" }).click();
+    await section.getByLabel("Scene title").fill(scene);
+    await section.getByLabel("Where it happens").selectOption(where);
+    await section.getByRole("button", { name: "Create" }).click();
+    await expect(page.getByRole("heading", { name: scene })).toBeVisible();
+  },
+);
+
+Then(
+  "{string} finds {string} at {string} on the board",
+  async ({ table }, gm: string, scene: string, where: string) => {
+    const page = table.page(gm);
+    await page.goto(`/c/${table.campaignId}?tab=prep`);
+    const box = page.getByRole("region", { name: where, exact: true });
+    await expect(box.getByRole("button", { name: new RegExp(`^${scene}`) })).toBeVisible();
+  },
+);
+
+Then(
+  "{string} still finds the place {string} while she reorders the scenes",
+  async ({ table }, gm: string, place: string) => {
+    const page = table.page(gm);
+    await page.getByRole("button", { name: "Reorder", exact: true }).click();
+    const places = page.getByRole("region", { name: "Areas", exact: true });
+    await expect(places.getByRole("button", { name: new RegExp(place) })).toBeVisible();
+  },
+);

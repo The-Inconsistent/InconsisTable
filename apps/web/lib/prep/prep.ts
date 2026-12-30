@@ -1,5 +1,7 @@
 import { splitMentions, type CodexEntry, type CodexKind } from "@inconsistable/core-schema";
 
+import { treeRows } from "../codex/codex.ts";
+
 /** The kinds a scene can link, in the order the scene lists them (the api refuses any other). */
 export const LINKABLE_KINDS = [
   "npc",
@@ -39,6 +41,35 @@ export function prepTree(entries: readonly CodexEntry[]): PrepTree {
     .map((adventure) => ({ adventure, scenes: scenes.filter((s) => s.parentId === adventure.id) }));
   const known = new Set(adventures.map((a) => a.adventure.id));
   return { adventures, loose: scenes.filter((s) => s.parentId === null || !known.has(s.parentId)) };
+}
+
+/** A place on the board: the scenes that happen there, and the places inside it that hold any. */
+export type PlaceNode = { place: CodexEntry; scenes: CodexEntry[]; inside: PlaceNode[] };
+
+/**
+ * Where scenes can happen: every place one of them links, inside the places around it, and the scenes that follow the
+ * party. A scene of several places is in each of them.
+ */
+export function sceneMap({ scenes, entries }: { scenes: readonly CodexEntry[]; entries: readonly CodexEntry[] }) {
+  const places = entries.filter((e) => e.kind === "location");
+  const roots: PlaceNode[] = [];
+  const path: PlaceNode[] = [];
+  for (const { entry, depth } of treeRows(places)) {
+    const node: PlaceNode = { place: entry, scenes: scenes.filter((s) => s.links.includes(entry.id)), inside: [] };
+    path.length = depth;
+    (path.at(-1)?.inside ?? roots).push(node);
+    path.push(node);
+  }
+  const holding = (nodes: PlaceNode[]): PlaceNode[] =>
+    nodes.map((n) => ({ ...n, inside: holding(n.inside) })).filter((n) => n.scenes.length > 0 || n.inside.length > 0);
+  const ids = new Set(places.map((p) => p.id));
+  return { places: holding(roots), follows: scenes.filter((s) => !s.links.some((id) => ids.has(id))) };
+}
+
+/** The places the board draws in some adventure: a scene happens there, or in a place inside. */
+export function drawnPlaces(entries: readonly CodexEntry[]) {
+  const ids = (nodes: readonly PlaceNode[]): string[] => nodes.flatMap((n) => [n.place.id, ...ids(n.inside)]);
+  return new Set(ids(sceneMap({ scenes: entries.filter((e) => e.kind === "scene"), entries }).places));
 }
 
 // Where a scene goes when moved one step: the index among its siblings the api should insert it at, or null at the end.

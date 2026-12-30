@@ -2470,6 +2470,8 @@
     "adventureTitle": "Tên cuộc phiêu lưu",
     "newAdventure": "Phiêu lưu mới",
     "sceneTitle": "Tên [scene]",
+    "sceneAt": "Diễn ra ở đâu",
+    "follows": "Đi theo cả [party]",
     "newScene": "[Scene] mới",
     "sceneFromPack": "[Scene] từ gói",
     "create": "Tạo",
@@ -2638,8 +2640,7 @@
       "readyForTable": "Sẵn sàng cho bàn chơi",
       "toFix": "Còn {count} việc cần sửa",
       "fixField": "Điền {label}",
-      "fixExit": "Lối ra ''{label}'' chẳng dẫn đi đâu",
-      "run": "Chạy từ đây"
+      "fixExit": "Lối ra ''{label}'' chẳng dẫn đi đâu"
     },
     "page": {
       "previous": "[Scene] trước",
@@ -2664,6 +2665,7 @@
     "linkedNamed": "Đã liên kết {done} trên {total}.",
     "places": {
       "title": "[Area]",
+      "rest": "Các [area] khác",
       "empty": "Chưa có [area] nào. Đặt tên trước, hoặc đặt tên ngay tại bàn khi [party] đến nơi.",
       "here": "[Party] đang ở đây",
       "name": "Tên [area] mới",

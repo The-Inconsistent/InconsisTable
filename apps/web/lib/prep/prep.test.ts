@@ -135,19 +135,20 @@ test("nameMatchesNone: a typed name is offered as new unless an entry has exactl
 });
 
 describe("sceneTargets", () => {
-  test("scenes with a scene in play first, then planned, then played; loose scenes last", () => {
+  test("scenes with a scene in play first, then waiting, then planned, then played; loose scenes last", () => {
     const list = [
       entry({ id: "a", kind: "adventure" }),
       entry({ id: "d", kind: "scene", parentId: "a", position: 0, status: "done" }),
       entry({ id: "p", kind: "scene", parentId: "a", position: 1, status: "planned" }),
       entry({ id: "x", kind: "scene", parentId: "a", position: 2, status: "active" }),
+      entry({ id: "w", kind: "scene", parentId: "a", position: 3, status: "waiting" }),
       entry({ id: "free", kind: "scene", status: "planned" }),
     ];
     const got = sceneTargets(list);
     assert.deepEqual(
       got.map((g) => [g.adventure?.id ?? null, ids(g.scenes)]),
       [
-        ["a", ["x", "p", "d"]],
+        ["a", ["x", "w", "p", "d"]],
         [null, ["free"]],
       ],
     );

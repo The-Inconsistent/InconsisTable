@@ -108,11 +108,11 @@ export function nameMatchesNone({ entries, name }: { entries: readonly CodexEntr
   return q !== "" && !entries.some((e) => e.title.trim().toLowerCase() === q);
 }
 
-const PLAYABLE_FIRST = ["active", "planned"];
+const PLAYABLE_FIRST = ["active", "waiting", "planned"];
 
 /**
- * Where ADD TO SCENE can put a creature: each adventure with its scenes, the scene in play first, then planned (or with
- * no status), then the played ones; scenes with no adventure come last.
+ * Where ADD TO SCENE can put a creature: each adventure with its scenes, the scene in play first, then the waiting ones,
+ * then planned (or with no status), then the played ones; scenes with no adventure come last.
  */
 export function sceneTargets(entries: readonly CodexEntry[]) {
   const rank = (s: CodexEntry) => {

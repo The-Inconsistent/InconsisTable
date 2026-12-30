@@ -35,14 +35,15 @@ export const sceneNumber = ({ strip, id }: { strip: PlayStrip; id: string }) => 
 };
 
 /**
- * What can be begun with nothing running: each adventure's first scene still planned (or with no status), a running
- * adventure (one with a scene already done or skipped) before the rest, each group in adventure order. A scene with no
+ * What can be begun with nothing running: each adventure's first waiting scene, else its first still planned (or
+ * with no status), a running adventure (one with a scene already left, done or skipped) before the rest, each group in adventure order. A scene with no
  * adventure is not offered.
  */
 export function nextUp(entries: readonly CodexEntry[]) {
   const offers = prepTree(entries).adventures.flatMap(({ adventure, scenes }) => {
-    const scene = scenes.find((s) => s.status === null || s.status === "planned");
-    const running = scenes.some((s) => s.status !== null && PLAYED.includes(s.status));
+    const waiting = scenes.find((s) => s.status === "waiting");
+    const scene = waiting ?? scenes.find((s) => s.status === null || s.status === "planned");
+    const running = waiting !== undefined || scenes.some((s) => s.status !== null && PLAYED.includes(s.status));
     return scene ? [{ adventure, scene, running }] : [];
   });
   return [...offers.filter((o) => o.running), ...offers.filter((o) => !o.running)];

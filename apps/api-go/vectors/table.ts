@@ -1919,7 +1919,7 @@ for (const n of [370, 380, 383, 384, 385, 386, 390, 400]) {
   prepSave({ pools: Array.from({ length: 40 }, (_, i) => ({ ...LINES.pools, id: `p${i}`, text: "é".repeat(n) })) });
 }
 // Every status codex.save takes; the api decides which a kind may hold.
-for (const status of ["open", "done", "failed", "planned", "active", "skipped", "nope", null]) {
+for (const status of ["open", "done", "failed", "planned", "active", "waiting", "skipped", "nope", null]) {
   record("Action", { type: "codex.save", id: ID, kind: "scene", status });
 }
 // A draft just under and just over 64 KB, serialized.

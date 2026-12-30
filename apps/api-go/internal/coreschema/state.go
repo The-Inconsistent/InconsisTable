@@ -649,7 +649,7 @@ type (
 		Visibility   string   `json:"visibility"`
 		AudienceMode string   `json:"audienceMode"`
 		Audience     []string `json:"audience"`
-		// Status is open, done or failed on a quest, planned, active, done or skipped on a scene, and null otherwise.
+		// Status is open, done or failed on a quest, planned, active, waiting, done or skipped on a scene, and null otherwise.
 		Status *string `json:"status"`
 		// ParentID is the entry it sits under (its own kind; a scene's adventure); Position orders siblings.
 		ParentID *string `json:"parentId"`

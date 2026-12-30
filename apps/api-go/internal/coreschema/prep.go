@@ -15,11 +15,12 @@ const (
 	maxTestOutcomes = 6
 )
 
-// SceneStatuses are a scene's statuses; QuestStatuses a quest's. At most one scene of a room is active.
+// SceneStatuses are a scene's statuses; QuestStatuses a quest's. At most one scene of a room is active; one begun and
+// left is waiting (house decision #250).
 var (
-	SceneStatuses = []string{"planned", "active", "done", "skipped"}
+	SceneStatuses = []string{"planned", "active", "waiting", "done", "skipped"}
 	QuestStatuses = questStatuses
-	entryStatuses = []string{"open", "done", "failed", "planned", "active", "skipped"}
+	entryStatuses = []string{"open", "done", "failed", "planned", "active", "waiting", "skipped"}
 )
 
 // spawnOptionIDs are the ruleset's spawn options a spawn takes, each once (prep.ts SpawnOptionIds, house decision #92).

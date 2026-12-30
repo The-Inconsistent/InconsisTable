@@ -2365,6 +2365,7 @@
       "failed": "Thất bại",
       "planned": "Dự kiến",
       "active": "Đang chơi",
+      "waiting": "Đang chờ",
       "skipped": "Bỏ qua"
     },
     "kind": {
@@ -2587,6 +2588,7 @@
     "setStatus": {
       "planned": "Dự kiến",
       "active": "Chơi [scene] này",
+      "waiting": "Để đó chờ",
       "done": "Xong",
       "skipped": "Bỏ qua"
     },

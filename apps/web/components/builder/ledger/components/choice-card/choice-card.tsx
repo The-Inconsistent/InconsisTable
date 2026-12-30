@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { wargearMatches, type BuildChoicePrompt } from "@inconsistable/rules-engine";
 
 import { Cite } from "@/components/ui/cite/cite";
-import { answerChoice, declineChoice } from "@/lib/ledger/ledger";
+import { answerChoice, declineChoice, offered } from "@/lib/ledger/ledger";
 
 import { useLedger, useRowOf } from "../../ledger-context";
 import { RecordList, type RecordRow } from "../record-list/record-list";
@@ -23,6 +23,9 @@ export function ChoiceCard({ prompt }: ChoiceCardProps) {
   const pick = prompt.pick;
   const has = (v: string | number) => prompt.answer.includes(v);
   const tier = resolved?.advancement?.tier ?? build.tier;
+  // As the engine takes them: no homebrew while the room allows none, except what is already picked.
+  const lets = (r: { id: string; source: string }) =>
+    offered({ params, catalogue, source: r.source, taken: has(r.id) });
   const attributeName = new Map(params.vocabulary.attributes.map((a) => [a.id, a.name]));
 
   const rows: RecordRow[] =
@@ -36,11 +39,11 @@ export function ChoiceCard({ prompt }: ChoiceCardProps) {
             ? (resolved?.sheet.keywords ?? []).map((k) => plain(k, k, has(k)))
             : pick.kind === "discipline"
               ? catalogue.creation.disciplines
-                  .filter((d) => !pick.from || pick.from.includes(d.id))
+                  .filter((d) => (!pick.from || pick.from.includes(d.id)) && lets(d))
                   .map((d) => rowOf({ record: d, requires: d.requires, taken: has(d.id) }))
               : pick.kind === "power"
                 ? catalogue.creation.powers
-                    .filter((p) => [p.disciplineId, ...p.alsoIn].some((d) => pick.disciplines.includes(d)))
+                    .filter((p) => [p.disciplineId, ...p.alsoIn].some((d) => pick.disciplines.includes(d)) && lets(p))
                     .map((p) =>
                       rowOf({
                         record: p,
@@ -50,7 +53,7 @@ export function ChoiceCard({ prompt }: ChoiceCardProps) {
                       }),
                     )
                 : [...catalogue.wargear.values()]
-                    .filter((w) => wargearMatches(w, pick.filter, { tier, newTier: tier }, params))
+                    .filter((w) => wargearMatches(w, pick.filter, { tier, newTier: tier }, params) && lets(w))
                     .toSorted((a, b) => a.name.localeCompare(b.name))
                     .map((w) =>
                       rowOf({

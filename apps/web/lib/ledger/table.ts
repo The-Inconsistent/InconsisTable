@@ -166,8 +166,21 @@ const CatalogueReply = z.object({
   wargear: served<LedgerWargear>(),
 });
 
-/** The builder's catalogue from the api's reply; null when the reply is not one. Every source is let in, as the server
- * resolves (house decision #63). */
+/** Whether the room lets unofficial sources into the builder (house decision #246): its value of the campaign field
+ * `build.homebrew` names, else that field's default, as the server reads it; always when the ruleset names none. */
+export function roomHomebrew({
+  ruleset,
+  campaign,
+}: {
+  ruleset: Ruleset;
+  campaign: Readonly<Record<string, unknown>>;
+}): boolean {
+  const id = ruleset.build?.homebrew;
+  return id === undefined || (campaign[id] ?? ruleset.campaignFields?.[id]?.default) !== false;
+}
+
+/** The builder's catalogue from the api's reply; null when the reply is not one. Every source is let in; the room's
+ * builder lays `roomHomebrew` over it. */
 export function catalogueOf(reply: unknown): BuildCatalogue | null {
   const r = CatalogueReply.safeParse(reply);
   if (!r.success) return null;

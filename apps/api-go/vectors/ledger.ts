@@ -24,6 +24,12 @@ import {
   SAMPLE_WARGEAR_RAW,
 } from "../../../packages/rules-engine/src/build/fixtures/sample-ledger.ts";
 import {
+  HOMEBREW_CREATION_RAW,
+  HOMEBREW_PICKS,
+  HOMEBREW_WARGEAR_RAW,
+  OFFICIAL_PICKS,
+} from "../../../packages/rules-engine/src/build/fixtures/sample-ledger-homebrew.ts";
+import {
   WIDE_CREATION_RAW,
   WIDE_PARAMS_INPUT,
   WIDE_WARGEAR_RAW,
@@ -491,7 +497,9 @@ const CATALOGUES: RawCatalogue[] = [
     wargear: SAMPLE_WARGEAR_RAW,
   },
   { creation: WIDE_CREATION_RAW, wargear: WIDE_WARGEAR_RAW },
+  { creation: HOMEBREW_CREATION_RAW, wargear: HOMEBREW_WARGEAR_RAW },
 ];
+const HOMEBREW_CATALOGUE = CATALOGUES.length - 1;
 
 const parsedCatalogues = new Map<string, BuildCatalogue>();
 function catalogueOf(params: number, catalogue: number, homebrew: boolean): BuildCatalogue {
@@ -676,6 +684,15 @@ function testBuilds(): ResolveCase[] {
     ["homebrew open", outlander, { homebrew: true }],
     ["homebrew made official", outlander, { params: 3 }],
     ["homebrew sub-faction offered", l, { homebrew: true }],
+    ["homebrew picks closed", HOMEBREW_PICKS, { catalogue: HOMEBREW_CATALOGUE }],
+    ["homebrew picks open", HOMEBREW_PICKS, { catalogue: HOMEBREW_CATALOGUE, homebrew: true }],
+    ["official picks", OFFICIAL_PICKS, { catalogue: HOMEBREW_CATALOGUE }],
+    ["homebrew language not owed", { ...OFFICIAL_PICKS, languages: {} }, { catalogue: HOMEBREW_CATALOGUE }],
+    [
+      "homebrew language learned",
+      { ...OFFICIAL_PICKS, advancement: { languages: ["scrap-cant"] } },
+      { catalogue: HOMEBREW_CATALOGUE, play: { tier: 1, xpEarned: 10 } },
+    ],
     ["gm requirement", { tier: 1, archetypeId: "oathkeeper" }],
     ["gm requirement reworded", { tier: 1, archetypeId: "oathkeeper" }, { catalogue: 2 }],
     ["gm requirement ticked", { tier: 1, archetypeId: "oathkeeper", gm: { approved: oathPaths } }],

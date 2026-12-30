@@ -2678,7 +2678,10 @@
       "text": "Bỏ qua hoặc đổi những gì vừa xảy ra. Không cần giải thích.",
       "dismiss": "Quay lại ván chơi",
       "touchLabel": "Chạm X-Card. Không ai biết ai đã chạm.",
-      "sent": "Cả bàn đã được báo."
+      "sent": "Cả bàn đã được báo.",
+      "already": "Cả bàn đã được báo rồi. Chờ một chút là chạm lại được.",
+      "earlier": "Máy chủ đã nhận lần chạm trước, nên có thể cả bàn đã được báo rồi. Hãy lên tiếng nếu được, hoặc chờ một chút rồi chạm lại.",
+      "unsure": "Máy chủ chưa trả lời rõ: có thể cả bàn đã được báo rồi. Hãy lên tiếng nếu được, hoặc chờ một chút rồi chạm lại."
     },
     "panel": {
       "title": "Ranh giới và màn che",

@@ -110,8 +110,8 @@ func beginPlace(ctx context.Context, tx core.Conn, campaignID, sceneID string, a
 
 // UndoBegin is scene.undoBegin: only the latest begin of the scene being played, and not
 // once the party has gone on, when that arrival is what is taken back.
-// The begun scene goes back to the status it had, the scene it replaced is active again (none, if there was none or it
-// is gone), and the entries the begin itself revealed are sealed again; one revealed before it stays revealed. An arrival
+// The begun scene goes back to the status it had, the scene it left waiting is active again (none, if there was none,
+// or it is gone or finished by now), and the entries the begin itself revealed are sealed again; one revealed before it stays revealed. An arrival
 // the begin made is taken back with it.
 func UndoBegin(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
 	cid := c.CampaignID
@@ -140,7 +140,7 @@ func UndoBegin(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Res
 		return cs.Result{}, err
 	}
 	if before != nil {
-		if _, err := tx.Exec(ctx, `UPDATE codex_entry SET status = 'active' WHERE id = $1`, *before); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE codex_entry SET status = 'active' WHERE id = $1 AND status = 'waiting'`, *before); err != nil {
 			return cs.Result{}, err
 		}
 	}

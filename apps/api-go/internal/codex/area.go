@@ -110,7 +110,8 @@ func UndoEnter(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Res
 	return cs.Done(""), takeBackVisit(ctx, tx, c, now.ID)
 }
 
-// takeBackVisit undoes one arrival. The scene it left waiting is played again only when no other one is by now.
+// takeBackVisit undoes one arrival. The scene it left waiting is played again unless it is finished
+// by now, or another is played.
 func takeBackVisit(ctx context.Context, tx core.Conn, c cs.Ctx, id string) error {
 	var left *string
 	var revealed []string
@@ -119,7 +120,7 @@ func takeBackVisit(ctx context.Context, tx core.Conn, c cs.Ctx, id string) error
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE codex_entry SET status = 'active' WHERE id = $1 AND NOT EXISTS (
+	if _, err := tx.Exec(ctx, `UPDATE codex_entry SET status = 'active' WHERE id = $1 AND status = 'waiting' AND NOT EXISTS (
 		SELECT 1 FROM codex_entry WHERE campaign_id = $2 AND kind = 'scene' AND status = 'active')`, left, c.CampaignID); err != nil {
 		return err
 	}

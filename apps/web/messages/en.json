@@ -1437,6 +1437,7 @@
       "title": "The [gm]'s override",
       "value": "{label} set to",
       "hint": "Blank: the worked-out number returns.",
+      "whole": "Type a whole number, or leave the box blank.",
       "set": "Set",
       "clear": "Clear"
     },

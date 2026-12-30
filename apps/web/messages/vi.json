@@ -1437,6 +1437,7 @@
       "title": "[gm] ghi đè",
       "value": "Đặt {label} thành",
       "hint": "Để trống: con số tính được quay lại.",
+      "whole": "Nhập số nguyên, hoặc để trống ô này.",
       "set": "Đặt",
       "clear": "Xoá"
     },

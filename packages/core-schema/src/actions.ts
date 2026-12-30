@@ -326,7 +326,7 @@ export const Action = z.discriminatedUnion("type", [
       .optional(),
     layout: HandoutLayout.optional(), // a handout only
     header: HandoutHeader.optional(), // a handout only
-    prep: ScenePrep.nullable().optional(), // a scene only: the whole document replaces the stored one, null clears it
+    prep: ScenePrep.nullable().optional(), // a scene or a place: the whole document replaces the stored one, null clears it
     // The pack entry it was made from (house decision #97): served to this room as one of its kind's `from` types; null forgets it.
     source: EntrySource.nullable().optional(),
   }),

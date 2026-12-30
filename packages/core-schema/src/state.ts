@@ -509,7 +509,9 @@ export const CodexEntry = z.object({
   // seat that can't read the parent, to whom the entry is a root.
   parentId: z.string().nullable(),
   position: z.number().int(), // order among siblings (same kind, same parent)
-  links: z.array(z.string()), // entries a scene points at, only those the seat can also see
+  // Entries a scene or a place points at, only those the seat can also see; a place's reach the codex and secrets sides
+  // only (house decision #248).
+  links: z.array(z.string()),
   // ponytail: a scene's test lines (`prep.tests`) supersede these ids; fold each into a test line with no inputs in a
   // migration once the import no longer writes them, then drop the column and the field.
   plannedTests: z.array(z.string()), // a scene's planned ruleset Test ids; GM side only
@@ -526,7 +528,7 @@ export const CodexEntry = z.object({
   ),
   layout: HandoutLayout.nullable(), // a handout's; null on every other kind. Seen by whoever sees the entry
   header: HandoutHeader.nullable(), // a handout's line above its body, "" for none; null on every other kind
-  prep: ScenePrep.nullable(), // a scene's prepared lines; the codex and secrets sides only (house decision #73)
+  prep: ScenePrep.nullable(), // a scene's or a place's lines; the codex and secrets sides only (house decisions #73, #248)
   source: EntrySource.nullable(), // the pack entry it was made from; the codex and secrets sides only (house decision #97)
   // The character it follows, given by the GM (house decision #229); null when nobody. An entry that follows someone
   // reaches every seat, revealed or not, cut as a revealed one is.

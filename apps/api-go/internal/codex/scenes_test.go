@@ -157,6 +157,13 @@ func TestLinks(t *testing.T) {
 		refuses(t, tx, room, Link, link(scene, adv), "cantLinkThat")
 		refuses(t, tx, room, Link, link(scene, scene), "cantLinkThat")
 		refuses(t, tx, room, Link, link(npc, scene), "cantLinkThat")
+		// A place links who and what is there, never another place (house decision #248); a scene links places.
+		place := run(t, tx, room, Save, save("location", "P", nil))
+		run(t, tx, room, Link, link(place, npc))
+		run(t, tx, room, Link, link(scene, place))
+		run(t, tx, room, Unlink, cs.Action{"type": "codex.unlink", "id": scene, "targetId": place})
+		refuses(t, tx, room, Link, link(place, place), "cantLinkThat")
+		refuses(t, tx, room, Link, link(place, scene), "cantLinkThat")
 		refuses(t, tx, room, Link, link(scene, foreign), "entryNotFound")
 		refuses(t, tx, room, Link, link(foreign, npc), "entryNotFound")
 		refuses(t, tx, room, Unlink, cs.Action{"type": "codex.unlink", "id": foreign, "targetId": npc}, "entryNotFound")

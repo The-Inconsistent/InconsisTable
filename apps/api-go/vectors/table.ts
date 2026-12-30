@@ -1113,6 +1113,21 @@ const CODEX = {
       followsId: PC1,
     }),
     entry(U(544), "gm", "all", [], { kind: "npc", fields: { mood: "wary" } }),
+    // A shown place that holds a shown and a hidden entry and prepared lines (house decision #248): who and what is there
+    // reaches the codex and secrets sides only, the shown one included.
+    entry(U(545), "party", "all", [], {
+      kind: "location",
+      links: [U(500), U(501)],
+      prep: {
+        roster: [],
+        tests: [],
+        pools: [],
+        exits: [{ id: "x", label: "Out", sceneId: U(546) }],
+        reveals: [{ id: "v", entryId: U(501) }],
+        picks: [],
+      },
+    }),
+    entry(U(546), "gm", "all", [], { kind: "location" }),
   ],
   recaps: [
     {

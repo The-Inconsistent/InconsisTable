@@ -611,14 +611,15 @@ func seatCodex(codex cs.Codex, c cs.Ctx, sight Sight) cs.Codex {
 		if e.ParentID != nil && !ids[*e.ParentID] {
 			e.ParentID = nil
 		}
+		// A place's links say who and what is there: the codex and secrets sides only, revealed or not (house decision #248).
 		links := []string{}
 		for _, l := range e.Links {
-			if ids[l] {
+			if ids[l] && (e.Kind != "location" || sight.Secrets || sight.Codex) {
 				links = append(links, l)
 			}
 		}
 		e.Links = links
-		// A scene's plan, its prepared lines and where it stands reach the codex and secrets sides only (house decision
+		// A scene's plan, its (or a place's) prepared lines and where it stands reach the codex and secrets sides only (house decision
 		// #73): those read every entry, so an exit or a reveal never names one a seat cannot read.
 		if !sight.Secrets && !sight.Codex {
 			e.PlannedTests = []string{}

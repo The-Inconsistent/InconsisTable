@@ -76,7 +76,11 @@ func TestScenePrep(t *testing.T) {
 			t.Fatalf("null clears it, got %v", stored)
 		}
 
-		// Only a scene holds prepared lines, new or saved.
+		// A place holds them too (house decision #248); no other kind does, new or saved.
+		place := run(t, tx, room, Save, parsed(t, save("location", "P", cs.Action{"prep": prep})))
+		if got := dbtest.Scalar[string](t, tx, `SELECT prep->'exits'->0->>'label' FROM codex_entry WHERE id = $1`, place); got != "Away" {
+			t.Fatalf("a place keeps its lines, got %q", got)
+		}
 		npc := run(t, tx, room, Save, save("npc", "N", nil))
 		refuses(t, tx, room, Save, save("npc", "M", cs.Action{"prep": nil}), "sceneOnly")
 		refuses(t, tx, room, Save, parsed(t, cs.Action{"type": "codex.save", "kind": "scene", "id": npc, "prep": map[string]any{}}), "sceneOnly")

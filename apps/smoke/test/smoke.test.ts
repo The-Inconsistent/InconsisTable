@@ -2500,6 +2500,18 @@ test("scene prep: each line is sent as the action it stands for; players and the
   assert.equal(gmYard()?.status, "planned");
   refused(await ana.c.send({ type: "codex.save", id: yard, kind: "scene", prep: null }), "noPermission");
   refused(await owner.send({ type: "codex.save", id: keeper, kind: "npc", prep: null }), "sceneOnly");
+  // A place holds lines and links too; shown to the party, who and what is there stays with the GM (house decision #248).
+  const mill = await save({ kind: "location", title: "The mill", prep: { reveals: prep.reveals } });
+  ok(await owner.send({ type: "codex.link", id: mill, targetId: keeper }));
+  refused(await owner.send({ type: "codex.link", id: keeper, targetId: mill }), "cantLinkThat");
+  for (const id of [mill, keeper])
+    ok(await owner.send({ type: "codex.reveal", id, visibility: "party", audienceMode: "all", audience: [] }));
+  for (const c of [ana.c, screen]) {
+    await eventually(() => !!c.codex()?.entries.some((e) => e.id === mill), "the place is shown");
+    const seen = c.codex()?.entries.find((e) => e.id === mill);
+    assert.deepEqual([seen?.prep, seen?.links], [null, []]);
+  }
+  assert.deepEqual(owner.codex()?.entries.find((e) => e.id === mill)?.links, [keeper]);
   ok(await owner.send({ type: "codex.save", id: yard, kind: "scene", status: "active" }));
 
   // Shown to the party, the scene reaches the phone and the screen without its lines or where it stands.

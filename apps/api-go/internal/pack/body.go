@@ -57,6 +57,9 @@ func LoneSurrogate(raw []byte) (int, bool) {
 	return 0, false
 }
 
+// LoneSurrogateMessage is why a body or a text LoneSurrogate finds one in is refused.
+const LoneSurrogateMessage = "a string holds an unpaired UTF-16 surrogate escape (\\uD800 to \\uDFFF); write the character itself"
+
 // ReadBody reads an importer's JSON body, up to engine.MaxPackBytes, as express's json({limit}) did for the importer
 // routes: a request that is not JSON has an empty object as its body, so the importer is what refuses it. A lone
 // surrogate is refused here, before the decoder can replace it. ordered decodes objects with schema.DecodeJSON, in
@@ -78,7 +81,7 @@ func ReadBody(w http.ResponseWriter, r *http.Request, ordered bool) (any, error)
 		return map[string]any{}, nil
 	}
 	if _, found := LoneSurrogate(raw); found {
-		return nil, &ruleset.Refused{Problems: []engine.Problem{{Path: "(root)", Message: "a string holds an unpaired UTF-16 surrogate escape (\\uD800 to \\uDFFF); write the character itself"}}}
+		return nil, &ruleset.Refused{Problems: []engine.Problem{{Path: "(root)", Message: LoneSurrogateMessage}}}
 	}
 	var body any
 	if ordered {

@@ -97,8 +97,9 @@ func WriteJSON(w http.ResponseWriter, status int, body any) {
 }
 
 // ReadBody decodes a JSON body, up to limit bytes. A request that is not JSON has an empty object as its body, as it
-// had behind express's json(), so the schema is what refuses it.
-func ReadBody(w http.ResponseWriter, r *http.Request, limit int64) (any, error) {
+// had behind express's json(), so the schema is what refuses it. checks see the text before it is decoded, and the
+// first to fail is the refusal.
+func ReadBody(w http.ResponseWriter, r *http.Request, limit int64, checks ...func(raw []byte) error) (any, error) {
 	contentType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if contentType != "application/json" {
 		return map[string]any{}, nil
@@ -113,6 +114,11 @@ func ReadBody(w http.ResponseWriter, r *http.Request, limit int64) (any, error) 
 	}
 	if len(raw) == 0 {
 		return map[string]any{}, nil
+	}
+	for _, check := range checks {
+		if err := check(raw); err != nil {
+			return nil, err
+		}
 	}
 	var body any
 	if err := json.Unmarshal(raw, &body); err != nil {

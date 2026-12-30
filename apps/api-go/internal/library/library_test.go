@@ -435,3 +435,53 @@ func actorIn(ctx context.Context, tx pgx.Tx, room, name string) (string, error) 
 func viewOf(loaded *table.Loaded, c cs.Ctx) view.SeatView {
 	return view.Of(loaded.Snapshot, loaded.Compiled, c)
 }
+
+// A save whose text holds half a surrogate pair is refused and changes nothing, in the request and in the build's own
+// JSON text (#427).
+func TestASaveWithALoneSurrogateIsRefused(t *testing.T) {
+	db := dbtest.Open(t)
+	v := vectorsOf(t)
+	me := person(t, db)
+	version := owning(t, db, v, me)
+	s := &Service{DB: db, Auth: &auth.Service{DB: db}}
+	c := caller{t, s, me}
+	code, made := c.do("POST", "/api/library", map[string]any{"rulesetVersionId": version, "name": "Kept"})
+	if code != http.StatusCreated {
+		t.Fatalf("create: %d %v", code, made)
+	}
+	path := "/api/library/" + made["id"].(string)
+	// send posts raw text, which json.Marshal cannot write.
+	send := func(method, url, raw string, route core.Handler) (int, map[string]any) {
+		r := httptest.NewRequest(method, url, strings.NewReader(raw))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Cookie", me.cookie)
+		r.SetPathValue("id", made["id"].(string))
+		w := httptest.NewRecorder()
+		core.Serve(route)(w, r)
+		var out map[string]any
+		_ = json.Unmarshal(w.Body.Bytes(), &out)
+		return w.Code, out
+	}
+	refused := func(what string, code int, body map[string]any) {
+		t.Helper()
+		if code != http.StatusBadRequest || body["code"] != "badRequest" || body["message"] != pack.LoneSurrogateMessage {
+			t.Errorf("%s: %d %v", what, code, body)
+		}
+	}
+	code, body := send("PATCH", path, `{"rev":1,"name":"\ud800"}`, s.Patch)
+	refused("a name", code, body)
+	code, body = send("POST", "/api/library", `{"rulesetVersionId":"`+version+`","name":"\ud800"}`, s.Create)
+	refused("a new character", code, body)
+	code, body = send("PATCH", path, `{"rev":1,"build":"{\"note\":\"\\udc00\"}"}`, s.Patch)
+	refused("a build's own text", code, body)
+
+	if _, got := c.do("GET", path, nil); got["name"] != "Kept" || got["rev"] != float64(1) || got["build"] != nil {
+		t.Errorf("a refused save changed the character: %v", got)
+	}
+	if _, list := c.do("GET", "/api/library", nil); len(list["list"].([]any)) != 1 {
+		t.Errorf("a refused create made a character: %v", list)
+	}
+	if code, body := send("PATCH", path, `{"rev":1,"name":"\ud83d\ude00","build":"{\"note\":\"\\ud83d\\ude00\"}"}`, s.Patch); code != http.StatusOK || body["name"] != "\U0001F600" {
+		t.Errorf("a whole pair: %d %v", code, body)
+	}
+}

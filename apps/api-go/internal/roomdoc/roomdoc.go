@@ -170,6 +170,13 @@ func read(body any) (doc, error) {
 		return nil, &Problem{schema.PathString(first.Path), "badRequest", cs.Params{"detail": first.Message}}
 	}
 	d := doc(out.(map[string]any))
+	// A character's build is JSON text of its own: its escapes are text to the file's check.
+	for i, a := range d.list("actors") {
+		build, _ := a["build"].(string)
+		if p := loneSurrogate([]byte(build), "actors", i, "build"); p != nil {
+			return d, p
+		}
+	}
 	return d, references(d)
 }
 

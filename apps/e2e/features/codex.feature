@@ -115,3 +115,37 @@ Feature: The codex and what the table is shown
       | 390   | 664    |
       | 390   | 844    |
       | 844   | 390    |
+
+  Scenario Outline: A second tap on "Close anyway" presses nothing that was under it
+    Given "Ana" holds a <width> by <height> phone
+    And "Ana"'s phone can drop off the network
+    When "Gwen" whispers "The cellar door is unlocked." to "Mira"
+    Then "Ana" sees "The cellar door is unlocked."
+    When "Ana"'s phone drops off the network
+    And "Ana" closes the whisper
+    Then "Ana" reads "No clear answer from the server, so the GM may still see this whisper as unread. It is safe to close it again." on the whisper
+    When "Ana"'s phone is back on the network
+    And "Ana" taps twice, <gap> ms apart, where "Close anyway" covers "Leave this table"
+    Then the whisper is gone from "Ana"'s screen
+    And "Ana" is still at the table
+
+    Examples:
+      | width | height | gap |
+      | 390   | 664    | 90  |
+      | 390   | 664    | 250 |
+      | 375   | 667    | 90  |
+      | 375   | 667    | 250 |
+
+  Scenario: Just after a whisper closes, a stray tap presses nothing but the X-Card
+    When "Gwen" whispers "The cellar door is unlocked." to "Mira"
+    Then "Ana" sees "The cellar door is unlocked."
+    When "Ana" closes the whisper and at once taps the "Notebook" tab
+    Then "Ana"'s "Notebook" tab is not selected
+    When "Ana" opens her notebook a moment later
+    Then "Ana"'s "Notebook" tab is selected
+
+  Scenario: The X-Card answers at once after a whisper closes
+    When "Gwen" whispers "Do not trust the ferryman." to "Mira"
+    Then "Ana" sees "Do not trust the ferryman."
+    When "Ana" closes the whisper and at once touches the X-Card
+    Then "Gwen" is shown the X-Card

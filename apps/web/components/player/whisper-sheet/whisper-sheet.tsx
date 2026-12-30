@@ -10,6 +10,8 @@ import { WhisperReply } from "@/components/ui/whisper-reply/whisper-reply";
 import type { Send } from "@/hooks/use-table/use-table";
 import { unreadOf, type Unread } from "@/lib/whispers/whispers";
 
+import { swallowStrayTaps } from "./swallow-stray-taps";
+
 type WhisperSheetProps = {
   whispers: readonly Whisper[];
   actors: readonly Actor[];
@@ -36,6 +38,11 @@ export function WhisperSheet({ whispers, actors, several, waiting, send }: Whisp
 
   if (!current) return null;
   const { key, reader } = current;
+  // The sheet comes down, usually under a finger.
+  const handleDone = () => {
+    swallowStrayTaps();
+    setClosed((cur) => new Set(cur).add(key));
+  };
   return (
     <OpenWhisper
       key={key}
@@ -43,7 +50,7 @@ export function WhisperSheet({ whispers, actors, several, waiting, send }: Whisp
       name={several ? (actors.find((a) => a.id === reader.actorId)?.name ?? "") : null}
       more={unread.length - 1}
       send={send}
-      onDone={() => setClosed((cur) => new Set(cur).add(key))}
+      onDone={handleDone}
     />
   );
 }

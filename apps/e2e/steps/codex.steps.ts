@@ -208,3 +208,63 @@ Then(
     expect(near, "a second tap on Close can't land on it").toBe(false);
   },
 );
+
+// Both taps go where the sheet's button lies over a button of the page, or the check would mean nothing.
+When(
+  "{string} taps twice, {int} ms apart, where {string} covers {string}",
+  async ({ table }, player: string, gap: number, name: string, under: string) => {
+    const page = table.page(player);
+    const button = whisperSheet(page).getByRole("button", { name, exact: true });
+    await button.click({ trial: true }); // the sheet has stopped moving
+    const top = (await button.boundingBox())!;
+    const low = (await page.getByRole("button", { name: under, exact: true }).boundingBox())!;
+    const left = Math.max(top.x, low.x);
+    const right = Math.min(top.x + top.width, low.x + low.width);
+    const upper = Math.max(top.y, low.y);
+    const lower = Math.min(top.y + top.height, low.y + low.height);
+    expect(right - left, `"${name}" lies over "${under}"`).toBeGreaterThan(4);
+    expect(lower - upper, `"${name}" lies over "${under}"`).toBeGreaterThan(4);
+    const at = { x: (left + right) / 2, y: (upper + lower) / 2 };
+    await page.touchscreen.tap(at.x, at.y);
+    await page.waitForTimeout(gap);
+    await page.touchscreen.tap(at.x, at.y);
+  },
+);
+
+Then("{string} is still at the table", async ({ table }, player: string) => {
+  const page = table.page(player);
+  await page.waitForTimeout(1500); // long enough for a Leave to have gone through
+  await expect(page.getByRole("tablist").first()).toBeVisible();
+  await expect(page.getByText("No access")).toHaveCount(0);
+});
+
+When(
+  "{string} closes the whisper and at once taps the {string} tab",
+  async ({ table }, player: string, tab: string) => {
+    const page = table.page(player);
+    await closeButton(page).click();
+    await expect(whisperSheet(page)).toHaveCount(0);
+    await page.getByRole("tab", { name: tab }).click();
+  },
+);
+
+When("{string} closes the whisper and at once touches the X-Card", async ({ table }, player: string) => {
+  const page = table.page(player);
+  await closeButton(page).click();
+  await expect(whisperSheet(page)).toHaveCount(0);
+  await page.getByRole("button", { name: /^Touch the X-Card/ }).click();
+});
+
+Then(
+  /^"([^"]+)"'s "([^"]+)" tab is (not selected|selected)$/,
+  async ({ table }, player: string, tab: string, state: string) => {
+    const locator = table.page(player).getByRole("tab", { name: tab });
+    await expect(locator).toHaveAttribute("aria-selected", state === "selected" ? "true" : "false");
+  },
+);
+
+When("{string} opens her/his/their notebook a moment later", async ({ table }, player: string) => {
+  const page = table.page(player);
+  await page.waitForTimeout(600);
+  await page.getByRole("tab", { name: "Notebook" }).click();
+});

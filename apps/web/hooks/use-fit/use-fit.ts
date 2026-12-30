@@ -72,8 +72,9 @@ function fit({ el, last, note }: { el: HTMLElement; last: Fitted | null; note: N
   // Every column count is asked, since any change can make another one the best: the largest step wins, the fewer
   // columns on a tie. The last one goes first, so the others are each asked only once whether they beat it.
   hide(new Set());
+  const lastFirst = FIT_COLS.toSorted((a, b) => Number(b === last?.cols) - Number(a === last?.cols));
   let best: { cols: (typeof FIT_COLS)[number]; step: number } | null = null;
-  for (const cols of FIT_COLS.toSorted((a, b) => Number(b === last?.cols) - Number(a === last?.cols))) {
+  for (const cols of lastFirst) {
     const beats = best === null ? 0 : best.step + (FIT_COLS.indexOf(cols) < FIT_COLS.indexOf(best.cols) ? 0 : 1);
     if (beats > FIT_TOP) continue;
     setCols(cols);
@@ -87,7 +88,8 @@ function fit({ el, last, note }: { el: HTMLElement; last: Fitted | null; note: N
     return { key, ...best, shown: null };
   }
 
-  // Nothing holds them all: at the smallest size, leave out the lowest rows that are not acting.
+  // Nothing holds them all: at the smallest size, leave out the lowest rows that are not acting. The columns that keep
+  // the most rows win, chosen the same way as the size above.
   const others = rows.filter((_, i) => i !== acting);
   const cut = (cols: (typeof FIT_COLS)[number]) => {
     hide(new Set());
@@ -95,18 +97,21 @@ function fit({ el, last, note }: { el: HTMLElement; last: Fitted | null; note: N
     el.style.setProperty(FIT_VAR, String(scaleAt(0)));
     const bottom = new Map(others.map((r) => [r, r.getBoundingClientRect().bottom]));
     const highest = others.toSorted((a, b) => bottom.get(a)! - bottom.get(b)!);
-    const show = (count: number) => {
+    return (count: number) => {
       hide(new Set(highest.slice(count)));
       return fits();
     };
-    const shown = largestFit({ lo: 0, hi: others.length, hint: last?.shown ?? undefined, ok: show }) ?? 0;
-    return { shown, show };
   };
-  let most: { cols: (typeof FIT_COLS)[number]; shown: number } = { cols: FIT_COLS[0], shown: -1 };
-  for (const cols of FIT_COLS) {
-    const { shown } = cut(cols);
-    if (shown > most.shown) most = { cols, shown };
+  let most: { cols: (typeof FIT_COLS)[number]; shown: number } | null = null;
+  for (const cols of lastFirst) {
+    const beats: number =
+      most === null ? 0 : most.shown + (FIT_COLS.indexOf(cols) < FIT_COLS.indexOf(most.cols) ? 0 : 1);
+    if (beats > others.length) continue;
+    const hint = cols === last?.cols ? (last.shown ?? undefined) : most ? beats : undefined;
+    const shown = largestFit({ lo: beats, hi: others.length, hint, ok: cut(cols) });
+    if (shown !== null) most = { cols, shown };
   }
-  cut(most.cols).show(most.shown);
+  most ??= { cols: FIT_COLS[0], shown: 0 };
+  cut(most.cols)(most.shown);
   return { key, cols: most.cols, step: 0, shown: most.shown };
 }

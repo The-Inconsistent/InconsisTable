@@ -141,6 +141,46 @@ Feature: The fight
     When "Ana" asks to spend a "Spare Vigour" and nothing moves under the finger of "Gwen"
     Then the spend requests of "Gwen" are closed
 
+  Scenario Outline: The spend requests open over a creature's sheet
+    Given a fight is running between "Mira", "Orrin" and the hidden "Ember Wisp"
+    And "Mira" is a finished character
+    And "Gwen" opens the table on her tablet
+    And "Gwen" reads the table in "en" on a screen <width> by <height>
+    When "Gwen" opens the sheet of "Mira" at the top of the page
+    And "Ana" asks from afar to spend a Spare Vigour of "Mira"
+    And "Gwen" taps "See 1 spend request" by place
+    And "Gwen" taps "Approve Mira spending 1 Spare Vigour" by place
+    Then "Gwen" has no word of a spend request
+
+    Examples:
+      | width | height |
+      | 1024  | 768    |
+      | 1180  | 820    |
+
+  Scenario: A tap meant for one spend request never answers another
+    Given a fight is running between "Mira", "Orrin" and the hidden "Ember Wisp"
+    And "Mira" is a finished character
+    And "Orrin" is a finished character
+    And "Gwen" opens the table on her tablet
+    And "Gwen" reads the table in "en" on a screen 1024 by 768
+    When "Ana" asks from afar to spend a Spare Vigour of "Mira"
+    And "Ben" asks from afar to spend a Spare Vigour of "Orrin"
+    And "Gwen" taps "See 2 spend requests" by place
+    And "Gwen" aims at "Approve Mira spending 1 Spare Vigour"
+    And "Ana" withdraws the spend request of "Mira"
+    Then "Gwen" sees "1" spend request waiting
+    When "Gwen" taps where they aimed
+    Then the server still has the spend request of "Orrin"
+    When "Ana" asks from afar to spend a Spare Vigour of "Mira"
+    Then "Gwen" sees "2" spend requests waiting
+    When "Gwen" aims at "Approve Orrin spending 1 Spare Vigour"
+    And "Gwen" taps where they aimed
+    Then "Gwen" sees "1" spend request waiting
+    When "Gwen" taps where they aimed
+    Then the server still has the spend request of "Mira"
+    When "Gwen" presses Escape
+    Then the spend requests of "Gwen" are closed and "See 1 spend request" has the focus
+
   Scenario Outline: A spend request moves no control of the fight, wherever the GM has scrolled
     Given a fight is running between "Mira", "Orrin" and the hidden "Ember Wisp"
     And "Mira" is a finished character

@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 
 import type { Encounter } from "@inconsistable/core-schema";
@@ -31,6 +31,7 @@ export function FightBar({ encounter, sessionRunning, run, mode, requests, sides
   const [endingGame, setEndingGame] = useState(false);
   const [turningBack, setTurningBack] = useState(false);
   const [listing, setListing] = useState(false);
+  const bar = useRef<HTMLDivElement>(null);
   const back = encounter?.turnBack;
 
   // END: the first tap asks, the second ends and clears the temporary creatures nobody marked Keep.
@@ -62,12 +63,18 @@ export function FightBar({ encounter, sessionRunning, run, mode, requests, sides
     flushSync(() => setListing(!listing));
     document.getElementById(REQUEST_BAR_ID)?.focus({ preventScroll: true });
   };
-  // ESCAPE: closes the list and gives the focus back to its button.
-  const handleKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "Escape" || !listing) return;
-    setListing(false);
-    e.currentTarget.querySelector<HTMLButtonElement>(".request-count > button")?.focus({ preventScroll: true });
-  };
+  // External system: the document's keys. Escape closes the list wherever focus is (an answered request leaves it on the
+  // page) and gives the focus back to its button. A sheet that has the focus takes its own Escape first.
+  useEffect(() => {
+    if (!listing) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      setListing(false);
+      bar.current?.querySelector<HTMLButtonElement>(".request-count > button")?.focus({ preventScroll: true });
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [listing]);
 
   const waiting = (
     <>
@@ -77,7 +84,7 @@ export function FightBar({ encounter, sessionRunning, run, mode, requests, sides
   );
 
   return (
-    <div className="fightbar" role="toolbar" aria-label={t("label", { mode })} onKeyDown={handleKey}>
+    <div className="fightbar" role="toolbar" aria-label={t("label", { mode })} ref={bar}>
       {encounter ? (
         <>
           <span key={encounter.round} className="round">

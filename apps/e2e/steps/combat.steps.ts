@@ -268,7 +268,7 @@ Then("{string} is at the spend requests", async ({ table }, gm: string) => {
 });
 
 When("{string} denies every spend request", async ({ table }, gm: string) => {
-  const items = table.page(gm).locator(".request-item");
+  const items = table.page(gm).locator(".request-item:not([inert])"); // a gone one keeps its row
   for (let left = await items.count(); left > 0; left--) {
     const item = items.first();
     await item.getByRole("button", { name: /^(Deny|Từ chối) / }).click();
@@ -379,3 +379,70 @@ Then(
     await expect(table.page(gm).getByRole("button", { name: button, exact: true })).toBeFocused();
   },
 );
+
+When("{string} asks from afar to spend a Spare Vigour of {string}", async ({ table }, player: string, name: string) => {
+  await asPlayer(table, player, (send, id) =>
+    send({ type: "request.send", actorId: id(name), resourceId: "tempHp", amount: 1 }),
+  );
+});
+
+When("{string} withdraws the spend request of {string}", async ({ table }, player: string, name: string) => {
+  const state = await table.state();
+  const request = state.requests.find((q) => q.actorId === actorId(state, name))!;
+  await asPlayer(table, player, (send) => send({ type: "request.cancel", id: request.id }));
+});
+
+type Send = Awaited<ReturnType<typeof seatAt>>["send"];
+// One action from a player's own seat, without a phone open.
+async function asPlayer(table: Table, player: string, act: (send: Send, id: (name: string) => string) => unknown) {
+  const { cookie } = await table.person(player);
+  const seat = await seatAt({ campaignId: table.campaignId!, cookie });
+  const state = await table.state();
+  try {
+    await act(seat.send, (name) => actorId(state, name));
+  } finally {
+    seat.close();
+  }
+}
+
+// The middle of a button as it stood when the GM aimed at it.
+const aimed = new WeakMap<Page, { x: number; y: number }>();
+When("{string} aims at {string}", async ({ table }, gm: string, button: string) => {
+  const page = table.page(gm);
+  const { x, y, width, height } = (await page.getByRole("button", { name: button, exact: true }).boundingBox())!;
+  aimed.set(page, { x: x + width / 2, y: y + height / 2 });
+});
+When("{string} taps where they aimed", async ({ table }, gm: string) => {
+  const page = table.page(gm);
+  const { x, y } = aimed.get(page)!;
+  await page.touchscreen.tap(x, y);
+});
+When("{string} taps {string} by place", async ({ table }, gm: string, button: string) => {
+  const page = table.page(gm);
+  const { x, y, width, height } = (await page.getByRole("button", { name: button, exact: true }).boundingBox())!;
+  await page.touchscreen.tap(x + width / 2, y + height / 2);
+});
+
+Then("{string} sees {string} spend request(s) waiting", async ({ table }, gm: string, count: string) => {
+  await expect(table.page(gm).locator(".request-item:not([inert])")).toHaveCount(Number(count));
+});
+
+Then("the server still has the spend request of {string}", async ({ table }, name: string) => {
+  // a tap that did answer it would have reached the server by the time this second round trip is back
+  await table.state();
+  const state = await table.state();
+  expect(state.requests.map((q) => q.actorId)).toEqual([actorId(state, name)]);
+});
+
+When("{string} opens the sheet of {string} at the top of the page", async ({ table }, gm: string, name: string) => {
+  const page = table.page(gm);
+  await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  await page.locator(".combatant-panel").getByRole("button", { name: "Sheet", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  // it has risen: a trial click waits until its button stands still
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Close/ })
+    .click({ trial: true });
+});

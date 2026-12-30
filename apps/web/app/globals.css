@@ -1692,9 +1692,19 @@ label {
 .request-panel > .request-bar {
   border-bottom: 0;
 }
-/* The part of the screen an open sheet leaves. */
-.gm-shell:has(.bottom-sheet) .request-panel {
-  max-height: calc(30dvh - 84px);
+/* Opened by a tap, so it lies over a sheet that was open before it (.bottom-sheet, 10 and 11). */
+.fightbar:has(> .request-panel) {
+  z-index: 12;
+}
+/* Answered or withdrawn: it keeps its room, so no other request moves under a finger. */
+.request-item[inert] {
+  opacity: 0.55;
+}
+.request-item[inert] .request-text {
+  text-decoration: line-through;
+}
+.request-item[inert] :is(.btn, form) {
+  visibility: hidden;
 }
 .request-line {
   justify-content: space-between;

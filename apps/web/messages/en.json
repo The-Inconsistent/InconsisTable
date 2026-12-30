@@ -2832,6 +2832,7 @@
     "denied": "Denied: {amount} {label} for {name}.",
     "deniedWhy": "Denied: {amount} {label} for {name}. {reason}",
     "barTitle": "Spend requests",
+    "show": "See {count, plural, one {# spend request} other {# spend requests}}",
     "asks": "{name} asks to spend {amount} {label}.",
     "change": "Change",
     "changeAria": "Change what {name}'s {item} reads for this Test",

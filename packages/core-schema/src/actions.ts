@@ -329,6 +329,9 @@ export const Action = z.discriminatedUnion("type", [
     prep: ScenePrep.nullable().optional(), // a scene or a place: the whole document replaces the stored one, null clears it
     // The pack entry it was made from (house decision #97): served to this room as one of its kind's `from` types; null forgets it.
     source: EntrySource.nullable().optional(),
+    // A scene or a place that links the entry in the same step, refused as codex.link is: a new name is never left in no
+    // place (house decision #249).
+    linkFrom: id.optional(),
   }),
   // Makes an entry of `kind` from a served pack entry (house decision #97), with the entries inside it and, for a scene,
   // its prepared lines, as one logged action; `parentId` puts it under an entry of the room. Answers the new ids, root first.

@@ -364,6 +364,7 @@ var ActionSchema = schema.Union("type",
 		schema.Opt("header", schema.String().Max(120)),
 		schema.Opt("prep", schema.Nullable(ScenePrep)),
 		schema.Opt("source", schema.Nullable(EntrySource)),
+		schema.Opt("linkFrom", id),
 	),
 	// An entry made from a served pack entry, with the ones inside it and a scene's lines (house decision #97).
 	variant("codex.fromPack",

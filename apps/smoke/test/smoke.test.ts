@@ -1666,6 +1666,49 @@ test("areas: the party goes to a place, a phone follows as far as it reads, and 
   for (const c of [owner, ana]) c.socket.close();
 });
 
+test("areas: a new entry is made in the place it is added to, sealed, and still there when the party comes back (#249)", async () => {
+  const { owner, campaignId } = await newRoom("Here now");
+  const ana = connect({ auth: { campaignId, cookie: await seatPlayer(owner, "ana-here-now") } });
+  const tv = connect({ auth: { campaignId, token: ok(await owner.send({ type: "screen.issue" })).token! } });
+  await Promise.all([ana, tv].map((c) => c.until(() => true)));
+  ok(await owner.send({ type: "area.make", title: "Barge", show: true }));
+  const barge = owner.codex()!.trail.at(-1)!;
+  const links = (id: string) => owner.codex()?.entries.find((e) => e.id === id)?.links ?? [];
+
+  const made: string[] = [];
+  for (const kind of ["npc", "item", "handout"] as const)
+    made.push(ok(await owner.send({ type: "codex.save", kind, title: `Unseen ${kind}`, linkFrom: barge })).id!);
+  await eventually(() => links(barge).length === 3, "each new entry is in the place");
+  assert.deepEqual([...links(barge)].sort(), [...made].sort());
+
+  // A refused link leaves nothing behind, whoever sends it and whatever it names.
+  const save = (a: Record<string, unknown>) => ({ type: "codex.save", title: "Left over", ...a }) as never;
+  refused(await owner.send(save({ kind: "location", linkFrom: barge })), "cantLinkThat");
+  refused(await owner.send(save({ kind: "npc", linkFrom: made[0] })), "cantLinkThat");
+  refused(await owner.send(save({ kind: "npc", linkFrom: crypto.randomUUID() })), "entryNotFound");
+  refused(await ana.send(save({ kind: "npc", linkFrom: barge })), "noPermission");
+
+  // Creatures wait in the place's prepared lines; the party leaves and comes back to all of it.
+  const roster = [{ id: "c", pack: "some-pack", key: "barge-rat", count: 2, label: "Unseen rat" }];
+  ok(await owner.send({ type: "codex.save", id: barge, kind: "location", prep: { roster } }));
+  ok(await owner.send({ type: "area.make", title: "Quay", show: true }));
+  ok(await owner.send({ type: "area.enter", locationId: barge }));
+  await eventually(() => owner.codex()?.trail.length === 3, "the party is back at the barge");
+  assert.equal(links(barge).length, 3);
+  assert.equal(owner.codex()?.entries.find((e) => e.id === barge)?.prep?.roster[0]?.count, 2);
+  assert.ok(!owner.codex()?.entries.some((e) => e.title === "Left over"), "a refused entry is not left behind");
+
+  // Not a name nor an id of any of it reaches a phone or the TV, though the place itself is shown.
+  for (const c of [ana, tv]) {
+    await eventually(() => c.codex()?.trail.length === 3, "the seat follows the party");
+    const received = JSON.stringify([c.codex(), await c.until(() => true)]);
+    for (const hidden of ["Unseen", "barge-rat", ...made]) assert.ok(!received.includes(hidden), hidden);
+  }
+  ok(await owner.send({ type: "codex.reveal", id: made[0]!, visibility: "party", audienceMode: "all", audience: [] }));
+  await eventually(() => ana.codex()?.entries.some((e) => e.id === made[0]) ?? false, "SHOW is what sends one");
+  for (const c of [owner, ana, tv]) c.socket.close();
+});
+
 test("a quest has a status; only a quest", async () => {
   const { owner, campaignId } = await newRoom("Quest");
   const inv = ok(await owner.send({ type: "invite.create", mode: "room" })).token!;

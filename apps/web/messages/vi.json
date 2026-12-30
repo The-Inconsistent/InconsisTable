@@ -2629,7 +2629,6 @@
     "newEntry": "{kind} mới: {title}",
     "newEntryShort": "+ {kind}",
     "newEntryGroup": "Tạo “{title}” thành mục mới",
-    "newNotLinked": "Đã tạo “{title}” nhưng chưa liên kết.",
     "linkNamed": "Liên kết mọi mục được nhắc ({count})",
     "linkedNamed": "Đã liên kết {done} trên {total}.",
     "places": {

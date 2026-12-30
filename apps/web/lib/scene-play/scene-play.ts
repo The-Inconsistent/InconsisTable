@@ -98,7 +98,7 @@ const isEmpty = (value: unknown) =>
 
 /**
  * The fixes a scene has: each field its kind's `ready` names that is empty or no longer fits its declaration, then each
- * exit line naming a scene the GM's entries do not hold. A ruleset with no `ready` for scenes has only exit fixes; none
+ * exit line naming no scene or place the GM's entries hold. A ruleset with no `ready` for scenes has only exit fixes; none
  * at all means ready. A seat without `secrets` is never sent a `gm` field's value, so such a field is not counted.
  */
 export function sceneFixes({
@@ -121,9 +121,9 @@ export function sceneFixes({
         ? [{ kind: "field", fieldId: id, label: def.label }]
         : [];
     });
-  const scenes = new Set(entries.filter((e) => e.kind === "scene").map((e) => e.id));
+  const targets = new Set(entries.filter((e) => e.kind === "scene" || e.kind === "location").map((e) => e.id));
   const exits = (scene.prep ?? EMPTY_PREP).exits.flatMap((l): Fix[] =>
-    scenes.has(l.sceneId) ? [] : [{ kind: "exit", lineId: l.id, label: l.label }],
+    targets.has(l.sceneId) ? [] : [{ kind: "exit", lineId: l.id, label: l.label }],
   );
   return [...fields, ...exits];
 }

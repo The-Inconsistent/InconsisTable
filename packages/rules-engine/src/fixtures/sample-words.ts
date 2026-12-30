@@ -48,6 +48,8 @@ export const SAMPLE_WORLD_WORDS: WorldInput = {
     character: { en: { one: "Wayfarer", other: "Wayfarers" }, vi: "Lữ khách" },
     gm: { en: "Harbourmaster", vi: "Trưởng cảng" },
     fight: { en: { one: "Skirmish", other: "Skirmishes" } },
+    // A long one, for the places it must still fit.
+    area: { en: { one: "Tidewater reach", other: "Tidewater reaches" }, vi: "Khúc sông nước lợ" },
     markerRed: { en: "coral", vi: "san hô" },
   },
 };

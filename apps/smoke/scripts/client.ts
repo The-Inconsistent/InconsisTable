@@ -2,7 +2,7 @@
 // browser suite's Given steps both use it, so their setup goes through the one mutation path like any client.
 import { io } from "socket.io-client";
 import { DEVICE_COOKIE, deviceSecret } from "@inconsistable/auth/api";
-import type { ActionInput, ActionResult } from "@inconsistable/core-schema";
+import type { ActionInput, ActionResult, Codex } from "@inconsistable/core-schema";
 
 export const API = process.env.API_URL ?? `http://localhost:${process.env.PORT ?? 4000}`;
 
@@ -57,6 +57,10 @@ export async function table({ campaignId, cookie }: { campaignId: string; cookie
     transports: ["websocket"],
     reconnection: false,
   });
+  // The codex comes in an event of its own, after the first state.
+  let codex: Codex | null = null;
+  const firstCodex = new Promise<Codex>((resolve) => socket.once("codex", resolve));
+  socket.on("codex", (c: Codex) => (codex = c));
   const first = await new Promise<unknown>((resolve, reject) => {
     socket.once("state", resolve);
     socket.once("connect_error", reject);
@@ -68,7 +72,7 @@ export async function table({ campaignId, cookie }: { campaignId: string; cookie
     if (!result.ok) throw new Error(`${action.type}: ${JSON.stringify(result)}`);
     return result;
   };
-  return { send, state: () => state, close: () => socket.close() };
+  return { send, state: () => state, codex: async () => codex ?? firstCodex, close: () => socket.close() };
 }
 
 // A room owned by `owner`, with players who each accept one room invite with a new character.

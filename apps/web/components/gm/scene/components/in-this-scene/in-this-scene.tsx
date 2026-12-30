@@ -30,7 +30,7 @@ type InThisSceneProps = {
   readOnly?: boolean;
 };
 
-// IN THIS SCENE: everything the scene links, by kind, each with a one-tap SHOW / SEAL switch, GIVE on an item, then the
+// IN THIS SCENE, or HERE NOW for a place: everything it links, by kind, each with a one-tap SHOW / SEAL switch, GIVE on an item, then the
 // prepared fight with START THE FIGHT.
 export function InThisScene({
   scene,
@@ -46,13 +46,18 @@ export function InThisScene({
 }: InThisSceneProps) {
   const t = useTranslations("scene.inScene");
   const tCodex = useTranslations("codex");
-  const cast = sceneCast({ scene, entries });
+  // A place's panel starts with the place itself: whether the party sees it is changed here.
+  const isPlace = scene.kind === "location";
+  const cast = [
+    ...(isPlace ? [{ kind: "location" as const, entries: [{ entry: scene }] }] : []),
+    ...sceneCast({ scene, entries }),
+  ];
   const characters = world.state.actors.filter((a) => a.kind === "pc");
   const creatures = sender.prep.roster.reduce((sum, l) => sum + l.count, 0);
   return (
-    <aside className="card stack scene-side" aria-label={t("title")} style={{ minWidth: 0 }}>
-      <h2 className="head">{t("title")}</h2>
-      {cast.length === 0 && <p className="dim">{t("empty")}</p>}
+    <aside className="card stack scene-side" aria-label={t(isPlace ? "titleArea" : "title")} style={{ minWidth: 0 }}>
+      <h2 className="head">{t(isPlace ? "titleArea" : "title")}</h2>
+      {scene.links.length === 0 && <p className="dim">{t(isPlace ? "emptyArea" : "empty")}</p>}
       {cast.map(({ kind, entries: linked }) => (
         <section key={kind} className="stack" data-kind={kind}>
           <h3 className="w-label">{tCodex(`kind.${kind}`)}</h3>

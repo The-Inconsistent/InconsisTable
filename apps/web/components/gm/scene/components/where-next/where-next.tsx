@@ -2,7 +2,10 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import type { ActionInput, ActionResult, CodexEntry } from "@inconsistable/core-schema";
+
 import type { LineSender } from "@/hooks/use-line-sender/use-line-sender";
+import { waysOn } from "@/lib/area/area";
 import type { PlayStrip } from "@/lib/scene-play/scene-play";
 import { resolveLine, type PrepWorld } from "@/lib/scene-prep/scene-prep";
 
@@ -11,20 +14,24 @@ type WhereNextProps = {
   world: PrepWorld;
   /** The adventure's scenes: OTHER SCENE lists the ones not being played, to preview. */
   strip: PlayStrip;
+  /** The place the party is at: the places one step away follow the written exits. */
+  here: CodexEntry | null;
+  act: (a: ActionInput) => Promise<ActionResult>;
   onPreview: (sceneId: string) => void;
 };
 
-// WHERE NEXT: one button per exit line, which begins the scene it names (the exit line's own `scene.begin`). An exit
-// whose scene is gone is disabled and says why. OTHER SCENE lists the adventure's other scenes to preview.
-export function WhereNext({ sender, world, strip, onPreview }: WhereNextProps) {
+// WHERE NEXT: one button per exit line, which begins the scene or goes to the place it names. An exit whose target is gone
+// is disabled and says why. Then the places one step from here, each an arrival that shows nothing by itself. OTHER SCENE lists the adventure's other scenes to preview.
+export function WhereNext({ sender, world, strip, here, act, onPreview }: WhereNextProps) {
   const t = useTranslations("scene.whereNext");
   const tPrep = useTranslations("prep");
   const [others, setOthers] = useState(false);
   const rest = strip.filter((s) => !s.playing);
+  const ways = waysOn({ entries: world.entries, here, exits: sender.prep.exits });
   return (
     <footer className="card stack scene-next" aria-label={t("title")}>
       <h2 className="head">{t("title")}</h2>
-      {sender.prep.exits.length === 0 && <p className="dim">{t("none")}</p>}
+      {sender.prep.exits.length + ways.length === 0 && <p className="dim">{t("none")}</p>}
       <ul className="list">
         {sender.prep.exits.map((line) => {
           const resolved = resolveLine({ kind: "exits", line, world });
@@ -52,26 +59,39 @@ export function WhereNext({ sender, world, strip, onPreview }: WhereNextProps) {
             </li>
           );
         })}
+        {ways.map(({ place, why }) => (
+          <li key={place.id}>
+            <button
+              className="btn scene-exit"
+              disabled={sender.busy !== null}
+              onClick={() => act({ type: "area.enter", locationId: place.id })}
+            >
+              <span className="small dim">{t(`way.${why}`)}</span> {place.title}
+            </button>
+          </li>
+        ))}
       </ul>
-      <div className="stack">
-        <button className="btn" aria-expanded={others} onClick={() => setOthers(!others)}>
-          {t("other")}
-        </button>
-        {others && (
-          <div className="stack" role="group" aria-label={t("otherTitle")}>
-            {rest.length === 0 && <p className="dim">{t("noOthers")}</p>}
-            <ul className="list">
-              {rest.map(({ scene }) => (
-                <li key={scene.id}>
-                  <button className="btn" onClick={() => onPreview(scene.id)}>
-                    {scene.title}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+      {strip.length > 0 && (
+        <div className="stack">
+          <button className="btn" aria-expanded={others} onClick={() => setOthers(!others)}>
+            {t("other")}
+          </button>
+          {others && (
+            <div className="stack" role="group" aria-label={t("otherTitle")}>
+              {rest.length === 0 && <p className="dim">{t("noOthers")}</p>}
+              <ul className="list">
+                {rest.map(({ scene }) => (
+                  <li key={scene.id}>
+                    <button className="btn" onClick={() => onPreview(scene.id)}>
+                      {scene.title}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
     </footer>
   );
 }

@@ -187,6 +187,13 @@ describe("a line naming what the room no longer has is broken, and says what", (
     // An exit to an entry that is not a scene is as good as gone.
     const notScene = ScenePrep.parse({ exits: [{ id: "e", label: "On", sceneId: NPC }] });
     assert.deepEqual(resolve("exits", world(), notScene), { state: "broken", missing: "scene" });
+    // An exit to a place goes there (house decision #248).
+    const places = world();
+    places.entries = places.entries.map((e) => (e.id === NPC ? { ...e, kind: "location" } : e));
+    assert.deepEqual(resolve("exits", places, notScene), {
+      state: "ready",
+      action: { type: "area.enter", locationId: NPC },
+    });
   });
   test("a key not among entries the page cut short is not called broken: the server answers", () => {
     const gone = ScenePrep.parse({ roster: [{ id: "r", pack: "sample", key: "nobody", count: 1 }] });

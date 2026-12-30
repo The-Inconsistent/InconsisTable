@@ -55,6 +55,10 @@
       "one": "scene",
       "other": "scenes"
     },
+    "area": {
+      "one": "area",
+      "other": "areas"
+    },
     "mission": {
       "one": "mission",
       "other": "missions"
@@ -1143,7 +1147,8 @@
   },
   "scene": {
     "layers": {
-      "label": "[Scene] or [fight]",
+      "label": "[Area], [scene] or [fight]",
+      "area": "[Area]",
       "scene": "[Scene]",
       "fight": "[Fight]"
     },
@@ -1163,14 +1168,21 @@
     },
     "inScene": {
       "title": "In this [scene]",
+      "titleArea": "Here now",
       "empty": "Nothing is linked to this [scene]. Link people, places and [handout*] in Prep.",
+      "emptyArea": "Nothing is linked to this [area] yet. Link who and what is always here in Prep.",
       "open": "Open {name} in [Codex]",
       "fight": "Prepared [fight]",
       "creatures": "{count, plural, =0 {No [creature*] prepared} one {# [creature] prepared} other {# [creature*] prepared}}"
     },
     "whereNext": {
       "title": "Where next",
-      "none": "This [scene] has no exits.",
+      "none": "No way on is written here.",
+      "way": {
+        "next": "Next to here",
+        "inside": "Inside here",
+        "out": "Back out to"
+      },
       "other": "Other [scene]…",
       "otherTitle": "Other [scene*] in this adventure",
       "noOthers": "No other [scene*]."
@@ -1206,6 +1218,46 @@
       "open": "Open {title} in [Codex]"
     }
   },
+  "area": {
+    "where": "Where the [party] is",
+    "here": "The [party] is here",
+    "nowhere": "The [party] is in no [area] yet.",
+    "been": "Been: {places}",
+    "goTo": "Go to…",
+    "takeBack": "Take back arriving at {place}",
+    "sealsAgain": "Seals again: {titles}",
+    "scenes": "[Scene*] to begin here",
+    "nextIn": "Next in {adventure}",
+    "goToSheet": {
+      "title": "Go to",
+      "titleFrom": "Go to, from {place}",
+      "find": "Find any [area], or name a new one",
+      "around": {
+        "next": "Next to here",
+        "inside": "Inside here",
+        "out": "Out of here",
+        "elsewhere": "Elsewhere"
+      },
+      "been": "Been",
+      "new": "New [area]: {name}",
+      "empty": "No [area] is written yet. Name one to make it and go there.",
+      "youAreHere": "The [party] is already there.",
+      "choose": "Choose an [area] to see what waits there.",
+      "startWith": "Start with",
+      "justArrive": "Just arrive",
+      "startsEmpty": "It starts empty. Add who and what is there as the [player*] find it.",
+      "whereIsIt": "Where is it?",
+      "spot": {
+        "next": "Next to here, in {place}",
+        "inside": "Inside {place}",
+        "elsewhere": "Elsewhere in {place}",
+        "nowhere": "Nowhere yet"
+      },
+      "show": "Show it on the phones",
+      "go": "Go to {place}",
+      "makeAndGo": "Make it and go"
+    }
+  },
   "gmApp": {
     "campaigns": "← Campaigns",
     "tabsLabel": "[gm] tabs",
@@ -1221,7 +1273,7 @@
       "history": "History"
     },
     "tabs": {
-      "scene": "[Scene]",
+      "area": "[Area]",
       "track": "Track",
       "prep": "Prep",
       "codex": "[Codex]",
@@ -2437,7 +2489,7 @@
       "test": "Broken: the ruleset has no such Test",
       "actor": "Broken: a listed [character] is gone",
       "pool": "Broken: the ruleset has no such pool",
-      "scene": "Broken: the [scene] is gone",
+      "scene": "Broken: the [scene] or [area] is gone",
       "field": "Broken: that field can no longer be picked",
       "row": "Broken: this row is gone from its entry",
       "option": "Broken: the ruleset has no such spawn option"

@@ -12,11 +12,14 @@ import {
 } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
+import { AreaBar } from "@/components/gm/scene/components/area-bar/area-bar";
+import { AreaPage } from "@/components/gm/scene/components/area-page/area-page";
 import { NoScene } from "@/components/gm/scene/components/no-scene/no-scene";
 import { PlayScene } from "@/components/gm/scene/components/play-scene/play-scene";
 import { SCENE_LAYERS, type SceneLayer } from "@/components/gm/scene/constants";
 import { Track } from "@/components/gm/track/track";
 import type { RequestPage, Send } from "@/hooks/use-table/use-table";
+import { areaLayer, arriving, whereabouts } from "@/lib/area/area";
 import type { RulesEntry } from "@/lib/library/library";
 import { nextUp, scenePlay } from "@/lib/scene-play/scene-play";
 import { lineNames, prepWorld, type Spawnable } from "@/lib/scene-prep/scene-prep";
@@ -37,7 +40,7 @@ type SceneProps = {
   /** What each spend was last taken with, for the fight layer. */
   spent: SpentInputs;
   onSpent: (spent: Spent) => void;
-  /** The address (house decision #111): the layer chosen (none: FIGHT while a fight runs) and the scene previewed. */
+  /** The address (house decision #111): the layer chosen (none: `areaLayer` picks it) and the scene previewed. */
   address: { layer?: SceneLayer; preview?: string };
   onNav: (patch: { layer?: SceneLayer; preview?: string }) => void;
   /** A name opens the entry in Codex. */
@@ -46,8 +49,9 @@ type SceneProps = {
   onOpenPrep?: () => void;
 };
 
-// SCENE: the GM's first tab (issue #216). The scene being played as a page, run with the actions the Prep run view
-// sends; with none playing, each adventure's next scene to begin. The tracker is its second layer, FIGHT.
+// AREA: the GM's first tab (house decision #248, SCENE before it). Where the party is, on top; under it the place's page,
+// the scene being played, or the tracker as the FIGHT layer. With the party nowhere and nothing playing, each adventure's
+// next scene to begin.
 export function Scene({
   me,
   state,
@@ -66,9 +70,6 @@ export function Scene({
 }: SceneProps) {
   const t = useTranslations("scene");
   const canFight = canInCampaign({ ctx: me, perm: "encounter:run" });
-  // The address names the layer; without one a live fight shows FIGHT, otherwise the scene.
-  const layer: SceneLayer =
-    canFight && (address.layer ?? (state.encounter ? "fight" : "scene")) === "fight" ? "fight" : "scene";
   const setLayer = (next: SceneLayer) => onNav({ layer: next, preview: undefined });
   const [error, setError] = useState<string | null>(null);
   const [beginning, setBeginning] = useState(false);
@@ -77,11 +78,22 @@ export function Scene({
   const offers = useMemo(() => nextUp(entries), [entries]);
   const world = useMemo(() => prepWorld({ state, entries, spawnable, ruleset }), [state, entries, spawnable, ruleset]);
   const names = useMemo(() => lineNames(world), [world]);
+  const { here } = whereabouts(codex);
+  const layer = areaLayer({
+    asked: address.layer,
+    fighting: state.encounter !== null,
+    canFight,
+    playing: play.playing,
+    here,
+    entries,
+  });
 
-  // Sends an action and shows its refusal, if any.
+  // Sends an action and shows its refusal, if any. Going somewhere opens the place, beginning a scene opens the scene.
   const act = async (a: ActionInput) => {
-    const r = await send(a);
+    const r = await arriving({ codex, send })(a);
     setError(r.ok ? null : r.error);
+    if (r.ok && (a.type === "area.enter" || a.type === "area.make")) onNav({ layer: "area", preview: undefined });
+    if (r.ok && a.type === "scene.begin") onNav({ layer: "scene", preview: undefined });
     return r;
   };
 
@@ -92,7 +104,7 @@ export function Scene({
     setBeginning(false);
   };
 
-  const layers = SCENE_LAYERS.filter((l) => l === "scene" || canFight);
+  const layers = SCENE_LAYERS.filter((l) => l === "area" || (l === "scene" ? play.playing !== null : canFight));
   return (
     <div className="stack" style={{ gap: 16 }}>
       {layers.length > 1 && (
@@ -109,9 +121,19 @@ export function Scene({
           {error}
         </p>
       )}
-      {layer === "fight" && canFight ? (
+      {layer !== "fight" && (
+        <AreaBar
+          codex={codex}
+          ruleset={ruleset}
+          canMove={canInCampaign({ ctx: me, perm: "codex:write" })}
+          canReveal={canInCampaign({ ctx: me, perm: "codex:reveal" })}
+          act={act}
+          onOpenEntry={onOpenCodex}
+        />
+      )}
+      {layer === "fight" ? (
         <Track me={me} state={state} send={send} sheet={sheet} entries={entries} spent={spent} onSpent={onSpent} />
-      ) : play.playing ? (
+      ) : layer === "scene" && play.playing ? (
         <PlayScene
           me={me}
           play={play}
@@ -123,6 +145,23 @@ export function Scene({
           known={known}
           act={act}
           latestBegin={codex?.latestBegin ?? null}
+          here={here}
+          onOpenCodex={onOpenCodex}
+          previewId={address.preview ?? null}
+          onPreview={(id) => onNav({ preview: id ?? undefined })}
+        />
+      ) : here ? (
+        <AreaPage
+          key={here.id}
+          me={me}
+          place={here}
+          entries={entries}
+          world={world}
+          names={names}
+          ruleset={ruleset}
+          known={known}
+          act={act}
+          offers={play.playing ? [] : offers}
           onOpenCodex={onOpenCodex}
           previewId={address.preview ?? null}
           onPreview={(id) => onNav({ preview: id ?? undefined })}

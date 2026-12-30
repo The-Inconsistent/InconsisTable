@@ -31,6 +31,8 @@ type PlaySceneProps = {
   known: readonly RulesEntry[];
   act: (a: ActionInput) => Promise<ActionResult>;
   latestBegin: LatestBegin | null;
+  /** The place the party is at, for WHERE NEXT; null when nowhere yet. */
+  here: CodexEntry | null;
   onOpenCodex: (entryId: string) => void;
   /** The address: the scene previewed (null: none), and a move of it, one step of the browser's history. */
   previewId: string | null;
@@ -50,6 +52,7 @@ export function PlayScene({
   known,
   act,
   latestBegin,
+  here,
   onOpenCodex,
   previewId,
   onPreview: setPreviewId,
@@ -61,17 +64,13 @@ export function PlayScene({
     act,
     sided: ruleset?.initiative?.strategy === "sides",
     latestBegin,
-    onOpenScene: () => setPreviewId(null),
   });
   const previewed = previewId === null ? null : (play.strip.find((s) => s.scene.id === previewId)?.scene ?? null);
   const secrets = canInCampaign({ ctx: me, perm: "codex:read_secret" });
   const page = { ruleset, entries, known, campaignId: me.campaignId, secrets, world, names, onOpenEntry: onOpenCodex };
 
-  // BEGIN THIS SCENE on a preview: `scene.begin`, after which the begun scene is the page.
-  const handleBegin = async (sceneId: string) => {
-    const r = await act({ type: "scene.begin", sceneId });
-    if (r.ok) setPreviewId(null);
-  };
+  // BEGIN THIS SCENE on a preview: `scene.begin`, after which the tab opens the begun scene.
+  const handleBegin = (sceneId: string) => act({ type: "scene.begin", sceneId });
 
   return (
     <div className="stack" style={{ gap: 16 }}>
@@ -101,7 +100,14 @@ export function PlayScene({
               number={sceneNumber({ strip: play.strip, id: scene.id })}
               sender={sender}
             />
-            <WhereNext sender={sender} world={world} strip={play.strip} onPreview={setPreviewId} />
+            <WhereNext
+              sender={sender}
+              world={world}
+              strip={play.strip}
+              here={here}
+              act={act}
+              onPreview={setPreviewId}
+            />
           </div>
           <InThisScene
             scene={scene}

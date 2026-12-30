@@ -1,13 +1,14 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { LiveState, SpendRequest } from "@inconsistable/core-schema";
 import { compileRuleset, type Ruleset } from "@inconsistable/rules-engine";
 
 import { RequestItem } from "@/components/gm/request-bar/components/request-item/request-item";
-import { REQUEST_BAR_ID } from "@/components/gm/request-bar/constants";
+import { REQUEST_BAR_ID, REQUEST_SETTLE_MS } from "@/components/gm/request-bar/constants";
 import type { Send } from "@/hooks/use-table/use-table";
+import { requestRows } from "@/lib/spend-request/spend-request";
 import { costText, inputsText, offersOf, spendOf, type Spent } from "@/lib/spends/spends";
 
 type RequestBarProps = {
@@ -25,20 +26,35 @@ type RequestBarProps = {
 // is optional). Approving spends through the normal delta path, so Undo takes it back.
 export function RequestBar({ state, labels, ruleset, send, onSpent }: RequestBarProps) {
   const t = useTranslations("spendRequest");
-  // Every request shown since the bar was last empty, in the order they came: one that is answered or withdrawn keeps its
-  // row, so the next one's Approve never moves under a finger that was meant for it.
-  // ponytail: gone rows stay until none waits or the panel is closed, drop them after a pause if long queues pile up.
+  // The rows shown, in the order they came: one that is answered or withdrawn keeps its row, so the next one's Approve
+  // does not move under a finger that was meant for it. Only so many are kept; when one more goes and the rest do move,
+  // their buttons take no tap for a moment.
   const [rows, setRows] = useState<readonly SpendRequest[]>([]);
+  const [moves, setMoves] = useState(0);
+  const [settled, setSettled] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const compiled = useMemo(() => {
     const c = ruleset === null ? null : compileRuleset(ruleset);
     return c?.ok ? c.compiled : null;
   }, [ruleset]);
   const live = new Map(state.requests.map((q) => [q.id, q]));
-  const fresh = state.requests.filter((q) => !rows.some((row) => row.id === q.id));
-  if (live.size === 0 && rows.length > 0) setRows([]);
-  if (fresh.length > 0) setRows([...rows, ...fresh]);
-  if (live.size === 0) return null;
+  const next = requestRows({ rows, live: state.requests });
+  if (next.rows !== rows) setRows(next.rows);
+  if (next.moved) setMoves(moves + 1);
+
+  // External system: the clock. The moment after a move ends.
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(moves), REQUEST_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [moves]);
+  // The same moment after the last answer: its row stays, so a second tap does not land on what is under the bar.
+  const over = live.size === 0 && rows.length > 0;
+  useEffect(() => {
+    if (!over) return;
+    const timer = setTimeout(() => setRows([]), REQUEST_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [over]);
+  if (rows.length === 0) return null;
 
   // The name of an item a character holds, for what an acquired fitting goes on.
   const itemName = (actorId: string | null, itemId: string | undefined) =>
@@ -67,7 +83,13 @@ export function RequestBar({ state, labels, ruleset, send, onSpent }: RequestBar
   };
 
   return (
-    <section id={REQUEST_BAR_ID} className="request-bar stack" aria-label={t("barTitle")} tabIndex={-1}>
+    <section
+      id={REQUEST_BAR_ID}
+      className="request-bar stack"
+      aria-label={t("barTitle")}
+      data-moved={moves !== settled}
+      tabIndex={-1}
+    >
       {rows.map((row) => {
         const q = live.get(row.id) ?? row;
         return (

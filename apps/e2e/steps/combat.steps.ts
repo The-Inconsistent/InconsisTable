@@ -446,3 +446,78 @@ When("{string} opens the sheet of {string} at the top of the page", async ({ tab
     .getByRole("button", { name: /^Close/ })
     .click({ trial: true });
 });
+
+When(
+  "{string} sends and withdraws {int} spend requests for {string}",
+  async ({ table }, player: string, times: number, name: string) => {
+    await asPlayer(table, player, async (send, id) => {
+      for (let i = 0; i < times; i++) {
+        const q = await send({ type: "request.send", actorId: id(name), resourceId: "tempHp", amount: 1 });
+        await send({ type: "request.cancel", id: q.id! });
+      }
+    });
+  },
+);
+
+When("{string} opens the {string} tab at the top of the page", async ({ table }, gm: string, tab: string) => {
+  const page = table.page(gm);
+  await page.getByRole("tab", { name: tab, exact: true }).click();
+  await expect(page.locator(".fightbar")).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+});
+
+Then("{string} has every spend request and the page's start on the screen", async ({ table }, gm: string) => {
+  const page = table.page(gm);
+  for (const item of await page.locator(".request-item:not([inert])").all())
+    await expect(item).toBeInViewport({ ratio: 1 });
+  const { top, height } = await page
+    .locator("main.page")
+    .evaluate((m) => ({ top: m.getBoundingClientRect().top, height: window.innerHeight }));
+  expect(top).toBeLessThan(height * 0.6);
+});
+
+// The finger lands right after the request it was meant for has gone.
+When(
+  "{string} withdraws the spend request of {string} just before {string} taps",
+  async ({ table }, player: string, name: string, gm: string) => {
+    const page = table.page(gm);
+    const { x, y } = aimed.get(page)!;
+    const state = await table.state();
+    const request = state.requests.find((q) => q.actorId === actorId(state, name))!;
+    const waiting = page.locator(".request-item:not([inert])");
+    const left = (await waiting.count()) - 1;
+    await asPlayer(table, player, async (send) => {
+      await send({ type: "request.cancel", id: request.id });
+      await expect(waiting).toHaveCount(left);
+      await page.touchscreen.tap(x, y);
+    });
+  },
+);
+
+Then("{string} has another request's Approve where they aimed", async ({ table }, gm: string) => {
+  const page = table.page(gm);
+  const under = await page.evaluate(({ x, y }) => {
+    const at = [...document.querySelectorAll(".request-item:not([inert]) .btn.primary")];
+    return at.some((b) => {
+      const r = b.getBoundingClientRect();
+      return x > r.left && x < r.right && y > r.top && y < r.bottom;
+    });
+  }, aimed.get(page)!);
+  expect(under).toBe(true);
+});
+
+When(
+  "{string} taps twice where they aimed, and both taps land on the spend requests",
+  async ({ table }, gm: string) => {
+    const page = table.page(gm);
+    const { x, y } = aimed.get(page)!;
+    await page.touchscreen.tap(x, y);
+    await expect(page.locator(".request-item:not([inert])")).toHaveCount(0);
+    const under = await page.evaluate(
+      (at) => document.elementFromPoint(at.x, at.y)?.closest(".request-panel") !== null,
+      { x, y },
+    );
+    expect(under).toBe(true);
+    await page.touchscreen.tap(x, y);
+  },
+);

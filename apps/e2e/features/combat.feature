@@ -181,6 +181,51 @@ Feature: The fight
     When "Gwen" presses Escape
     Then the spend requests of "Gwen" are closed and "See 1 spend request" has the focus
 
+  Scenario: Spend requests that come and go do not pile up
+    Given a fight is running between "Mira", "Orrin" and the hidden "Ember Wisp"
+    And "Mira" is a finished character
+    And "Orrin" is a finished character
+    And "Gwen" opens the table on her tablet
+    And "Gwen" reads the table in "en" on a screen 1024 by 768
+    And "Gwen" opens the "Crew" tab at the top of the page
+    When "Ana" asks from afar to spend a Spare Vigour of "Mira"
+    And "Ben" sends and withdraws 15 spend requests for "Orrin"
+    And "Ben" asks from afar to spend a Spare Vigour of "Orrin"
+    Then "Gwen" sees "2" spend requests waiting
+    And "Gwen" has every spend request and the page's start on the screen
+
+  Scenario: A tap is not taken by a spend request that has just moved
+    Given a fight is running between "Mira", "Orrin" and the hidden "Ember Wisp"
+    And "Mira" is a finished character
+    And "Orrin" is a finished character
+    And "Gwen" opens the table on her tablet
+    And "Gwen" reads the table in "en" on a screen 1024 by 768
+    And "Gwen" opens the "Crew" tab at the top of the page
+    When "Ben" asks from afar to spend a Spare Vigour of "Orrin"
+    Then "Gwen" sees "1" spend request waiting
+    When "Ana" sends and withdraws 3 spend requests for "Mira"
+    And "Ana" asks from afar to spend a Spare Vigour of "Mira"
+    Then "Gwen" sees "2" spend requests waiting
+    When "Ben" withdraws the spend request of "Orrin"
+    Then "Gwen" sees "1" spend request waiting
+    When "Ben" asks from afar to spend a Spare Vigour of "Orrin"
+    Then "Gwen" sees "2" spend requests waiting
+    When "Gwen" aims at "Approve Mira spending 1 Spare Vigour"
+    And "Ana" withdraws the spend request of "Mira" just before "Gwen" taps
+    Then "Gwen" has another request's Approve where they aimed
+    And the server still has the spend request of "Orrin"
+
+  Scenario: The second tap of a double tap on the last spend request lands on nothing of the fight
+    Given a fight is running between "Mira", "Orrin" and the hidden "Ember Wisp"
+    And "Mira" is a finished character
+    And "Gwen" opens the table on her tablet
+    And "Gwen" reads the table in "en" on a screen 1024 by 768
+    When "Ana" asks from afar to spend a Spare Vigour of "Mira"
+    And "Gwen" taps "See 1 spend request" by place
+    And "Gwen" aims at "Approve Mira spending 1 Spare Vigour"
+    And "Gwen" taps twice where they aimed, and both taps land on the spend requests
+    Then "Gwen" has no word of a spend request
+
   Scenario Outline: A spend request moves no control of the fight, wherever the GM has scrolled
     Given a fight is running between "Mira", "Orrin" and the hidden "Ember Wisp"
     And "Mira" is a finished character

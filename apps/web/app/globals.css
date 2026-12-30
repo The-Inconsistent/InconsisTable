@@ -1696,6 +1696,10 @@ label {
 .fightbar:has(> .request-panel) {
   z-index: 12;
 }
+/* Just moved: a tap now may have been meant for the row that was there. */
+.request-bar[data-moved="true"] :is(.btn, input, select) {
+  pointer-events: none;
+}
 /* Answered or withdrawn: it keeps its room, so no other request moves under a finger. */
 .request-item[inert] {
   opacity: 0.55;

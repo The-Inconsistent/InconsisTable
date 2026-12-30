@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 import type { Encounter } from "@inconsistable/core-schema";
 import type { SidesInitiative } from "@inconsistable/rules-engine";
 
-import { REQUEST_BAR_ID } from "@/components/gm/request-bar/constants";
+import { REQUEST_BAR_ID, REQUEST_SETTLE_MS } from "@/components/gm/request-bar/constants";
 import { RequestCount } from "@/components/gm/request-count/request-count";
 import { SidesControls } from "@/components/gm/track/components/sides-controls/sides-controls";
 import { TURN_BACK_ASKS_OVER, type Run, type TrackMode } from "@/components/gm/track/constants";
@@ -55,8 +55,14 @@ export function FightBar({ encounter, sessionRunning, run, mode, requests, sides
     await run({ type: "event.turnBack" });
   };
 
-  // Closed with the last answer, so the next request does not open over the fight by itself.
-  if (listing && requests.count === 0) setListing(false);
+  // External system: the clock. The list closes a moment after the last answer, so a second tap lands on it and not on
+  // the fight, and the next request does not open over the fight by itself.
+  const answered = listing && requests.count === 0;
+  useEffect(() => {
+    if (!answered) return;
+    const timer = setTimeout(() => setListing(false), REQUEST_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [answered]);
 
   // SEE REQUESTS: opens the list under the bar and puts it in focus, or closes it. The page does not scroll.
   const handleList = () => {

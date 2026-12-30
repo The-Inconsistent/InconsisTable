@@ -103,3 +103,34 @@ Then("{string} is offered nothing to add here", async ({ table }, gm: string) =>
   await expect(field(table, gm)).toHaveCount(0);
   await expect(panel(table, gm).getByRole("searchbox")).toHaveCount(0);
 });
+
+When("{string} writes {string} as what they see", async ({ table }, gm: string, text: string) => {
+  const box = table.page(gm).getByRole("region", { name: "What they see" });
+  await box.getByRole("textbox").fill(text);
+  await box.getByRole("button", { name: "Save" }).click();
+  await expect(box).toBeHidden();
+});
+
+Then("the place {string} reads {string}", async ({ table }, place: string, body: string) => {
+  const read = () => asGm(table, async (gm) => (await gm.codex()).entries.find((e) => e.title === place)?.body);
+  await expect.poll(read).toBe(body);
+});
+
+When("{string} begins the scene {string} from here", async ({ table }, gm: string, scene: string) => {
+  const page = table.page(gm);
+  await page
+    .getByRole("navigation", { name: "Scenes to begin here" })
+    .getByRole("button", { name: new RegExp(`^${scene}`) })
+    .click();
+  await page.getByRole("button", { name: "Begin this scene" }).click();
+});
+
+Then("{int} creatures are in the fight, one of them {string}", async ({ table }, count: number, name: string) => {
+  const names = async () => {
+    const { actors, encounter } = await table.state();
+    const fighting = new Set(encounter?.combatants.map((c) => c.actorId));
+    return actors.filter((a) => a.kind !== "pc" && fighting.has(a.id)).map((a) => a.name);
+  };
+  await expect.poll(async () => (await names()).length).toBe(count);
+  expect(await names()).toContain(name);
+});

@@ -13,9 +13,10 @@ import type { Ruleset } from "@inconsistable/rules-engine";
 import { InThisScene } from "@/components/gm/scene/components/in-this-scene/in-this-scene";
 import { PlayPage } from "@/components/gm/scene/components/play-page/play-page";
 import { ScenePreview } from "@/components/gm/scene/components/scene-preview/scene-preview";
+import { WhatTheySee } from "@/components/gm/scene/components/what-they-see/what-they-see";
 import { WhereNext } from "@/components/gm/scene/components/where-next/where-next";
 import { useLineSender } from "@/hooks/use-line-sender/use-line-sender";
-import { scenesAt } from "@/lib/area/area";
+import { playedAt, scenesAt } from "@/lib/area/area";
 import type { RulesEntry } from "@/lib/library/library";
 import type { nextUp } from "@/lib/scene-play/scene-play";
 import type { LineNames, PrepWorld } from "@/lib/scene-prep/scene-prep";
@@ -24,6 +25,8 @@ type AreaPageProps = {
   me: Me;
   /** The place the party is at. */
   place: CodexEntry;
+  /** The scene being played, if any: its creatures join a fight started here when it is played here. */
+  playing: CodexEntry | null;
   entries: readonly CodexEntry[];
   world: PrepWorld;
   names: LineNames;
@@ -45,6 +48,7 @@ type AreaPageProps = {
 export function AreaPage({
   me,
   place,
+  playing,
   entries,
   world,
   names,
@@ -59,8 +63,10 @@ export function AreaPage({
 }: AreaPageProps) {
   const t = useTranslations("area");
   const tCodex = useTranslations("codex.status");
+  const canWrite = canInCampaign({ ctx: me, perm: "codex:write" });
   const sender = useLineSender({
     scene: place,
+    beside: playing && playedAt({ scene: playing, here: place, entries }) ? playing : null,
     world,
     names,
     act,
@@ -112,12 +118,14 @@ export function AreaPage({
             ))}
           </nav>
         )}
-        <PlayPage {...page} scene={place} adventure={null} number={null} sender={sender} />
+        <PlayPage {...page} scene={place} adventure={null} number={null} sender={sender}>
+          {canWrite && <WhatTheySee place={place} entries={entries} act={act} />}
+        </PlayPage>
         <WhereNext
           sender={sender}
           world={world}
           strip={[]}
-          here={canInCampaign({ ctx: me, perm: "codex:write" }) ? place : null}
+          here={canWrite ? place : null}
           act={act}
           onPreview={onPreview}
         />
@@ -129,9 +137,9 @@ export function AreaPage({
         names={names}
         sender={sender}
         act={act}
-        canAdd={canInCampaign({ ctx: me, perm: "codex:write" })}
+        canAdd={canWrite}
         canReveal={canInCampaign({ ctx: me, perm: "codex:reveal" })}
-        canGive={canInCampaign({ ctx: me, perm: "codex:write" }) && Boolean(ruleset?.items?.give)}
+        canGive={canWrite && Boolean(ruleset?.items?.give)}
         canFollow={{
           give: canInCampaign({ ctx: me, perm: "character:edit:any" }),
           field: canInCampaign({ ctx: me, perm: "encounter:run" }),

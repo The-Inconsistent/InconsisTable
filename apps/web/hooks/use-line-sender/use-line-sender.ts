@@ -28,6 +28,8 @@ import { beginTakenBack } from "@/lib/scene-play/scene-play";
 type LineSenderArgs = {
   /** The scene, or the place, whose prepared lines are sent. */
   scene: CodexEntry;
+  /** The place the scene is played at, or the scene played at the place: START THE FIGHT takes its creatures too. */
+  beside?: CodexEntry | null;
   world: PrepWorld;
   names: LineNames;
   act: (a: ActionInput) => Promise<ActionResult>;
@@ -44,7 +46,16 @@ export type LineSender = ReturnType<typeof useLineSender>;
 // The one send path for a scene's prepared lines, shared by PREP's run view and the AREA tab: a tap sends the action
 // the line stands for, through the table's one path (refused as that action is, in the log and Undo as that action is).
 // Nothing records that a line was sent; a line can be sent again.
-export function useLineSender({ scene, world, names, act, sided, latestBegin, onOpenScene }: LineSenderArgs) {
+export function useLineSender({
+  scene,
+  beside = null,
+  world,
+  names,
+  act,
+  sided,
+  latestBegin,
+  onOpenScene,
+}: LineSenderArgs) {
   const t = useTranslations("prep");
   const [busy, setBusy] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
@@ -52,6 +63,7 @@ export function useLineSender({ scene, world, names, act, sided, latestBegin, on
   // What the GM filled in on a Test line that lacked inputs, by line id: for the next send only, never saved.
   const [filled, setFilled] = useState<Record<string, InputDraft>>({});
   const prep = scene.prep ?? EMPTY_PREP;
+  const roster = [...prep.roster, ...(beside?.prep?.roster ?? [])];
   const stepName = (step: FightStep) =>
     step.line
       ? creatureName({ line: step.line, names })
@@ -107,7 +119,7 @@ export function useLineSender({ scene, world, names, act, sided, latestBegin, on
 
   // START THE FIGHT: each step sent once the one before it went through; a refusal stops the rest and says where.
   const handleFight = async () => {
-    const { steps, skipped } = fightSteps({ prep, world, sided });
+    const { steps, skipped } = fightSteps({ prep: { ...prep, roster }, world, sided });
     setBusy("fight");
     for (const step of steps) {
       if (!(await act(step.action)).ok) {
@@ -124,6 +136,8 @@ export function useLineSender({ scene, world, names, act, sided, latestBegin, on
   return {
     scene,
     prep,
+    beside,
+    roster,
     busy,
     sent,
     asking,

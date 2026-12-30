@@ -2365,6 +2365,7 @@
       "failed": "Failed",
       "planned": "Planned",
       "active": "Being played",
+      "waiting": "Waiting",
       "skipped": "Skipped"
     },
     "kind": {
@@ -2587,6 +2588,7 @@
     "setStatus": {
       "planned": "Planned",
       "active": "Play this [scene]",
+      "waiting": "Leave it waiting",
       "done": "Done",
       "skipped": "Skip"
     },

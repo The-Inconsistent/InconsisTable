@@ -1595,11 +1595,11 @@ test("scenes: a begin sends its reveals and can be taken back, an exit begins th
   await eventually(() => owner.codex()?.latestBegin === null, "the taken-back begin leaves the payload");
   refused(await owner.send({ type: "scene.undoBegin", beginId: begun.id! }), "notLatestBegin");
 
-  // An exit is scene.begin of the scene it names: the one being played goes to done.
+  // An exit is scene.begin of the scene it names: the one being played waits (house decision #250).
   const again = ok(await owner.send({ type: "scene.begin", sceneId: gate })).id!;
   const inside = ok(await owner.send({ type: "scene.begin", sceneId: hall }));
   assert.deepEqual(inside.notices, [{ code: "sceneBegun", params: { title: "Hall", revealed: 0 } }]);
-  await eventually(() => statusOf(gate) === "done" && statusOf(hall) === "active", "the exit began the next scene");
+  await eventually(() => statusOf(gate) === "waiting" && statusOf(hall) === "active", "the exit began the next scene");
   refused(await owner.send({ type: "scene.undoBegin", beginId: again }), "notLatestBegin");
   ok(await owner.send({ type: "codex.save", id: hall, kind: "scene", status: "done" }));
   refused(await owner.send({ type: "scene.undoBegin", beginId: inside.id! }), "sceneNotActive");
@@ -2713,9 +2713,13 @@ test("scene prep: each line is sent as the action it stands for; players and the
   ok(await owner.send({ type: "event.undo" }));
   await owner.until((s) => menace(s) === before);
 
-  // Making the next scene active leaves this one done.
+  // Making the next scene active leaves this one waiting, which no player reads (house decision #250).
   ok(await owner.send({ type: "codex.save", id: well, kind: "scene", status: "active" }));
-  await eventually(() => gmYard()?.status === "done", "one scene is active at a time");
+  await eventually(() => gmYard()?.status === "waiting", "one scene is active at a time");
+  for (const c of [ana.c, screen]) {
+    const seen = c.codex()?.entries.find((e) => e.id === yard);
+    assert.deepEqual([seen?.title, seen?.status], ["The yard", null]);
+  }
   for (const c of [owner, ana.c, ben.c, screen]) c.socket.close();
 });
 

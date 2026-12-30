@@ -473,7 +473,7 @@ export const CodexText = z.string().max(20_000);
 export const QuestStatus = z.enum(["open", "done", "failed"]);
 export type QuestStatus = z.infer<typeof QuestStatus>;
 // Every status `codex.save` takes: a quest's, or a scene's (house decision #73). The api checks it fits the kind.
-export const EntryStatus = z.enum(["open", "done", "failed", "planned", "active", "skipped"]);
+export const EntryStatus = z.enum(["open", "done", "failed", "planned", "active", "waiting", "skipped"]);
 
 export const MAX_PLANNED_TESTS = 10;
 

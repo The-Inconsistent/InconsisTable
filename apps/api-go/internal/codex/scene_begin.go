@@ -13,7 +13,7 @@ import (
 // Beginning a scene (house decision #86; Auspex codex.actions.ts beat.begin, apps/web/lib/scene-reveal/scene-reveal.ts):
 // the one tap the GM's prepared reveals ride on, recorded in scene_begin so it can be taken back.
 
-// Begin is scene.begin: the scene being played goes to done, this one becomes active, then each of its prepared reveal
+// Begin is scene.begin: the scene being played waits (house decision #250), this one becomes active, then each of its prepared reveal
 // lines is sent as the codex.reveal a tap on it sends. A line that is refused (its entry gone, no codex:reveal) is
 // skipped and named in the answer; it does not fail the begin. The answer's id is the begin's.
 func Begin(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
@@ -32,7 +32,7 @@ func Begin(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result,
 		return cs.Result{}, cs.Fail("notAScene")
 	}
 	var before *string
-	err = tx.QueryRow(ctx, `UPDATE codex_entry SET status = 'done'
+	err = tx.QueryRow(ctx, `UPDATE codex_entry SET status = 'waiting'
 		WHERE campaign_id = $1 AND kind = 'scene' AND status = 'active' AND id <> $2 RETURNING id::text`, cid, sceneID).Scan(&before)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return cs.Result{}, err

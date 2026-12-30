@@ -80,13 +80,16 @@ test("scenePlay: no active scene gives an empty page; a skipped one counts as pl
   assert.equal(q.strip[1]?.played, true);
 });
 
-test("nextUp: first planned scene per adventure, running adventures first, none for a finished or loose one", () => {
+test("nextUp: the waiting scene, else the first planned one, per adventure, running adventures first, none for a finished or loose one", () => {
   const entries = [
     adv("fresh", 0),
     scene("f1", "fresh", 0, null),
     adv("running", 1),
     scene("r1", "running", 0, "done"),
     scene("r2", "running", 1, "planned"),
+    adv("left", 3),
+    scene("l1", "left", 0, "planned"),
+    scene("l2", "left", 1, "waiting"),
     adv("over", 2),
     scene("o1", "over", 0, "done"),
     scene("o2", "over", 1, "skipped"),
@@ -96,6 +99,7 @@ test("nextUp: first planned scene per adventure, running adventures first, none 
     nextUp(entries).map((o) => [o.adventure.id, o.scene.id]),
     [
       ["running", "r2"],
+      ["left", "l2"],
       ["fresh", "f1"],
     ],
   );

@@ -661,6 +661,7 @@ func seatCodex(codex cs.Codex, c cs.Ctx, sight Sight) cs.Codex {
 			}
 		}
 	}
+	out.Trail = out.Trail[max(0, len(out.Trail)-cs.MaxTrail):] // after the filter: what is cut tells a phone nothing
 	if sight.Secrets || sight.Codex {
 		out.LatestBegin = codex.LatestBegin // the sides that see a scene's status (house decision #105)
 		out.Arrival = codex.Arrival

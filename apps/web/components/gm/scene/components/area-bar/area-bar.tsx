@@ -16,15 +16,17 @@ type AreaBarProps = {
   canMove: boolean;
   /** The seat may show a place to the party (`codex:reveal`). */
   canReveal: boolean;
-  act: (a: ActionInput) => Promise<ActionResult>;
+  /** Sends an action, then the one that follows it, if any; the answer is the first's. */
+  go: (step: { a: ActionInput; then?: ActionInput }) => Promise<ActionResult>;
   onOpenEntry: (entryId: string) => void;
 };
 
 // Where the party is: the places around the current one, the ones it came through, TAKE BACK of the latest arrival, and
 // GO TO, which leads to any place or to one nobody prepared (house decision #248).
-export function AreaBar({ codex, ruleset, canMove, canReveal, act, onOpenEntry }: AreaBarProps) {
+export function AreaBar({ codex, ruleset, canMove, canReveal, go, onOpenEntry }: AreaBarProps) {
   const t = useTranslations("area");
   const [going, setGoing] = useState(false);
+  const [busy, setBusy] = useState(false);
   const entries = codex?.entries ?? [];
   const { here, been } = whereabouts(codex);
   const arrival = codex?.arrival ?? null;
@@ -32,7 +34,10 @@ export function AreaBar({ codex, ruleset, canMove, canReveal, act, onOpenEntry }
 
   // TAKE BACK: the party goes back to where it was, and what the arrival showed is sealed again.
   const handleTakeBack = async () => {
-    if (arrival) await act({ type: "area.undoEnter", visitId: arrival.id });
+    if (!arrival) return;
+    setBusy(true);
+    await go({ a: { type: "area.undoEnter", visitId: arrival.id } });
+    setBusy(false);
   };
 
   return (
@@ -65,7 +70,7 @@ export function AreaBar({ codex, ruleset, canMove, canReveal, act, onOpenEntry }
       {canMove && (
         <div className="row">
           {arrival && here && (
-            <button className="btn" onClick={handleTakeBack}>
+            <button className="btn" disabled={busy} onClick={handleTakeBack}>
               {t("takeBack", { place: here.title })}
             </button>
           )}
@@ -81,7 +86,7 @@ export function AreaBar({ codex, ruleset, canMove, canReveal, act, onOpenEntry }
           been={been}
           ruleset={ruleset}
           canReveal={canReveal}
-          act={act}
+          go={go}
           onClose={() => setGoing(false)}
         />
       )}

@@ -113,7 +113,14 @@ export function AreaPage({
           </nav>
         )}
         <PlayPage {...page} scene={place} adventure={null} number={null} sender={sender} />
-        <WhereNext sender={sender} world={world} strip={[]} here={place} act={act} onPreview={onPreview} />
+        <WhereNext
+          sender={sender}
+          world={world}
+          strip={[]}
+          here={canInCampaign({ ctx: me, perm: "codex:write" }) ? place : null}
+          act={act}
+          onPreview={onPreview}
+        />
       </div>
       <InThisScene
         scene={place}

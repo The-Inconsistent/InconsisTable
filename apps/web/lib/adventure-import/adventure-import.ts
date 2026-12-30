@@ -106,7 +106,8 @@ export function planAdventures({
   const brought = new Set([...adventures, ...scenes].map((e) => e.id));
   const add = (id: string, follow: boolean) => {
     const e = byId.get(id);
-    if (!e || brought.has(id) || NEVER_MATCHED.has(e.kind) || matched.has(id) || match(e)) return;
+    // One already brought as the place above another is followed once a scene names it.
+    if (!e || (brought.has(id) && !follow) || NEVER_MATCHED.has(e.kind) || matched.has(id) || match(e)) return;
     brought.add(id);
     // A place comes with what it holds itself (house decision #248).
     if (follow) for (const next of e.kind === "location" ? namedBy(e, ids) : linkValues(e, ids)) add(next, false);

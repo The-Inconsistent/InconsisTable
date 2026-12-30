@@ -17,7 +17,8 @@ type GoToProps = {
   been: readonly CodexEntry[];
   ruleset: Ruleset | null;
   canReveal: boolean;
-  act: (a: ActionInput) => Promise<ActionResult>;
+  /** Sends the arrival, then the scene to begin there, if any; the answer is the arrival's. */
+  go: (step: { a: ActionInput; then?: ActionInput }) => Promise<ActionResult>;
   onClose: () => void;
 };
 
@@ -26,7 +27,7 @@ const NEW = "new";
 
 // GO TO: one field that finds a place or names a new one, every place by where it is from here, and beside it what
 // waits at the one chosen. Arriving, and beginning a scene there, are the ordinary actions, sent one after the other.
-export function GoTo({ entries, here, been, ruleset, canReveal, act, onClose }: GoToProps) {
+export function GoTo({ entries, here, been, ruleset, canReveal, go, onClose }: GoToProps) {
   const t = useTranslations("area.goToSheet");
   const tStatus = useTranslations("codex.status");
   const [query, setQuery] = useState("");
@@ -57,6 +58,7 @@ export function GoTo({ entries, here, been, ruleset, canReveal, act, onClose }: 
   const beenIds = new Set(been.map((p) => p.id));
 
   const handleQuery = (e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value);
+  // Picks a place (or the new one); a scene picked at another place is let go.
   const handleChoose = (id: string) => () => {
     setChosen(id);
     setStartWith(null);
@@ -66,18 +68,18 @@ export function GoTo({ entries, here, been, ruleset, canReveal, act, onClose }: 
   const handleGo = async () => {
     setBusy(true);
     const shown = asksShow && show ? { show: true } : {};
-    const r = await act(
-      found
+    const r = await go({
+      a: found
         ? { type: "area.enter", locationId: found.id, ...shown }
         : { type: "area.make", title: name, ...(spot?.parentId ? { parentId: spot.parentId } : {}), ...shown },
-    );
+      ...(start ? { then: { type: "scene.begin", sceneId: start.id } } : {}),
+    });
     if (!r.ok) {
       setBusy(false);
       setError(r.error);
       return;
     }
     onClose();
-    if (start) await act({ type: "scene.begin", sceneId: start.id });
   };
 
   return (

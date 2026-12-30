@@ -30,6 +30,25 @@ Feature: Where the party is
     Then the party is at "Flooded cellar"
     And "Gwen" sees "Out of here" in GO TO, with "Mill" been to
 
+  Scenario: The GM goes to a place and starts with a scene there
+    Given the scene "Ambush on the steps" happens at "Gate"
+    And the party is taken to "Mill"
+    When "Gwen" goes to the place "Gate", starting with "Ambush on the steps"
+    Then the party is at "Gate"
+    And the scene "Ambush on the steps" is being played
+    And "Gwen" sees "At Gate: nothing revealed"
+    And "Gwen" sees the layer "Scene"
+
+  Scenario: A fight started in the scene just begun opens the tracker
+    Given the sample bestiary is attached to the room
+    And a session "One" is running
+    And the scene "Ambush on the steps" happens at "Gate"
+    And an Ember Wisp waits in the scene "Ambush on the steps"
+    When "Gwen" goes to the place "Gate", starting with "Ambush on the steps"
+    Then "Gwen" sees the layer "Scene"
+    When "Gwen" starts the fight of the scene
+    Then "Gwen" sees the layer "Fight"
+
   Scenario: The GM prepares a place and goes there from PREP
     When "Gwen" makes the place "Salt cave" in PREP
     And "Gwen" writes the exit "Follow the draught" to the place "Gate"
@@ -38,6 +57,16 @@ Feature: Where the party is
     When "Gwen" takes the way "Follow the draught"
     Then the party is at "Gate"
 
+  Scenario: A place sealed under a reader moves the notebook once
+    Given the codex holds a handout "Letter" reading "Meet at dawn", for "Mira" alone
+    When "Gwen" goes to the place "Mill"
+    And "Ana" opens her notebook
+    And "Ana" looks at where the party is
+    Then "Ana" sees "Where you are"
+    When "Gwen" takes back arriving at "Mill"
+    And "Ana" marks everything read
+    Then "Ana" sees "Nothing new. The archive holds the rest."
+
   Scenario: The phone shows only the places the players were shown
     When "Gwen" goes to the place "Mill"
     And "Ana" opens her notebook
@@ -45,7 +74,13 @@ Feature: Where the party is
     Then "Ana" sees "Where you are"
     And "Ana" sees "Mill"
     Given the place "Gate" is written "Someone oiled the hinges."
+    And the place "Coast" shows itself to whoever arrives
     And the party is taken to "Gate"
-    Then "Ana" sees "Mill"
+    When the party is taken to "Coast"
+    Then "Ana" sees "Where you've been"
+    And "Ana" sees "Coast"
     And "Ana" never sees "Gate"
     And "Ana" never sees "Someone oiled the hinges."
+    When "Gwen" takes back arriving at "Coast"
+    Then "Ana" no longer sees "Coast"
+    And "Ana" sees "Mill"

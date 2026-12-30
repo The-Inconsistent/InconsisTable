@@ -2,7 +2,7 @@ import { splitMentions, type CodexEntry, type CodexKind, type LatestBegin } from
 import { checkFieldValue, type Ruleset } from "@inconsistable/rules-engine";
 
 import { declaredFields, shownFields, type ShownField } from "@/lib/entry-fields/entry-fields";
-import { groupLinks, prepTree } from "@/lib/prep/prep";
+import { groupLinks, holdsPrep, prepTree } from "@/lib/prep/prep";
 import { EMPTY_PREP, resolveLine, type PrepWorld } from "@/lib/scene-prep/scene-prep";
 
 // The scene being played, as a page (issue #216): what the SCENE tab draws, worked out from the entries the GM's seat
@@ -121,7 +121,7 @@ export function sceneFixes({
         ? [{ kind: "field", fieldId: id, label: def.label }]
         : [];
     });
-  const targets = new Set(entries.filter((e) => e.kind === "scene" || e.kind === "location").map((e) => e.id));
+  const targets = new Set(entries.filter(holdsPrep).map((e) => e.id));
   const exits = (scene.prep ?? EMPTY_PREP).exits.flatMap((l): Fix[] =>
     targets.has(l.sceneId) ? [] : [{ kind: "exit", lineId: l.id, label: l.label }],
   );
@@ -147,7 +147,8 @@ export function sceneGlance({ scene, entries }: { scene: CodexEntry; entries: re
 
 /**
  * The missions of a scene (issue #216): the quests linked to the scene, with its status and the actors it is listed to
- * (an empty list: the whole table reads it). Only a scene links, so a mission is a scene's (house decision #108).
+ * (an empty list: the whole table reads it). A quest linked to a place is always there, not a mission (house decision
+ * #248).
  */
 export function sceneMissions({ scene, entries }: { scene: CodexEntry; entries: readonly CodexEntry[] }) {
   const byId = new Map(entries.map((e) => [e.id, e]));

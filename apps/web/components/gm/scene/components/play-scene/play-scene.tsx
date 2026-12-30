@@ -104,7 +104,7 @@ export function PlayScene({
               sender={sender}
               world={world}
               strip={play.strip}
-              here={here}
+              here={canInCampaign({ ctx: me, perm: "codex:write" }) ? here : null}
               act={act}
               onPreview={setPreviewId}
             />

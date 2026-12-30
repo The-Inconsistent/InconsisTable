@@ -105,6 +105,7 @@ test("areaLayer: the layer asked for when it can be, else the fight, the scene p
   assert.equal(areaLayer({ ...base, playing: { ...playing, links: [] }, here: place("gate") }), "scene");
   assert.equal(areaLayer({ ...base, playing: null, asked: "scene" }), "area");
   assert.equal(areaLayer({ ...base, asked: "area" }), "area");
+  assert.equal(areaLayer({ ...base, asked: "area", here: null }), "scene"); // nowhere: there is no place to open
   assert.equal(areaLayer({ ...base, fighting: true }), "fight");
   assert.equal(areaLayer({ ...base, fighting: true, asked: "area" }), "area");
   assert.equal(areaLayer({ ...base, fighting: true, canFight: false }), "scene");
@@ -142,4 +143,19 @@ test("arriving: a scene of one place takes the party there first; any other acti
   assert.deepEqual(await sent({ links: [] }), [true, "scene.begin"]);
   // The arrival refused: the scene is not begun.
   assert.deepEqual(await sent({ links: ["mill"], refuse: true }), [false, "area.enter"]);
+});
+
+test("arriving: the begin is sent as following the arrival, whose notices then stay", async () => {
+  const arrival: ActionResult = {
+    ok: true,
+    notices: [{ code: "revealSkipped", params: { line: "Miller", reason: "entryNotFound" } }],
+  };
+  const followed: (ActionResult | undefined)[] = [];
+  const send = async (a: ActionInput, after?: ActionResult): Promise<ActionResult> => {
+    followed.push(after);
+    return a.type === "area.enter" ? arrival : { ok: true };
+  };
+  const begin = arriving({ codex: codex(["gate"], [...PLACES, scene("s", ["mill"])]), send });
+  await begin({ type: "scene.begin", sceneId: "s" });
+  assert.deepEqual(followed, [undefined, arrival]);
 });

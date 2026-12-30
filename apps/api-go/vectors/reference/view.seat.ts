@@ -2,6 +2,7 @@ import {
   canInCampaign,
   hideMentions,
   PARTY_KINDS,
+  ROOM_LIMITS,
   type Actor,
   type BuilderDraftBody,
   type Clock,
@@ -686,10 +687,11 @@ function seatCodex({ codex, ctx, sight }: { codex: Codex; ctx: Ctx; sight: Sight
     latestBegin: sight.secrets || sight.codex ? codex.latestBegin : null,
     arrival: sight.secrets || sight.codex ? codex.arrival : null,
     // Only the places it can read: a move to a sealed one is not told, nor by a gap in the trail (house decision #248).
-    trail:
-      sight.secrets || sight.codex
-        ? codex.trail
-        : codex.trail.filter((id) => ids.has(id)).filter((id, i, seenTrail) => id !== seenTrail[i - 1]),
+    // Cut to the last ones after that, so what is cut tells a phone nothing.
+    trail: (sight.secrets || sight.codex
+      ? codex.trail
+      : codex.trail.filter((id) => ids.has(id)).filter((id, i, seenTrail) => id !== seenTrail[i - 1])
+    ).slice(-ROOM_LIMITS.trail),
     entries: seen.map((e) => ({
       ...e,
       body: sight.secrets || sight.codex ? e.body : hideMentions({ body: e.body, canSee: (id) => ids.has(id) }),

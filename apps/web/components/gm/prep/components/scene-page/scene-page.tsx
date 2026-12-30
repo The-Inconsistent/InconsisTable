@@ -6,14 +6,14 @@ import type { ActionInput, ActionResult, CodexEntry } from "@inconsistable/core-
 import type { Ruleset } from "@inconsistable/rules-engine";
 
 import { SceneEditor, type SceneSection } from "@/components/gm/prep/components/scene-editor/scene-editor";
-import { EntryPath } from "@/components/ui/entry-path/entry-path";
 import { EntryFields } from "@/components/ui/entry-fields/entry-fields";
+import { EntryPath } from "@/components/ui/entry-path/entry-path";
 import { MentionText } from "@/components/ui/mention-text/mention-text";
 import { useSummaryWords } from "@/hooks/use-summary-words/use-summary-words";
 import { scenesAt, waysOn } from "@/lib/area/area";
 import { declaredFields, shownFields } from "@/lib/entry-fields/entry-fields";
-import { groupLinks } from "@/lib/prep/prep";
 import type { RulesEntry } from "@/lib/library/library";
+import { groupLinks } from "@/lib/prep/prep";
 import { lineSummary, PREP_ORDER, type LineNames, type PrepWorld } from "@/lib/scene-prep/scene-prep";
 import { testWords } from "@/lib/test-inputs/test-inputs";
 

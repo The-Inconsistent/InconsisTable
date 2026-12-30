@@ -29,7 +29,8 @@ func revealLines(prep []byte) ([]revealLine, error) {
 	var doc struct {
 		Reveals []revealLine `json:"reveals"`
 	}
-	return doc.Reveals, json.Unmarshal(prep, &doc)
+	err := json.Unmarshal(prep, &doc)
+	return doc.Reveals, err
 }
 
 // sendReveals sends each line as the codex.reveal a tap on it sends. A line that is refused (its entry gone, no

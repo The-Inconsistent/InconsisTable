@@ -11,6 +11,9 @@ export const LINKABLE_KINDS = [
   "quest",
 ] as const satisfies readonly CodexKind[];
 
+/** Whether an entry holds prepared lines, and so may be where an exit leads: a scene or a place (house decision #248). */
+export const holdsPrep = (e: Pick<CodexEntry, "kind">) => e.kind === "scene" || e.kind === "location";
+
 /** The kinds an entry can link: a place is found in the tree, so it links no other place (house decision #248). */
 export const linkableKinds = (from: CodexKind): readonly CodexKind[] =>
   from === "location" ? LINKABLE_KINDS.filter((k) => k !== "location") : LINKABLE_KINDS;

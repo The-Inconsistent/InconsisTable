@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import type { ActionInput } from "@inconsistable/core-schema";
+import { SAMPLE_PACK } from "../../../packages/rules-engine/src/fixtures/sample-pack.ts";
 import { table as connect } from "../../smoke/scripts/client.ts";
 import { Given, Then, When, type Table } from "./table.ts";
 
@@ -42,6 +43,17 @@ Given(
   },
 );
 
+Given("the place {string} shows itself to whoever arrives", async ({ table }, place: string) => {
+  const id = await idOf(table, place);
+  await asGm(table, (gm) =>
+    gm.send({ type: "codex.save", id, kind: "location", prep: { reveals: [{ id: "self", entryId: id }] } }),
+  );
+});
+
+Then("{string} no longer sees {string}", async ({ table }, name: string, text: string) => {
+  await expect(table.page(name).getByText(text, { exact: true })).toHaveCount(0);
+});
+
 Given("the place {string} is written {string}", async ({ table }, place: string, body: string) => {
   const id = await idOf(table, place);
   await asGm(table, (gm) => gm.send({ type: "codex.save", id, kind: "location", body }));
@@ -49,6 +61,10 @@ Given("the place {string} is written {string}", async ({ table }, place: string,
 
 When("{string} looks at where the party is", async ({ table }, player: string) => {
   await table.page(player).getByRole("group", { name: "Notebook views" }).getByRole("button", { name: "Here" }).click();
+});
+
+When("{string} marks everything read", async ({ table }, player: string) => {
+  await table.page(player).getByRole("button", { name: "Mark all read" }).click();
 });
 
 Given("the party is taken to {string}", async ({ table }, place: string) => {
@@ -63,6 +79,46 @@ When("{string} goes to the place {string}", async ({ table }, gm: string, place:
   await sheet.getByRole("searchbox").fill(place.slice(0, 3));
   await sheet.getByRole("button", { name: place, exact: true }).click();
   await sheet.getByRole("button", { name: `Go to ${place}` }).click();
+});
+
+Given("the scene {string} happens at {string}", async ({ table }, title: string, place: string) => {
+  const targetId = await idOf(table, place);
+  await asGm(table, async (gm) => {
+    const { id } = await gm.send({ type: "codex.save", kind: "scene", title });
+    await gm.send({ type: "codex.link", id: id!, targetId });
+  });
+});
+
+Given("an Ember Wisp waits in the scene {string}", async ({ table }, title: string) => {
+  const id = await idOf(table, title);
+  const roster = [{ id: "wisp", pack: SAMPLE_PACK.id, key: "ember-wisp", count: 1 }];
+  await asGm(table, (gm) => gm.send({ type: "codex.save", id, kind: "scene", prep: { roster } }));
+});
+
+When("{string} starts the fight of the scene", async ({ table }, gm: string) => {
+  await table.page(gm).getByRole("button", { name: "Start the fight" }).click();
+});
+
+When(
+  "{string} goes to the place {string}, starting with {string}",
+  async ({ table }, gm: string, place: string, scene: string) => {
+    const page = table.page(gm);
+    await page.getByRole("button", { name: "Go to…" }).click();
+    const sheet = page.getByRole("dialog", { name: /^Go to/ });
+    await sheet.getByRole("button", { name: place, exact: true }).click();
+    await sheet.getByRole("radio", { name: new RegExp(`^${scene}`) }).check();
+    await sheet.getByRole("button", { name: `Go to ${place}` }).click();
+  },
+);
+
+Then("the scene {string} is being played", async ({ table }, title: string) => {
+  const status = () => asGm(table, async (gm) => (await gm.codex()).entries.find((e) => e.title === title)?.status);
+  await expect.poll(status).toBe("active");
+});
+
+Then("{string} sees the layer {string}", async ({ table }, gm: string, layer: string) => {
+  const layers = table.page(gm).getByRole("group", { name: "Area, scene or fight" });
+  await expect(layers.getByRole("button", { name: layer })).toHaveAttribute("aria-pressed", "true");
 });
 
 When("{string} takes the way {string}", async ({ table }, gm: string, place: string) => {

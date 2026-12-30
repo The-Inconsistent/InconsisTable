@@ -45,9 +45,10 @@ type NotebookProps = {
   next: { at: string | null; place: string };
 };
 
-// The phone's notebook (#218), its views in one tab: HERE (where the party is and has been, once a place was shown), INBOX (this session's whispers and what is new since the last
-// visit), MISSION (the premise, the table's lines, the quests, the adventures and the recaps) and ARCHIVE (everything the
-// seat holds, searchable). It opens on INBOX when that holds something, else on HERE, else on ARCHIVE.
+// The phone's notebook (#218), its views in one tab: HERE (where the party is and has been, once a place was shown),
+// INBOX (this session's whispers and what is new since the last visit), MISSION (the premise, the table's lines, the
+// quests, the adventures and the recaps) and ARCHIVE (everything the seat holds, searchable). It opens on INBOX when that
+// holds something, else on HERE, else on ARCHIVE.
 export function Notebook({
   codex,
   whispers,
@@ -74,9 +75,9 @@ export function Notebook({
   const first = inbox.length > 0 || whispers.length > 0 ? "inbox" : here ? "here" : "archive";
   // A place sealed again leaves nothing to show under HERE.
   const view = picked === null || (picked === "here" && !here) ? first : picked;
-  // Adjusting state during render: the view first chosen once the codex is read stays, so MARK ALL READ or a new
-  // reveal never moves the player.
-  if (picked === null && codex !== null) setPicked(view);
+  // Adjusting state during render: the view chosen once the codex is read, or once HERE is gone, stays, so MARK ALL READ
+  // or a new reveal never moves the player.
+  if (codex !== null && picked !== view) setPicked(view);
   const scope: CardScope = {
     entries,
     ruleset,

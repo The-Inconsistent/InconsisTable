@@ -2,7 +2,7 @@ import { CodexKind } from "@inconsistable/core-schema";
 
 import { FIGHT_TAB, GM_TABS, TAB_PARAM, type GmTab } from "../../components/gm/gm-app/constants.ts";
 import { PREP_MODES, type PrepMode } from "../../components/gm/prep/constants.ts";
-import { SCENE_LAYERS, type SceneLayer } from "../../components/gm/scene/constants.ts";
+import { SCENE_LAYERS, type SceneLayer } from "../area/constants.ts";
 
 // The GM's address (house decision #111): the open tab and what is open inside it, kept in the query of `/c/<id>`.
 // Only the keys of the open tab are written; every other parameter (`quick`, the admin marker) is kept as it came.

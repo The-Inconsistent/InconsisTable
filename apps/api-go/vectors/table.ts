@@ -1140,9 +1140,9 @@ const CODEX = {
     { sessionId: U(601), number: 1, title: "", endedAt: "2026-01-01T10:00:00.000Z", recap: "They met." },
   ],
   latestBegin: { id: U(610), sceneId: U(540), revealed: [U(541)] },
-  // The shown place, a sealed one, the shown one again, and now the sealed one (house decision #248).
+  // The shown place, a sealed one, the shown one again, then more sealed stops than a trail holds (house decision #248).
   arrival: { id: U(611), locationId: U(546), revealed: [U(501)] },
-  trail: [U(545), U(546), U(545), U(546)],
+  trail: [U(545), U(546), U(545), ...Array.from({ length: 31 }, (_, i) => U(i % 2 ? 500 : 546))],
 };
 
 const DRAFTS = { player1: { actorId: PC1, answers: { name: "One" } }, owner: { actorId: PC2, answers: {} } };

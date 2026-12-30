@@ -21,14 +21,13 @@ import { ScenePage } from "@/components/gm/prep/components/scene-page/scene-page
 import { SceneRun } from "@/components/gm/prep/components/scene-run/scene-run";
 import { PrintRunSheet } from "@/components/print/print-run-sheet/print-run-sheet";
 import { PrintScene } from "@/components/print/print-scene/print-scene";
-import { arriving, whereabouts } from "@/lib/area/area";
 import type { Send } from "@/hooks/use-table/use-table";
+import { arriving, whereabouts } from "@/lib/area/area";
+import type { SceneLayer } from "@/lib/area/constants";
 import { fromKinds } from "@/lib/entry-fields/entry-fields";
 import type { RulesEntry } from "@/lib/library/library";
-import { prepTree, stepIndex } from "@/lib/prep/prep";
+import { holdsPrep, prepTree, stepIndex } from "@/lib/prep/prep";
 import { lineNames, prepWorld, type Spawnable } from "@/lib/scene-prep/scene-prep";
-
-import type { SceneLayer } from "@/components/gm/scene/constants";
 
 import { PREP_MODES, type PrepMode } from "./constants";
 
@@ -90,7 +89,7 @@ export function Prep({
   const [error, setError] = useState<string | null>(null);
   const entries = useMemo(() => codex?.entries ?? [], [codex]);
   const tree = useMemo(() => prepTree(entries), [entries]);
-  const opened = entries.find((e) => e.id === openId && (e.kind === "scene" || e.kind === "location")) ?? null;
+  const opened = entries.find((e) => e.id === openId && holdsPrep(e)) ?? null;
   const isPlace = opened?.kind === "location";
   const { here } = whereabouts(codex);
   // The scenes beside the open one: its adventure's, else the loose ones.

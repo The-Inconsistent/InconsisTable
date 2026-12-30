@@ -1,10 +1,11 @@
 "use client";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 
 import type { ActionInput, ActionResult, CodexEntry } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
-import type { SceneLayer } from "@/components/gm/scene/constants";
+import type { SceneLayer } from "@/lib/area/constants";
 import { sceneFixes, sceneGlance } from "@/lib/scene-play/scene-play";
 
 type SceneGlanceProps = {
@@ -29,15 +30,18 @@ export function SceneGlance({ scene, entries, ruleset, secrets, here, act, onPla
   const tCodex = useTranslations("codex");
   const tGo = useTranslations("area.goToSheet");
   const isPlace = scene.kind === "location";
+  const [busy, setBusy] = useState(false);
   const glance = sceneGlance({ scene, entries });
   const fixes = sceneFixes({ ruleset, scene, entries, secrets });
 
   // RUN FROM HERE begins this scene, GO TO takes the party to this place; then the AREA tab. A refusal stays on the page
   // for the GM to read.
   const handleRun = async () => {
+    setBusy(true);
     const r = await act(
       isPlace ? { type: "area.enter", locationId: scene.id } : { type: "scene.begin", sceneId: scene.id },
     );
+    setBusy(false);
     if (r.ok) onPlay(isPlace ? "area" : "scene");
   };
 
@@ -91,7 +95,7 @@ export function SceneGlance({ scene, entries, ruleset, secrets, here, act, onPla
         {isPlace && here?.id === scene.id ? (
           <p className="dim">{tGo("youAreHere")}</p>
         ) : (
-          <button className="btn primary" onClick={handleRun}>
+          <button className="btn primary" disabled={busy} onClick={handleRun}>
             {isPlace ? tGo("go", { place: scene.title }) : t("run")}
           </button>
         )}

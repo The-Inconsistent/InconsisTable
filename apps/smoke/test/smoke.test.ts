@@ -1588,7 +1588,7 @@ test("scenes: a begin sends its reveals and can be taken back, an exit begins th
 });
 
 test("areas: the party goes to a place, a phone follows as far as it reads, and an arrival is taken back", async () => {
-  const { owner, campaignId } = await newRoom("Areas");
+  const { owner, campaignId, ownerDevice } = await newRoom("Areas");
   const ana = connect({ auth: { campaignId, cookie: await seatPlayer(owner, "ana-areas") } });
   await ana.until(() => true);
   const save = async (a: Record<string, unknown>) => ok(await owner.send({ type: "codex.save", ...a } as never)).id!;
@@ -1604,6 +1604,8 @@ test("areas: the party goes to a place, a phone follows as far as it reads, and 
   refused(await ana.send({ type: "area.enter", locationId: gate }), "noPermission");
   refused(await ana.send({ type: "area.make", title: "Mine" }), "noPermission");
   refused(await owner.send({ type: "area.enter", locationId: keeper }), "notAPlace");
+  refused(await owner.send({ type: "area.enter", locationId: crypto.randomUUID() }), "entryNotFound");
+  refused(await owner.send({ type: "area.make", title: "In a person", parentId: keeper }), "parentOtherKind");
   ok(await owner.send({ type: "area.enter", locationId: gate, show: true }));
   await eventually(() => ana.codex()?.trail.at(-1) === gate, "the phone is at the gate");
   refused(await owner.send({ type: "area.enter", locationId: gate }), "alreadyThere");
@@ -1630,6 +1632,20 @@ test("areas: the party goes to a place, a phone follows as far as it reads, and 
   await eventually(() => ana.codex()?.trail.length === 2, "the new place is on the phone's trail");
   const alley = ana.codex()?.entries.find((e) => e.id === ana.codex()?.trail.at(-1));
   assert.deepEqual([alley?.title, alley?.parentId], ["Back alley", gate]);
+  assert.ok(!owner.codex()?.entries.some((e) => e.title === "In a person"), "a refused place is not left behind");
+
+  // The room document carries the trail; a place written twice in a row is one arrival.
+  const me = caller(ownerDevice);
+  const { body: exported } = await me.get<RoomDocumentInput>(`/campaigns/${campaignId}/export`);
+  exported.trail = exported.trail!.flatMap((id) => [id, id]);
+  const copied = await me.post<RoomImportReply>("/campaigns/import", exported);
+  assert.equal(copied.status, 201);
+  const copy = connect({ auth: { campaignId: copied.body.campaignId!, cookie: ownerDevice } });
+  await copy.until(() => true);
+  const been = () => copy.codex()?.trail.map((id) => copy.codex()?.entries.find((e) => e.id === id)?.title);
+  await eventually(() => been()?.length === 2, "the copy's party has been to the same places");
+  assert.deepEqual(been(), ["Gate", "Back alley"]);
+  copy.socket.close();
   for (const c of [owner, ana]) c.socket.close();
 });
 
@@ -2550,6 +2566,9 @@ test("scene prep: each line is sent as the action it stands for; players and the
   const mill = await save({ kind: "location", title: "The mill", prep: { reveals: prep.reveals } });
   ok(await owner.send({ type: "codex.link", id: mill, targetId: keeper }));
   refused(await owner.send({ type: "codex.link", id: keeper, targetId: mill }), "cantLinkThat");
+  const ford = await save({ kind: "location", title: "The ford" });
+  for (const targetId of [ford, yard])
+    refused(await owner.send({ type: "codex.link", id: mill, targetId }), "cantLinkThat");
   for (const id of [mill, keeper])
     ok(await owner.send({ type: "codex.reveal", id, visibility: "party", audienceMode: "all", audience: [] }));
   for (const c of [ana.c, screen]) {

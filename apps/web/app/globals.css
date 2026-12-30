@@ -1257,6 +1257,123 @@ label {
 .screen-cards > .screen-card {
   min-width: 0;
 }
+/* While a fight runs the TV is the fight's alone, whole on one screen: nobody can scroll it. The header follows the
+   screen's width (a TV's browser may count fewer pixels than the panel has); the rows are sized by --fit, which useFit
+   sets to the largest at which every one is inside. */
+.screen-fight {
+  --fit: 1;
+  height: 100dvh;
+  padding: clamp(16px, 1.7vw, 32px) clamp(24px, 2.5vw, 48px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.fight-head {
+  --fs-body: clamp(20px, 1.7vw, 32px);
+  --fs-small: clamp(16px, 1.25vw, 24px);
+  --fs-num: clamp(36px, 3.3vw, 64px);
+  --fs-banner: clamp(32px, 2.9vw, 56px);
+  font-size: var(--fs-body);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 48px;
+}
+.fight-turn {
+  flex: 1;
+  min-width: 0;
+  font-size: clamp(48px, 5vw, 96px);
+  overflow-wrap: anywhere;
+}
+.fight-facts,
+.fight-facts .pools-view > ul,
+.fight-news {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+.fight-facts {
+  justify-content: flex-end;
+  max-width: 50%;
+}
+.fight-facts .title {
+  font-size: var(--fs-banner);
+}
+/* A pool in the header is its name and number; the bar would only repeat them. */
+.fight-facts .pools-view .card {
+  padding: 8px 20px;
+}
+.fight-facts .pools-view .sheet-row {
+  gap: 16px;
+  padding: 0;
+  border: 0;
+}
+.fight-facts .pools-view .bar {
+  display: none;
+}
+.fight-news:empty {
+  display: none;
+}
+.fight-news .card {
+  display: flex;
+  gap: 16px;
+  padding: 10px 20px;
+}
+.fight-news .table-face {
+  font-size: var(--fs-name);
+}
+/* The sides next to each other, whatever their number. */
+.screen-fight .order-view {
+  --fs-name: calc(40px * var(--fit));
+  --fs-small: max(12px, 24px * var(--fit));
+  --fs-body: calc(28px * var(--fit));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 40px;
+  font-size: var(--fs-body);
+}
+.screen-fight .order-view > .stack {
+  gap: 14px;
+}
+.screen-fight .order-view .head {
+  font-size: clamp(22px, 1.7vw, 32px);
+}
+.screen-fight .order {
+  gap: calc(12px * var(--fit));
+}
+.screen-fight .order .combatant {
+  padding: calc(10px * var(--fit)) 20px calc(10px * var(--fit)) 24px;
+}
+/* A row is two lines: the name with its chips beside it, then the health bar. */
+.screen-fight .combatant .who {
+  min-height: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(6px * var(--fit)) 20px;
+}
+.screen-fight .combatant .who > .row:has(> .bar) {
+  order: 1;
+  flex: 1 0 100%;
+}
+.screen-fight .bar {
+  height: calc(20px * var(--fit));
+}
+/* One order for everyone reads down the first column, then the second; a side of many does the same. */
+.screen-fight .order-view > .order,
+.screen-fight .order:has(> :nth-child(9)) {
+  display: block;
+  columns: 2;
+  column-gap: 40px;
+}
+.screen-fight .order-view > .order > .combatant,
+.screen-fight .order:has(> :nth-child(9)) > .combatant {
+  break-inside: avoid;
+  margin-bottom: calc(12px * var(--fit));
+}
 
 /* ---------- Clocks: a brass-rimmed disc of wedges, the filled ones lit like a candle ----------
    A lit wedge lies over a dark one: filling swells it in from a little smaller and unlit, emptying fades it out. Only

@@ -130,6 +130,10 @@ func SessionStart(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.
 		cid); err != nil {
 		return cs.Result{}, err
 	}
+	// So is a spend request an abandoned session left waiting: abandoning cancels nothing (house decision #85).
+	if err := request.CancelPending(ctx, tx, cid); err != nil {
+		return cs.Result{}, err
+	}
 	if _, _, _, err := ruleset.RestActors(ctx, tx, c, "sessionStart", ""); err != nil {
 		return cs.Result{}, err
 	}

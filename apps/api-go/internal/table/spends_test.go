@@ -112,6 +112,41 @@ func TestAPoolSpendIsAskedSeenByThePartyAndPaidAtApproval(t *testing.T) {
 	})
 }
 
+// An abandoned session cancels nothing itself (house decision #85), so the next one's start does: an ask left waiting,
+// or one an Undo put back to waiting, is not approved in a session it was not made in (issue #412).
+func TestASessionStartCancelsTheAsksAnAbandonedOneLeft(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		p := newSpendsPlay(t, tx, 1)
+		gm := p.room.GM()
+		wren, wick := p.character("Wren", 3), p.character("Wick", 2)
+		asker := p.room.Seat(t, tx, dbtest.User(t, tx, "P"), wren)
+		other := p.room.Seat(t, tx, dbtest.User(t, tx, "Q"), wick)
+		p.fill("momentum", 3)
+		undone := p.send(asker, ask(wren, "rally", map[string]any{"dice": 1.0})).ID
+		p.send(gm, map[string]any{"type": "request.approve", "id": undone})
+		p.send(gm, map[string]any{"type": "event.undo"})
+		waiting := p.send(other, ask(wick, "rally", map[string]any{"dice": 1.0})).ID
+
+		p.send(gm, map[string]any{"type": "session.abandon"})
+		if got := p.requestStatus(undone); got != "pending" {
+			t.Fatalf("abandoning cancels nothing: got %s", got)
+		}
+		p.send(gm, map[string]any{"type": "session.start"})
+		for _, id := range []string{undone, waiting} {
+			if got := p.requestStatus(id); got != "cancelled" {
+				t.Errorf("after the next start: got %s", got)
+			}
+			p.refused(gm, map[string]any{"type": "request.approve", "id": id}, "requestAnswered")
+		}
+		wantPool(t, p, "momentum", 3)
+
+		// The character's limit of one is free again, and an ask of this session is approved as before.
+		id := p.send(asker, ask(wren, "rally", map[string]any{"dice": 2.0})).ID
+		p.send(gm, map[string]any{"type": "request.approve", "id": id})
+		wantPool(t, p, "momentum", 1)
+	})
+}
+
 // Undo of an approved spend gives its cost back and leaves the ask waiting, to be answered again (#227, house decision
 // #119), as an applied offer is applicable again.
 func TestUndoOfAnApprovedSpendLeavesItsAskPending(t *testing.T) {

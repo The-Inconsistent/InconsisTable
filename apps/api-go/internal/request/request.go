@@ -200,7 +200,8 @@ func Cancel(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result
 	return cs.Done(id), err
 }
 
-// CancelPending cancels every pending request of the room: the session ended, so nobody is waiting on an answer.
+// CancelPending cancels every pending request of the room: the session they were asked in is over, so nobody is waiting
+// on an answer.
 func CancelPending(ctx context.Context, tx core.Conn, campaignID string) error {
 	_, err := tx.Exec(ctx, `UPDATE spend_request SET status = 'cancelled', resolved_at = now()
 		WHERE campaign_id = $1 AND status = 'pending'`, campaignID)

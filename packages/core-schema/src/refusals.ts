@@ -181,6 +181,8 @@ export const REFUSALS = {
   notAPlace: "That entry is not a place.",
   alreadyThere: "The party is already there.",
   notLatestVisit: "Only the latest arrival can be taken back.",
+  notItsPlace: "That scene does not happen there.",
+  notLatestStep: "Take back what came after it first.",
   partyIsHere: "The party is at that place: go somewhere else first.",
   sceneNotActive: "That scene is no longer the one being played.",
   parentOtherKind: "An entry sits under one of its own kind",

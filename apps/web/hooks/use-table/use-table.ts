@@ -71,8 +71,7 @@ const SENT_MS = 600;
 // The GM's tablet renders the page, then the api relays it; the api gives up after 15 s.
 const PAGE_TIMEOUT_MS = 20_000;
 
-/** `after`: the answer to the action this one follows in the same tap; its notices stay beside this one's. */
-export type Send = (a: ActionInput, after?: ActionResult) => Promise<ActionResult>;
+export type Send = (a: ActionInput) => Promise<ActionResult>;
 export type DraftRecap = () => Promise<{ ok: true; text: string } | Refused>;
 export type RequestPage = (p: BookPage) => Promise<BookReply>;
 export type RenderPage = (p: BookPage) => Promise<BookReply>;
@@ -99,8 +98,8 @@ export function useTable(campaignId: string, ruleset: UndoLookup["ruleset"] = nu
   const [xcard, setXcard] = useState(0);
   // Sources a GM tablet is serving right now (book:available); a cite in one of them opens its page.
   const [books, setBooks] = useState<BookSource[]>([]);
-  // What this seat's last accepted action was told (house decision #79): gone with the next action (one sent `after` it
-  // keeps them), or when dismissed.
+  // What this seat's last accepted action was told (house decision #79): gone with the next action, or when
+  // dismissed.
   const [notices, setNotices] = useState<Notice[]>([]);
   // GM only: what this tab serves, re-announced on every reconnect (the server forgets it with the old socket).
   const serving = useRef<{ sources: BookSource[]; render: RenderPage } | null>(null);
@@ -231,13 +230,12 @@ export function useTable(campaignId: string, ruleset: UndoLookup["ruleset"] = nu
 
   // Tap feedback (globals.css): the tapped button dims until the server answers, then rings once, applied or refused.
   const send: Send = useCallback(
-    async (a, after) => {
+    async (a) => {
       const last = tapped.current;
       const focused = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null;
       const btn = focused ?? (last && performance.now() - last.at < TAP_WINDOW_MS ? last.el : null);
       btn?.setAttribute("aria-busy", "true");
-      const kept = after?.ok ? (after.notices ?? []) : [];
-      setNotices(kept);
+      setNotices([]);
       const result = await emit({
         socket: socket.current,
         action: a,
@@ -248,7 +246,7 @@ export function useTable(campaignId: string, ruleset: UndoLookup["ruleset"] = nu
         btn.setAttribute("data-sent", result.ok ? "ok" : "no");
         setTimeout(() => btn.removeAttribute("data-sent"), SENT_MS);
       }
-      if (result.ok && result.notices) setNotices([...kept, ...result.notices]);
+      if (result.ok && result.notices) setNotices(result.notices);
       return result.ok ? result : worded(result);
     },
     [t, worded],

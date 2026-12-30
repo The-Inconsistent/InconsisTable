@@ -1139,7 +1139,7 @@ const CODEX = {
     },
     { sessionId: U(601), number: 1, title: "", endedAt: "2026-01-01T10:00:00.000Z", recap: "They met." },
   ],
-  latestBegin: { id: U(610), sceneId: U(540), revealed: [U(541)] },
+  latestBegin: { id: U(610), sceneId: U(540), locationId: U(546), revealed: [U(541)] },
   // The shown place, a sealed one, the shown one again, then more sealed stops than a trail holds (house decision #248).
   arrival: { id: U(611), locationId: U(546), revealed: [U(501)] },
   trail: [U(545), U(546), U(545), ...Array.from({ length: 31 }, (_, i) => U(i % 2 ? 500 : 546))],
@@ -1610,7 +1610,7 @@ const VALID: Record<string, Record<string, unknown>> = {
   "codex.unlink": { id: ID, targetId: ID },
   "codex.follow": { id: ID, actorId: ID },
   "codex.unfollow": { id: ID },
-  "scene.begin": { sceneId: ID },
+  "scene.begin": { sceneId: ID, locationId: ID, show: true },
   "scene.undoBegin": { beginId: ID },
   "area.enter": { locationId: ID, show: true },
   "area.make": { title: " The mill ", parentId: ID, show: false },

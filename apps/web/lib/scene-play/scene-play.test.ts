@@ -149,7 +149,7 @@ test("pageFields: a gm field lands in closed, the rest open", () => {
 });
 
 test("beginTakenBack: only while the begin's scene is still active", () => {
-  const begin = { id: "b", sceneId: "s", revealed: [] };
+  const begin = { id: "b", sceneId: "s", locationId: null, revealed: [] };
   assert.equal(beginTakenBack({ begin, entries: [scene("s", null, 0, "active")] })?.scene.id, "s");
   assert.equal(beginTakenBack({ begin, entries: [scene("s", null, 0, "done")] }), null);
   assert.equal(beginTakenBack({ begin: null, entries: [scene("s", null, 0, "active")] }), null);

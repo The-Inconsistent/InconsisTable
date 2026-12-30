@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { ActionInput, ActionResult, Codex, CodexEntry } from "@inconsistable/core-schema";
+import type { Codex, CodexEntry } from "@inconsistable/core-schema";
 
 import {
   areaLayer,
-  arriving,
   newPlaceSpots,
   otherPlaces,
   placesAround,
@@ -124,50 +123,6 @@ test("areaLayer: the layer asked for when it can be, else the fight, the scene p
 test("scenesAt: the scenes that link the place, in play order", () => {
   const entries = [...PLACES, scene("b", ["mill"], { position: 1 }), scene("a", ["mill"]), scene("c", ["gate"])];
   assert.deepEqual(ids(scenesAt({ placeId: "mill", entries })), ["a", "b"]);
-});
-
-test("arriving: a scene of one place takes the party there first; any other action is sent alone", async () => {
-  const sent = async ({
-    links,
-    trail = ["gate"],
-    refuse = false,
-  }: {
-    links: string[];
-    trail?: string[];
-    refuse?: boolean;
-  }) => {
-    const out: string[] = [];
-    const send = async (a: ActionInput): Promise<ActionResult> => {
-      out.push(a.type);
-      return refuse ? { ok: false, error: "no" } : { ok: true };
-    };
-    const r = await arriving({ codex: codex(trail, [...PLACES, scene("s", links)]), send })({
-      type: "scene.begin",
-      sceneId: "s",
-    });
-    return [r.ok, ...out];
-  };
-  assert.deepEqual(await sent({ links: ["mill"] }), [true, "area.enter", "scene.begin"]);
-  assert.deepEqual(await sent({ links: ["mill"], trail: ["mill"] }), [true, "scene.begin"]);
-  assert.deepEqual(await sent({ links: ["mill", "gate"] }), [true, "scene.begin"]);
-  assert.deepEqual(await sent({ links: [] }), [true, "scene.begin"]);
-  // The arrival refused: the scene is not begun.
-  assert.deepEqual(await sent({ links: ["mill"], refuse: true }), [false, "area.enter"]);
-});
-
-test("arriving: the begin is sent as following the arrival, whose notices then stay", async () => {
-  const arrival: ActionResult = {
-    ok: true,
-    notices: [{ code: "revealSkipped", params: { line: "Miller", reason: "entryNotFound" } }],
-  };
-  const followed: (ActionResult | undefined)[] = [];
-  const send = async (a: ActionInput, after?: ActionResult): Promise<ActionResult> => {
-    followed.push(after);
-    return a.type === "area.enter" ? arrival : { ok: true };
-  };
-  const begin = arriving({ codex: codex(["gate"], [...PLACES, scene("s", ["mill"])]), send });
-  await begin({ type: "scene.begin", sceneId: "s" });
-  assert.deepEqual(followed, [undefined, arrival]);
 });
 
 test("otherPlaces: a person or an item is told to be elsewhere too; a scene that links it is no place, a faction is nowhere", () => {

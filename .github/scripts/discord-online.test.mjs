@@ -152,6 +152,54 @@ test("goes back to the main address when the resume address cannot be reached", 
   assert.equal(last().url, "wss://gateway.discord.gg/?v=10&encoding=json");
 });
 
+for (const [name, attempt] of [
+  ["never answers", () => {}],
+  [
+    "greets but never resumes",
+    (s) => {
+      s.hello();
+      s.say(11);
+    },
+  ],
+  [
+    "closes before it resumes",
+    (s) => {
+      s.hello();
+      s.drop();
+    },
+  ],
+])
+  test(`identifies on the main address when the resume address ${name}`, () => {
+    online();
+    last().drop();
+    tick(1_000);
+    assert.equal(last().url, "wss://resume.example/?v=10&encoding=json");
+    attempt(last());
+    while (sockets.length === 2) tick(100);
+    assert.equal(last().url, "wss://gateway.discord.gg/?v=10&encoding=json");
+    last().hello();
+    assert.equal(last().get(2).length, 1);
+    assert.equal(last().get(6).length, 0);
+  });
+
+test("waits 1 to 5 seconds after an invalid session", () => {
+  online();
+  last().say(9, false);
+  tick(2_999);
+  assert.equal(sockets.length, 1);
+  tick(1);
+  assert.equal(sockets.length, 2);
+});
+
+for (const data of ["<html>", "null"])
+  test(`reconnects on a message it cannot read: ${data}`, () => {
+    online();
+    last().onmessage({ data });
+    tick(1_000);
+    assert.equal(sockets.length, 2);
+    assert.ok(!logs.join("\n").includes(data));
+  });
+
 test("retries a connection that never becomes ready", () => {
   last().hello();
   last().say(11);
@@ -214,8 +262,10 @@ test("never logs the token", () => {
 
 const run = (token) =>
   new Promise((resolve) => {
-    execFile(process.execPath, [script], { env: { ...process.env, DISCORD_BOT_TOKEN: token } }, (error, out, err) =>
-      resolve({ code: error?.code ?? 0, output: out + err }),
+    // Never the real gateway, and never a hang: a script that wrongly keeps running is killed and fails the test.
+    const env = { ...process.env, DISCORD_BOT_TOKEN: token, DISCORD_GATEWAY_URL: "ws://127.0.0.1:1" };
+    execFile(process.execPath, [script], { env, timeout: 3_000 }, (error, out, err) =>
+      resolve({ code: error ? error.code : 0, output: out + err }),
     );
   });
 
@@ -230,7 +280,8 @@ test("exits at once without a usable token, and does not print it", async () => 
 
 test("keeps retrying as a process, and exits cleanly on SIGTERM", { skip: process.platform === "win32" }, async () => {
   const child = spawn(process.execPath, [script], {
-    env: { ...process.env, DISCORD_BOT_TOKEN: TOKEN, DISCORD_GATEWAY_URL: "ws://127.0.0.1:1" },
+    // With the line break a pasted secret often carries.
+    env: { ...process.env, DISCORD_BOT_TOKEN: `${TOKEN}\n`, DISCORD_GATEWAY_URL: "ws://127.0.0.1:1" },
   });
   let output = "";
   child.stdout.on("data", (c) => (output += c));

@@ -28,6 +28,7 @@ export function stayOnline({
 }) {
   let socket, session, seq, retry, beat, handshake, stable;
   let attempts = 0;
+  let ready = false;
 
   function quiet() {
     for (const timer of [retry, beat, handshake, stable]) clock.clearTimeout(timer);
@@ -37,6 +38,8 @@ export function stayOnline({
   // Leaves the current connection without waiting for it: a dead one may take minutes to say it closed.
   function again(why, atLeast = 0) {
     quiet();
+    // A connection that ends before it is ready may mean a bad resume address or session: start afresh.
+    if (!ready) session = seq = undefined;
     // Not 1000 or 1001, which would end the session on Discord's side.
     socket.close(4000);
     const backoff = Math.min(1000 * 2 ** attempts++, MAX_WAIT) * (0.75 + random() / 4);
@@ -46,7 +49,7 @@ export function stayOnline({
   }
 
   function connect() {
-    let greeted = false;
+    ready = false;
     let acknowledged = true;
     socket = new Socket(`${session?.url ?? url}/?v=10&encoding=json`);
     const send = (op, d) => socket.send(JSON.stringify({ op, d }));
@@ -61,10 +64,16 @@ export function stayOnline({
     };
     handshake = clock.setTimeout(() => again("Discord did not finish connecting"), HANDSHAKE);
     socket.onmessage = (event) => {
-      const { op, d, s, t } = JSON.parse(event.data);
+      let message;
+      try {
+        message = { ...JSON.parse(event.data) };
+      } catch {
+        // Dealt with below. The text is not logged: a parse error would quote it.
+      }
+      if (message?.op === undefined) return again("Unreadable message from Discord");
+      const { op, d, s, t } = message;
       if (s != null) seq = s;
       if (op === 10) {
-        greeted = true;
         every(d.heartbeat_interval, d.heartbeat_interval * random());
         if (session) send(6, { token, session_id: session.id, seq });
         else
@@ -83,6 +92,7 @@ export function stayOnline({
         again("Discord ended the session", 1000 + random() * 4000);
       } else if (t === "READY" || t === "RESUMED") {
         if (t === "READY") session = { id: d.session_id, url: d.resume_gateway_url };
+        ready = true;
         clock.clearTimeout(handshake);
         stable = clock.setTimeout(() => (attempts = 0), STABLE);
         log("Online");
@@ -95,8 +105,7 @@ export function stayOnline({
         quiet();
         return onFatal(code);
       }
-      // A resume address that does not answer is given up for the main one.
-      if (NEW_SESSION.includes(code) || !greeted) session = seq = undefined;
+      if (NEW_SESSION.includes(code)) session = seq = undefined;
       again(`Connection closed (${code})`);
     };
   }

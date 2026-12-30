@@ -44,11 +44,12 @@ On any machine that stays on and can reach Discord, with Node 22 or newer (or Bu
 1. Give it the token from step 1 in the `DISCORD_BOT_TOKEN` environment variable. Use the host's own way of keeping a
    secret, never a file in the repository or an argument on the command line.
 2. Run `node discord-online.mjs`. `Online` appears, and the bot shows online within a few seconds.
-3. Have the host start it at boot and start it again if it exits.
+3. Have the host start it at boot, and start it again if it exits, after a wait of at least two minutes.
 
 It reconnects by itself after a dropped connection, waiting longer after each failure, up to two minutes. It exits with
-an error when Discord refuses the token, so a restart cannot help until the token is fixed: limit how often the host
-restarts it. After a **Reset Token**, update both the GitHub secret and the host. Stopping it shows the bot offline
+an error when Discord refuses the token, so a restart cannot help until the token is fixed. The wait between restarts
+matters because the program counts its own tries only while it runs, and Discord resets the token of a bot that connects
+more than 1000 times in a day. After a **Reset Token**, update both the GitHub secret and the host. Stopping it shows the bot offline
 again, and changes nothing about the pull request messages.
 
 ## Turn off the old webhook

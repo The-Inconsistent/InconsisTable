@@ -251,10 +251,6 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
     else setError(r.error);
   };
 
-  const xcardButton = (
-    <XCardButton me={me} state={state} note={touched.note} onTouch={touched.touch} onDismiss={touched.dismiss} />
-  );
-
   return (
     <CiteProvider ruleset={ruleset} books={books} requestPage={requestPage}>
       <div className="surface-table">
@@ -272,7 +268,7 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
           )}
           <span className="row">
             {state.session && <span className="chip">{tTable("session", { number: state.session.number })}</span>}
-            {xcardButton}
+            <XCardButton me={me} state={state} note={touched.note} onTouch={touched.touch} />
             <SettingsMenu />
           </span>
         </header>
@@ -315,7 +311,7 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
             campaign={state.campaign.fields}
             kicker={tSpot("holding")}
             onClose={handleLetDown}
-            xcard={xcardButton}
+            xcard={<XCardButton me={me} state={state} note={touched.note} onTouch={touched.touch} />}
           />
         ) : (
           spotEntry &&
@@ -330,7 +326,7 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
               campaign={state.campaign.fields}
               kicker={tSpot("fromGm")}
               onClose={handleDismissSpot}
-              xcard={xcardButton}
+              xcard={<XCardButton me={me} state={state} note={touched.note} onTouch={touched.touch} />}
             />
           )
         )}

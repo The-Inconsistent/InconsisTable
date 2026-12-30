@@ -23,6 +23,8 @@ const UPGRADED = "5";
 // Socket.io's packet for the server's reply to an action, up to its body.
 const REPLY = /^43\d+/;
 
+// The sockets in the test's hands, by page.
+const held = new WeakMap<Page, WebSocketRoute>();
 type OnReply = (o: { reply: string; pass: (reply: string) => void }) => void;
 
 // Loads the page again with its socket in the test's hands. `onReply` sees each reply from the server and passes on what
@@ -44,6 +46,7 @@ async function holdSocket(page: Page, onReply: OnReply = ({ reply, pass }) => pa
   await page.reload();
   const ws = await socket;
   await expect(touchButton(page)).toBeVisible();
+  held.set(page, ws);
   return ws;
 }
 
@@ -51,7 +54,7 @@ async function holdSocket(page: Page, onReply: OnReply = ({ reply, pass }) => pa
 // the signal drops the socket too.
 Given("{string} loses the signal", async ({ table }, player: string) => {
   const page = table.page(player);
-  const ws = await holdSocket(page);
+  const ws = held.get(page) ?? (await holdSocket(page));
   await page.context().setOffline(true);
   await ws.close();
   await expect(page.locator(".badge-offline")).toBeVisible();
@@ -74,6 +77,14 @@ Given(
   },
 );
 
+Given("{string} will get a server error to her/his/their second action", async ({ table }, player: string) => {
+  let replies = 0;
+  await holdSocket(table.page(player), ({ reply, pass }) => {
+    const refused = `${REPLY.exec(reply)![0]}[{"ok":false,"error":"Server error","code":"serverError"}]`;
+    pass(++replies === 2 ? refused : reply);
+  });
+});
+
 When("{string} touches the X-Card", async ({ table }, player: string) => {
   await touchButton(table.page(player)).click();
 });
@@ -86,17 +97,12 @@ When("{string} taps the message {string}", async ({ table }, player: string, tex
   await note(table.page(player), text).click();
 });
 
-Then("{string} no longer reads {string} beside the X-Card", async ({ table }, player: string, text: string) => {
-  await expect(note(table.page(player), text)).toHaveCount(0, { timeout: 1000 });
-});
-
 // Playwright counts a screen-reader-only line as visible, so these two measure the line itself.
 // The pattern is case-sensitive, which keeps "No signal" apart from the header's NO SIGNAL badge.
 // Like the button, the last one is the one in reach.
 const note = (page: Page, text: string) =>
   page
     .getByRole("status")
-    .locator("> *")
     .filter({ hasText: new RegExp(`^${text}$`) })
     .last();
 
@@ -143,7 +149,7 @@ When("{string} touches the X-Card and hears {string} again", async ({ table }, p
       new Promise<boolean>((resolve) => {
         new MutationObserver((changes) => {
           if (changes.some((c) => [...c.addedNodes].some((n) => n.textContent === words))) resolve(true);
-        }).observe(el!.parentElement!, { childList: true, subtree: true });
+        }).observe(el!, { childList: true, subtree: true });
         setTimeout(() => resolve(false), 5000);
       }),
     [line, text] as const,

@@ -115,12 +115,27 @@ Feature: Safety at the table
     Then "Gwen" is shown the X-Card
     And "Ana" can read "The table has already been told. You can touch it again in a moment." beside the X-Card
 
-  Scenario: A player puts the message away without touching the X-Card
+  Scenario: A touch without a signal, soon after one that got through, says that it was not sent
+    Given "Ana" will get a late reply to her next action
+    When "Ana" touches the X-Card
+    Then "Ana" is told that the table has been told
+    When "Ana" loses the signal
+    And "Ana" touches the X-Card
+    Then "Ana" can read "No signal" beside the X-Card
+
+  Scenario: A server error soon after a touch that got through is not hidden
+    Given "Ana" will get a server error to her second action
+    When "Ana" touches the X-Card
+    Then "Ana" is told that the table has been told
+    When "Ana" touches the X-Card
+    Then "Ana" can read "Server error" beside the X-Card
+
+  Scenario: A tap on the message does not look like a touch of the X-Card
     Given "Ana" loses the signal
     When "Ana" touches the X-Card
     Then "Ana" can read "No signal" beside the X-Card
     When "Ana" taps the message "No signal"
-    Then "Ana" no longer reads "No signal" beside the X-Card
+    Then "Ana" can read "No signal" beside the X-Card
     And "Gwen" is not shown the X-Card
 
   Scenario: A second refusal is said to a screen reader again

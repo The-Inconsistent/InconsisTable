@@ -321,8 +321,8 @@ func removeRankedLast(ctx context.Context, tx core.Conn, c cs.Ctx, actorID strin
 }
 
 // applyLeaving writes the turn change of a combatant that leaves while acting. Between sessions only the turn moves:
-// nothing ticks (house decision #28). It is ruled (#53): whoever may delete a character need not be able to edit the
-// ones whose conditions tick.
+// nothing ticks (house decision #28). It is ruled (#53): whoever may remove or delete a combatant need not be able to
+// edit the ones whose conditions tick.
 func applyLeaving(ctx context.Context, tx core.Conn, rc *ruleset.Context, c cs.Ctx, deltas []engine.Delta) error {
 	paused, err := ruleset.IsPaused(ctx, tx, c.CampaignID)
 	if err != nil {

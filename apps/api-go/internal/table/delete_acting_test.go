@@ -271,10 +271,63 @@ func TestACoGMOfThePartyDeletesTheOneActing(t *testing.T) {
 	})
 }
 
-func partyCoGM(p *play) cs.Ctx {
+// Whoever may remove a combatant may do so on its turn even when the round's end takes a condition that seat may not
+// edit, in a room without a GM too; TURN NEXT still refuses the same seat (house decision #53, owner 2026-12-30).
+func TestRemovingTheOneActingIsNotAskedForTheConditionsThatEnd(t *testing.T) {
+	seats := map[string]struct {
+		mode string
+		as   func(p *play, holds string) cs.Ctx
+	}{
+		"a co-GM of the fight": {"gm", func(p *play, _ string) cs.Ctx { return coGM(p, "combat") }},
+		"a player without a GM": {"gmless", func(p *play, holds string) cs.Ctx {
+			return p.room.Seat(p.t, p.tx, dbtest.User(p.t, p.tx, "Player"), holds)
+		}},
+		"a guest without a GM": {"gmless", func(p *play, holds string) cs.Ctx {
+			c := p.room.GM()
+			c.UserID, c.Creator = nil, false
+			c.Seat = cs.Seat{Kind: cs.SeatToken, Role: "player", CharacterIDs: []string{holds}}
+			return c
+		}},
+	}
+	orders := map[string]string{
+		"ranked": orderFixture(t, rankedOrder()),
+		"phases": orderFixture(t, seatedOrder(), planThenAct()...),
+	}
+	for order, manifest := range orders {
+		for who, seat := range seats {
+			t.Run(order+", "+who, func(t *testing.T) {
+				dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+					p, ids := newOrderPlay(t, tx, manifest, 3)
+					p.addCondition(ids["Ash"], "dazed") // `gm`, on a character the seat does not hold
+					dbtest.Exec(t, tx, `UPDATE campaign SET table_mode = $1 WHERE id = $2`, seat.mode, p.room.ID)
+					c := seat.as(p, ids["Bo"])
+
+					// A refusal rolls back, as the gateway's transaction does.
+					nested := dbtest.Must[pgx.Tx](t)(tx.Begin(t.Context()))
+					(&play{t, nested, p.room}).refused(c, map[string]any{"type": "turn.next"}, "notYourCharacter")
+					if err := nested.Rollback(t.Context()); err != nil {
+						t.Fatal(err)
+					}
+
+					p.send(c, map[string]any{"type": "encounter.remove", "combatantId": p.combatant(ids["Cy"])})
+					if turn := p.turn(); turn.Round != 2 {
+						t.Fatalf("the turn is at %s", p.at(ids))
+					}
+					if n := p.conditions(ids["Ash"]); n != 0 {
+						t.Fatalf("Ash still holds %d conditions", n)
+					}
+				})
+			})
+		}
+	}
+}
+
+func partyCoGM(p *play) cs.Ctx { return coGM(p, "party") }
+
+func coGM(p *play, scope string) cs.Ctx {
 	c := p.room.GM()
 	co := dbtest.User(p.t, p.tx, "Co")
 	c.UserID = &co
-	c.Seat = cs.Seat{Kind: cs.SeatMember, Role: "cogm", Scopes: []string{"party"}}
+	c.Seat = cs.Seat{Kind: cs.SeatMember, Role: "cogm", Scopes: []string{scope}}
 	return c
 }

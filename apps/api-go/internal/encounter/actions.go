@@ -126,7 +126,7 @@ func Action(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result
 	case "encounter.add":
 		return add(ctx, tx, cid, a)
 	case "encounter.remove":
-		return remove(ctx, tx, c, a.Str("combatantId"))
+		return remove(ctx, tx, c, a.Str("combatantId"), false)
 	case "encounter.setInitiative":
 		return setInitiative(ctx, tx, cid, a)
 	case "encounter.move":
@@ -223,9 +223,12 @@ func add(ctx context.Context, tx core.Conn, cid string, a cs.Action) (cs.Result,
 	return cs.Done(""), err
 }
 
-// RemoveActor takes an actor's combatant out of the running fight as encounter.remove does, for the undo of a spawn
-// (house decision #238); an actor not in the fight is left as it is.
-func RemoveActor(ctx context.Context, tx core.Conn, c cs.Ctx, actorID string) error {
+// RemoveActor takes an actor's combatant out of the running fight as encounter.remove does, before the actor is deleted
+// (actor.delete, and the undo of a spawn, house decision #238); an actor not in the fight is left as it is. Unlike
+// encounter.remove it also works between sessions, when nothing ticks (house decision #28).
+// undoing is a spawn's undo, which takes the creature back and must not move the fight on: the last of a ranked order
+// then leaves nobody acting.
+func RemoveActor(ctx context.Context, tx core.Conn, c cs.Ctx, actorID string, undoing bool) error {
 	var id string
 	err := tx.QueryRow(ctx, `SELECT cb.id::text FROM combatant cb JOIN encounter e ON e.id = cb.encounter_id
 		WHERE e.campaign_id = $1 AND e.active AND cb.actor_id = $2`, c.CampaignID, actorID).Scan(&id)
@@ -235,11 +238,11 @@ func RemoveActor(ctx context.Context, tx core.Conn, c cs.Ctx, actorID string) er
 	if err != nil {
 		return err
 	}
-	_, err = remove(ctx, tx, c, id)
+	_, err = remove(ctx, tx, c, id, undoing)
 	return err
 }
 
-func remove(ctx context.Context, tx core.Conn, c cs.Ctx, combatantID string) (cs.Result, error) {
+func remove(ctx context.Context, tx core.Conn, c cs.Ctx, combatantID string, undoing bool) (cs.Result, error) {
 	cid := c.CampaignID
 	encounterID, err := ownCombatant(ctx, tx, cid, combatantID)
 	if err != nil {
@@ -268,8 +271,12 @@ func remove(ctx context.Context, tx core.Conn, c cs.Ctx, combatantID string) (cs
 		if _, err := tx.Exec(ctx, `UPDATE encounter SET current_combatant_id = NULL WHERE id = $1`, e.ID); err != nil {
 			return cs.Result{}, err
 		}
+	} else if strategy == "ranked" && acting && at == len(rows)-1 && len(rows) > 1 && !undoing {
+		if err := removeRankedLast(ctx, tx, c); err != nil {
+			return cs.Result{}, err
+		}
 	} else if strategy != "sides" && acting {
-		// The one whose turn it is leaves: the turn passes to whoever follows, or to nobody when they were last.
+		// The one whose turn it is leaves: the turn passes to whoever follows, or to nobody when there is none.
 		var following *string
 		if at+1 < len(rows) {
 			following = &rows[at+1].ID
@@ -290,6 +297,43 @@ func remove(ctx context.Context, tx core.Conn, c cs.Ctx, combatantID string) (cs
 	return cs.Done(""), renumber(ctx, tx, left)
 }
 
+// Ranked, and the last of the order leaves on their turn (house decision #27).
+func removeRankedLast(ctx context.Context, tx core.Conn, c cs.Ctx) error {
+	rc, err := ruleset.Open(ctx, tx, c)
+	if err != nil {
+		return err
+	}
+	// The next round's order is not known until it is rolled, which turn.next refuses: nobody acts.
+	if rc.Compiled.Ruleset.Initiative.RerollEachRound {
+		_, _, err := turn.Write(ctx, tx, c.CampaignID, turn.CurrentID, nil)
+		return err
+	}
+	return endLeaverTurn(ctx, tx, rc, c)
+}
+
+// endLeaverTurn moves the turn on as turn.next does when the one acting leaves, so the phase or the round moves on as
+// #15 and #37 say. Between sessions only the turn moves: nothing ticks (house decision #28). It is ruled (#53): whoever
+// may remove or delete a combatant need not be able to edit the ones whose conditions tick.
+func endLeaverTurn(ctx context.Context, tx core.Conn, rc *ruleset.Context, c cs.Ctx) error {
+	t, err := rc.Turn(ctx)
+	if err != nil {
+		return err
+	}
+	deltas, err := PlanNext(rc.Compiled.Ruleset, rc.State(nil, &t.TurnState), t)
+	if err != nil {
+		return err
+	}
+	paused, err := ruleset.IsPaused(ctx, tx, c.CampaignID)
+	if err != nil {
+		return err
+	}
+	if paused {
+		deltas = slices.DeleteFunc(deltas, func(d engine.Delta) bool { return d.Target.Turn == "" })
+	}
+	_, err = rc.ApplyRuled(ctx, deltas)
+	return err
+}
+
 // Seated: the engine moves the first player and the turn (#36, #3); the order itself is the tracker's.
 func removeSeated(ctx context.Context, tx core.Conn, c cs.Ctx, rows []Ranked, at int, acting bool) error {
 	rc, err := ruleset.Open(ctx, tx, c)
@@ -300,18 +344,18 @@ func removeSeated(ctx context.Context, tx core.Conn, c cs.Ctx, rows []Ranked, at
 		return cs.Fail("notInFight")
 	}
 	// With phases, the one acting leaves as if their turn ended, so the phase or round moves on as #37 says.
-	after := rc
 	if len(rc.Compiled.Ruleset.Phases) > 0 && acting && len(rows) > 1 {
-		if err := step(ctx, rc, func(state *engine.RuleState, t *turn.Turn) ([]engine.Delta, error) {
-			return PlanNext(rc.Compiled.Ruleset, state, t)
-		}); err != nil {
-			return err
-		}
-		if after, err = ruleset.Open(ctx, tx, c); err != nil { // the context holds the turn it first read
+		if err := endLeaverTurn(ctx, tx, rc, c); err != nil {
 			return err
 		}
 	}
-	deltas, err := after.Run(ctx, ruleset.Run{Primitive: "initiative.seated", Op: "remove", Input: map[string]any{"id": rows[at].ActorID}})
+	t, err := turn.Load(ctx, tx, c.CampaignID)
+	if err != nil {
+		return err
+	}
+	// Not rc.Run, which refuses a turn op between sessions.
+	deltas, err := ruleset.RunPrimitive(rc.Compiled.Ruleset, rc.State(nil, &t.TurnState), "initiative.seated", "remove",
+		map[string]any{"id": rows[at].ActorID})
 	if err != nil {
 		return err
 	}
@@ -370,11 +414,6 @@ func stepID(ctx context.Context, rc *ruleset.Context, plan func(*engine.RuleStat
 		return "", err
 	}
 	return rc.Apply(ctx, deltas)
-}
-
-func step(ctx context.Context, rc *ruleset.Context, plan func(*engine.RuleState, *turn.Turn) ([]engine.Delta, error)) error {
-	_, err := stepID(ctx, rc, plan)
-	return err
 }
 
 func turnStep(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {

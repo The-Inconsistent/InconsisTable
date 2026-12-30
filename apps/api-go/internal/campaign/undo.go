@@ -449,7 +449,7 @@ func undoAction(ctx context.Context, tx core.Conn, c cs.Ctx, sessionID, actionID
 		return err
 	}
 	for _, id := range spawned {
-		if err := encounter.RemoveActor(ctx, tx, c, id); err != nil {
+		if err := encounter.RemoveActor(ctx, tx, c, id, true); err != nil {
 			return err
 		}
 		if _, err := actor.Delete(ctx, tx, c, cs.Action{"type": "actor.delete", "id": id}); err != nil {

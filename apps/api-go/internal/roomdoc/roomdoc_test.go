@@ -989,3 +989,94 @@ func TestTheRouteIsForCreators(t *testing.T) {
 		t.Errorf("import: %d %s", made.Code, made.Body)
 	}
 }
+
+// A room kept to the official sources, or not, comes back with its characters as the room lets them be (house decision
+// #246): each build is saved under the room's own value, and one made while the room had it the other way still comes in.
+func TestARoomsHomebrewValueHoldsWhileItsCharactersComeIn(t *testing.T) {
+	db := dbtest.Open(t)
+	// The lamplighter, an official record, keeps a homebrew rule that asks for a choice; Ashen is a homebrew guild.
+	const rule, answered = "Borrowed Wick", `,"choices":{"archetype/lamplighter/borrowedwick/0":[0]}}`
+	setUp := func(t *testing.T, byDefault bool) (vectors, campaign.Owner) {
+		v := load(t)
+		edit := func(name string, change func(d map[string]any)) {
+			d := v.fixture(t, name).(map[string]any)
+			change(d)
+			raw, err := json.Marshal(d)
+			if err != nil {
+				t.Fatal(err)
+			}
+			v.Fixtures[name] = raw
+		}
+		edit("ledgerRuleset", func(d map[string]any) {
+			at(d, map[string]any{"type": "bool", "label": "Homebrew", "default": byDefault, "cite": "Base p.2"}, "campaignFields", "homebrew")
+			at(d, "homebrew", "build", "homebrew")
+		})
+		edit("ledgerPack", func(d map[string]any) {
+			for _, e := range doc(d).list("entries") {
+				if record, _ := e["record"].(map[string]any); e["key"] == "archetypes.lamplighter" {
+					record["abilities"] = append(record["abilities"].([]any), map[string]any{"name": rule, "source": "extra", "page": 9.0,
+						"grants": []any{map[string]any{"choose": 1.0, "from": []any{
+							map[string]any{"mods": map[string]any{"grit": 1.0}}, map[string]any{"mods": map[string]any{"guard": 1.0}}}}}})
+					return
+				}
+			}
+			t.Fatal("no lamplighter in the ledger pack")
+		})
+		return v, library(t, db, v)
+	}
+	official := func(build string) string { return build }
+	open := func(build string) string {
+		return strings.TrimSuffix(strings.Replace(build, `"ironhand"`, `"ashen"`, 1), "}") + answered
+	}
+	cases := []struct {
+		name            string
+		byDefault, room bool
+		build           func(string) string
+		ruled           bool // the homebrew rule is on the sheet
+	}{
+		{"official only, by default on: an official build", true, false, official, false},
+		{"official only, by default off: an official build", false, false, official, false},
+		{"let in, by default off: a homebrew build", false, true, open, true},
+		{"official only: a homebrew build made before", true, false, open, true},
+		{"let in: a build made while it was not", true, true, official, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			v, owner := setUp(t, c.byDefault)
+			d := v.document(t, "ledger")
+			at(d, c.room, "campaignFields", "homebrew")
+			at(d, c.build(doc(d).list("actors")[0]["build"].(string)), "actors", 0, "build")
+			answer, err := Import(context.Background(), db, owner, d, Options{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var sheet string
+			var value int
+			if err := db.QueryRow(context.Background(), `SELECT actor_build.sheet::text, coalesce((SELECT int_value FROM campaign_field
+				WHERE campaign_id = $1 AND field_id = 'homebrew'), $2::int) FROM actor_build JOIN actor ON actor.id = actor_id
+				WHERE actor.campaign_id = $1`, *answer.CampaignID, boolInt(c.byDefault)).Scan(&sheet, &value); err != nil {
+				t.Fatal(err)
+			}
+			if got := strings.Contains(sheet, rule); got != c.ruled {
+				t.Errorf("the homebrew rule on the sheet: %v, want %v", got, c.ruled)
+			}
+			if (value != 0) != c.room {
+				t.Errorf("the room's value is %d, want %v", value, c.room)
+			}
+		})
+	}
+	t.Run("a build neither value lets in is refused", func(t *testing.T) {
+		v, owner := setUp(t, true)
+		d := v.document(t, "ledger")
+		at(d, false, "campaignFields", "homebrew")
+		at(d, strings.Replace(doc(d).list("actors")[0]["build"].(string), `"ironhand"`, `"nobody"`, 1), "actors", 0, "build")
+		_, err := Import(context.Background(), db, owner, d, Options{})
+		var refusal *Problem
+		if !errors.As(err, &refusal) || refusal.Code != "buildNotReady" || refusal.Path != "actors[0].build" {
+			t.Fatalf("got %v", err)
+		}
+		if rows := rowsOf(t, db, owner.UserID); !empty(rows) {
+			t.Errorf("a refused import left rows: %v", rows)
+		}
+	})
+}

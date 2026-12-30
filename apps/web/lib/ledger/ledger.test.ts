@@ -347,6 +347,39 @@ test("the faction step offers each placeholder's sub-factions, and the tables an
   assert.deepEqual(after.placeholders.find((p) => p.keyword === "[GUILD]")?.fill, { id: "ironhand" });
 });
 
+test("a homebrew option in an official group and a homebrew language are offered only where homebrew is let in", () => {
+  const withHomebrew = (homebrew: boolean) => ({
+    ...catalogue,
+    homebrew,
+    creation: {
+      ...catalogue.creation,
+      "option-groups": catalogue.creation["option-groups"].map((g) =>
+        g.id === "marks" ? { ...g, options: [...g.options, { ...g.options[0]!, name: "Scrap", source: "extra" }] } : g,
+      ),
+      languages: [
+        ...catalogue.creation.languages,
+        { ...catalogue.creation.languages[0]!, id: "scrap-cant", name: "Scrap-cant", source: "extra" },
+      ],
+    },
+  });
+  const offers = (homebrew: boolean, build: LedgerBuild = lamplighter) => {
+    const c = withHomebrew(homebrew);
+    const { resolved } = resolveDraft({ params, catalogue: c, build });
+    const input = { params, catalogue: c, build, resolved: resolved! };
+    return {
+      option: factionOffers({ ...input, lookups: lookupsOf(c.creation) })
+        .groups.find((g) => g.id === "marks")!
+        .options.some((o) => o.name === "Scrap"),
+      language: languageRows(input).rows.some((r) => r.language.id === "scrap-cant"),
+    };
+  };
+  assert.deepEqual(offers(true), { option: true, language: true });
+  assert.deepEqual(offers(false), { option: false, language: false });
+  // one already taken stays listed, so it can be given back
+  const taken = toggleOption({ build: lamplighter, groupId: "marks", name: "Scrap" });
+  assert.equal(offers(false, taken).option, true);
+});
+
 test("ascension: at creation below the Tier or Advanced, in play above it, with the faction's higher archetypes", () => {
   assert.deepEqual(ascensionOf({ build: lamplighter, lookups }), {
     atCreation: false,

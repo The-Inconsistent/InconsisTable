@@ -526,7 +526,7 @@ func (r *resolver) grant(g *schema.Obj, o origin, gated bool) {
 				r.problem(BuildProblem{
 					Step: o.step, Severity: "error", What: name + " is not in " + strings.Join(disciplines, ", "), Cite: o.cite,
 				})
-			} else {
+			} else if r.allowed(pw, o.step) {
 				r.addPower(str(pw, "id"))
 			}
 		}
@@ -577,7 +577,7 @@ func (r *resolver) grant(g *schema.Obj, o origin, gated bool) {
 				r.problem(BuildProblem{
 					Step: o.step, Severity: "error", What: name + " doesn't qualify for this pick", Cite: o.cite,
 				})
-			} else {
+			} else if r.allowed(w, o.step) {
 				r.addItem(newObj("name", str(w, "name"), "qty", 1.0, "wargearId", str(w, "id"), "scope", "character"), o)
 			}
 		}
@@ -715,7 +715,9 @@ func (r *resolver) grant(g *schema.Obj, o origin, gated bool) {
 		}
 		ok = ok[:end(len(ok), n)]
 		for _, d := range ok {
-			r.s.disciplines[d] = true
+			if r.allowed(r.ix.disciplines[d], o.step) {
+				r.s.disciplines[d] = true
+			}
 		}
 		described, pick := "any Discipline you may learn", &ChoicePick{Kind: "discipline"}
 		if hasFrom {
@@ -771,6 +773,10 @@ func (r *resolver) grant(g *schema.Obj, o origin, gated bool) {
 				Path: o.path, Step: o.step, What: "Choose the Discipline you learn cheaper", Choose: 1,
 				Of: of("a Discipline"), Cite: o.cite, Pick: &ChoicePick{Kind: "discipline"},
 			}, truthy(disc))
+			id, _ := disc.(string)
+			if chosen := r.ix.disciplines[id]; chosen != nil && !r.allowed(chosen, o.step) {
+				return
+			}
 		}
 		r.s.disciplineDiscounts = append(r.s.disciplineDiscounts, disciplineDiscount{disc, number(d, "multiplier")})
 		return
@@ -1947,6 +1953,16 @@ func (r *resolver) options() {
 		if !r.allowed(group, "faction") {
 			continue
 		}
+		// An option may come from another source than its group: a homebrew one kept in an official group.
+		from := newObj("name", str(opt, "name"), "source", str(group, "source"), "page", number(group, "page"))
+		for _, key := range []string{"source", "page"} {
+			if opt.Has(key) {
+				from.Set(key, get(opt, key))
+			}
+		}
+		if !r.allowed(from, "faction") {
+			continue
+		}
 		id := str(group, "id")
 		n := taken[id]
 		taken[id] = n + 1
@@ -2079,7 +2095,8 @@ func (r *resolver) languages(skills map[string]float64) {
 	p, ix := r.p, r.ix
 	var qualifying []*schema.Obj
 	for _, l := range r.cat.Creation.Languages {
-		if slices.ContainsFunc(strs(l, "keywords"), func(k string) bool { return contains(r.s.keywords, k) }) {
+		if slices.ContainsFunc(strs(l, "keywords"), func(k string) bool { return contains(r.s.keywords, k) }) &&
+			(r.cat.Homebrew || p.isOfficial(str(l, "source"))) {
 			qualifying = append(qualifying, l)
 		}
 	}
@@ -2122,7 +2139,9 @@ func (r *resolver) languages(skills map[string]float64) {
 	learned := strs(sub(r.build, "advancement"), "languages")
 	all := slices.Concat(picks, bought, learned)
 	for _, l := range all {
-		if ix.languages[l] == nil {
+		if known := ix.languages[l]; known != nil {
+			r.allowed(known, "detail")
+		} else {
 			r.problem(BuildProblem{Step: "detail", Severity: "gm", Path: "language/" + norm(l),
 				What: "A language the table doesn't list: " + l, Cite: p.Cites.WriteInLanguage})
 		}

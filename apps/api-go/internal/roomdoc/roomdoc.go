@@ -430,7 +430,7 @@ func apply(ctx context.Context, tx pgx.Tx, owner campaign.Owner, d doc, v versio
 	// Pools come after the actors: a pool's limits may count the party, and before any character exists such a pool
 	// holds only its minimum.
 	for _, step := range []func() error{im.sessions, im.settings, func() error { return im.pin(v) }, im.campaignValues,
-		im.pictures, im.actorRows, im.homebrewValue, im.pools, im.codexRows, im.codexWhole, im.trail, im.items, im.sessionMentions, im.clocks} {
+		im.pictures, im.actorRows, im.pools, im.codexRows, im.codexWhole, im.trail, im.items, im.sessionMentions, im.clocks} {
 		if err := step(); err != nil {
 			return "", err
 		}
@@ -550,45 +550,13 @@ func (im *importer) pin(v versions) error {
 // campaignValues sets the campaign fields, then moves each pool from where it stands to the document's value through
 // the pool's own adjust, which clamps: a value the pool cannot hold is refused, never changed in silence.
 func (im *importer) campaignValues() error {
-	late, err := im.homebrewField()
-	if err != nil {
-		return err
-	}
 	fields, _ := im.d["campaignFields"].(map[string]any)
 	for _, key := range sortedKeys(fields) {
-		if key == late {
-			continue
-		}
 		if _, err := im.run(map[string]any{"type": "campaign.setField", "fieldId": key, "value": fields[key]}, "campaignFields", key); err != nil {
 			return err
 		}
 	}
 	return nil
-}
-
-// homebrewField is the campaign field that lets unofficial sources into the builder, "" when the ruleset names none.
-func (im *importer) homebrewField() (string, error) {
-	rules, err := compiled.Load(im.ctx, im.tx, im.gm.CampaignID)
-	if err != nil || rules == nil || rules.Build == nil || rules.Ruleset.Build.Homebrew == nil {
-		return "", err
-	}
-	return *rules.Ruleset.Build.Homebrew, nil
-}
-
-// homebrewValue sets that field once the characters are in (house decision #246): one made before the room was kept to
-// the official sources still comes in.
-func (im *importer) homebrewValue() error {
-	key, err := im.homebrewField()
-	if err != nil || key == "" {
-		return err
-	}
-	fields, _ := im.d["campaignFields"].(map[string]any)
-	value, given := fields[key]
-	if !given {
-		return nil
-	}
-	_, err = im.run(map[string]any{"type": "campaign.setField", "fieldId": key, "value": value}, "campaignFields", key)
-	return err
 }
 
 // pools moves each pool to the document's value through the pool's own adjust, and refuses a value it cannot hold.
@@ -690,7 +658,7 @@ func (im *importer) actorRows() error {
 				}
 			} else if err := im.inPlay(i, id, a); err != nil {
 				return err
-			} else if _, err := im.run(map[string]any{"type": "build.save", "actorId": id, "build": build}, "actors", i, "build"); err != nil {
+			} else if err := im.saveBuild(i, id, build); err != nil {
 				return err
 			}
 		}
@@ -728,6 +696,46 @@ func (im *importer) actorRows() error {
 		}
 	}
 	return nil
+}
+
+// saveBuild saves an actor's build under the room's own homebrew value. One that is not ready there may have been made
+// while the room had it the other way, so it is tried once more with the value turned over, which is then put back
+// (house decision #246). When neither lets it in, the refusal is the room's own.
+func (im *importer) saveBuild(i int, id string, build any) error {
+	save := func() error {
+		_, err := im.run(map[string]any{"type": "build.save", "actorId": id, "build": build}, "actors", i, "build")
+		return err
+	}
+	refused := save()
+	var refusal *Problem
+	if !errors.As(refused, &refusal) || refusal.Code != "buildNotReady" {
+		return refused
+	}
+	rules, err := compiled.Load(im.ctx, im.tx, im.gm.CampaignID)
+	if err != nil {
+		return err
+	}
+	field := rules.Ruleset.Build.Homebrew
+	if field == nil {
+		return refused
+	}
+	values, err := actor.LoadCampaign(im.ctx, im.tx, im.gm.CampaignID, rules)
+	if err != nil {
+		return err
+	}
+	let := values[*field] != false
+	set := func(value bool) error {
+		_, err := im.run(map[string]any{"type": "campaign.setField", "fieldId": *field, "value": value}, "campaignFields", *field)
+		return err
+	}
+	if err := set(!let); err != nil {
+		return err
+	}
+	retried := save()
+	if errors.As(retried, &refusal) {
+		retried = refused
+	}
+	return cmp.Or(retried, set(let))
 }
 
 // xpAwards puts back a character's single XP awards (house decision #233): the rows only, linked to their session by

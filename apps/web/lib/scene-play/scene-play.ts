@@ -87,7 +87,7 @@ export function sceneTagline({ ruleset, scene }: { ruleset: Ruleset | null; scen
   return text.length > TAGLINE_MAX ? `${text.slice(0, TAGLINE_MAX - 1).trimEnd()}…` : text;
 }
 
-/** What a scene needs before it is ready for the table (house decision #107): a field to fill, or an exit to wire. */
+/** What a scene or a place needs before it is ready for the table (house decision #107): a field to fill, or an exit to wire. */
 export type Fix = { kind: "field"; fieldId: string; label: string } | { kind: "exit"; lineId: string; label: string };
 
 const isEmpty = (value: unknown) =>
@@ -112,8 +112,8 @@ export function sceneFixes({
   entries: readonly CodexEntry[];
   secrets?: boolean;
 }): Fix[] {
-  const needed = new Set(ruleset?.codex?.kinds.scene?.ready ?? []);
-  const fields = declaredFields({ ruleset, kind: "scene" })
+  const needed = new Set(ruleset?.codex?.kinds[scene.kind]?.ready ?? []);
+  const fields = declaredFields({ ruleset, kind: scene.kind })
     .filter(({ id, def }) => needed.has(id) && (secrets || def.visibility !== "gm"))
     .flatMap(({ id, def }): Fix[] => {
       const value = Object.hasOwn(scene.fields, id) ? scene.fields[id] : undefined;

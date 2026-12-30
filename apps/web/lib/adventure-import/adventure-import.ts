@@ -108,7 +108,8 @@ export function planAdventures({
     const e = byId.get(id);
     if (!e || brought.has(id) || NEVER_MATCHED.has(e.kind) || matched.has(id) || match(e)) return;
     brought.add(id);
-    if (follow) for (const next of linkValues(e, ids)) add(next, false);
+    // A place comes with what it holds itself (house decision #248).
+    if (follow) for (const next of e.kind === "location" ? namedBy(e, ids) : linkValues(e, ids)) add(next, false);
     if (e.parentId) add(e.parentId, false);
   };
   for (const e of [...adventures, ...scenes]) for (const id of namedBy(e, ids)) add(id, true);

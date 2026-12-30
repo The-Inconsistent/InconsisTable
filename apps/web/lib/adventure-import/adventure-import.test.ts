@@ -199,3 +199,12 @@ test("nothing picked brings nothing", () => {
   const plan = planAdventures({ doc, picked: [], room: ROOM });
   assert.deepEqual([plan.create, plan.link, plan.steps], [[], [], []]);
 });
+
+test("a place a scene names comes with what it holds, and an exit to a place is kept (house decision #248)", () => {
+  const codex = DOC.codex!.map((e) =>
+    e.id === I.dock ? { ...e, links: [I.guild], prep: { exits: [{ id: "d1", label: "Out", sceneId: I.town }] } } : e,
+  );
+  const plan = planAdventures({ doc: RoomDocument.parse({ ...DOC, codex }), picked: [I.road], room: ROOM });
+  assert.ok(plan.create.some((e) => e.title === "The Salt Guild"));
+  assert.equal(plan.dropped, 2); // the same two as without it
+});

@@ -83,6 +83,35 @@ When(
   },
 );
 
+When("{string} makes the place {string} in PREP", async ({ table }, gm: string, title: string) => {
+  const page = table.page(gm);
+  await page.getByRole("tab", { name: "Prep" }).click();
+  await page.getByRole("textbox", { name: "Name a new area" }).fill(title);
+  await page.getByRole("button", { name: "New area" }).click();
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+});
+
+When(
+  "{string} writes the exit {string} to the place {string}",
+  async ({ table }, gm: string, label: string, place: string) => {
+    const page = table.page(gm);
+    await page.getByRole("button", { name: "Edit Prepared lines" }).click();
+    await page.getByRole("button", { name: "Add an exit" }).click();
+    const form = page.getByRole("form", { name: "Add an exit" });
+    await form.getByLabel("Leads to").selectOption({ label: place });
+    await form.getByLabel("Label", { exact: true }).fill(label);
+    await form.getByRole("button", { name: "Save line" }).click();
+    await expect(form).toBeHidden();
+  },
+);
+
+When("{string} goes to {string} from its page", async ({ table }, gm: string, place: string) => {
+  await table
+    .page(gm)
+    .getByRole("button", { name: `Go to ${place}` })
+    .click();
+});
+
 Then("the party is at {string}", async ({ table }, place: string) => {
   const at = () =>
     asGm(table, async (gm) => {

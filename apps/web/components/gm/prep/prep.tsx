@@ -14,18 +14,21 @@ import type { Ruleset } from "@inconsistable/rules-engine";
 
 import { PackAdder } from "@/components/gm/codex/components/pack-adder/pack-adder";
 import { ImportAdventure } from "@/components/gm/prep/components/import-adventure/import-adventure";
+import { PlaceBoard } from "@/components/gm/prep/components/place-board/place-board";
 import { SceneBoard } from "@/components/gm/prep/components/scene-board/scene-board";
 import { SceneGlance } from "@/components/gm/prep/components/scene-board/components/scene-glance/scene-glance";
 import { ScenePage } from "@/components/gm/prep/components/scene-page/scene-page";
 import { SceneRun } from "@/components/gm/prep/components/scene-run/scene-run";
 import { PrintRunSheet } from "@/components/print/print-run-sheet/print-run-sheet";
 import { PrintScene } from "@/components/print/print-scene/print-scene";
-import { arriving } from "@/lib/area/area";
+import { arriving, whereabouts } from "@/lib/area/area";
 import type { Send } from "@/hooks/use-table/use-table";
 import { fromKinds } from "@/lib/entry-fields/entry-fields";
 import type { RulesEntry } from "@/lib/library/library";
 import { prepTree, stepIndex } from "@/lib/prep/prep";
 import { lineNames, prepWorld, type Spawnable } from "@/lib/scene-prep/scene-prep";
+
+import type { SceneLayer } from "@/components/gm/scene/constants";
 
 import { PREP_MODES, type PrepMode } from "./constants";
 
@@ -44,9 +47,9 @@ type PrepProps = {
   onOpenCodex: (entryId: string) => void;
   /** Pack entries this seat already read, to name a picked ref in a scene's fields. */
   known: readonly RulesEntry[];
-  /** RUN FROM HERE began a scene: the shell goes to the AREA tab, on the scene. */
-  onPlay: () => void;
-  /** The address (house decision #111): the scene whose page is open and how it is looked at. */
+  /** RUN FROM HERE began a scene, or the party went to a place: the shell goes to the AREA tab, on that layer. */
+  onPlay: (layer: SceneLayer) => void;
+  /** The address (house decision #111): the scene or place whose page is open and how a scene is looked at. */
   openId: string | null;
   mode: PrepMode;
   /** Moves the address; opening a scene or switching mode is one step of the browser's history. */
@@ -54,7 +57,8 @@ type PrepProps = {
 };
 
 // PREP: the GM's adventures as scenes in play order, each scene linked to the NPCs, places and handouts it needs and the
-// Tests it plans (docs/design.md §3.4). Revealing stays in CODEX.
+// Tests it plans (docs/design.md §3.4), then the places, each prepared on a page of its own (house decision #248).
+// Revealing stays in CODEX.
 export function Prep({
   me,
   state,
@@ -86,11 +90,14 @@ export function Prep({
   const [error, setError] = useState<string | null>(null);
   const entries = useMemo(() => codex?.entries ?? [], [codex]);
   const tree = useMemo(() => prepTree(entries), [entries]);
-  const opened = entries.find((e) => e.id === openId && e.kind === "scene") ?? null;
+  const opened = entries.find((e) => e.id === openId && (e.kind === "scene" || e.kind === "location")) ?? null;
+  const isPlace = opened?.kind === "location";
+  const { here } = whereabouts(codex);
   // The scenes beside the open one: its adventure's, else the loose ones.
-  const siblings = opened
-    ? (tree.adventures.find((a) => a.scenes.some((s) => s.id === opened.id))?.scenes ?? tree.loose)
-    : [];
+  const siblings =
+    opened?.kind === "scene"
+      ? (tree.adventures.find((a) => a.scenes.some((s) => s.id === opened.id))?.scenes ?? tree.loose)
+      : [];
   const secrets = canInCampaign({ ctx: me, perm: "codex:read_secret" });
   const world = useMemo(() => prepWorld({ state, entries, spawnable, ruleset }), [state, entries, spawnable, ruleset]);
   const names = useMemo(() => lineNames(world), [world]);
@@ -185,16 +192,18 @@ export function Prep({
             <button className="btn" onClick={handleBoard}>
               {t("toBoard")}
             </button>
-            <span className="row" role="group" aria-label={t("mode.label")}>
-              {PREP_MODES.map((m) => (
-                <button key={m} className="btn" aria-pressed={mode === m} onClick={() => setMode(m)}>
-                  {t(`mode.${m}`)}
-                </button>
-              ))}
-            </span>
+            {!isPlace && (
+              <span className="row" role="group" aria-label={t("mode.label")}>
+                {PREP_MODES.map((m) => (
+                  <button key={m} className="btn" aria-pressed={mode === m} onClick={() => setMode(m)}>
+                    {t(`mode.${m}`)}
+                  </button>
+                ))}
+              </span>
+            )}
             <PrintScene scene={opened} world={world} campaignId={me.campaignId} />
           </div>
-          {mode === "run" ? (
+          {mode === "run" && !isPlace ? (
             <SceneRun
               scene={opened}
               world={world}
@@ -227,6 +236,7 @@ export function Prep({
                   entries={entries}
                   secrets={secrets}
                   ruleset={ruleset}
+                  here={here}
                   act={act}
                   onPlay={onPlay}
                 />
@@ -318,6 +328,14 @@ export function Prep({
               {board(tree.loose)}
             </section>
           )}
+          <PlaceBoard
+            entries={entries}
+            hereId={here?.id ?? null}
+            ruleset={ruleset}
+            secrets={secrets}
+            act={act}
+            onOpen={handleFlip}
+          />
         </>
       )}
     </div>

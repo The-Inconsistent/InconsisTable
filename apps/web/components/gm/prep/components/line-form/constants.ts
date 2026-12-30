@@ -53,7 +53,7 @@ export function newLine({
     case "picks":
       return { id, entryId: "", field: "", rows: [] };
     case "exits":
-      return { id, label: "", sceneId: entries.find((e) => e.kind === "scene" && e.id !== scene.id)?.id ?? "" };
+      return { id, label: "", sceneId: entries.find((e) => e.kind === scene.kind && e.id !== scene.id)?.id ?? "" };
     default:
       return { id, entryId: "" };
   }

@@ -84,6 +84,18 @@ describe("groupLinks and linkCandidates", () => {
   });
 });
 
+test("a place is offered no other place to link, nor itself (house decision #248)", () => {
+  const hall = entry({ id: "l", kind: "location", title: "Hall", body: "@[Yard](y) @[Maren](n)" });
+  const all = [hall, entry({ id: "y", kind: "location", title: "Yard" }), entry({ id: "n", title: "Maren" })];
+  assert.deepEqual(ids(linkCandidates({ entry: hall, entries: all, query: "" })), ["n"]);
+  assert.deepEqual(ids(namedNotLinked({ scene: hall, entries: all })), ["n"]);
+  assert.deepEqual(ids(linkCandidates({ entry: entry({ id: "s", kind: "scene" }), entries: all, query: "" })), [
+    "l",
+    "y",
+    "n",
+  ]);
+});
+
 describe("namedNotLinked", () => {
   const m = (e: CodexEntry) => `@[${e.title}](${e.id})`;
   const maren = entry({ id: "n", kind: "npc", title: "Maren" });

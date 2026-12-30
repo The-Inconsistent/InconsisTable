@@ -1173,7 +1173,8 @@
       "emptyArea": "Nothing is linked to this [area] yet. Link who and what is always here in Prep.",
       "open": "Open {name} in [Codex]",
       "fight": "Prepared [fight]",
-      "creatures": "{count, plural, =0 {No [creature*] prepared} one {# [creature] prepared} other {# [creature*] prepared}}"
+      "creatures": "{count, plural, =0 {No [creature*] prepared} one {# [creature] prepared} other {# [creature*] prepared}}",
+      "prepare": "Prepare"
     },
     "whereNext": {
       "title": "Where next",
@@ -2466,7 +2467,7 @@
     "call": "Call",
     "unplan": "Stop planning {id}",
     "lines": "Prepared lines",
-    "noLines": "Nothing prepared for this [scene] yet.",
+    "noLines": "Nothing prepared yet.",
     "kind": {
       "reveals": "Shown to the [party]",
       "tests": "Tests",
@@ -2522,7 +2523,7 @@
       "poolFrom": "From a pack: {type}",
       "amountHint": "Positive adds, negative spends. Never 0.",
       "text": "What it is for",
-      "scene": "[Scene]",
+      "scene": "Leads to",
       "entry": "Entry",
       "pick": "Pick…",
       "label": "Label (optional)",
@@ -2542,7 +2543,11 @@
       "pickFrom": "Pick from",
       "pickField": "Which list",
       "pickRows": "Rows of {field}",
-      "noRows": "That entry has no rows yet."
+      "noRows": "That entry has no rows yet.",
+      "to": {
+        "location": "[Area*]",
+        "scene": "[Scene*]"
+      }
     },
     "saveLine": "Save line",
     "edit": "Edit",
@@ -2616,14 +2621,24 @@
       "nothingWritten": "Nothing written yet.",
       "edit": "Edit {part}",
       "closeEdit": "Stop editing {part}",
-      "close": "Close"
+      "close": "Close",
+      "scenesHere": "[Scene*] that happen here",
+      "waysOn": "Ways on",
+      "waysOnHint": "From where this [area] sits. Write an exit only for a shortcut."
     },
     "newEntry": "New {kind}: {title}",
     "newEntryShort": "+ {kind}",
     "newEntryGroup": "Make “{title}” a new entry",
-    "newNotLinked": "“{title}” was made but not linked to this [scene].",
+    "newNotLinked": "“{title}” was made but not linked.",
     "linkNamed": "Link everything named ({count})",
-    "linkedNamed": "{done} of {total} linked."
+    "linkedNamed": "{done} of {total} linked.",
+    "places": {
+      "title": "[Area*]",
+      "empty": "No [area] yet. Name one, or name it at the table when the [party] gets there.",
+      "here": "The [party] is here",
+      "name": "Name a new [area]",
+      "new": "New [area]"
+    }
   },
   "safety": {
     "card": {

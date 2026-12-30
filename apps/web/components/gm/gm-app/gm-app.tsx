@@ -311,7 +311,7 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
                 address={address}
                 onNav={go}
                 onOpenCodex={handleOpenCodex}
-                onOpenPrep={tabs.includes("prep") ? () => openTab("prep") : undefined}
+                onOpenPrep={tabs.includes("prep") ? (scene) => openTab("prep", { scene }) : undefined}
               />
             ) : tab === "standings" ? (
               <Standings games={state.games} />
@@ -326,7 +326,7 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
                 onCall={handleCall}
                 onOpenCodex={handleOpenCodex}
                 known={view?.first.entries ?? []}
-                onPlay={() => openTab("area", { layer: "scene" })}
+                onPlay={(layer) => openTab("area", { layer })}
                 openId={address.scene ?? null}
                 mode={address.mode ?? "prepare"}
                 onNav={go}

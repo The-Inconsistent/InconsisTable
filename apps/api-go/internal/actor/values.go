@@ -16,6 +16,7 @@ import (
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core"
 	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine"
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/view"
 )
 
 // Row is an actor row, as far as the table reads it.
@@ -264,6 +265,54 @@ func ServedEntryTags(ctx context.Context, conn core.Conn, campaignID, typ, key s
 		return "", nil, false, nil
 	}
 	return name, tags, err == nil, err
+}
+
+// CheckListKeys refuses a list value that adds, to what the actor had, the key of a served entry the seat may not read.
+// Only a list the ruleset reads entries from for this entity is asked: a held kind's, or a strike's means. It looks at
+// the entry the readers resolve (the first by pack slug), so a readable one of the same key further on does not pass.
+func CheckListKeys(ctx context.Context, conn core.Conn, c cs.Ctx, compiled *engine.CompiledRuleset, entity, field string, had, value any) error {
+	types := []string{}
+	for _, k := range compiled.Ruleset.Held {
+		if k.Field == field && slices.Contains(k.Entities, entity) {
+			types = append(types, k.Entry)
+		}
+	}
+	for _, s := range compiled.Ruleset.Strikes {
+		if s.Entities != nil && !slices.Contains(*s.Entities, entity) {
+			continue
+		}
+		for _, m := range s.Means {
+			if m.From == "list" && m.Field == field {
+				types = append(types, m.Entry)
+			}
+		}
+	}
+	old, _ := had.([]any)
+	items, _ := value.([]any)
+	added := []string{}
+	for _, item := range items {
+		if key, isText := item.(string); isText && !slices.Contains(old, item) {
+			added = append(added, key)
+		}
+	}
+	if len(types) == 0 || len(added) == 0 {
+		return nil
+	}
+	var unreadable bool
+	err := conn.QueryRow(ctx, `SELECT EXISTS (SELECT FROM (
+		SELECT e.visibility, rank() OVER (PARTITION BY e.type, e.key ORDER BY pack.slug) AS place FROM campaign_pack
+		JOIN pack_entry e ON e.pack_version_id = campaign_pack.pack_version_id
+		JOIN pack_version ON pack_version.id = e.pack_version_id JOIN pack ON pack.id = pack_version.pack_id
+		WHERE e.type = ANY($2) AND e.key = ANY($3) AND `+ServedPacks("$1")+`) served
+		WHERE place = 1 AND visibility <> ALL($4))`, c.CampaignID, types, added, view.ReadableEntryVisibilities(c)).Scan(&unreadable)
+	if err != nil {
+		return err
+	}
+	if unreadable {
+		return cs.Fail("fieldInvalid", cs.Params{"label": compiled.Entities[entity].Def.Fields[field].Label,
+			"detail": "no such entry in this room's packs"})
+	}
+	return nil
 }
 
 // HeldEntry is a served pack entry a list field of the actor names by key, with the field that names it.

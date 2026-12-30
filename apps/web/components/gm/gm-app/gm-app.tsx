@@ -18,9 +18,11 @@ import { Codex } from "@/components/gm/codex/codex";
 import { Party } from "@/components/gm/party/party";
 import { Prep } from "@/components/gm/prep/prep";
 import { RequestBar } from "@/components/gm/request-bar/request-bar";
+import { RequestCount } from "@/components/gm/request-count/request-count";
 import { RulesPanel } from "@/components/gm/rules/rules-panel";
 import { RulesReader } from "@/components/rules/rules-reader/rules-reader";
 import { SetupChecklist } from "@/components/gm/setup-checklist/setup-checklist";
+import { TakeOut } from "@/components/gm/scene/components/take-out/take-out";
 import { Scene } from "@/components/gm/scene/scene";
 import { WhisperButton } from "@/components/gm/whisper-button/whisper-button";
 import { ActionNotices } from "@/components/ui/action-notices/action-notices";
@@ -40,6 +42,7 @@ import { useOwnCreatures } from "@/hooks/use-own-creatures/use-own-creatures";
 import { useSpent } from "@/hooks/use-spent/use-spent";
 import { useTable } from "@/hooks/use-table/use-table";
 import { useWorldRefresh } from "@/hooks/use-world-refresh/use-world-refresh";
+import { whereabouts } from "@/lib/area/area";
 import { anchorId, checklistRoom, revealAnchor } from "@/lib/checklist/checklist";
 import { headerItems } from "@/lib/header/header";
 import { gmAddress, parseGmAddress, type GmAddress } from "@/lib/gm-address/gm-address";
@@ -135,6 +138,7 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
   const [peekId, setPeekId] = useState<string | null>(null);
   // Above the tabs: an ask is approved from any of them, and its next table is opened in the fight.
   const { spent, onSpent } = useSpent();
+  const { here } = whereabouts(codex);
   const handleOpenCodex = (entryId: string) => setPeekId(entryId);
   // GO TO under a peek: CODEX with that entry open, where it is edited.
   const handleGoTo = (entryId: string) => {
@@ -145,8 +149,8 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
   // A checklist step's GO TO (house decision #90): its tab, the codex listing its kind, the place inside it (#200).
   const [anchor, setAnchor] = useState<ChecklistAnchor | null>(null);
   const handleGo = (goto: NonNullable<ChecklistStep["goto"]>) => {
-    // A checklist step may still name the old TRACK tab: it is SCENE's FIGHT layer now.
-    if (goto.tab === "track") openTab("scene", { layer: "fight" });
+    // A checklist step may still name the old TRACK tab: it is AREA's FIGHT layer now.
+    if (goto.tab === "track") openTab("area", { layer: "fight" });
     else openTab(goto.tab, goto.kind ? { kind: goto.kind } : {});
     setAnchor(goto.anchor ?? null);
   };
@@ -260,6 +264,13 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
             onOpen={setPeekId}
             onClose={() => setPeekId(null)}
             onGoTo={canInCampaign({ ctx: me, perm: "codex:write" }) ? handleGoTo : undefined}
+            actions={
+              tab === "area" &&
+              here?.links.includes(peekId) &&
+              canInCampaign({ ctx: me, perm: "codex:write" }) && (
+                <TakeOut key={peekId} place={here} entryId={peekId} send={send} onDone={() => setPeekId(null)} />
+              )
+            }
           />
         )}
         <CreatureDesk
@@ -296,7 +307,7 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
                   </>
                 }
               />
-            ) : tab === "scene" ? (
+            ) : tab === "area" ? (
               <Scene
                 me={me}
                 state={state}
@@ -311,7 +322,7 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
                 address={address}
                 onNav={go}
                 onOpenCodex={handleOpenCodex}
-                onOpenPrep={tabs.includes("prep") ? () => openTab("prep") : undefined}
+                onOpenPrep={tabs.includes("prep") ? (scene) => openTab("prep", { scene }) : undefined}
               />
             ) : tab === "standings" ? (
               <Standings games={state.games} />
@@ -326,7 +337,7 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
                 onCall={handleCall}
                 onOpenCodex={handleOpenCodex}
                 known={view?.first.entries ?? []}
-                onPlay={() => openTab("scene")}
+                onPlay={() => openTab("area", { layer: "area" })}
                 openId={address.scene ?? null}
                 mode={address.mode ?? "prepare"}
                 onNav={go}
@@ -381,6 +392,7 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
             )}
           </main>
         </CreatureDesk>
+        <RequestCount count={state.requests.length} />
       </div>
     </CiteProvider>
   );

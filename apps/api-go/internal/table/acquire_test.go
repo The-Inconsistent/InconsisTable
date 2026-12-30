@@ -166,6 +166,53 @@ func TestAnAcquisitionAskedFromAPhoneIsCalledReportedAndGrantedOnce(t *testing.T
 	})
 }
 
+// An acquisition's ask goes with the session it was asked in, as any other (house decision #85).
+func TestAbandoningASessionCancelsAnAcquisitionAsk(t *testing.T) {
+	db := dbtest.Open(t)
+	lib := importLedger(t, db)
+	dbtest.Tx(t, db, func(tx pgx.Tx) {
+		r := newAcquireRoom(t, tx, lib)
+		ask := r.send(r.ana, acquire(r.hero, "wargear.hunting-bow", map[string]any{"push": 1.0})).ID
+		r.send(r.gm, map[string]any{"type": "session.abandon"})
+		if got := r.requestStatus(ask); got != "cancelled" {
+			t.Errorf("after the abandon: got %s", got)
+		}
+		r.refusedWith(r.gm, map[string]any{"type": "request.approve", "id": ask}, "requestAnswered")
+		if call := r.call(r.ana); call != nil {
+			t.Fatalf("no Test is called: %+v", call)
+		}
+	})
+}
+
+// A seat names only entries it reads: for the others the answer is the one a key that is nowhere gets.
+func TestAnItemIsNamedOnlyByASeatThatReadsItsEntry(t *testing.T) {
+	db := dbtest.Open(t)
+	lib := importLedger(t, db)
+	dbtest.Tx(t, db, func(tx pgx.Tx) {
+		r := newAcquireRoom(t, tx, lib)
+		dbtest.Exec(t, tx, `UPDATE pack_entry SET visibility = 'gm' WHERE key = 'wargear.hunting-bow'`)
+		bow := acquire(r.hero, "wargear.hunting-bow", map[string]any{"push": 0.0})
+		add := map[string]any{"type": "item.add", "actorId": r.hero, "kind": "arms", "entry": "wargear.hunting-bow"}
+		r.refusedWith(r.ana, bow, "itemNoEntry")
+		// A co-GM reads `gm` entries with the combat scope only.
+		co := r.room.Seat(t, tx, dbtest.User(t, tx, "Co"))
+		co.Seat.Role, co.Seat.Scopes = "cogm", []string{"party"}
+		r.refusedWith(co, add, "itemNoEntry")
+		// Without a GM too, where the Test is called as the table.
+		dbtest.Exec(t, tx, `UPDATE campaign SET table_mode = 'gmless' WHERE id = $1`, r.room.ID)
+		r.refusedWith(r.ana, bow, "itemNoEntry")
+		dbtest.Exec(t, tx, `UPDATE campaign SET table_mode = 'gm' WHERE id = $1`, r.room.ID)
+		if got := r.items(r.gm, r.hero); len(got) != 0 {
+			t.Fatalf("a refused ask granted: %+v", got)
+		}
+		// The GM hands it over, and the player holds it like any other.
+		r.send(r.gm, add)
+		if got := r.items(r.ana, r.hero); len(got) != 1 || got[0].Name != "Hunting Bow" {
+			t.Fatalf("the GM's item: %+v", got)
+		}
+	})
+}
+
 func TestAMissIsToppedUpWithCoinUpToTheBound(t *testing.T) {
 	db := dbtest.Open(t)
 	lib := importLedger(t, db)

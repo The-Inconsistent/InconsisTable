@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { Encounter } from "@inconsistable/core-schema";
 import type { SidesInitiative } from "@inconsistable/rules-engine";
 
+import { RequestCount } from "@/components/gm/request-count/request-count";
 import { SidesControls } from "@/components/gm/track/components/sides-controls/sides-controls";
 import { TURN_BACK_ASKS_OVER, type Run, type TrackMode } from "@/components/gm/track/constants";
 
@@ -13,6 +14,8 @@ type FightBarProps = {
   sessionRunning: boolean;
   run: Run;
   mode: TrackMode;
+  /** How many spend requests wait: counted in a slot of the bar that is kept free for it. */
+  requests: number;
   /** The pinned ruleset's sides order, when it has one: the turn buttons follow it. */
   sides?: SidesInitiative;
 };
@@ -20,7 +23,7 @@ type FightBarProps = {
 // The bar that stays under the thumb: the round, Prev and Next, Undo (always, even between fights: it takes back the
 // newest step of the session) and TURN BACK, named by the turn step it would take back (house decision #82). Ending the
 // fight asks twice, because temporary creatures go with it and that stays.
-export function FightBar({ encounter, sessionRunning, run, mode, sides }: FightBarProps) {
+export function FightBar({ encounter, sessionRunning, run, mode, requests, sides }: FightBarProps) {
   const t = useTranslations("fightBar");
   const [ending, setEnding] = useState(false);
   const [endingGame, setEndingGame] = useState(false);
@@ -48,6 +51,8 @@ export function FightBar({ encounter, sessionRunning, run, mode, sides }: FightB
     await run({ type: "event.turnBack" });
   };
 
+  const count = <RequestCount count={requests} />;
+
   return (
     <div className="fightbar" role="toolbar" aria-label={t("label", { mode })}>
       {encounter ? (
@@ -56,6 +61,7 @@ export function FightBar({ encounter, sessionRunning, run, mode, sides }: FightB
             {/* A sides fight that has not begun is still being set up: there is no round yet. */}
             {encounter.begun === false ? t("setup") : t("round", { round: encounter.round })}
           </span>
+          {count}
           {sides ? (
             <SidesControls encounter={encounter} run={run} />
           ) : (
@@ -76,6 +82,7 @@ export function FightBar({ encounter, sessionRunning, run, mode, sides }: FightB
       ) : (
         <>
           <span className="round">{t("noFight", { mode })}</span>
+          {count}
           <button
             className="btn primary"
             disabled={!sessionRunning}

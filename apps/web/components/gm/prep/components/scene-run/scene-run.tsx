@@ -22,7 +22,7 @@ type SceneRunProps = {
 };
 
 // RUN: the scene's prepared lines at the table, one button each, large enough to read and tap at arm's length on the
-// GM's tablet. The send path is use-line-sender's, which the SCENE tab shares: refused as the action is, and in the log
+// GM's tablet. The send path is use-line-sender's, which the AREA tab shares: refused as the action is, and in the log
 // and Undo as that action is.
 export function SceneRun({ scene, world, names, act, sided, latestBegin, onOpenScene }: SceneRunProps) {
   const t = useTranslations("prep");

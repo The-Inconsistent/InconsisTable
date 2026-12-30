@@ -24,7 +24,7 @@ import { declaredFields, fieldsPatch, type EntryFieldValue } from "@/lib/entry-f
 import type { RulesEntry } from "@/lib/library/library";
 import {
   groupLinks,
-  LINKABLE_KINDS,
+  linkableKinds,
   linkCandidates,
   nameMatchesNone,
   namedNotLinked,
@@ -64,7 +64,7 @@ type SceneEditorProps = {
 // The most candidates the link picker lists at once; the filter narrows the rest.
 const PICKER_ROWS = 8;
 
-// One scene: its text and GM notes, the entries it links and the Tests it plans. Links and planned Tests are saved as
+// One scene or place: its text and GM notes, the entries it links and the Tests it plans. Links and planned Tests are saved as
 // they are changed; the text is saved with SAVE.
 export function SceneEditor({
   only,
@@ -86,9 +86,9 @@ export function SceneEditor({
   const tCodex = useTranslations("codex");
   const [draft, setDraft] = useState({ title: scene.title, body: scene.body, gmNotes: scene.gmNotes });
   const [query, setQuery] = useState("");
-  // What the last + NEW or LINK EVERYTHING NAMED did, when the error line does not say it.
+  // What the last LINK EVERYTHING NAMED did, when the error line does not say it.
   const [note, setNote] = useState<string | null>(null);
-  const declared = declaredFields({ ruleset, kind: "scene" });
+  const declared = declaredFields({ ruleset, kind: scene.kind });
   const [fieldsDraft, setFieldsDraft] = useState<FieldsDraft>(() =>
     Object.fromEntries(
       declared.map(({ id }) => [id, Object.hasOwn(scene.fields, id) ? (scene.fields[id] ?? null) : null]),
@@ -118,19 +118,21 @@ export function SceneEditor({
   // SAVE sends only the texts and fields that changed.
   const handleSave = async () => {
     if (!dirty) return;
-    const r = await act({ type: "codex.save", id: scene.id, kind: "scene", ...patch, ...(fields ? { fields } : {}) });
+    const r = await act({
+      type: "codex.save",
+      id: scene.id,
+      kind: scene.kind,
+      ...patch,
+      ...(fields ? { fields } : {}),
+    });
     if (r.ok) onSaved?.();
   };
 
-  // + NEW: makes an entry of that kind from the typed name, then links the scene to it. An entry made but not linked is
-  // told, never deleted; a refusal shows in the editor's error line.
+  // + NEW: makes an entry of that kind from the typed name, linked from here in the same step (house decision #249); a
+  // refusal makes nothing and shows in the editor's error line.
   const handleNew = async (kind: CodexKind) => {
-    const title = query.trim();
-    const made = await act({ type: "codex.save", kind, title });
-    if (!made.ok || !made.id) return;
-    const linked = await act({ type: "codex.link", id: scene.id, targetId: made.id });
-    setNote(linked.ok ? null : t("newNotLinked", { title }));
-    if (linked.ok) setQuery("");
+    const made = await act({ type: "codex.save", kind, title: query.trim(), linkFrom: scene.id });
+    if (made.ok) setQuery("");
   };
 
   // LINK EVERYTHING NAMED: links each entry the text mentions, in order, and stops at the first refusal.
@@ -145,7 +147,8 @@ export function SceneEditor({
   };
 
   // Plans a Test the ruleset has, or drops a planned one.
-  const setPlanned = (plannedTests: string[]) => act({ type: "codex.save", id: scene.id, kind: "scene", plannedTests });
+  const setPlanned = (plannedTests: string[]) =>
+    act({ type: "codex.save", id: scene.id, kind: scene.kind, plannedTests });
 
   // The Test picker: plans the chosen Test.
   const handlePlan = async (e: ChangeEvent<HTMLSelectElement>) => {
@@ -264,7 +267,7 @@ export function SceneEditor({
             <div className="stack" role="group" aria-label={t("newEntryGroup", { title: query.trim() })}>
               <span className="small dim">{t("newEntryGroup", { title: query.trim() })}</span>
               <div className="row" style={{ flexWrap: "wrap" }}>
-                {LINKABLE_KINDS.map((kind) => (
+                {linkableKinds(scene.kind).map((kind) => (
                   <button
                     key={kind}
                     className="btn"

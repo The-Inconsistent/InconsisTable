@@ -156,6 +156,9 @@ export const d20Document = (): RoomDocumentInput => ({
       imageId: IDS.picture,
       imageRevealed: true,
       visibility: "party",
+      // A place holds links and prepared lines, an exit to another place among them (house decision #248).
+      links: [IDS.npc],
+      prep: { exits: [{ id: "x1", label: "Back to town", sceneId: IDS.town }] },
     },
     {
       id: IDS.npc,
@@ -246,6 +249,8 @@ export const d20Document = (): RoomDocumentInput => ({
     },
   ],
   clocks: [{ name: "The tide rises", segments: 6, filled: 2, visibility: "party", entryId: IDS.quay }],
+  // Where the party has been, back at the quay now (house decision #248).
+  trail: [IDS.quay, IDS.town, IDS.quay],
   images: [
     { id: IDS.picture, mime: "image/jpeg", base64: TINY_JPEG },
     { id: IDS.maraPicture, mime: "image/jpeg", base64: TINY_JPEG },

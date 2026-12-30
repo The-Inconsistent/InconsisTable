@@ -105,6 +105,20 @@ export class Table {
     }
   }
 
+  // A co-GM the owner appoints with these scopes, seated through a co-GM invite.
+  async coGm(name: string, scopes: ("combat" | "party" | "session" | "codex")[]) {
+    const p = await this.person(name);
+    const gm = await table({ campaignId: this.campaignId!, cookie: this.owner!.cookie });
+    try {
+      const { token } = await gm.send({ type: "invite.create", mode: "room", role: "cogm", allowGuests: false });
+      await call({ method: "POST", path: `/invites/${token}/accept`, body: {}, cookie: p.cookie });
+    } finally {
+      gm.close();
+    }
+    const { userId } = (await this.state()).access.members.find((m) => m.name === name)!;
+    await this.send({ type: "member.appoint", userId, role: "cogm", scopes });
+  }
+
   // As the owner over the socket: the GM's own snapshot, the server's answer to what a screen shows.
   async state() {
     const gm = await table({ campaignId: this.campaignId!, cookie: this.owner!.cookie });

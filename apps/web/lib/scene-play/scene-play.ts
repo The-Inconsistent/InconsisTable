@@ -2,51 +2,15 @@ import { splitMentions, type CodexEntry, type CodexKind, type LatestBegin } from
 import { checkFieldValue, type Ruleset } from "@inconsistable/rules-engine";
 
 import { declaredFields, shownFields, type ShownField } from "@/lib/entry-fields/entry-fields";
-import { groupLinks, prepTree } from "@/lib/prep/prep";
+import { groupLinks, holdsPrep } from "@/lib/prep/prep";
 import { EMPTY_PREP, resolveLine, type PrepWorld } from "@/lib/scene-prep/scene-prep";
 
-// The scene being played, as a page (issue #216): what the SCENE tab draws, worked out from the entries the GM's seat
+// The scene being played, as a page (issue #216): what the AREA tab draws, worked out from the entries the GM's seat
 // already holds. Nothing here sends anything.
 
-const PLAYED = ["done", "skipped"];
-
-/** The scene being played (status active), its adventure, and that adventure's scenes in order with what each has become. */
-export function scenePlay(entries: readonly CodexEntry[]) {
-  const tree = prepTree(entries);
-  const playing = entries.find((e) => e.kind === "scene" && e.status === "active") ?? null;
-  const group = playing && tree.adventures.find((a) => a.scenes.some((s) => s.id === playing.id));
-  return {
-    playing,
-    adventure: group?.adventure ?? null,
-    strip: (group?.scenes ?? []).map((scene) => ({
-      scene,
-      played: scene.status !== null && PLAYED.includes(scene.status),
-      playing: scene.id === playing?.id,
-    })),
-  };
-}
-
-export type PlayStrip = ReturnType<typeof scenePlay>["strip"];
-
-/** A scene's number in its adventure (from 1), or null for a scene outside the strip. */
-export const sceneNumber = ({ strip, id }: { strip: PlayStrip; id: string }) => {
-  const at = strip.findIndex((s) => s.scene.id === id);
-  return at < 0 ? null : at + 1;
-};
-
-/**
- * What can be begun with nothing running: each adventure's first scene still planned (or with no status), a running
- * adventure (one with a scene already done or skipped) before the rest, each group in adventure order. A scene with no
- * adventure is not offered.
- */
-export function nextUp(entries: readonly CodexEntry[]) {
-  const offers = prepTree(entries).adventures.flatMap(({ adventure, scenes }) => {
-    const scene = scenes.find((s) => s.status === null || s.status === "planned");
-    const running = scenes.some((s) => s.status !== null && PLAYED.includes(s.status));
-    return scene ? [{ adventure, scene, running }] : [];
-  });
-  return [...offers.filter((o) => o.running), ...offers.filter((o) => !o.running)];
-}
+/** The scene being played (status active), at most one. */
+export const playingScene = (entries: readonly CodexEntry[]) =>
+  entries.find((e) => e.kind === "scene" && e.status === "active") ?? null;
 
 /** A scene's links by kind; `shown` is true once the entry is visible to the party or the public, to any audience. */
 export function sceneCast({ scene, entries }: { scene: CodexEntry; entries: readonly CodexEntry[] }) {
@@ -87,7 +51,7 @@ export function sceneTagline({ ruleset, scene }: { ruleset: Ruleset | null; scen
   return text.length > TAGLINE_MAX ? `${text.slice(0, TAGLINE_MAX - 1).trimEnd()}…` : text;
 }
 
-/** What a scene needs before it is ready for the table (house decision #107): a field to fill, or an exit to wire. */
+/** What a scene or a place needs before it is ready for the table (house decision #107): a field to fill, or an exit to wire. */
 export type Fix = { kind: "field"; fieldId: string; label: string } | { kind: "exit"; lineId: string; label: string };
 
 const isEmpty = (value: unknown) =>
@@ -98,7 +62,7 @@ const isEmpty = (value: unknown) =>
 
 /**
  * The fixes a scene has: each field its kind's `ready` names that is empty or no longer fits its declaration, then each
- * exit line naming a scene the GM's entries do not hold. A ruleset with no `ready` for scenes has only exit fixes; none
+ * exit line naming no scene or place the GM's entries hold. A ruleset with no `ready` for scenes has only exit fixes; none
  * at all means ready. A seat without `secrets` is never sent a `gm` field's value, so such a field is not counted.
  */
 export function sceneFixes({
@@ -112,8 +76,8 @@ export function sceneFixes({
   entries: readonly CodexEntry[];
   secrets?: boolean;
 }): Fix[] {
-  const needed = new Set(ruleset?.codex?.kinds.scene?.ready ?? []);
-  const fields = declaredFields({ ruleset, kind: "scene" })
+  const needed = new Set(ruleset?.codex?.kinds[scene.kind]?.ready ?? []);
+  const fields = declaredFields({ ruleset, kind: scene.kind })
     .filter(({ id, def }) => needed.has(id) && (secrets || def.visibility !== "gm"))
     .flatMap(({ id, def }): Fix[] => {
       const value = Object.hasOwn(scene.fields, id) ? scene.fields[id] : undefined;
@@ -121,9 +85,9 @@ export function sceneFixes({
         ? [{ kind: "field", fieldId: id, label: def.label }]
         : [];
     });
-  const scenes = new Set(entries.filter((e) => e.kind === "scene").map((e) => e.id));
+  const targets = new Set(entries.filter(holdsPrep).map((e) => e.id));
   const exits = (scene.prep ?? EMPTY_PREP).exits.flatMap((l): Fix[] =>
-    scenes.has(l.sceneId) ? [] : [{ kind: "exit", lineId: l.id, label: l.label }],
+    targets.has(l.sceneId) ? [] : [{ kind: "exit", lineId: l.id, label: l.label }],
   );
   return [...fields, ...exits];
 }
@@ -147,7 +111,8 @@ export function sceneGlance({ scene, entries }: { scene: CodexEntry; entries: re
 
 /**
  * The missions of a scene (issue #216): the quests linked to the scene, with its status and the actors it is listed to
- * (an empty list: the whole table reads it). Only a scene links, so a mission is a scene's (house decision #108).
+ * (an empty list: the whole table reads it). A quest linked to a place is always there, not a mission (house decision
+ * #248).
  */
 export function sceneMissions({ scene, entries }: { scene: CodexEntry; entries: readonly CodexEntry[] }) {
   const byId = new Map(entries.map((e) => [e.id, e]));
@@ -172,7 +137,7 @@ export function scenePoolLines({
   pool: string;
   world: PrepWorld;
 }) {
-  const playing = scenePlay(entries).playing;
+  const playing = playingScene(entries);
   return (playing?.prep ?? EMPTY_PREP).pools
     .filter((line) => line.pool === pool)
     .map((line) => ({ line, resolved: resolveLine({ kind: "pools", line, world }) }));

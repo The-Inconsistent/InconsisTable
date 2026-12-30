@@ -1113,6 +1113,21 @@ const CODEX = {
       followsId: PC1,
     }),
     entry(U(544), "gm", "all", [], { kind: "npc", fields: { mood: "wary" } }),
+    // A shown place that holds a shown and a hidden entry and prepared lines (house decision #248): who and what is there
+    // reaches the codex and secrets sides only, the shown one included.
+    entry(U(545), "party", "all", [], {
+      kind: "location",
+      links: [U(500), U(501)],
+      prep: {
+        roster: [],
+        tests: [],
+        pools: [],
+        exits: [{ id: "x", label: "Out", sceneId: U(546) }],
+        reveals: [{ id: "v", entryId: U(501) }],
+        picks: [],
+      },
+    }),
+    entry(U(546), "gm", "all", [], { kind: "location" }),
   ],
   recaps: [
     {
@@ -1124,7 +1139,10 @@ const CODEX = {
     },
     { sessionId: U(601), number: 1, title: "", endedAt: "2026-01-01T10:00:00.000Z", recap: "They met." },
   ],
-  latestBegin: { id: U(610), sceneId: U(540), revealed: [U(541)] },
+  latestBegin: { id: U(610), sceneId: U(540), locationId: U(546), revealed: [U(541)] },
+  // The shown place, a sealed one, the shown one again, then more sealed stops than a trail holds (house decision #248).
+  arrival: { id: U(611), locationId: U(546), revealed: [U(501)] },
+  trail: [U(545), U(546), U(545), ...Array.from({ length: 31 }, (_, i) => U(i % 2 ? 500 : 546))],
 };
 
 const DRAFTS = { player1: { actorId: PC1, answers: { name: "One" } }, owner: { actorId: PC2, answers: {} } };
@@ -1183,7 +1201,7 @@ const BASE_SNAPSHOTS: {
       tests: [],
       actors: [],
     },
-    codex: { entries: [], recaps: [], latestBegin: null },
+    codex: { entries: [], recaps: [], latestBegin: null, arrival: null, trail: [] },
     drafts: {},
     ruleset: true,
   },
@@ -1573,6 +1591,7 @@ const VALID: Record<string, Record<string, unknown>> = {
     header: " Notice ",
     prep: { exits: [{ id: "e", label: " On ", sceneId: ID }] },
     source: { entity: "site", key: "old-mill", cite: "Sample p.60" },
+    linkFrom: ID,
   },
   "codex.fromPack": { kind: "location", entity: "site", key: "old-mill", parentId: ID },
   "codex.generate": {
@@ -1591,8 +1610,11 @@ const VALID: Record<string, Record<string, unknown>> = {
   "codex.unlink": { id: ID, targetId: ID },
   "codex.follow": { id: ID, actorId: ID },
   "codex.unfollow": { id: ID },
-  "scene.begin": { sceneId: ID },
+  "scene.begin": { sceneId: ID, locationId: ID, show: true },
   "scene.undoBegin": { beginId: ID },
+  "area.enter": { locationId: ID, show: true },
+  "area.make": { title: " The mill ", parentId: ID, show: false },
+  "area.undoEnter": { visitId: ID },
   "codex.reveal": { id: ID, visibility: "party", audienceMode: "listed", audience: [ID], imageRevealed: true },
   "codex.delete": { id: ID, withScenes: true },
   "spotlight.show": { entryId: ID, audience: [ID] },
@@ -1897,7 +1919,7 @@ for (const n of [370, 380, 383, 384, 385, 386, 390, 400]) {
   prepSave({ pools: Array.from({ length: 40 }, (_, i) => ({ ...LINES.pools, id: `p${i}`, text: "é".repeat(n) })) });
 }
 // Every status codex.save takes; the api decides which a kind may hold.
-for (const status of ["open", "done", "failed", "planned", "active", "skipped", "nope", null]) {
+for (const status of ["open", "done", "failed", "planned", "active", "waiting", "skipped", "nope", null]) {
   record("Action", { type: "codex.save", id: ID, kind: "scene", status });
 }
 // A draft just under and just over 64 KB, serialized.

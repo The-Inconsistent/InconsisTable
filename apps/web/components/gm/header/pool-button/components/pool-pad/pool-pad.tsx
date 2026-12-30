@@ -10,7 +10,7 @@ import { useLineSender } from "@/hooks/use-line-sender/use-line-sender";
 import { useSummaryWords } from "@/hooks/use-summary-words/use-summary-words";
 import type { Send } from "@/hooks/use-table/use-table";
 import { poolSidesOf, poolSteps } from "@/lib/pools/pools";
-import { scenePlay, scenePoolLines } from "@/lib/scene-play/scene-play";
+import { playingScene, scenePoolLines } from "@/lib/scene-play/scene-play";
 import { lineName, lineNames, type PrepWorld } from "@/lib/scene-prep/scene-prep";
 
 export type PoolPadProps = {
@@ -25,7 +25,7 @@ export type PoolPadProps = {
 // One pool's pad: the steps this seat is offered (the same as TRACK's, with the server's refusal under them) and the
 // playing scene's planned spends of that pool.
 export function PoolPad({ pool, me, send, world, latestBegin, sided }: PoolPadProps) {
-  const playing = scenePlay(world.entries).playing;
+  const playing = playingScene(world.entries);
   const lines = scenePoolLines({ entries: world.entries, pool: pool.id, world });
   const sides = poolSidesOf(me);
   return (

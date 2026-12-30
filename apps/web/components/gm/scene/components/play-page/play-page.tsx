@@ -1,5 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import type { CodexEntry } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
@@ -17,9 +18,8 @@ import type { LineNames, PrepWorld } from "@/lib/scene-prep/scene-prep";
 
 type PlayPageProps = {
   scene: CodexEntry;
-  adventure: CodexEntry | null;
-  /** The scene's number in its adventure, from 1; null for a loose scene. */
-  number: number | null;
+  /** Over the title; without it, the kind, and a scene's adventure. */
+  label?: string;
   ruleset: Ruleset | null;
   entries: readonly CodexEntry[];
   known: readonly RulesEntry[];
@@ -31,15 +31,19 @@ type PlayPageProps = {
   names: LineNames;
   /** A preview: the same page with no status buttons, no line button and no switch. */
   readOnly?: boolean;
+  /** Drawn over the text: where a place with none yet is written. */
+  children?: ReactNode;
   onOpenEntry: (entryId: string) => void;
 };
 
-// The scene being played as a page (issue #216): its label, the fields it reads aloud, the closed notes, the body, then
-// the lines to send. Exits and the roster are the side panel's and the footer's.
+/** Playing it, a scene is only finished: beginning another leaves it waiting (house decision #250). */
+const FINISH = ["done"] as const;
+
+// The scene being played as a page, or the place the party is at (issue #216, house decision #248): its label, the fields
+// it reads aloud, the closed notes, the body, then the lines to send. Exits and the roster are the side panel's and the footer's.
 export function PlayPage({
   scene,
-  adventure,
-  number,
+  label,
   ruleset,
   entries,
   known,
@@ -49,12 +53,14 @@ export function PlayPage({
   world,
   names,
   readOnly = false,
+  children,
   onOpenEntry,
 }: PlayPageProps) {
   const t = useTranslations("scene");
   const tCodex = useTranslations("codex");
   const { open, closed } = pageFields({ ruleset, entry: scene });
   const kind = tCodex(`kind.${scene.kind}`);
+  const adventure = entries.find((e) => e.id === scene.parentId && e.kind === "adventure");
   const fieldProps = {
     ruleset,
     entry: scene,
@@ -66,16 +72,18 @@ export function PlayPage({
   };
   return (
     <article className="card stack scene-page" aria-label={scene.title} style={{ minWidth: 0 }}>
-      <p className="small dim">
-        {adventure && number !== null
-          ? t("label", { adventure: adventure.title, kind, number })
-          : t("labelLoose", { kind })}
-      </p>
+      <p className="small dim">{label ?? (adventure ? t("label", { adventure: adventure.title, kind }) : kind)}</p>
       <h2 className="title" style={{ overflowWrap: "anywhere" }}>
         {scene.title}
       </h2>
-      {!readOnly && <StatusBar scene={scene} sender={sender} />}
+      {!readOnly && scene.kind === "scene" && <StatusBar scene={scene} sender={sender} statuses={FINISH} />}
+      {scene.kind !== "scene" && sender.sent && (
+        <p className="small" role="status">
+          {sender.sent}
+        </p>
+      )}
       <FieldBlocks {...fieldProps} fields={open} reminders />
+      {children}
       {scene.body && (
         <p className="scene-body">
           <MentionText body={scene.body} entries={entries} onOpen={onOpenEntry} />

@@ -21,6 +21,7 @@ import {
   PREP_ORDER,
   resolveLine,
   stepLine,
+  storedPrep,
   withLine,
   withoutLine,
   type LineNames,
@@ -39,7 +40,7 @@ type PrepLinesProps = {
   campaignId?: string;
 };
 
-// The scene's prepared lines, grouped by kind as the scene screens show them; each is added, changed, moved or removed,
+// A scene's or a place's prepared lines, grouped by kind as the scene screens show them; each is added, changed, moved or removed,
 // and every change saves the whole document. A kind the room cannot use is not offered, but its lines stay, shown
 // broken.
 export function PrepLines({ scene, world, names, ruleset, act, heading = true, campaignId }: PrepLinesProps) {
@@ -51,10 +52,7 @@ export function PrepLines({ scene, world, names, ruleset, act, heading = true, c
   const kinds = PREP_ORDER.filter((k) => offered.includes(k) || prep[k].length > 0);
 
   // Saves the whole document; an empty one is stored as none.
-  const save = async (next: ScenePrep) => {
-    const empty = PREP_ORDER.every((k) => next[k].length === 0);
-    return act({ type: "codex.save", id: scene.id, kind: "scene", prep: empty ? null : next });
-  };
+  const save = (next: ScenePrep) => act({ type: "codex.save", id: scene.id, kind: scene.kind, prep: storedPrep(next) });
 
   // SAVE LINE: puts the line in place (or last) and closes the form once the api took it.
   const handleSave = (kind: PrepKind) => async (line: PrepLine) => {

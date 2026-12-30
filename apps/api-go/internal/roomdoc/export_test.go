@@ -438,6 +438,7 @@ func TestAFreshStart(t *testing.T) {
 	}
 	for what, sql := range map[string]string{
 		"sessions":    `SELECT count(*) FROM session WHERE campaign_id = $1`,
+		"been":        `SELECT count(*) FROM area_visit WHERE campaign_id = $1`,
 		"revealed":    `SELECT count(*) FROM codex_entry WHERE campaign_id = $1 AND (visibility <> 'gm' OR revealed_at IS NOT NULL OR image_revealed)`,
 		"readers":     `SELECT count(*) FROM codex_reveal r JOIN codex_entry e ON e.id = r.entry_id WHERE e.campaign_id = $1`,
 		"not planned": `SELECT count(*) FROM codex_entry WHERE campaign_id = $1 AND kind = 'scene' AND status <> 'planned'`,

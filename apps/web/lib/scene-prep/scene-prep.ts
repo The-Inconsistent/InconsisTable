@@ -207,11 +207,11 @@ function resolvePool(line: PoolLine, world: PrepWorld): Resolved {
 }
 
 function resolveExit(line: ExitLine, world: PrepWorld): Resolved {
-  const found = world.entries.some((e) => e.id === line.sceneId && e.kind === "scene");
-  // Taking an exit begins the scene it names (house decision #86).
-  return found
-    ? { state: "ready", action: { type: "scene.begin", sceneId: line.sceneId } }
-    : { state: "broken", missing: "scene" };
+  const to = world.entries.find((e) => e.id === line.sceneId);
+  // Taking an exit begins the scene it names (house decision #86), or goes to the place it names (#248).
+  if (to?.kind === "scene") return { state: "ready", action: { type: "scene.begin", sceneId: to.id } };
+  if (to?.kind === "location") return { state: "ready", action: { type: "area.enter", locationId: to.id } };
+  return { state: "broken", missing: "scene" };
 }
 
 function resolveReveal(line: RevealLine, world: PrepWorld): Resolved {
@@ -368,6 +368,43 @@ export function creatureLine({ creature, id }: { creature: Spawnable["entries"][
   return { id, pack: creature.pack, key: creature.key, count: 1, visibility: "hidden", temporary: true };
 }
 
+/** The room's creatures whose name holds what was typed, the GM's own pack first; all of them for no name. */
+export function creaturesNamed({ spawnable, name }: { spawnable: Spawnable; name: string }) {
+  const own = new Set(spawnable.packs.filter((p) => p.own).map((p) => p.slug));
+  const hits = spawnable.entries.filter((e) => e.name.toLowerCase().includes(name.toLowerCase()));
+  return [...hits.filter((e) => own.has(e.pack)), ...hits.filter((e) => !own.has(e.pack))];
+}
+
+/** One more of a creature on a roster: a line of it with no name of its own counts one up; a named one gets its own line. */
+export function withOneMore({
+  prep,
+  creature,
+  label,
+  id,
+}: {
+  prep: ScenePrep;
+  creature: Spawnable["entries"][number];
+  label?: string;
+  id: string;
+}): ScenePrep {
+  const line = label
+    ? undefined
+    : prep.roster.find(
+        (l) =>
+          l.pack === creature.pack && l.key === creature.key && !l.label && l.mob === undefined && l.count < MAX_SPAWN,
+      );
+  return withLine({
+    prep,
+    kind: "roster",
+    line: line
+      ? { ...line, count: line.count + 1 }
+      : { ...creatureLine({ creature, id }), ...(label ? { label } : {}) },
+  });
+}
+
+/** What a holder's changed lines are saved as: none when nothing is left. */
+export const storedPrep = (prep: ScenePrep) => (PREP_ORDER.every((k) => prep[k].length === 0) ? null : prep);
+
 /** The document without one line. */
 export function withoutLine({ prep, kind, id }: { prep: ScenePrep; kind: PrepKind; id: string }): ScenePrep {
   return { ...prep, [kind]: (prep[kind] as { id: string }[]).filter((l) => l.id !== id) } as ScenePrep;
@@ -391,6 +428,10 @@ export type LineNames = {
   actor: (id: string) => string | undefined;
   test: (id: string) => TestDef | undefined;
 };
+
+/** What a roster line's creature is called: the GM's own name for it, else its pack entry's. */
+export const creatureName = ({ line, names }: { line: RosterLine; names: LineNames }) =>
+  line.label || names.creature(line.pack, line.key) || line.key;
 
 /** The lookups behind LineNames, built once per render of a scene. */
 export function lineNames({ state, entries, spawnable }: PrepWorld): LineNames {

@@ -60,8 +60,8 @@ func TestBeginRevealsAndTakingItBackSealsWhatItRevealed(t *testing.T) {
 
 		firstBegin, _ := begin(t, tx, room, first)
 		id, notices := begin(t, tx, room, second)
-		if statusOf(t, tx, first) != "done" || statusOf(t, tx, second) != "active" {
-			t.Fatal("the scene being played goes to done, the begun one is active")
+		if statusOf(t, tx, first) != "waiting" || statusOf(t, tx, second) != "active" {
+			t.Fatal("the scene being played waits, the begun one is active")
 		}
 		for _, e := range []string{npc, map1, known} {
 			if v, at := shown(t, tx, e); v != "party" || !at {
@@ -72,7 +72,8 @@ func TestBeginRevealsAndTakingItBackSealsWhatItRevealed(t *testing.T) {
 		if !reflect.DeepEqual(notices, want) {
 			t.Fatalf("notices %+v, want %+v", notices, want)
 		}
-		if n := dbtest.Scalar[int64](t, tx, `SELECT count(*) FROM codex_reveal`); n != 0 {
+		if n := dbtest.Scalar[int64](t, tx, `SELECT count(*) FROM codex_reveal r JOIN codex_entry e ON e.id = r.entry_id
+			WHERE e.campaign_id = $1`, room.ID); n != 0 {
 			t.Fatal("no listed readers")
 		}
 

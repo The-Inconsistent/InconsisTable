@@ -1630,6 +1630,52 @@ label {
   margin: 0;
   border-bottom: 1px solid var(--brass-lo);
 }
+/* How many wait, on a tab without the fight bar: a button held at the screen's foot. `bottom` lifts it there on a long
+   page, `top` (its own height above the foot) drops it there on a short one. Its height is kept while it is empty, so the
+   page's end does not jump when the last request goes. */
+.request-count {
+  --foot: max(12px, env(safe-area-inset-bottom));
+  --count-h: calc(var(--tap) + 8px + var(--foot));
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.gm-shell > .request-count {
+  position: sticky;
+  top: calc(100dvh - var(--count-h));
+  bottom: 0;
+  z-index: 2;
+  min-height: var(--count-h);
+}
+.gm-shell > .request-count > .btn {
+  margin: 8px 12px var(--foot);
+  filter: drop-shadow(var(--lift-2)) drop-shadow(var(--lift-3));
+}
+.request-count > .btn {
+  pointer-events: auto;
+}
+/* Over an open sheet, which is at most this tall. */
+.gm-shell:has(.bottom-sheet) > .request-count {
+  top: auto;
+  bottom: 70vh;
+}
+.gm-shell:has(.fightbar) > .request-count {
+  display: none;
+}
+/* In the fight bar: a slot kept free at all times, so a request moves no button of the fight. Two short lines. */
+.fightbar > .request-count {
+  width: 7rem;
+  min-height: var(--tap);
+  margin-right: auto;
+}
+.fightbar > .request-count > .btn {
+  width: 100%;
+  padding: 2px 8px;
+  font-size: var(--fs-small);
+  line-height: 1.2;
+  text-wrap: balance;
+  white-space: normal;
+}
 .request-line {
   justify-content: space-between;
   align-items: center;
@@ -1685,7 +1731,7 @@ label {
 .spend-asks {
   margin: 0;
 }
-.motion :is(.request-bar, .spend-notice) {
+.motion :is(.request-bar, .spend-notice, .request-count > .btn) {
   animation: rise var(--dur-move) var(--ease-out) backwards;
 }
 
@@ -3398,7 +3444,6 @@ summary {
 .fightbar .round {
   font-size: 30px;
   font-weight: 700;
-  margin-right: auto;
   animation: tick var(--dur-quick) var(--ease-out); /* remounted by key on a new round */
   color: var(--candle);
   text-shadow: 0 0 14px color-mix(in srgb, var(--candle) 60%, transparent);
@@ -3407,7 +3452,14 @@ summary {
 .fightbar .turn-primary {
   min-width: 120px;
 }
-/* Phone: the round on a line of its own, then the buttons three to a row, so five of them take two rows (#223). TURN
+/* A long TURN BACK takes a second line: with the request slot, the bar still holds one row at 1024px in Vietnamese. */
+.fightbar .turn-back {
+  max-width: 14rem;
+  padding-block: 2px;
+  line-height: 1.2;
+  white-space: normal;
+}
+/* Phone: the round and the request slot on a line of their own, then the buttons three to a row, so five of them take two rows (#223). TURN
    BACK spans two columns; a long label wraps inside its button rather than pushing a row of its own. */
 @media (max-width: 480px) {
   .fightbar {
@@ -3415,7 +3467,10 @@ summary {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .fightbar .round {
-    grid-column: 1 / -1;
+    grid-column: span 2;
+  }
+  .fightbar > .request-count {
+    width: auto;
   }
   .fightbar > .btn {
     min-width: 0;
@@ -3426,6 +3481,7 @@ summary {
   }
   .fightbar .turn-back {
     grid-column: span 2;
+    max-width: none;
   }
 }
 .track {
@@ -5023,7 +5079,15 @@ textarea.mf-json {
   align-items: center;
   font-weight: 700;
 }
+.scene-closed:not(.sealed) > summary::before {
+  content: "▸" / "";
+  margin-inline-end: 8px;
+}
+.scene-closed[open]:not(.sealed) > summary::before {
+  content: "▾" / "";
+}
 .scene-exit {
+  gap: 6px;
   min-height: calc(var(--tap) + 8px);
   font-size: var(--fs-name);
 }
@@ -5034,6 +5098,7 @@ textarea.mf-json {
   padding-bottom: 4px;
 }
 .scene-strip .btn {
+  gap: 6px;
   flex: 0 0 auto;
   white-space: nowrap;
 }
@@ -5045,7 +5110,50 @@ textarea.mf-json {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
-/* PREP's scene board: an adventure's scenes as cards across the width, read left to right in play order. */
+/* AREA: where the party is, above every layer but the fight. */
+.area-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.area-bar p {
+  margin: 0;
+}
+/* GO TO: the places on the left, what waits at the chosen one on the right. */
+.go-to {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+@media (min-width: 760px) {
+  .go-to {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+.go-to-place {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.go-to-place .chip {
+  white-space: nowrap;
+  margin-inline-start: auto;
+}
+.go-to-choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.go-to-choices label {
+  min-height: var(--tap);
+}
+/* PREP's scene board: scenes as cards across the width. */
 .scene-board {
   list-style: none;
   margin: 0;
@@ -5059,6 +5167,41 @@ textarea.mf-json {
   grid-template-rows: 1fr auto;
   gap: 6px;
   min-width: 0;
+}
+/* PREP's board: places inside places, each holding its scenes; the strip under them holds the ones that follow the party. */
+.place-inside {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  align-items: start;
+}
+.place-box {
+  display: grid;
+  gap: var(--gap);
+  align-content: start;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.place-box[data-follows] {
+  border-style: dashed;
+}
+.place-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--line);
+  cursor: pointer;
 }
 .scene-node {
   display: grid;
@@ -5090,6 +5233,10 @@ textarea.mf-json {
 /* Under the number and the title, every line has the card's width. */
 .scene-pick > :nth-child(n + 3) {
   grid-column: 1 / -1;
+}
+/* A card with no number: one column. */
+.scene-pick.place-pick {
+  grid-template-columns: minmax(0, 1fr);
 }
 .scene-title,
 .scene-tagline,
@@ -5144,7 +5291,7 @@ textarea.mf-json {
   padding-top: var(--gap);
   border-top: 1px solid var(--line);
 }
-/* The strip's own tick means "played": the scene being previewed says so in words instead of the pressed check. */
+/* The strip's own tick means "played": the scene being previewed is the filled one, with no pressed check. */
 .scene-strip .btn[aria-pressed="true"]::before {
   content: none;
 }
@@ -5338,11 +5485,12 @@ textarea.mf-json {
 }
 
 /* ---------- The phone's notebook (#218): INBOX / MISSION / ARCHIVE in one tab ---------- */
-/* The view switch: three equal buttons that wrap rather than scroll on a narrow phone. */
+/* The view switch: buttons that share the width and wrap rather than scroll on a narrow phone. */
 .notebook-views {
   flex-wrap: wrap;
 }
 .notebook-views .btn {
+  flex: 1 1 auto;
   min-width: 0;
   padding-inline: 8px;
 }

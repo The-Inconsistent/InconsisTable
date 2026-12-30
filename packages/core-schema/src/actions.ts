@@ -326,9 +326,12 @@ export const Action = z.discriminatedUnion("type", [
       .optional(),
     layout: HandoutLayout.optional(), // a handout only
     header: HandoutHeader.optional(), // a handout only
-    prep: ScenePrep.nullable().optional(), // a scene only: the whole document replaces the stored one, null clears it
+    prep: ScenePrep.nullable().optional(), // a scene or a place: the whole document replaces the stored one, null clears it
     // The pack entry it was made from (house decision #97): served to this room as one of its kind's `from` types; null forgets it.
     source: EntrySource.nullable().optional(),
+    // A scene or a place that links the entry in the same step, refused as codex.link is: a new name is never left in no
+    // place (house decision #249).
+    linkFrom: id.optional(),
   }),
   // Makes an entry of `kind` from a served pack entry (house decision #97), with the entries inside it and, for a scene,
   // its prepared lines, as one logged action; `parentId` puts it under an entry of the room. Answers the new ids, root first.
@@ -364,10 +367,26 @@ export const Action = z.discriminatedUnion("type", [
   // nothing.
   z.object({ type: z.literal("spotlight.show"), entryId: id, audience: z.array(id).max(50).default([]) }),
   z.object({ type: z.literal("spotlight.clear") }),
-  // A scene begun: the one being played goes to done, this one is active, its prepared reveals are sent (house decision
-  // #86). The answer's id is the begin's, which scene.undoBegin takes back while it is the room's latest.
-  z.object({ type: z.literal("scene.begin"), sceneId: id }),
+  // A scene begun: the one being played waits, this one is active, its prepared reveals are sent (house decisions #86,
+  // #250). With the party at none of its places it goes to one, `locationId` if given, shown to the party with `show`. The answer's id is the begin's, which scene.undoBegin takes back while it is the room's latest.
+  z.object({
+    type: z.literal("scene.begin"),
+    sceneId: id,
+    locationId: id.optional(),
+    show: z.boolean().optional(),
+  }),
   z.object({ type: z.literal("scene.undoBegin"), beginId: id }),
+  // The party goes to a place and its prepared reveals are sent; `show` shows the place itself to the party too. Its
+  // answer's id is the arrival's, which area.undoEnter takes back while it is the room's latest (house decision #248).
+  z.object({ type: z.literal("area.enter"), locationId: id, show: z.boolean().optional() }),
+  // A place nobody prepared, made and entered in one step; taking the arrival back leaves it in the codex.
+  z.object({
+    type: z.literal("area.make"),
+    title: z.string().trim().min(1).max(200),
+    parentId: id.optional(),
+    show: z.boolean().optional(),
+  }),
+  z.object({ type: z.literal("area.undoEnter"), visitId: id }),
   // Reorders or reparents; `position` only says where to insert: the server renumbers the siblings 0..n-1.
   z.object({
     type: z.literal("codex.move"),
@@ -637,6 +656,9 @@ export const ACTION_PERMS: Record<ActionType, Permission | null> = {
   "spotlight.clear": "codex:reveal",
   "scene.begin": "codex:write", // as making a scene active with codex.save; each reveal then asks codex:reveal
   "scene.undoBegin": "codex:write",
+  "area.enter": "codex:write", // as scene.begin (house decision #248)
+  "area.make": "codex:write",
+  "area.undoEnter": "codex:write",
   "codex.move": "codex:write",
   "codex.link": "codex:write",
   "codex.unlink": "codex:write",
@@ -738,6 +760,7 @@ export const NoticeCode = z.enum([
   "rule",
   "sessionDeleted",
   "sceneBegun",
+  "areaEntered",
   "revealSkipped",
   "conditionSkipped",
   "shockSkipped",
@@ -752,7 +775,8 @@ export const NOTICE_PARAMS = {
   rule: ["rule", "name"], // the rule's id and the actor's name
   sessionDeleted: ["number"], // the deleted session's number; what it awarded stays (house decision #85)
   sceneBegun: ["title", "revealed"], // the scene begun and how many of its reveal lines went out (house decision #86)
-  revealSkipped: ["line", "reason"], // a scene's reveal line the begin skipped: its label or id, and the refusal code
+  areaEntered: ["title", "revealed"], // the place entered and how many of its reveal lines went out (house decision #248)
+  revealSkipped: ["line", "reason"], // a scene's or place's reveal line that was skipped: its label or id, and the refusal code
   conditionSkipped: ["name", "condition"], // a lookup left out a condition its target is immune to (house decision #87)
   shockSkipped: ["name", "shock"], // a lookup left out the shock of a hit its target never takes (house decision #163)
   extraRolls: ["entry", "count"], // a granted record asks for that many more rolls on its table (house decision #191)

@@ -50,19 +50,20 @@ func open(ctx context.Context, tx core.Conn, c cs.Ctx) (*room, error) {
 
 // served is a pack entry of that type and key the room is served (the first by pack slug), with its tags.
 type served struct {
-	Name string
-	Tags []string
-	Body map[string]any
+	Name       string
+	Tags       []string
+	Body       map[string]any
+	Visibility string
 }
 
 func (r *room) served(typ, key string) (*served, error) {
 	var s served
 	var body []byte
-	err := r.tx.QueryRow(r.ctx, `SELECT e.name, e.tags, e.body FROM campaign_pack
+	err := r.tx.QueryRow(r.ctx, `SELECT e.name, e.tags, e.body, e.visibility FROM campaign_pack
 		JOIN pack_entry e ON e.pack_version_id = campaign_pack.pack_version_id
 		JOIN pack_version ON pack_version.id = e.pack_version_id JOIN pack ON pack.id = pack_version.pack_id
 		WHERE e.type = $2 AND e.key = $3 AND `+actor.ServedPacks("$1")+` ORDER BY pack.slug LIMIT 1`,
-		r.c.CampaignID, typ, key).Scan(&s.Name, &s.Tags, &body)
+		r.c.CampaignID, typ, key).Scan(&s.Name, &s.Tags, &body, &s.Visibility)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -70,6 +71,19 @@ func (r *room) served(typ, key string) (*served, error) {
 		return nil, err
 	}
 	return &s, json.Unmarshal(body, &s.Body)
+}
+
+// named is the served entry the sender names, itemNoEntry when there is none the seat reads. The visibility is checked
+// on the entry found, not in the query: an item stores only its type and key, which must mean this same entry later.
+func (r *room) named(typ, key string) (*served, error) {
+	s, err := r.served(typ, key)
+	if err != nil {
+		return nil, err
+	}
+	if s == nil || !slices.Contains(view.ReadableEntryVisibilities(r.c), s.Visibility) {
+		return nil, cs.Fail("itemNoEntry", cs.Params{"entry": key})
+	}
+	return s, nil
 }
 
 // holder is an actor of the room that holds items, refused when it is not one.
@@ -355,12 +369,9 @@ func Add(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, e
 	label := name
 	var key *string
 	if hasEntry {
-		s, err := r.served(kind.Entry, entry)
+		s, err := r.named(kind.Entry, entry)
 		if err != nil {
 			return cs.Result{}, err
-		}
-		if s == nil {
-			return cs.Result{}, cs.Fail("itemNoEntry", cs.Params{"entry": entry})
 		}
 		if k := r.items.KindOf(kind.Entry, s.Tags); k == nil || k.ID != kind.ID {
 			return cs.Result{}, cs.Fail("itemNotAnItem", cs.Params{"entry": s.Name, "kind": kind.Label})

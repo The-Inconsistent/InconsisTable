@@ -70,13 +70,14 @@ export function HarmPad({ combatant: c, actor, pad, maxOf, run }: HarmPadProps) 
     if (await run({ type: "rule.op", primitive: "health.harm", op: "muster", input })) setSize("");
   };
 
-  // +1 INJURY: the profile's injuries field, one more, through the GM's field write (an absolute value: no field delta
-  // exists, and the GM's queue serialises it).
-  const handleInjury = (field: string) => () =>
-    run({ type: "field.set", actorId: c.actorId, field, value: injuries + 1 });
+  // +1 INJURY: one more on the count the server holds, never a total, so two quick taps are two (issue #418).
+  const handleInjury = () =>
+    run({ type: "rule.op", primitive: "health.harm", op: "injure", input: { actorId: c.actorId } });
 
-  // RESTORE: takes back the hit that destroyed the actor outright (a mistyped one); its tracks stay as they stand.
-  const handleRestore = (field: string) => () => run({ type: "field.set", actorId: c.actorId, field, value: false });
+  // RESTORE: takes back the hit that destroyed the actor outright (a mistyped one); its tracks stay as they stand. An op
+  // of its own, not a field.set, so a co-GM who runs only the fight may send it (issue #481).
+  const handleRestore = () =>
+    run({ type: "rule.op", primitive: "health.harm", op: "restore", input: { actorId: c.actorId } });
   const tracks = [
     { key: "wounds" as const, ...pad.wounds, carried: true },
     ...(pad.shock ? [{ key: "shock" as const, ...pad.shock }] : []),
@@ -91,7 +92,7 @@ export function HarmPad({ combatant: c, actor, pad, maxOf, run }: HarmPadProps) 
             type="button"
             className="btn"
             aria-label={t("restoreLabel", { label: pad.destroyed.label, name: c.name })}
-            onClick={handleRestore(pad.destroyed.id)}
+            onClick={handleRestore}
           >
             {t("restore")}
           </button>
@@ -208,7 +209,7 @@ export function HarmPad({ combatant: c, actor, pad, maxOf, run }: HarmPadProps) 
             type="button"
             className="btn"
             aria-label={t("addInjury", { label: pad.injuries.label, name: c.name })}
-            onClick={handleInjury(pad.injuries.id)}
+            onClick={handleInjury}
           >
             +1
           </button>

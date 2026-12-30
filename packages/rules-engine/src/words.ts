@@ -105,6 +105,7 @@ export const TERM_IDS = [
   "creature",
   "mob",
   "scene",
+  "area",
   "mission",
   "handout",
   "codex",

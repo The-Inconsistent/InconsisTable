@@ -2,6 +2,7 @@ package table
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -41,6 +42,39 @@ func TestAbandonEndsTheSessionWithNoAwardAndLogsIt(t *testing.T) {
 		p.send(gm, map[string]any{"type": "session.end"})
 		if dbtest.Scalar[bool](t, tx, `SELECT abandoned FROM session WHERE id = $1`, other) {
 			t.Fatal("session.end marks nothing")
+		}
+	})
+}
+
+// Abandoning cancels the asks and resets nothing; an ordinary end does its resets.
+func TestAbandonLeavesTheSessionEndResetsUndone(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		var m map[string]any
+		if err := json.Unmarshal([]byte(sidesFixture(t, nil)), &m); err != nil {
+			t.Fatal(err)
+		}
+		for _, r := range m["resources"].([]any) {
+			if r := r.(map[string]any); r["id"] == "hp" {
+				r["resetOn"] = []any{map[string]any{"event": "sessionEnd", "to": "max"}}
+			}
+		}
+		room := dbtest.NewRoom(t, tx)
+		room.Pin(t, tx, string(dbtest.Must[[]byte](t)(json.Marshal(m))))
+		p := &play{t, tx, room}
+		wren := p.character("Wren", 3)
+		dbtest.Exec(t, tx, `UPDATE actor_resource SET value = 2 WHERE actor_id = $1 AND resource_id = 'hp'`, wren)
+		hp := func() int {
+			return dbtest.Scalar[int](t, tx, `SELECT value FROM actor_resource WHERE actor_id = $1 AND resource_id = 'hp'`, wren)
+		}
+		p.startSession()
+		p.send(room.GM(), map[string]any{"type": "session.abandon"})
+		if got := hp(); got != 2 {
+			t.Fatalf("abandoning reset Vigour to %d", got)
+		}
+		p.startSession()
+		p.send(room.GM(), map[string]any{"type": "session.end"})
+		if got := hp(); got != 10 {
+			t.Fatalf("an ordinary end resets Vigour: %d", got)
 		}
 	})
 }
@@ -124,12 +158,12 @@ func TestTheJournalReachesTheGMNewestFirstAndNoPlayer(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		gmView := view.Of(view.Snapshot{State: *state, Codex: cs.Codex{Entries: []cs.CodexEntry{}, Recaps: []cs.SessionRecap{}}}, compiled, gm)
+		gmView := view.Of(view.Snapshot{State: *state, Codex: cs.Codex{Entries: []cs.CodexEntry{}, Recaps: []cs.SessionRecap{}, Trail: []string{}}}, compiled, gm)
 		j := gmView.State.Journal
 		if len(j) != 2 || j[0].Title != "Two" || j[0].Notes != "secret" || j[0].EndedAt != nil || !j[1].Abandoned || j[1].EndedAt == nil {
 			t.Fatalf("GM journal %+v", j)
 		}
-		playerView := view.Of(view.Snapshot{State: *state, Codex: cs.Codex{Entries: []cs.CodexEntry{}, Recaps: []cs.SessionRecap{}}}, compiled, player)
+		playerView := view.Of(view.Snapshot{State: *state, Codex: cs.Codex{Entries: []cs.CodexEntry{}, Recaps: []cs.SessionRecap{}, Trail: []string{}}}, compiled, player)
 		if len(playerView.State.Journal) != 0 || playerView.State.Session.Notes != "" {
 			t.Fatalf("player journal %+v", playerView.State.Journal)
 		}

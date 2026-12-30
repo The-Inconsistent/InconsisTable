@@ -98,7 +98,8 @@ export function useTable(campaignId: string, ruleset: UndoLookup["ruleset"] = nu
   const [xcard, setXcard] = useState(0);
   // Sources a GM tablet is serving right now (book:available); a cite in one of them opens its page.
   const [books, setBooks] = useState<BookSource[]>([]);
-  // What this seat's last accepted action was told (house decision #79): gone with the next action, or when dismissed.
+  // What this seat's last accepted action was told (house decision #79): gone with the next action, or when
+  // dismissed.
   const [notices, setNotices] = useState<Notice[]>([]);
   // GM only: what this tab serves, re-announced on every reconnect (the server forgets it with the old socket).
   const serving = useRef<{ sources: BookSource[]; render: RenderPage } | null>(null);

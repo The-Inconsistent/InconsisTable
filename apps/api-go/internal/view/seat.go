@@ -611,14 +611,15 @@ func seatCodex(codex cs.Codex, c cs.Ctx, sight Sight) cs.Codex {
 		if e.ParentID != nil && !ids[*e.ParentID] {
 			e.ParentID = nil
 		}
+		// A place's links say who and what is there: the codex and secrets sides only, revealed or not (house decision #248).
 		links := []string{}
 		for _, l := range e.Links {
-			if ids[l] {
+			if ids[l] && (e.Kind != "location" || sight.Secrets || sight.Codex) {
 				links = append(links, l)
 			}
 		}
 		e.Links = links
-		// A scene's plan, its prepared lines and where it stands reach the codex and secrets sides only (house decision
+		// A scene's plan, its (or a place's) prepared lines and where it stands reach the codex and secrets sides only (house decision
 		// #73): those read every entry, so an exit or a reveal never names one a seat cannot read.
 		if !sight.Secrets && !sight.Codex {
 			e.PlannedTests = []string{}
@@ -644,7 +645,7 @@ func seatCodex(codex cs.Codex, c cs.Ctx, sight Sight) cs.Codex {
 		}
 		entries = append(entries, e)
 	}
-	out := cs.Codex{Entries: entries, Recaps: codex.Recaps}
+	out := cs.Codex{Entries: entries, Recaps: codex.Recaps, Trail: codex.Trail}
 	if !sight.Secrets && !sight.Codex {
 		// A recap's mentions are hidden like an entry body's (house decision #136).
 		out.Recaps = make([]cs.SessionRecap, len(codex.Recaps))
@@ -652,9 +653,18 @@ func seatCodex(codex cs.Codex, c cs.Ctx, sight Sight) cs.Codex {
 			r.Recap = hideMentions(r.Recap, func(id string) bool { return ids[id] })
 			out.Recaps[i] = r
 		}
+		// Only the places it can read: a move to a sealed one is not told, nor by a gap in the trail (house decision #248).
+		out.Trail = []string{}
+		for _, id := range codex.Trail {
+			if ids[id] && (len(out.Trail) == 0 || out.Trail[len(out.Trail)-1] != id) {
+				out.Trail = append(out.Trail, id)
+			}
+		}
 	}
+	out.Trail = out.Trail[max(0, len(out.Trail)-cs.MaxTrail):] // after the filter: what is cut tells a phone nothing
 	if sight.Secrets || sight.Codex {
 		out.LatestBegin = codex.LatestBegin // the sides that see a scene's status (house decision #105)
+		out.Arrival = codex.Arrival
 	}
 	return out
 }

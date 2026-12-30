@@ -1,0 +1,23 @@
+name: Discord PR event
+
+# Says only that a pull request changed. This run can be edited by the pull request's own branch, so it holds no secret
+# and no permission; discord-pr.yml, always read from main, does the rest (docs/discord-bot.md). No "synchronize": a
+# push posts nothing.
+on:
+  pull_request:
+    types: [opened, ready_for_review, reopened, converted_to_draft, closed]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions: {}
+
+jobs:
+  changed:
+    # Skipped, and so free, for a draft (unless it just became one or closed) and for a review that only comments.
+    if: >-
+      (contains(fromJSON('["converted_to_draft","closed"]'), github.event.action) || !github.event.pull_request.draft)
+      && github.event.review.state != 'commented'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: "true"

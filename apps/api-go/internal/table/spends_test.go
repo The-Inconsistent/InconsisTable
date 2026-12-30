@@ -1,13 +1,18 @@
 package table
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core/dbtest"
+	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
 )
 
 // Spends (house decision #84) on the invented sides and harm fixtures: asked, approved, refused, cleared, done in one
@@ -110,6 +115,181 @@ func TestAPoolSpendIsAskedSeenByThePartyAndPaidAtApproval(t *testing.T) {
 			t.Fatalf("approved: got %s", got)
 		}
 	})
+}
+
+// Abandoning a session cancels every ask left waiting, one an Undo put back to waiting included, whoever abandons it and
+// whoever asked (house decision #85): no old ask is approved between sessions, where Undo cannot take it back (issue
+// #493), nor in the next session (issue #412).
+func TestAbandoningASessionCancelsTheAsksItLeaves(t *testing.T) {
+	for _, by := range []string{"gm", "cogm", "admin"} {
+		t.Run(by, func(t *testing.T) {
+			dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+				p := newSpendsPlay(t, tx, 1)
+				gm := p.room.GM()
+				who := gm
+				switch by {
+				case "cogm":
+					user := dbtest.User(t, tx, "Co")
+					who = p.room.Seat(t, tx, user)
+					who.Seat = cs.Seat{Kind: cs.SeatMember, Role: "cogm", Scopes: []string{"session"}}
+				case "admin":
+					who = adminAt(p.room)
+				}
+				wren, wick := p.character("Wren", 3), p.character("Wick", 2)
+				asker := p.room.Seat(t, tx, dbtest.User(t, tx, "P"), wren)
+				guest := cs.Ctx{CampaignID: p.room.ID, CampaignOwnerID: &p.room.Owner,
+					Seat: cs.Seat{Kind: cs.SeatToken, Role: "player", CharacterIDs: []string{wick}}}
+				p.fill("momentum", 3)
+				undone := p.send(asker, ask(wren, "rally", map[string]any{"dice": 1.0})).ID
+				p.send(gm, map[string]any{"type": "request.approve", "id": undone})
+				p.send(gm, map[string]any{"type": "event.undo"})
+				waiting := p.send(guest, ask(wick, "rally", map[string]any{"dice": 1.0})).ID
+				if n := len(p.seatView(gm).State.Requests); n != 2 {
+					t.Fatalf("both wait before the session is abandoned: %d", n)
+				}
+
+				p.send(who, map[string]any{"type": "session.abandon"})
+				for _, id := range []string{undone, waiting} {
+					if got := p.requestStatus(id); got != "cancelled" {
+						t.Errorf("after the abandon: got %s", got)
+					}
+					p.refused(gm, map[string]any{"type": "request.approve", "id": id}, "requestAnswered")
+				}
+				for _, seat := range []cs.Ctx{gm, asker, guest} {
+					if left := p.seatView(seat).State.Requests; len(left) != 0 {
+						t.Errorf("a seat still sees an ask: %+v", left)
+					}
+				}
+				wantPool(t, p, "momentum", 3)
+
+				// In the next session they stay cancelled, the character's limit of one is free again, and a new ask is
+				// approved as before.
+				p.send(gm, map[string]any{"type": "session.start"})
+				p.refused(gm, map[string]any{"type": "request.approve", "id": undone}, "requestAnswered")
+				id := p.send(asker, ask(wren, "rally", map[string]any{"dice": 2.0})).ID
+				p.send(gm, map[string]any{"type": "request.approve", "id": id})
+				wantPool(t, p, "momentum", 1)
+			})
+		})
+	}
+}
+
+// An ask still waiting from a session abandoned before abandoning cancelled any is cancelled by the next start.
+func TestASessionStartCancelsAnAskLeftWaiting(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		p := newSpendsPlay(t, tx, 0)
+		wren := p.character("Wren", 3)
+		p.fill("momentum", 3)
+		id := p.send(p.room.Seat(t, tx, dbtest.User(t, tx, "P"), wren), ask(wren, "rally", map[string]any{"dice": 1.0})).ID
+		dbtest.Exec(t, tx, `UPDATE session SET ended_at = now(), abandoned = true WHERE campaign_id = $1`, p.room.ID)
+		p.send(p.room.GM(), map[string]any{"type": "session.start"})
+		if got := p.requestStatus(id); got != "cancelled" {
+			t.Errorf("after the next start: got %s", got)
+		}
+	})
+}
+
+// An approval and an abandon that meet, each in a transaction of its own as the gateway runs them: the second waits for
+// the first on the room's row, then answers to what it wrote. An approval that comes second spends nothing; one that
+// comes first is paid whole.
+func TestAnApprovalThatMeetsAnAbandonIsPaidWholeOrRefused(t *testing.T) {
+	db := dbtest.Open(t)
+	ctx := context.Background()
+	for _, c := range []struct {
+		first, second, status, refused string
+		left                           int
+	}{
+		{"session.abandon", "request.approve", "cancelled", "requestAnswered", 3},
+		{"request.approve", "session.abandon", "approved", "", 1},
+	} {
+		t.Run(c.first+" first", func(t *testing.T) {
+			// Both transactions must see the room, so its rows are committed, and deleted after.
+			begin := func() pgx.Tx {
+				tx := dbtest.Must[pgx.Tx](t)(db.Begin(ctx))
+				t.Cleanup(func() { _ = tx.Rollback(ctx) })
+				return tx
+			}
+			commit := func(tx pgx.Tx) {
+				t.Helper()
+				if err := tx.Commit(ctx); err != nil {
+					t.Fatal(err)
+				}
+			}
+			setup := begin()
+			p := newSpendsPlay(t, setup, 0)
+			wren := p.character("Wren", 3)
+			player := dbtest.User(t, setup, "P")
+			p.fill("momentum", 3)
+			id := p.send(p.room.Seat(t, setup, player, wren), ask(wren, "rally", map[string]any{"dice": 2.0})).ID
+			commit(setup)
+			t.Cleanup(func() {
+				for _, sql := range []string{`DELETE FROM campaign WHERE owner_user_id = $1`,
+					`DELETE FROM ruleset WHERE owner_user_id = $1`, `DELETE FROM app_user WHERE id = $1`} {
+					if _, err := db.Exec(ctx, sql, p.room.Owner); err != nil {
+						t.Errorf("%s: %v", sql, err)
+					}
+				}
+				if _, err := db.Exec(ctx, `DELETE FROM app_user WHERE id = $1`, player); err != nil {
+					t.Error(err)
+				}
+			})
+			action := func(typ string) cs.Action {
+				raw := map[string]any{"type": typ}
+				if typ == "request.approve" {
+					raw["id"] = id
+				}
+				a, issues := cs.ParseAction(raw)
+				if len(issues) > 0 {
+					t.Fatalf("%s does not parse: %v", typ, issues)
+				}
+				return a
+			}
+
+			one, two := begin(), begin()
+			if _, err := ApplyAction(ctx, one, p.room.GM(), action(c.first)); err != nil {
+				t.Fatal(err)
+			}
+			second, answered := action(c.second), make(chan error, 1)
+			go func() {
+				_, err := ApplyAction(ctx, two, p.room.GM(), second)
+				answered <- err
+			}()
+			pid := two.Conn().PgConn().PID()
+			for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(5 * time.Millisecond) {
+				var waits bool
+				if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_locks WHERE pid = $1 AND NOT granted)`, pid).Scan(&waits); err != nil {
+					t.Fatal(err)
+				}
+				if waits {
+					break
+				}
+				if time.Now().After(deadline) {
+					t.Fatalf("%s did not wait for %s", c.second, c.first)
+				}
+			}
+			commit(one)
+			err := <-answered
+			var refusal *cs.Error
+			switch {
+			case c.refused == "" && err != nil:
+				t.Fatal(err)
+			case c.refused != "" && (!errors.As(err, &refusal) || refusal.Code != c.refused):
+				t.Errorf("%s: want %s, got %v", c.second, c.refused, err)
+			}
+			if err == nil {
+				commit(two)
+			}
+
+			after := &play{t, begin(), p.room}
+			if got := after.requestStatus(id); got != c.status {
+				t.Errorf("the ask is %s, want %s", got, c.status)
+			}
+			wantPool(t, after, "momentum", c.left)
+			if !dbtest.Scalar[bool](t, after.tx, `SELECT abandoned FROM session WHERE campaign_id = $1`, p.room.ID) {
+				t.Error("the session is abandoned either way")
+			}
+		})
+	}
 }
 
 // Undo of an approved spend gives its cost back and leaves the ask waiting, to be answered again (#227, house decision
@@ -318,6 +498,58 @@ func TestAPersonalSpendAndAConversionAreOneActionEach(t *testing.T) {
 		p.send(gm, map[string]any{"type": "request.approve", "id": id})
 		if w, s := p.res(hero, "wounds"), p.res(hero, "strain"); w != 2 || s != 2 {
 			t.Fatalf("approved: wounds %d strain %d", w, s)
+		}
+	})
+}
+
+// Issue #481: approving or doing a spend that injures or restores takes `session` for the spend and, for its op, what
+// the hit pad asks: `combat` or `party`. Neither `session` nor `combat` is enough alone.
+func TestASpendThatInjuresOrRestoresAsksWhatTheHitPadAsks(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		run := func(op string) map[string]any {
+			return map[string]any{"id": op, "label": op, "cite": "Fixture p.8", "entities": []any{"hero"}, "cost": []any{},
+				"run": []any{map[string]any{"primitive": "health.harm", "op": op, "input": map[string]any{"actorId": "ctx.self"}}}}
+		}
+		p := newHarmPlay(t, tx)
+		p.room.Pin(t, tx, withSpends(t, strings.Replace(harmFixture, `"go-harm"`, `"go-harm-spends"`, 1),
+			[]any{run("injure"), run("restore")}, 0))
+		seats := []struct {
+			who, want string
+			c         cs.Ctx
+		}{
+			{"gm", "ok", p.room.GM()},
+			{"session and combat", "ok", p.cogm("session", "combat")},
+			{"session and party", "ok", p.cogm("session", "party")},
+			{"session", "notYourCharacter", p.cogm("session")},
+			{"combat", "noPermission", p.cogm("combat")},
+			{"combat and party", "noPermission", p.cogm("combat", "party")},
+		}
+		for _, s := range seats {
+			for _, op := range []string{"injure", "restore"} {
+				for _, how := range []string{"approves", "does"} {
+					hero := p.hero("Hal", 0, 0)
+					dbtest.Exec(t, tx, `INSERT INTO actor_field (actor_id, field_id, ordinal, int_value)
+						VALUES ($1, 'scars', 0, 1), ($1, 'gone', 0, 1)`, hero)
+					action := doSpend(hero, op, nil)
+					if how == "approves" {
+						player := p.room.Seat(t, tx, dbtest.User(t, tx, "P"), hero)
+						action = map[string]any{"type": "request.approve", "id": p.send(player, ask(hero, op, nil)).ID}
+					}
+					if got := p.asked(s.c, action); got != s.want {
+						t.Errorf("%s %s %s: answers %s, want %s", s.who, how, op, got, s.want)
+					}
+					scars, gone := 1, true
+					if s.want == "ok" && op == "injure" {
+						scars = 2
+					}
+					if s.want == "ok" && op == "restore" {
+						gone = false
+					}
+					if got := p.intField(hero, "scars"); *got != scars || p.boolField(hero, "gone") != gone {
+						t.Errorf("%s %s %s: scars %d gone %v", s.who, how, op, *got, p.boolField(hero, "gone"))
+					}
+				}
+			}
 		}
 	})
 }

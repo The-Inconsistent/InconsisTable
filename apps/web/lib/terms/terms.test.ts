@@ -34,12 +34,14 @@ test("the lookup: the World in the viewer's language, the ruleset in it, then in
   const world = SAMPLE_WORLD_WORDS.terms;
   const inVi = roomTerms({ app: vi, world, ruleset: localRuleset(SAMPLE_WORDS, "vi"), lang: "vi" });
   assert.equal(inVi.character, "Lữ khách"); // the World's, in Vietnamese
+  assert.equal(inVi.area, "Khúc sông nước lợ");
   assert.equal(inVi.party, "Thuỷ thủ đoàn"); // the ruleset's, in Vietnamese
   assert.equal(inVi.foe, "Opposition"); // the ruleset's, given for every language
   assert.deepEqual(inVi.fight, vi.fight); // the World gives it in English alone, the ruleset not at all
   assert.equal(inVi.session, "Chuyến"); // the ruleset's, in Vietnamese only
   const inEn = roomTerms({ app: en, world, ruleset: localRuleset(SAMPLE_WORDS, "en"), lang: "en" });
   assert.deepEqual(inEn.fight, { one: "Skirmish", other: "Skirmishes" });
+  assert.equal(fillTerms("Find any [area]", inEn), "Find any Tidewater reach");
   assert.deepEqual(inEn.party, { one: "Crew", other: "Crews" });
   // Given in Vietnamese alone, a ruleset's term is never shown to an English reader: the app's word is.
   assert.deepEqual(inEn.session, en.session);

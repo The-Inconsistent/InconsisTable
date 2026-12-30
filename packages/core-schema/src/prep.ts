@@ -3,16 +3,18 @@ import { z } from "zod";
 import { CombatVisibility, Marker } from "./encounter.ts";
 import { TestInputs } from "./test-call.ts";
 
-// A scene's prepared lines (ADR 0012 decision 3, house decision #73): each line is an action the table already has,
-// parked until the GM sends it. The document is read and written whole; only shapes and limits are checked at save, so a
-// line may name a pack entry, Test, pool, scene or entry that does not exist (the GM's screen shows it as broken).
+// A scene's prepared lines (ADR 0012 decision 3, house decision #73), and a place's (#248): each line is an action the
+// table already has, parked until the GM sends it. The document is read and written whole; only shapes and limits are
+// checked at save, so a line may name a pack entry, Test, pool, scene or entry that does not exist (the GM's screen shows
+// it as broken).
 
 export const MAX_PREP_LINES = 40; // of each kind
 export const MAX_PREP_BYTES = 32 * 1024; // the document, serialized
 export const MAX_TEST_OUTCOMES = 6;
 
-// The scene's own place in play. At most one scene of a room is active; making one active leaves the other done.
-export const SceneStatus = z.enum(["planned", "active", "done", "skipped"]);
+// The scene's own place in play. At most one scene of a room is active; one begun and left is waiting
+// (house decision #250).
+export const SceneStatus = z.enum(["planned", "active", "waiting", "done", "skipped"]);
 export type SceneStatus = z.infer<typeof SceneStatus>;
 
 const id = z.uuid();
@@ -78,6 +80,8 @@ export const PoolLine = z.object({
 });
 export type PoolLine = z.infer<typeof PoolLine>;
 
+// `sceneId` is where it leads: a scene, or a place (house decision #248). It keeps its name so older rooms and documents
+// read as they are; what the entry is says which.
 export const ExitLine = z.object({ ...line, label: z.string().trim().min(1).max(80), sceneId: id });
 export type ExitLine = z.infer<typeof ExitLine>;
 
@@ -121,7 +125,7 @@ export const ScenePrep = z
   }, "Two lines share an id")
   .refine(
     (p) => new TextEncoder().encode(JSON.stringify(p)).length <= MAX_PREP_BYTES,
-    "The scene's prepared lines are over 32 KB",
+    "The prepared lines are over 32 KB",
   );
 export type ScenePrep = z.infer<typeof ScenePrep>;
 export type PrepLine = ScenePrep[PrepKind][number];

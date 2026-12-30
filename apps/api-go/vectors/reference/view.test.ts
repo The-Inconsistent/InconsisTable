@@ -257,7 +257,9 @@ const codex: Codex = {
     entry("for-lyra", { audienceMode: "listed", audience: ["lyra", "kael"] }),
   ],
   recaps: [{ sessionId: "s2", number: 2, title: "", endedAt: "2026-02-01T10:00:00.000Z", recap: "They crossed." }],
-  latestBegin: { id: "b1", sceneId: "open", revealed: ["secret"] },
+  latestBegin: { id: "b1", sceneId: "open", locationId: "secret", revealed: ["secret"] },
+  arrival: { id: "a1", locationId: "secret", revealed: [] },
+  trail: ["open", "secret", "open", "for-lyra", "secret"],
 };
 const draft: BuilderDraftBody = { actorId: "lyra", answers: { lineage: "reedfolk" } };
 const snapshot: Snapshot = { state, codex, drafts: new Map([["u-lyra", draft]]) };
@@ -906,6 +908,27 @@ test("a scene's prepared lines and status reach the codex and secrets sides only
   }
 });
 
+test("what a place holds reaches the codex and secrets sides only, shown or not (house decision #248)", () => {
+  const prep = ScenePrep.parse({
+    exits: [{ id: "e1", label: "Out", sceneId: "00000000-0000-4000-8000-000000000001" }],
+  });
+  const place = entry("mill", { kind: "location", visibility: "party", links: ["open", "secret"], prep });
+  const prepared = { ...snapshot, codex: { ...codex, entries: [...codex.entries, place] } };
+  const seen = (c: Ctx) =>
+    seatView({ snapshot: prepared, compiled, ctx: c }).codex.entries.find((e) => e.id === "mill");
+  for (const c of [
+    ctx(member("player", [], ["lyra"]), "u-lyra"),
+    ctx({ kind: "token", role: "player", characterIds: ["lyra"] }, null),
+    ctx({ kind: "token", role: "screen", characterIds: [] }, null),
+    ctx(member("cogm", ["combat"]), "u-co"),
+  ]) {
+    assert.deepEqual([seen(c)?.links, seen(c)?.prep], [[], null]);
+  }
+  for (const c of [ctx(member("gm"), "u-gm"), ctx(member("cogm", ["codex"]), "u-co")]) {
+    assert.deepEqual([seen(c)?.links, seen(c)?.prep], [["open", "secret"], prep]);
+  }
+});
+
 test("a mention of an entry the seat cannot see becomes the hidden form; the GM and the stored body are untouched", () => {
   const body = "met @[Secret Name](secret), @[Open](open) and @[Gone](nope)";
   const mentioning = { ...snapshot, codex: { ...codex, entries: [...codex.entries, entry("m", { body })] } };
@@ -990,6 +1013,16 @@ test("the latest scene begin reaches the codex and secrets sides; a player, a ba
     assert.equal(begin(c), null);
   for (const c of [ctx(member("gm"), "u-gm"), ctx(member("cogm", ["codex"]), "u-co")])
     assert.deepEqual(begin(c), codex.latestBegin);
+});
+
+test("where the party has been reaches a seat only as far as it reads the places; the arrival is the GM side's (#248)", () => {
+  const seen = (c: Ctx) => seatView({ snapshot, compiled, ctx: c }).codex;
+  for (const c of [ctx(member("player"), "u-x"), ctx({ kind: "token", role: "screen", characterIds: [] }, null)])
+    assert.deepEqual([seen(c).arrival, seen(c).trail], [null, ["open"]]);
+  // The stops at the sealed place leave no gap and no repeat; a place shown to Lyra alone is on Lyra's trail.
+  assert.deepEqual(seen(ctx(member("player", [], ["lyra"]), "u-lyra")).trail, ["open", "for-lyra"]);
+  for (const c of [ctx(member("gm"), "u-gm"), ctx(member("cogm", ["codex"]), "u-co")])
+    assert.deepEqual([seen(c).arrival, seen(c).trail], [codex.arrival, codex.trail]);
 });
 
 test("a whisper reaches the GM side whole, its reader's seat with only that reader, nobody else", () => {

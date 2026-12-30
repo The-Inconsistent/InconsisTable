@@ -52,8 +52,12 @@
       "other": "đám đông"
     },
     "scene": {
-      "one": "cảnh",
-      "other": "cảnh"
+      "one": "tình huống",
+      "other": "tình huống"
+    },
+    "area": {
+      "one": "khu vực",
+      "other": "khu vực"
     },
     "mission": {
       "one": "nhiệm vụ",
@@ -1143,12 +1147,20 @@
   },
   "scene": {
     "layers": {
-      "label": "[Scene] hay [fight]",
-      "scene": "[Scene]",
+      "label": "[Area] hay [fight]",
+      "area": "[Area]",
       "fight": "[Fight]"
     },
-    "label": "{adventure}, {kind} {number}",
-    "labelLoose": "{kind}",
+    "label": "{adventure}, {kind}",
+    "finished": "{title} đã kết thúc.",
+    "finishedBack": "Hoàn tác việc kết thúc",
+    "begin": {
+      "begin": "Bắt đầu",
+      "name": "Bắt đầu {title}",
+      "at": "Bắt đầu ở {place}",
+      "where": "Bắt đầu {title} ở đâu",
+      "goesTo": "[Party] sẽ đến {place}."
+    },
     "closed": "Ghi chú [gm] và mục đã đóng",
     "gmNotes": "Ghi chú [gm]",
     "reveal": {
@@ -1163,39 +1175,36 @@
     },
     "inScene": {
       "title": "Trong [scene] này",
+      "titleArea": "Đang ở đây",
+      "stays": "Luôn ở đây",
+      "brings": "Có mặt trong [scene] này",
       "empty": "Chưa có gì gắn với [scene] này. Gắn người, nơi chốn và [handout] ở Chuẩn bị.",
+      "emptyArea": "Chưa có ai hay gì ở đây.",
       "open": "Mở {name} trong [Codex]",
       "fight": "[Fight] đã chuẩn bị",
-      "creatures": "{count, plural, =0 {Chưa chuẩn bị [creature] nào} other {Đã chuẩn bị # [creature]}}"
+      "creatures": "{count, plural, =0 {Chưa chuẩn bị [creature] nào} other {Đã chuẩn bị # [creature]}}",
+      "prepare": "Chuẩn bị",
+      "alsoIn": "Cũng ở {places}",
+      "fromScene": "Và ở đây, cho {title}:"
     },
     "whereNext": {
       "title": "Đi tiếp",
-      "none": "[Scene] này chưa có lối ra.",
-      "other": "[Scene] khác…",
-      "otherTitle": "Các [scene] khác trong cuộc phiêu lưu",
-      "noOthers": "Không còn [scene] nào khác."
-    },
-    "strip": {
-      "label": "Các [scene] trong cuộc phiêu lưu",
-      "tab": "{number}. {title}",
-      "played": "Đã chơi",
-      "playing": "Đang chơi",
-      "previewing": "Đang xem trước"
+      "none": "Chưa có lối đi tiếp nào ở đây.",
+      "way": {
+        "next": "Ngay cạnh đây",
+        "inside": "Bên trong",
+        "out": "Quay ra"
+      }
     },
     "preview": {
       "title": "Xem trước {title}",
       "note": "Chưa gửi gì cho đến khi bạn bắt đầu.",
-      "begin": "Bắt đầu [scene] này",
       "back": "Quay lại"
     },
     "none": {
       "title": "Chưa có [scene] nào đang chơi",
-      "intro": "Bắt đầu [scene] kế tiếp của một cuộc phiêu lưu, hoặc mở [fight] không cần [scene].",
-      "begin": "Bắt đầu",
-      "beginName": "Bắt đầu {title}",
-      "next": "Kế tiếp trong {adventure}",
-      "running": "Đang chạy",
-      "empty": "Không có [scene] nào chờ bắt đầu. Thêm [scene] vào cuộc phiêu lưu ở Chuẩn bị.",
+      "intro": "Bắt đầu một [scene] bất kỳ, theo thứ tự nào cũng được, hoặc mở [fight] không cần [scene]. Đi đến một [area] để xem ở đó có gì.",
+      "empty": "Không có [scene] nào để bắt đầu. Đi đến một [area], hoặc thêm [scene] ở Chuẩn bị.",
       "fight": "Mở [fight] không cần [scene]",
       "openPrep": "Mở Chuẩn bị"
     },
@@ -1204,6 +1213,76 @@
       "listedTo": "Dành cho {names}",
       "everyone": "Mọi người thấy được mục này",
       "open": "Mở {title} trong [Codex]"
+    }
+  },
+  "area": {
+    "where": "[Party] đang ở đâu",
+    "here": "[Party] đang ở đây",
+    "nowhere": "[Party] chưa ở [area] nào.",
+    "been": "Đã qua: {places}",
+    "goTo": "Đi đến…",
+    "takeBack": "Hoàn tác việc đến {place}",
+    "sealsAgain": "Niêm lại: {titles}",
+    "always": "Luôn ở đây",
+    "moments": {
+      "title": "[Scene]",
+      "playing": "Đang chơi",
+      "left": "Đang chờ ở nơi khác",
+      "back": "Quay lại",
+      "backTo": "Quay lại {title}",
+      "follows": "Đi theo cả [party]: {count} có thể xảy ra ở bất cứ đâu",
+      "others": "Chưa chơi: {count}"
+    },
+    "goToSheet": {
+      "title": "Đi đến",
+      "titleFrom": "Đi đến, từ {place}",
+      "find": "Tìm một [area], hoặc đặt tên mới",
+      "around": {
+        "next": "Ngay cạnh đây",
+        "inside": "Bên trong nơi này",
+        "out": "Ra khỏi đây",
+        "elsewhere": "Nơi khác"
+      },
+      "been": "Đã qua",
+      "new": "[Area] mới: {name}",
+      "empty": "Chưa có [area] nào. Đặt tên để tạo và đến đó.",
+      "youAreHere": "[Party] đã ở đó rồi.",
+      "choose": "Chọn một [area] để xem có gì ở đó.",
+      "startWith": "Bắt đầu với",
+      "justArrive": "Chỉ đến nơi",
+      "startsEmpty": "Ban đầu còn trống. Thêm người và vật khi [player] khám phá ra.",
+      "whereIsIt": "Nơi đó ở đâu?",
+      "spot": {
+        "next": "Ngay cạnh đây, trong {place}",
+        "inside": "Bên trong {place}",
+        "elsewhere": "Nơi khác trong {place}",
+        "nowhere": "Chưa rõ"
+      },
+      "show": "Cho hiện trên điện thoại",
+      "go": "Đi đến {place}",
+      "makeAndGo": "Tạo và đến đó"
+    },
+    "add": {
+      "title": "Thêm vào [area] này",
+      "find": "Tìm hoặc đặt tên người hay vật",
+      "findBlock": "Tìm bảng chỉ số",
+      "whichBlock": "{name} dùng bảng chỉ số nào?",
+      "noBlock": "Không có bảng chỉ số nào tên như vậy.",
+      "already": "Đã ở đây: {names}",
+      "make": "Chưa có gì tên “{name}”. Tạo mới:",
+      "sealed": "Những gì bạn tạo ban đầu được niêm.",
+      "added": "Đã thêm: {name}"
+    },
+    "creatures": {
+      "line": "{name} ×{count}",
+      "open": "Sửa {name}"
+    },
+    "takeOut": "Đưa ra khỏi {place}",
+    "see": {
+      "title": "Những gì họ thấy",
+      "sealed": "[Player] đọc được khi [area] này được cho xem.",
+      "shown": "[Player] đọc được ngay khi bạn lưu.",
+      "save": "Lưu"
     }
   },
   "gmApp": {
@@ -1221,7 +1300,7 @@
       "history": "Lịch sử"
     },
     "tabs": {
-      "scene": "[Scene]",
+      "area": "[Area]",
       "track": "[Fight]",
       "prep": "Chuẩn bị",
       "codex": "[Codex]",
@@ -1973,20 +2052,26 @@
     "needSecretsScope": "Ghi chú GM cần quyền bí mật (secrets)",
     "giveTitle": "Hãy đặt tiêu đề cho mục này",
     "pickAudience": "Hãy chọn ai được xem",
-    "onlyQuestStatus": "Chỉ nhiệm vụ hoặc cảnh mới có trạng thái.",
+    "onlyQuestStatus": "Chỉ nhiệm vụ hoặc tình huống mới có trạng thái.",
     "wrongStatus": "Trạng thái đó không thuộc loại mục này.",
-    "sceneNeedsAdventure": "Một cảnh thuộc về một cuộc phiêu lưu.",
-    "adventureHasScenes": "Hãy chuyển hoặc xóa các cảnh của nó trước.",
-    "notAScene": "Mục đó không phải là một cảnh.",
-    "notLatestBegin": "Chỉ hoàn tác được lần bắt đầu cảnh gần nhất.",
-    "sceneNotActive": "Cảnh đó không còn là cảnh đang chơi.",
+    "sceneNeedsAdventure": "Một tình huống thuộc về một cuộc phiêu lưu.",
+    "adventureHasScenes": "Hãy chuyển hoặc xóa các tình huống của nó trước.",
+    "notAScene": "Mục đó không phải là một tình huống.",
+    "notLatestBegin": "Chỉ hoàn tác được lần bắt đầu tình huống gần nhất.",
+    "notAPlace": "Mục đó không phải là một địa điểm.",
+    "alreadyThere": "Cả nhóm đã ở đó rồi.",
+    "notLatestVisit": "Chỉ hoàn tác được lần đến nơi gần nhất.",
+    "notItsPlace": "Tình huống đó không diễn ra ở nơi này.",
+    "notLatestStep": "Hãy hoàn tác bước sau đó trước.",
+    "partyIsHere": "Cả nhóm đang ở địa điểm đó: hãy đi nơi khác trước.",
+    "sceneNotActive": "Tình huống đó không còn là tình huống đang chơi.",
     "parentOtherKind": "Một mục chỉ nằm trong mục cùng loại",
     "wouldLoop": "Như vậy một mục sẽ nằm trong chính nó",
     "tooDeep": "Các mục lồng nhau tối đa {limit} tầng",
-    "onlySceneTests": "Chỉ cảnh mới lên kế hoạch cho Test.",
+    "onlySceneTests": "Chỉ tình huống mới lên kế hoạch cho Test.",
     "handoutOnly": "Chỉ tài liệu phát tay mới có bố cục và dòng đầu.",
-    "sceneOnly": "Chỉ cảnh mới có các dòng chuẩn bị.",
-    "cantLinkThat": "Một cảnh liên kết NPC, địa điểm, phe phái, vật phẩm, tài liệu, tri thức và nhiệm vụ.",
+    "sceneOnly": "Chỉ tình huống hoặc địa điểm mới có các dòng chuẩn bị.",
+    "cantLinkThat": "Một tình huống hoặc địa điểm liên kết NPC, phe phái, vật phẩm, tài liệu, tri thức và nhiệm vụ; tình huống còn liên kết được địa điểm.",
     "noSuchEntryField": "Loại mục này không có trường {field}.",
     "badEntryField": "{field} không nhận giá trị đó: {detail}",
     "nothingToUndo": "Không có gì để hoàn tác",
@@ -2283,6 +2368,7 @@
       "failed": "Thất bại",
       "planned": "Dự kiến",
       "active": "Đang chơi",
+      "waiting": "Đang chờ",
       "skipped": "Bỏ qua"
     },
     "kind": {
@@ -2384,6 +2470,8 @@
     "adventureTitle": "Tên cuộc phiêu lưu",
     "newAdventure": "Phiêu lưu mới",
     "sceneTitle": "Tên [scene]",
+    "sceneAt": "Diễn ra ở đâu",
+    "follows": "Đi theo cả [party]",
     "newScene": "[Scene] mới",
     "sceneFromPack": "[Scene] từ gói",
     "create": "Tạo",
@@ -2410,7 +2498,7 @@
     "call": "Gọi",
     "unplan": "Bỏ dự kiến {id}",
     "lines": "Các dòng chuẩn bị",
-    "noLines": "[Scene] này chưa chuẩn bị gì.",
+    "noLines": "Chưa chuẩn bị gì.",
     "kind": {
       "reveals": "Cho cả [party] xem",
       "tests": "Test",
@@ -2433,7 +2521,7 @@
       "test": "Hỏng: bộ luật không có Test này",
       "actor": "Hỏng: một [character] trong danh sách không còn",
       "pool": "Hỏng: bộ luật không có quỹ này",
-      "scene": "Hỏng: [scene] đó không còn",
+      "scene": "Hỏng: [scene] hoặc [area] này không còn",
       "field": "Hỏng: trường đó không còn chọn được",
       "row": "Hỏng: dòng này không còn trong mục của nó",
       "option": "Hỏng: bộ luật không có tuỳ chọn xuất hiện đó"
@@ -2466,7 +2554,7 @@
       "poolFrom": "Từ gói: {type}",
       "amountHint": "Dương là thêm, âm là tiêu. Không bao giờ là 0.",
       "text": "Dùng để làm gì",
-      "scene": "[Scene]",
+      "scene": "Dẫn đến",
       "entry": "Mục",
       "pick": "Chọn…",
       "label": "Nhãn (tuỳ chọn)",
@@ -2486,7 +2574,11 @@
       "pickFrom": "Chọn từ",
       "pickField": "Danh sách nào",
       "pickRows": "Các dòng của {field}",
-      "noRows": "Mục đó chưa có dòng nào."
+      "noRows": "Mục đó chưa có dòng nào.",
+      "to": {
+        "location": "[Area]",
+        "scene": "[Scene]"
+      }
     },
     "saveLine": "Lưu dòng",
     "edit": "Sửa",
@@ -2501,7 +2593,8 @@
     "setStatus": {
       "planned": "Dự kiến",
       "active": "Chơi [scene] này",
-      "done": "Xong",
+      "waiting": "Để đó chờ",
+      "done": "Kết thúc",
       "skipped": "Bỏ qua"
     },
     "startFight": "Bắt đầu [fight]",
@@ -2518,6 +2611,7 @@
     "send": "Gửi",
     "sendLine": "Gửi {what}",
     "takeBack": "Hoàn tác bắt đầu {title}",
+    "takeBackFrom": "[Party] cũng rời {place} trở lại.",
     "takeBackRevealed": "Nó đã mở ra: {titles}",
     "sent": "Đã gửi: {what}",
     "asks": "Khi gửi sẽ hỏi thêm {inputs}.",
@@ -2536,18 +2630,17 @@
     "glance": {
       "label": "{title} trong một cái nhìn",
       "empty": "Chưa liên kết hay chuẩn bị gì.",
-      "holds": "[Scene] có gì",
+      "holds": "Có gì",
       "count": "{label} {count}",
       "tests": "Test",
       "fight": "Kẻ [foe]",
       "exits": "Lối ra",
-      "onEntry": "Hiện khi vào [scene]",
-      "nothingOnEntry": "Không có gì hiện khi vào [scene].",
+      "onEntry": "Hiện khi vào",
+      "nothingOnEntry": "Không có gì hiện khi vào.",
       "readyForTable": "Sẵn sàng cho bàn chơi",
       "toFix": "Còn {count} việc cần sửa",
       "fixField": "Điền {label}",
-      "fixExit": "Lối ra ''{label}'' chẳng dẫn đi đâu",
-      "run": "Chạy từ đây"
+      "fixExit": "Lối ra ''{label}'' chẳng dẫn đi đâu"
     },
     "page": {
       "previous": "[Scene] trước",
@@ -2560,14 +2653,24 @@
       "nothingWritten": "Chưa viết gì.",
       "edit": "Sửa {part}",
       "closeEdit": "Thôi sửa {part}",
-      "close": "Đóng"
+      "close": "Đóng",
+      "scenesHere": "Các [scene] diễn ra ở đây",
+      "waysOn": "Đường đi tiếp",
+      "waysOnHint": "Theo vị trí của [area] này. Chỉ cần viết lối ra cho đường tắt."
     },
     "newEntry": "{kind} mới: {title}",
     "newEntryShort": "+ {kind}",
     "newEntryGroup": "Tạo “{title}” thành mục mới",
-    "newNotLinked": "Đã tạo “{title}” nhưng chưa liên kết với [scene] này.",
     "linkNamed": "Liên kết mọi mục được nhắc ({count})",
-    "linkedNamed": "Đã liên kết {done} trên {total}."
+    "linkedNamed": "Đã liên kết {done} trên {total}.",
+    "places": {
+      "title": "[Area]",
+      "rest": "Các [area] khác",
+      "empty": "Chưa có [area] nào. Đặt tên trước, hoặc đặt tên ngay tại bàn khi [party] đến nơi.",
+      "here": "[Party] đang ở đây",
+      "name": "Tên [area] mới",
+      "new": "[Area] mới"
+    }
   },
   "safety": {
     "card": {
@@ -2672,6 +2775,7 @@
     "new": "Mới",
     "viewsLabel": "Các phần của sổ tay",
     "views": {
+      "here": "Nơi này",
       "inbox": "Hộp thư",
       "mission": "Cốt truyện",
       "archive": "Lưu trữ"
@@ -2693,7 +2797,9 @@
       "failed": "Thất bại"
     },
     "follows": "Đi theo {name}",
-    "followsAs": "{label} {name}"
+    "followsAs": "{label} {name}",
+    "youAreIn": "Bạn đang ở",
+    "youHaveBeen": "Những nơi đã qua"
   },
   "archivedBanner": {
     "title": "Chỉ đọc",
@@ -2706,6 +2812,7 @@
     "restSkipped": "Không được nghỉ vì đang ở trạng thái đó: {names}",
     "sessionDeleted": "Đã xóa [session] {number}; phần thưởng của [session] đó vẫn giữ",
     "sceneBegun": "Đã bắt đầu {title}: {revealed, plural, =0 {chưa tiết lộ gì} other {đã tiết lộ # mục}}",
+    "areaEntered": "Đã đến {title}: {revealed, plural, =0 {chưa tiết lộ gì} other {đã tiết lộ # mục}}",
     "revealSkipped": "Chưa tiết lộ: {line}",
     "rule": "{name}: {rule}",
     "conditionSkipped": "{name} miễn nhiễm với {condition}: bỏ qua",
@@ -2733,6 +2840,7 @@
     "denied": "Bị từ chối: {amount} {label} của {name}.",
     "deniedWhy": "Bị từ chối: {amount} {label} của {name}. {reason}",
     "barTitle": "Yêu cầu tiêu",
+    "show": "Xem {count, plural, other {# yêu cầu tiêu}}",
     "asks": "{name} xin tiêu {amount} {label}.",
     "change": "Đổi",
     "changeAria": "Đổi giá trị {item} của {name} cho phép thử này",

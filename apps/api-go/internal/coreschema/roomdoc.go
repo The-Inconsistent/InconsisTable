@@ -36,7 +36,9 @@ const (
 	roomMaxEntryFields     = 20
 	roomMaxSessions        = 500
 	roomMaxImages          = 200
-	roomMaxImageBase64     = 1_333_336
+	// MaxTrail is how many arrivals a room's trail holds.
+	MaxTrail           = 30
+	roomMaxImageBase64 = 1_333_336
 )
 
 func capped(s schema.Schema, limit int, what string) schema.Schema {
@@ -194,6 +196,7 @@ var (
 		schema.Opt("codex", schema.Array(roomEntry).Max(roomMaxCodex)),
 		schema.Opt("sessions", schema.Array(roomSession).Max(roomMaxSessions)),
 		schema.Opt("clocks", schema.Array(roomClock).Max(MaxClocks)),
+		schema.Opt("trail", schema.Array(id).Max(MaxTrail)),
 		schema.Opt("images", schema.Array(roomImage).Max(roomMaxImages)),
 	).Strict(), func(v any) []string {
 		d, _ := v.(map[string]any)

@@ -52,8 +52,12 @@
       "other": "mobs"
     },
     "scene": {
-      "one": "scene",
-      "other": "scenes"
+      "one": "moment",
+      "other": "moments"
+    },
+    "area": {
+      "one": "area",
+      "other": "areas"
     },
     "mission": {
       "one": "mission",
@@ -1143,12 +1147,20 @@
   },
   "scene": {
     "layers": {
-      "label": "[Scene] or [fight]",
-      "scene": "[Scene]",
+      "label": "[Area] or [fight]",
+      "area": "[Area]",
       "fight": "[Fight]"
     },
-    "label": "{adventure}, {kind} {number}",
-    "labelLoose": "{kind}",
+    "label": "{adventure}, {kind}",
+    "finished": "{title} is finished.",
+    "finishedBack": "Take back finishing it",
+    "begin": {
+      "begin": "Begin",
+      "name": "Begin {title}",
+      "at": "Begin at {place}",
+      "where": "Where to begin {title}",
+      "goesTo": "The [party] goes to {place}."
+    },
     "closed": "[gm] notes and closed fields",
     "gmNotes": "[gm] notes",
     "reveal": {
@@ -1163,39 +1175,36 @@
     },
     "inScene": {
       "title": "In this [scene]",
+      "titleArea": "Here now",
+      "stays": "Stays here",
+      "brings": "Here for this [scene]",
       "empty": "Nothing is linked to this [scene]. Link people, places and [handout*] in Prep.",
+      "emptyArea": "Nobody and nothing is here yet.",
       "open": "Open {name} in [Codex]",
       "fight": "Prepared [fight]",
-      "creatures": "{count, plural, =0 {No [creature*] prepared} one {# [creature] prepared} other {# [creature*] prepared}}"
+      "creatures": "{count, plural, =0 {No [creature*] prepared} one {# [creature] prepared} other {# [creature*] prepared}}",
+      "prepare": "Prepare",
+      "alsoIn": "Also in {places}",
+      "fromScene": "Also here, for {title}:"
     },
     "whereNext": {
       "title": "Where next",
-      "none": "This [scene] has no exits.",
-      "other": "Other [scene]…",
-      "otherTitle": "Other [scene*] in this adventure",
-      "noOthers": "No other [scene*]."
-    },
-    "strip": {
-      "label": "[Scene*] in this adventure",
-      "tab": "{number}. {title}",
-      "played": "Played",
-      "playing": "Playing now",
-      "previewing": "Previewing"
+      "none": "No way on is written here.",
+      "way": {
+        "next": "Next to here",
+        "inside": "Inside here",
+        "out": "Back out to"
+      }
     },
     "preview": {
       "title": "Preview of {title}",
       "note": "Nothing is sent until you begin.",
-      "begin": "Begin this [scene]",
       "back": "Back"
     },
     "none": {
       "title": "No [scene] is being played",
-      "intro": "Begin the next [scene] of an adventure, or start a [fight] without one.",
-      "begin": "Begin",
-      "beginName": "Begin {title}",
-      "next": "Next in {adventure}",
-      "running": "Running",
-      "empty": "No [scene] is waiting to begin. Add [scene*] to an adventure in Prep.",
+      "intro": "Begin any [scene], in any order, or start a [fight] without one. Go to an [area] to see what is there.",
+      "empty": "No [scene] can be begun. Go to an [area], or add [scene*] in Prep.",
       "fight": "Start a [fight] without a [scene]",
       "openPrep": "Open Prep"
     },
@@ -1204,6 +1213,76 @@
       "listedTo": "Listed to {names}",
       "everyone": "Everyone who sees it",
       "open": "Open {title} in [Codex]"
+    }
+  },
+  "area": {
+    "where": "Where the [party] is",
+    "here": "The [party] is here",
+    "nowhere": "The [party] is in no [area] yet.",
+    "been": "Been: {places}",
+    "goTo": "Go to…",
+    "takeBack": "Take back arriving at {place}",
+    "sealsAgain": "Seals again: {titles}",
+    "always": "Always here",
+    "moments": {
+      "title": "[Scene*]",
+      "playing": "Playing now",
+      "left": "Left waiting elsewhere",
+      "back": "Go back",
+      "backTo": "Go back to {title}",
+      "follows": "Follows the [party]: {count} can happen anywhere",
+      "others": "Not played yet: {count}"
+    },
+    "goToSheet": {
+      "title": "Go to",
+      "titleFrom": "Go to, from {place}",
+      "find": "Find any [area], or name a new one",
+      "around": {
+        "next": "Next to here",
+        "inside": "Inside here",
+        "out": "Out of here",
+        "elsewhere": "Elsewhere"
+      },
+      "been": "Been",
+      "new": "New [area]: {name}",
+      "empty": "No [area] is written yet. Name one to make it and go there.",
+      "youAreHere": "The [party] is already there.",
+      "choose": "Choose an [area] to see what waits there.",
+      "startWith": "Start with",
+      "justArrive": "Just arrive",
+      "startsEmpty": "It starts empty. Add who and what is there as the [player*] find it.",
+      "whereIsIt": "Where is it?",
+      "spot": {
+        "next": "Next to here, in {place}",
+        "inside": "Inside {place}",
+        "elsewhere": "Elsewhere in {place}",
+        "nowhere": "Nowhere yet"
+      },
+      "show": "Show it on the phones",
+      "go": "Go to {place}",
+      "makeAndGo": "Make it and go"
+    },
+    "add": {
+      "title": "Add to this [area]",
+      "find": "Find or name anyone or anything",
+      "findBlock": "Find a stat block",
+      "whichBlock": "Which stat block does {name} use?",
+      "noBlock": "No stat block by that name.",
+      "already": "Already here: {names}",
+      "make": "Nothing is called “{name}” yet. Make one:",
+      "sealed": "What you make starts sealed.",
+      "added": "Added: {name}"
+    },
+    "creatures": {
+      "line": "{name} ×{count}",
+      "open": "Change {name}"
+    },
+    "takeOut": "Take out of {place}",
+    "see": {
+      "title": "What they see",
+      "sealed": "The [player*] read it once this [area] is shown.",
+      "shown": "The [player*] read it as soon as you save it.",
+      "save": "Save"
     }
   },
   "gmApp": {
@@ -1221,7 +1300,7 @@
       "history": "History"
     },
     "tabs": {
-      "scene": "[Scene]",
+      "area": "[Area]",
       "track": "Track",
       "prep": "Prep",
       "codex": "[Codex]",
@@ -1973,20 +2052,26 @@
     "needSecretsScope": "GM notes need the secrets scope",
     "giveTitle": "Give the entry a title",
     "pickAudience": "Pick who sees it",
-    "onlyQuestStatus": "Only a quest or a scene has a status.",
+    "onlyQuestStatus": "Only a quest or a moment has a status.",
     "wrongStatus": "That status is not one this kind of entry has.",
-    "sceneNeedsAdventure": "A scene belongs to an adventure.",
-    "adventureHasScenes": "Move or delete its scenes first.",
-    "notAScene": "That entry is not a scene.",
-    "notLatestBegin": "Only the latest scene begun can be taken back.",
-    "sceneNotActive": "That scene is no longer the one being played.",
+    "sceneNeedsAdventure": "A moment belongs to an adventure.",
+    "adventureHasScenes": "Move or delete its moments first.",
+    "notAScene": "That entry is not a moment.",
+    "notLatestBegin": "Only the latest moment begun can be taken back.",
+    "notAPlace": "That entry is not a place.",
+    "alreadyThere": "The party is already there.",
+    "notLatestVisit": "Only the latest arrival can be taken back.",
+    "notItsPlace": "That moment does not happen there.",
+    "notLatestStep": "Take back what came after it first.",
+    "partyIsHere": "The party is at that place: go somewhere else first.",
+    "sceneNotActive": "That moment is no longer the one being played.",
     "parentOtherKind": "An entry sits under one of its own kind",
     "wouldLoop": "That would put an entry inside itself",
     "tooDeep": "Entries nest {limit} deep at most",
-    "onlySceneTests": "Only a scene plans Tests.",
+    "onlySceneTests": "Only a moment plans Tests.",
     "handoutOnly": "Only a handout has a layout and a header.",
-    "sceneOnly": "Only a scene holds prepared lines.",
-    "cantLinkThat": "A scene links NPCs, locations, factions, items, handouts, lore and quests.",
+    "sceneOnly": "Only a moment or a place holds prepared lines.",
+    "cantLinkThat": "A moment or a place links NPCs, factions, items, handouts, lore and quests; a moment also links places.",
     "noSuchEntryField": "This kind of entry has no field {field}.",
     "badEntryField": "{field} doesn't take that: {detail}",
     "nothingToUndo": "Nothing to undo",
@@ -2283,6 +2368,7 @@
       "failed": "Failed",
       "planned": "Planned",
       "active": "Being played",
+      "waiting": "Waiting",
       "skipped": "Skipped"
     },
     "kind": {
@@ -2384,6 +2470,8 @@
     "adventureTitle": "Adventure title",
     "newAdventure": "New adventure",
     "sceneTitle": "[Scene] title",
+    "sceneAt": "Where it happens",
+    "follows": "Follows the [party]",
     "newScene": "New [scene]",
     "sceneFromPack": "[Scene] from a pack",
     "create": "Create",
@@ -2410,7 +2498,7 @@
     "call": "Call",
     "unplan": "Stop planning {id}",
     "lines": "Prepared lines",
-    "noLines": "Nothing prepared for this [scene] yet.",
+    "noLines": "Nothing prepared yet.",
     "kind": {
       "reveals": "Shown to the [party]",
       "tests": "Tests",
@@ -2433,7 +2521,7 @@
       "test": "Broken: the ruleset has no such Test",
       "actor": "Broken: a listed [character] is gone",
       "pool": "Broken: the ruleset has no such pool",
-      "scene": "Broken: the [scene] is gone",
+      "scene": "Broken: the [scene] or [area] is gone",
       "field": "Broken: that field can no longer be picked",
       "row": "Broken: this row is gone from its entry",
       "option": "Broken: the ruleset has no such spawn option"
@@ -2466,7 +2554,7 @@
       "poolFrom": "From a pack: {type}",
       "amountHint": "Positive adds, negative spends. Never 0.",
       "text": "What it is for",
-      "scene": "[Scene]",
+      "scene": "Leads to",
       "entry": "Entry",
       "pick": "Pick…",
       "label": "Label (optional)",
@@ -2486,7 +2574,11 @@
       "pickFrom": "Pick from",
       "pickField": "Which list",
       "pickRows": "Rows of {field}",
-      "noRows": "That entry has no rows yet."
+      "noRows": "That entry has no rows yet.",
+      "to": {
+        "location": "[Area*]",
+        "scene": "[Scene*]"
+      }
     },
     "saveLine": "Save line",
     "edit": "Edit",
@@ -2501,7 +2593,8 @@
     "setStatus": {
       "planned": "Planned",
       "active": "Play this [scene]",
-      "done": "Done",
+      "waiting": "Leave it waiting",
+      "done": "Finished",
       "skipped": "Skip"
     },
     "startFight": "Start the [fight]",
@@ -2518,6 +2611,7 @@
     "send": "Send",
     "sendLine": "Send {what}",
     "takeBack": "Take back beginning {title}",
+    "takeBackFrom": "The [party] leaves {place} again too.",
     "takeBackRevealed": "Revealed by it: {titles}",
     "sent": "Sent: {what}",
     "asks": "Asks for {inputs} when sent.",
@@ -2546,8 +2640,7 @@
       "readyForTable": "Ready for the table",
       "toFix": "{count, plural, one {# thing to fix} other {# things to fix}}",
       "fixField": "Fill {label}",
-      "fixExit": "Exit ''{label}'' leads nowhere",
-      "run": "Run from here"
+      "fixExit": "Exit ''{label}'' leads nowhere"
     },
     "page": {
       "previous": "Previous [scene]",
@@ -2560,14 +2653,24 @@
       "nothingWritten": "Nothing written yet.",
       "edit": "Edit {part}",
       "closeEdit": "Stop editing {part}",
-      "close": "Close"
+      "close": "Close",
+      "scenesHere": "[Scene*] that happen here",
+      "waysOn": "Ways on",
+      "waysOnHint": "From where this [area] sits. Write an exit only for a shortcut."
     },
     "newEntry": "New {kind}: {title}",
     "newEntryShort": "+ {kind}",
     "newEntryGroup": "Make “{title}” a new entry",
-    "newNotLinked": "“{title}” was made but not linked to this [scene].",
     "linkNamed": "Link everything named ({count})",
-    "linkedNamed": "{done} of {total} linked."
+    "linkedNamed": "{done} of {total} linked.",
+    "places": {
+      "title": "[Area*]",
+      "rest": "Other [area*]",
+      "empty": "No [area] yet. Name one, or name it at the table when the [party] gets there.",
+      "here": "The [party] is here",
+      "name": "Name a new [area]",
+      "new": "New [area]"
+    }
   },
   "safety": {
     "card": {
@@ -2672,6 +2775,7 @@
     "new": "New",
     "viewsLabel": "Notebook views",
     "views": {
+      "here": "Here",
       "inbox": "Inbox",
       "mission": "Mission",
       "archive": "Archive"
@@ -2693,7 +2797,9 @@
       "failed": "Failed"
     },
     "follows": "Follows {name}",
-    "followsAs": "{label} {name}"
+    "followsAs": "{label} {name}",
+    "youAreIn": "Where you are",
+    "youHaveBeen": "Where you've been"
   },
   "archivedBanner": {
     "title": "Read only",
@@ -2706,6 +2812,7 @@
     "restSkipped": "Not rested in their state: {names}",
     "sessionDeleted": "[Session] {number} deleted; what it awarded stays",
     "sceneBegun": "{title} begun: {revealed, plural, =0 {nothing revealed} one {# entry revealed} other {# entries revealed}}",
+    "areaEntered": "At {title}: {revealed, plural, =0 {nothing revealed} one {# entry revealed} other {# entries revealed}}",
     "revealSkipped": "Not revealed: {line}",
     "rule": "{name}: {rule}",
     "conditionSkipped": "{name} is immune to {condition}: left out",
@@ -2733,6 +2840,7 @@
     "denied": "Denied: {amount} {label} for {name}.",
     "deniedWhy": "Denied: {amount} {label} for {name}. {reason}",
     "barTitle": "Spend requests",
+    "show": "See {count, plural, one {# spend request} other {# spend requests}}",
     "asks": "{name} asks to spend {amount} {label}.",
     "change": "Change",
     "changeAria": "Change what {name}'s {item} reads for this Test",

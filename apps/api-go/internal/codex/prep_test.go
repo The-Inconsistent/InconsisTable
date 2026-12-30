@@ -76,14 +76,18 @@ func TestScenePrep(t *testing.T) {
 			t.Fatalf("null clears it, got %v", stored)
 		}
 
-		// Only a scene holds prepared lines, new or saved.
+		// A place holds them too (house decision #248); no other kind does, new or saved.
+		place := run(t, tx, room, Save, parsed(t, save("location", "P", cs.Action{"prep": prep})))
+		if got := dbtest.Scalar[string](t, tx, `SELECT prep->'exits'->0->>'label' FROM codex_entry WHERE id = $1`, place); got != "Away" {
+			t.Fatalf("a place keeps its lines, got %q", got)
+		}
 		npc := run(t, tx, room, Save, save("npc", "N", nil))
 		refuses(t, tx, room, Save, save("npc", "M", cs.Action{"prep": nil}), "sceneOnly")
 		refuses(t, tx, room, Save, parsed(t, cs.Action{"type": "codex.save", "kind": "scene", "id": npc, "prep": map[string]any{}}), "sceneOnly")
 	})
 }
 
-// A scene's status: its own four values, a quest's three, none elsewhere; one scene of a room is active at a time.
+// A scene's status: its own values, a quest's three, none elsewhere; one scene of a room is active at a time.
 func TestSceneStatus(t *testing.T) {
 	db := dbtest.Open(t)
 	dbtest.Tx(t, db, func(tx pgx.Tx) {
@@ -104,10 +108,10 @@ func TestSceneStatus(t *testing.T) {
 		refuses(t, tx, room, Save, cs.Action{"type": "codex.save", "kind": "quest", "id": q, "status": "active"}, "wrongStatus")
 		refuses(t, tx, room, Save, save("lore", "L", cs.Action{"status": "planned"}), "onlyQuestStatus")
 
-		// Making B active leaves A, the one being played, done; saving B active again changes nothing.
+		// Making B active leaves A, the one being played, waiting; saving B active again changes nothing.
 		run(t, tx, room, Save, cs.Action{"type": "codex.save", "kind": "scene", "id": a, "status": "active"})
 		run(t, tx, room, Save, cs.Action{"type": "codex.save", "kind": "scene", "id": b, "status": "active"})
-		if got := []string{status(a), status(b)}; got[0] != "done" || got[1] != "active" {
+		if got := []string{status(a), status(b)}; got[0] != "waiting" || got[1] != "active" {
 			t.Fatalf("one active scene, got %v", got)
 		}
 		run(t, tx, room, Save, cs.Action{"type": "codex.save", "kind": "scene", "id": b, "status": "active"})
@@ -118,8 +122,8 @@ func TestSceneStatus(t *testing.T) {
 		other := dbtest.NewRoom(t, tx)
 		elsewhere := run(t, tx, other, Save, save("scene", "E", cs.Action{"status": "active"}))
 		c := run(t, tx, room, Save, save("scene", "C", cs.Action{"status": "active"}))
-		if got := []string{status(b), status(c), status(elsewhere)}; got[0] != "done" || got[1] != "active" || got[2] != "active" {
-			t.Fatalf("a new active scene leaves only this room's done, got %v", got)
+		if got := []string{status(b), status(c), status(elsewhere)}; got[0] != "waiting" || got[1] != "active" || got[2] != "active" {
+			t.Fatalf("a new active scene leaves only this room's waiting, got %v", got)
 		}
 		// The database holds the rule for any other path.
 		if _, err := tx.Exec(context.Background(), `SAVEPOINT s`); err != nil {

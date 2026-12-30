@@ -34,9 +34,23 @@ func entryKind(ctx context.Context, tx core.Conn, campaignID, id string) (string
 	return kind, err
 }
 
-// Save is codex.save, a patch: only the fields sent are written. GM notes need the secrets scope too, so a co-GM who
-// was never shown them can't blank or overwrite them (docs/design.md §3.6).
+// Save is codex.save. With `linkFrom` the scene or place named links the entry in the same step, so a refused link leaves
+// no entry behind (house decision #249).
 func Save(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
+	saved, err := saveEntry(ctx, tx, c, a)
+	from, linked := a["linkFrom"].(string)
+	if err != nil || !linked {
+		return saved, err
+	}
+	if _, err := Link(ctx, tx, c, cs.Action{"type": "codex.link", "id": from, "targetId": saved.ID}); err != nil {
+		return cs.Result{}, err
+	}
+	return saved, nil
+}
+
+// saveEntry is a patch: only the fields sent are written. GM notes need the secrets scope too, so a co-GM who
+// was never shown them can't blank or overwrite them (docs/design.md §3.6).
+func saveEntry(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
 	cid := c.CampaignID
 	if _, sent := a["gmNotes"]; sent && !cs.CanInCampaign(c, "codex:read_secret", "") {
 		return cs.Result{}, cs.Fail("needSecretsScope")
@@ -102,7 +116,7 @@ func Save(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, 
 	// The prepared lines replace the stored ones whole; null clears them (house decision #73).
 	prep, prepSent := a["prep"]
 	var prepJSON *string
-	if prepSent && kind != "scene" {
+	if prepSent && !slices.Contains(holders, kind) {
 		return cs.Result{}, cs.Fail("sceneOnly")
 	}
 	if prepSent && prep != nil {
@@ -126,10 +140,10 @@ func Save(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, 
 	if fields != nil {
 		setFields, clearFields = string(fields.set), fields.clear
 	}
-	// One scene of a room is active at a time: making one active leaves the one being played done, as taking an exit
-	// does at a table (house decision #73).
+	// One scene of a room is active at a time: making one active leaves the one being played waiting, as beginning one
+	// does (house decision #250).
 	if kind == "scene" && status != nil && *status == "active" {
-		if _, err := tx.Exec(ctx, `UPDATE codex_entry SET status = 'done'
+		if _, err := tx.Exec(ctx, `UPDATE codex_entry SET status = 'waiting'
 			WHERE campaign_id = $1 AND kind = 'scene' AND status = 'active' AND id::text IS DISTINCT FROM $2`, cid, a["id"]); err != nil {
 			return cs.Result{}, err
 		}
@@ -203,7 +217,11 @@ func SetField(ctx context.Context, tx core.Conn, c cs.Ctx, entryID, field string
 	return eventlog.Written{Target: engine.DeltaTarget{Codex: entryID, Field: field}, Kind: "set", Before: before, After: value}, nil
 }
 
-// linkable are the kinds a scene may link (docs/p2-plan.md, group A).
+// holders are the kinds that hold prepared lines and links: a scene, and a place played as an area (house decision #248).
+var holders = []string{"scene", "location"}
+
+// linkable are the kinds a scene may link (docs/p2-plan.md, group A). A place links the same but a place: what is inside
+// it is its tree's to say.
 var linkable = []string{"npc", "location", "faction", "item", "handout", "lore", "quest"}
 
 // Link is codex.link; linking twice is one link. Unlink removes it, and is fine when there is none.
@@ -216,7 +234,7 @@ func Link(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, 
 	if err != nil {
 		return cs.Result{}, err
 	}
-	if kind != "scene" || !slices.Contains(linkable, target) {
+	if !slices.Contains(holders, kind) || !slices.Contains(linkable, target) || (kind == "location" && target == "location") {
 		return cs.Result{}, cs.Fail("cantLinkThat")
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO codex_link (entry_id, target_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
@@ -407,6 +425,14 @@ func Delete(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result
 	if err != nil {
 		return cs.Result{}, err
 	}
+	// The party is never left at a place that is gone (house decision #248).
+	now, err := loadArrival(ctx, tx, cid)
+	if err != nil {
+		return cs.Result{}, err
+	}
+	if now != nil && now.LocationID == id {
+		return cs.Result{}, cs.Fail("partyIsHere")
+	}
 	rows, err := tx.Query(ctx, `SELECT id::text FROM codex_entry WHERE parent_id = $1 AND kind = 'scene'`, id)
 	if err != nil {
 		return cs.Result{}, err
@@ -447,6 +473,11 @@ func Delete(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result
 	}
 	if err := dropUnused(ctx, tx, cid, picture); err != nil {
 		return cs.Result{}, err
+	}
+	if kind == "location" {
+		if err := joinArrivals(ctx, tx, cid); err != nil {
+			return cs.Result{}, err
+		}
 	}
 	if parent != nil {
 		if err := renumber(ctx, tx, cid, kind, parent, nil, 0); err != nil {

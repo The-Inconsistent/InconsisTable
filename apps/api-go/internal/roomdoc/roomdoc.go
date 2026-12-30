@@ -250,6 +250,15 @@ func references(d doc) error {
 			}
 		}
 	}
+	places := map[string]bool{}
+	for _, e := range d.list("codex") {
+		places[e["id"].(string)] = e["kind"] == "location"
+	}
+	for i, p := range strs(d["trail"]) {
+		if !places[p] {
+			return problem("roomNoSuchEntry", nil, "trail", i)
+		}
+	}
 	sessions := len(d.list("sessions"))
 	for i, a := range d.list("actors") {
 		for j, x := range doc(a).list("xpAwards") {
@@ -421,7 +430,7 @@ func apply(ctx context.Context, tx pgx.Tx, owner campaign.Owner, d doc, v versio
 	// Pools come after the actors: a pool's limits may count the party, and before any character exists such a pool
 	// holds only its minimum.
 	for _, step := range []func() error{im.sessions, im.settings, func() error { return im.pin(v) }, im.campaignValues,
-		im.pictures, im.actorRows, im.homebrewValue, im.pools, im.codexRows, im.codexWhole, im.items, im.sessionMentions, im.clocks} {
+		im.pictures, im.actorRows, im.homebrewValue, im.pools, im.codexRows, im.codexWhole, im.trail, im.items, im.sessionMentions, im.clocks} {
 		if err := step(); err != nil {
 			return "", err
 		}
@@ -1284,6 +1293,19 @@ func (im *importer) readers(i int, e map[string]any, id string) error {
 		_, err := im.tx.Exec(im.ctx, `UPDATE codex_entry SET revealed_at = $2::timestamptz WHERE id = $1 AND visibility <> 'gm'`,
 			id, at)
 		return err
+	}
+	return nil
+}
+
+// trail is where the party has been (house decision #248), written as rows: arriving again would send the places'
+// prepared reveals, and the document already says who reads each entry. Nothing of it can be taken back to sealed. A
+// place written twice in a row is one arrival, as area.enter has it.
+func (im *importer) trail() error {
+	for _, place := range slices.Compact(strs(im.d["trail"])) {
+		if _, err := im.tx.Exec(im.ctx, `INSERT INTO area_visit (campaign_id, location_id) VALUES ($1, $2)`, im.gm.CampaignID,
+			im.entries[place]); err != nil {
+			return err
+		}
 	}
 	return nil
 }

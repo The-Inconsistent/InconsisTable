@@ -24,7 +24,22 @@ _Avoid_: Campaign, room
 **Encounter**:
 A stretch of play with a turn order inside a campaign: a fight in an RPG, the whole play of a board game; it may stay
 open across sessions and continue at the next one.
-_Avoid_: Combat, battle, scene
+_Avoid_: Combat, battle, moment
+
+**Area**:
+A place the party can be at: a codex location, played as it stands, with who and what is always there and the lines
+prepared for it. The party is at one area at a time, whether it was prepared or not. A World may rename it.
+_Avoid_: Map, room, moment (a moment is something that happens, and may link the areas it happens in)
+
+**Moment**:
+Something prepared that can happen: optional, played in any order, in one of the areas it links, or wherever the party is
+when it links none. One is played at a time; one left half played waits. The code, and a codex entry's kind, say `scene`.
+A World may rename it.
+_Avoid_: Chapter, step; scene, outside the code
+
+**Trail**:
+The areas the party has been to, the last being where it is. A seat sees only the ones shown to it.
+_Avoid_: History, path (that is where an entry sits in its tree)
 
 **Phase**:
 One step of a round that the ruleset names, played in turn or by everyone at once; a round runs its phases in order.

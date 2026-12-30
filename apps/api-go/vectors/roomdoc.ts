@@ -76,6 +76,8 @@ const cases: [string, unknown][] = [
   ["too many actors", { ...base, actors: times(ROOM_LIMITS.actors + 1, actor) }],
   ["too many entries", { ...base, codex: times(ROOM_LIMITS.codex + 1, entry) }],
   ["too many sessions", { ...base, sessions: times(ROOM_LIMITS.sessions + 1, () => ({})) }],
+  ["too long a trail", { ...base, codex: [entry(1)], trail: times(ROOM_LIMITS.trail + 1, () => uuid(1)) }],
+  ["a trail of no ids", { ...base, trail: ["mill"] }],
   ["too many clocks", { ...base, clocks: times(ROOM_LIMITS.clocks + 1, (i) => ({ name: `c${i}` })) }],
   ["too many pictures", { ...base, images: times(ROOM_LIMITS.images + 1, image) }],
   [

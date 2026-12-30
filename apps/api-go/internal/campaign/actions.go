@@ -130,6 +130,10 @@ func SessionStart(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.
 		cid); err != nil {
 		return cs.Result{}, err
 	}
+	// So is a spend request left waiting by a session abandoned before abandoning cancelled them (house decision #85).
+	if err := request.CancelPending(ctx, tx, cid); err != nil {
+		return cs.Result{}, err
+	}
 	if _, _, _, err := ruleset.RestActors(ctx, tx, c, "sessionStart", ""); err != nil {
 		return cs.Result{}, err
 	}
@@ -172,7 +176,8 @@ func SessionEnd(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Re
 }
 
 // SessionAbandon is session.abandon: the running session ends with no award step and no resets, for one never played
-// or left open (house decision #85, Auspex campaign.actions.ts session.abandon). Logged in the session it ends.
+// or left open (house decision #85, Auspex campaign.actions.ts session.abandon). Its waiting requests are cancelled, as
+// at any session's end. Logged in the session it ends.
 func SessionAbandon(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
 	id, err := eventlog.RunningSessionID(ctx, tx, c.CampaignID)
 	if err != nil {
@@ -187,7 +192,10 @@ func SessionAbandon(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (c
 	if _, err = tx.Exec(ctx, `UPDATE session SET ended_at = now(), recap = $2, abandoned = true WHERE id = $1`, *id, a.Str("recap")); err != nil {
 		return cs.Result{}, err
 	}
-	return cs.Done(""), whisper.Clear(ctx, tx, c.CampaignID)
+	if err := whisper.Clear(ctx, tx, c.CampaignID); err != nil {
+		return cs.Result{}, err
+	}
+	return cs.Done(""), request.CancelPending(ctx, tx, c.CampaignID)
 }
 
 // SessionDelete is session.delete: only the room's latest session, so the numbering stays unbroken, and only once it

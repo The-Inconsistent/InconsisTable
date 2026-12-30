@@ -1,6 +1,7 @@
 package table
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -153,6 +154,197 @@ func TestAHitIsOneActionAndUndoTakesItBackWhole(t *testing.T) {
 		if n := dbtest.Scalar[int](t, tx, `SELECT count(*) FROM actor_field WHERE actor_id = $1 AND field_id = 'gone'`, pip); n != 0 {
 			t.Fatalf("undo left gone set")
 		}
+	})
+}
+
+// Issue #418: the tap names no total, so two sent from the same screen are two injuries, each its own step for Undo.
+func TestTwoInjuryTapsAreTwoInjuries(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		p := newHarmPlay(t, tx)
+		gm := p.room.GM()
+		hal := p.hero("Hal", 0, 0)
+		tap := harmOp("injure", map[string]any{"actorId": hal})
+		want := func(scars int) {
+			t.Helper()
+			if got := p.intField(hal, "scars"); got == nil || *got != scars {
+				t.Fatalf("want %d scars, got %v", scars, got)
+			}
+		}
+		p.send(gm, tap)
+		p.send(gm, tap)
+		want(2)
+		p.send(gm, undo)
+		want(1)
+		if p.res(hal, "wounds") != 0 || p.res(hal, "strain") != 0 || p.holds(hal, "down") {
+			t.Fatal("an injury moved something else")
+		}
+	})
+}
+
+// asked is what a seat is answered: "ok", or the refusal's code.
+func (p *play) asked(c cs.Ctx, action map[string]any) string {
+	p.t.Helper()
+	_, err := p.try(c, action)
+	if err == nil {
+		return "ok"
+	}
+	refusal, ok := err.(*cs.Error)
+	if !ok {
+		p.t.Fatal(err)
+	}
+	return refusal.Code
+}
+
+func (p *play) cogm(scopes ...string) cs.Ctx {
+	c := p.room.Seat(p.t, p.tx, dbtest.User(p.t, p.tx, "Co "+strings.Join(scopes, " ")))
+	c.Seat.Role, c.Seat.Scopes = "cogm", scopes
+	return c
+}
+
+func (p *play) boolField(id, field string) bool {
+	return dbtest.Scalar[bool](p.t, p.tx,
+		`SELECT coalesce((SELECT int_value FROM actor_field WHERE actor_id = $1 AND field_id = $2), 0) = 1`, id, field)
+}
+
+// foe is a hero-typed creature, so it counts injuries and can be destroyed as a character can.
+func (p *play) foe(name string) string {
+	id := p.room.Actor(p.t, p.tx, "creature", name, "hero")
+	dbtest.Exec(p.t, p.tx, `INSERT INTO actor_field (actor_id, field_id, ordinal, int_value) VALUES ($1, 'grit', 0, 2)`, id)
+	p.counters(id, map[string]int{"wounds": 0, "strain": 0})
+	return id
+}
+
+// The two buttons of the hit pad, each beside the field write it stands for.
+func padTaps(id string) map[string][2]map[string]any {
+	set := func(field string, value any) map[string]any {
+		return map[string]any{"type": "field.set", "actorId": id, "field": field, "value": value}
+	}
+	in := map[string]any{"actorId": id}
+	return map[string][2]map[string]any{
+		"injure":  {set("scars", 1.0), harmOp("injure", in)},
+		"restore": {set("gone", false), harmOp("restore", in)},
+	}
+}
+
+// Issue #481: whoever runs the fight may add an injury and take back a destroying hit. Every other seat may do with
+// them what it may do with the field write (issue #418), no more, and is refused in the same words.
+func TestInjureAndRestoreAskAFieldWriteOrTheFight(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		p := newHarmPlay(t, tx)
+		hal, foe := p.hero("Hal", 0, 0), p.foe("Foe")
+		// A sheet the rules cannot read yet: no grit, which the wound limit needs. Neither op reads any of it.
+		blank := p.room.Actor(t, tx, "pc", "Blank", "hero")
+		p.counters(blank, map[string]int{"wounds": 0, "strain": 0})
+		p.refused(p.room.GM(), hit(blank, 1, 0), "incomplete")
+		screen := p.room.GM()
+		screen.UserID, screen.Seat = nil, cs.Seat{Kind: cs.SeatToken, Role: "screen", CharacterIDs: []string{}}
+		const runner = "combat co-GM"
+		seats := map[string]cs.Ctx{
+			"gm": p.room.GM(), "holder": p.room.Seat(t, tx, dbtest.User(t, tx, "Ana"), hal, blank),
+			"other player": p.room.Seat(t, tx, dbtest.User(t, tx, "Ben")), "screen": screen,
+			runner: p.cogm("combat"), "party co-GM": p.cogm("party"), "combat and party co-GM": p.cogm("combat", "party"),
+			"codex and session co-GM": p.cogm("codex", "session"), "co-GM without a scope": p.cogm(),
+		}
+		seen := map[string]int{}
+		compare := func(hasGM bool) {
+			for who, c := range seats {
+				for name, id := range map[string]string{"Hal": hal, "Foe": foe, "Blank": blank} {
+					for op, tap := range padTaps(id) {
+						set, got := p.asked(c, tap[0]), p.asked(c, tap[1])
+						want := set
+						if hasGM && who == runner {
+							if set != "notYourCharacter" {
+								t.Errorf("%s on %s: field.set answers %s", who, name, set)
+							}
+							want = "ok"
+						}
+						if got != want {
+							t.Errorf("GM %v, %s on %s: %s answers %s, want %s", hasGM, who, name, op, got, want)
+						}
+						seen[got]++
+					}
+				}
+			}
+		}
+		compare(true)
+		if seen["ok"] == 0 || seen["gmOnly"] == 0 || seen["notYourCharacter"] == 0 || seen["screenReadOnly"] == 0 {
+			t.Fatalf("the seats prove nothing: %v", seen)
+		}
+		// Without a GM every player runs the fight, and a co-GM's seat left open acts as a player: none gains a tap.
+		dbtest.Exec(t, tx, `UPDATE campaign SET table_mode = 'gmless' WHERE id = $1`, p.room.ID)
+		compare(false)
+	})
+}
+
+// The taps of a co-GM who runs only the fight: what they write, that Undo takes one back, and that no other field opens.
+func TestACombatCoGMInjuresAndRestoresAndWritesNothingElse(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		p := newHarmPlay(t, tx)
+		co := p.cogm("combat")
+		for name, id := range map[string]string{"Hal": p.hero("Hal", 3, 1), "Foe": p.foe("Foe")} {
+			wounds, strain := p.res(id, "wounds"), p.res(id, "strain")
+			p.send(co, harmOp("injure", map[string]any{"actorId": id}))
+			p.send(co, harmOp("injure", map[string]any{"actorId": id}))
+			if got := p.intField(id, "scars"); got == nil || *got != 2 {
+				t.Fatalf("%s: want 2 scars, got %v", name, got)
+			}
+			p.send(co, hit(id, 11, 0))
+			if !p.boolField(id, "gone") {
+				t.Fatalf("%s is not destroyed", name)
+			}
+			p.send(co, harmOp("restore", map[string]any{"actorId": id}))
+			if p.boolField(id, "gone") {
+				t.Fatalf("%s is still destroyed", name)
+			}
+			p.send(co, undo)
+			if !p.boolField(id, "gone") {
+				t.Fatalf("%s: Undo did not take the restore back", name)
+			}
+			p.send(co, harmOp("restore", map[string]any{"actorId": id}))
+			if got := p.intField(id, "scars"); *got != 2 || p.res(id, "wounds") != wounds || p.res(id, "strain") != strain {
+				t.Fatalf("%s: restoring moved something else", name)
+			}
+			for field, value := range map[string]any{"grit": 5.0, "scars": 0.0, "gone": true} {
+				p.refused(co, map[string]any{"type": "field.set", "actorId": id, "field": field, "value": value}, "notYourCharacter")
+			}
+		}
+		// A type whose profile destroys nothing has nothing to restore.
+		swarm := p.room.Actor(t, tx, "creature", "Rats", "swarm")
+		p.refused(co, harmOp("restore", map[string]any{"actorId": swarm}), "wrongState")
+	})
+}
+
+// House decision #31 after the permission: a character's `gm` fields stay with the party scope. The answer never tells
+// the seat what the hidden field holds: not its label, not that it is at its max, not whether the actor is destroyed.
+func TestTheHitPadKeepsACharactersHiddenFields(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		p := newHarmPlay(t, tx)
+		p.room.Pin(t, tx, strings.NewReplacer(
+			`"id": "go-harm"`, `"id": "go-harm-hidden"`,
+			`"label": "Scars", "min": 0, "visibility": "party"`, `"label": "Scars", "min": 0, "max": 1, "visibility": "gm"`,
+			`"label": "Gone", "visibility": "party"`, `"label": "Gone", "visibility": "gm"`,
+		).Replace(harmFixture))
+		hal, foe := p.hero("Hal", 0, 0), p.foe("Foe")
+		co, holder := p.cogm("combat"), p.room.Seat(t, tx, dbtest.User(t, tx, "Ana"), hal)
+		for _, op := range []string{"injure", "restore"} {
+			p.send(co, harmOp(op, map[string]any{"actorId": foe}))
+		}
+		check := func(when string) {
+			t.Helper()
+			for op, tap := range padTaps(hal) {
+				if got := p.asked(co, tap[1]); got != "notYourCharacter" {
+					t.Errorf("%s: %s answers the combat co-GM %s", when, op, got)
+				}
+				if got := p.asked(holder, tap[1]); got != "gmOnly" {
+					t.Errorf("%s: %s answers the holder %s", when, op, got)
+				}
+			}
+		}
+		check("unhurt")
+		p.send(p.room.GM(), harmOp("injure", map[string]any{"actorId": hal}))
+		p.send(p.room.GM(), hit(hal, 11, 0))
+		check("at the max and destroyed")
+		p.refused(p.room.GM(), harmOp("injure", map[string]any{"actorId": hal}), "fieldInvalid")
 	})
 }
 

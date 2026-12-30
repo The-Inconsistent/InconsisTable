@@ -473,7 +473,7 @@ export const CodexText = z.string().max(20_000);
 export const QuestStatus = z.enum(["open", "done", "failed"]);
 export type QuestStatus = z.infer<typeof QuestStatus>;
 // Every status `codex.save` takes: a quest's, or a scene's (house decision #73). The api checks it fits the kind.
-export const EntryStatus = z.enum(["open", "done", "failed", "planned", "active", "skipped"]);
+export const EntryStatus = z.enum(["open", "done", "failed", "planned", "active", "waiting", "skipped"]);
 
 export const MAX_PLANNED_TESTS = 10;
 
@@ -509,7 +509,9 @@ export const CodexEntry = z.object({
   // seat that can't read the parent, to whom the entry is a root.
   parentId: z.string().nullable(),
   position: z.number().int(), // order among siblings (same kind, same parent)
-  links: z.array(z.string()), // entries a scene points at, only those the seat can also see
+  // Entries a scene or a place points at, only those the seat can also see; a place's reach the codex and secrets sides
+  // only (house decision #248).
+  links: z.array(z.string()),
   // ponytail: a scene's test lines (`prep.tests`) supersede these ids; fold each into a test line with no inputs in a
   // migration once the import no longer writes them, then drop the column and the field.
   plannedTests: z.array(z.string()), // a scene's planned ruleset Test ids; GM side only
@@ -526,7 +528,7 @@ export const CodexEntry = z.object({
   ),
   layout: HandoutLayout.nullable(), // a handout's; null on every other kind. Seen by whoever sees the entry
   header: HandoutHeader.nullable(), // a handout's line above its body, "" for none; null on every other kind
-  prep: ScenePrep.nullable(), // a scene's prepared lines; the codex and secrets sides only (house decision #73)
+  prep: ScenePrep.nullable(), // a scene's or a place's lines; the codex and secrets sides only (house decisions #73, #248)
   source: EntrySource.nullable(), // the pack entry it was made from; the codex and secrets sides only (house decision #97)
   // The character it follows, given by the GM (house decision #229); null when nobody. An entry that follows someone
   // reaches every seat, revealed or not, cut as a revealed one is.
@@ -546,14 +548,29 @@ export const SessionRecap = z.object({
 });
 export type SessionRecap = z.infer<typeof SessionRecap>;
 
-// The room's latest scene begin while its scene is still active: what scene.undoBegin takes back. The codex and secrets
-// sides only; every other seat gets null (house decision #105).
-export const LatestBegin = z.object({ id: z.string(), sceneId: z.string(), revealed: z.array(z.string()) });
+// The latest begin of the scene being played, while the party has gone nowhere since: what scene.undoBegin
+// takes back. `locationId` is the place it took the party to, null when it was there. The codex and
+// secrets sides only; every other seat gets null (house decisions #105, #250).
+export const LatestBegin = z.object({
+  id: z.string(),
+  sceneId: z.string(),
+  locationId: z.string().nullable(),
+  revealed: z.array(z.string()),
+});
 export type LatestBegin = z.infer<typeof LatestBegin>;
+
+// The party's latest arrival at a place: what area.undoEnter takes back, null while `latestBegin` is what is taken
+// back. The codex and secrets sides only; every other seat gets null (house decision #248).
+export const Arrival = z.object({ id: z.string(), locationId: z.string(), revealed: z.array(z.string()) });
+export type Arrival = z.infer<typeof Arrival>;
 
 export const Codex = z.object({
   entries: z.array(CodexEntry),
   recaps: z.array(SessionRecap),
   latestBegin: LatestBegin.nullable(),
+  arrival: Arrival.nullable(),
+  // The places the party has been, oldest first, at most 30; the last is where it is. A seat without the codex or
+  // secrets side gets only the places it can read, so a move to a sealed one is not told (house decision #248).
+  trail: z.array(z.string()),
 });
 export type Codex = z.infer<typeof Codex>;

@@ -7,17 +7,20 @@ import type { Ruleset } from "@inconsistable/rules-engine";
 
 import { SceneEditor, type SceneSection } from "@/components/gm/prep/components/scene-editor/scene-editor";
 import { EntryFields } from "@/components/ui/entry-fields/entry-fields";
+import { EntryPath } from "@/components/ui/entry-path/entry-path";
 import { MentionText } from "@/components/ui/mention-text/mention-text";
 import { useSummaryWords } from "@/hooks/use-summary-words/use-summary-words";
+import { scenesAt, waysOn } from "@/lib/area/area";
 import { declaredFields, shownFields } from "@/lib/entry-fields/entry-fields";
-import { groupLinks } from "@/lib/prep/prep";
 import type { RulesEntry } from "@/lib/library/library";
+import { groupLinks } from "@/lib/prep/prep";
 import { lineSummary, PREP_ORDER, type LineNames, type PrepWorld } from "@/lib/scene-prep/scene-prep";
 import { testWords } from "@/lib/test-inputs/test-inputs";
 
 type ScenePageProps = {
+  /** The scene, or the place (house decision #248), the page is of. */
   scene: CodexEntry;
-  /** The scenes beside it: the adventure's, in play order. */
+  /** The scenes beside it: the adventure's, in play order; none for a place. */
   siblings: readonly CodexEntry[];
   entries: readonly CodexEntry[];
   ruleset: Ruleset | null;
@@ -30,7 +33,7 @@ type ScenePageProps = {
   act: (a: ActionInput) => Promise<ActionResult>;
   onCall: (testId: string) => void;
   onOpenCodex: (entryId: string) => void;
-  /** Flips to another scene of the adventure. */
+  /** Flips to another scene of the adventure, or to a scene or place this one names. */
   onFlip: (sceneId: string) => void;
   /** The scene at a glance, on top of the side column. */
   glance: ReactNode;
@@ -40,7 +43,9 @@ type ScenePageProps = {
 
 // A scene as a page (house decision #107): its parts drawn to read, a pencil on each that opens only that part's editor,
 // flip to the scene before or after it, and DONE or SKIP; what is read and prepared on the left, the glance, the links
-// and the planned Tests beside it from 1024px. The editor does the saving; nothing here writes by itself.
+// and the planned Tests beside it from 1024px. A place has no scenes beside it, no status and no planned Tests; it lists
+// the scenes that happen there and the ways on its spot in the tree gives. The editor does the saving; nothing here writes
+// by itself.
 export function ScenePage({
   scene,
   siblings,
@@ -62,6 +67,7 @@ export function ScenePage({
   const t = useTranslations("prep.page");
   const tPrep = useTranslations("prep");
   const tCodex = useTranslations("codex");
+  const tWay = useTranslations("area.goToSheet.around");
   const words = useSummaryWords();
   const [editing, setEditing] = useState<SceneSection | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -70,6 +76,9 @@ export function ScenePage({
   const after = siblings[at + 1];
   const groups = groupLinks({ entry: scene, entries });
   const prep = scene.prep;
+  const isPlace = scene.kind === "location";
+  const scenes = isPlace ? scenesAt({ placeId: scene.id, entries }) : [];
+  const ways = isPlace ? waysOn({ entries, here: scene, exits: prep?.exits ?? [] }) : [];
   const hasLines = prep !== null && PREP_ORDER.some((k) => prep[k].length > 0);
 
   // DONE and SKIP set the status as the status buttons do; the scene stays where it is on the board.
@@ -126,47 +135,60 @@ export function ScenePage({
   return (
     <div className="stack scene-page">
       <section className="card" aria-label={scene.title}>
-        <div className="row between" style={{ flexWrap: "wrap" }}>
-          <button className="btn sm" disabled={!before} onClick={() => before && onFlip(before.id)}>
-            {t("previous")}
-          </button>
-          <span className="small dim">{t("position", { number: at + 1, total: siblings.length })}</span>
-          <button className="btn sm" disabled={!after} onClick={() => after && onFlip(after.id)}>
-            {t("next")}
-          </button>
-        </div>
-        <nav className="scene-strip" aria-label={t("strip")}>
-          {siblings.map((s, i) => (
-            <button
-              key={s.id}
-              className="btn"
-              aria-current={s.id === scene.id ? "page" : undefined}
-              aria-label={t("tab", { number: i + 1, title: s.title })}
-              onClick={() => onFlip(s.id)}
-            >
-              {i + 1}
+        {isPlace ? (
+          <div className="row between" style={{ flexWrap: "wrap" }}>
+            <EntryPath entries={entries} entry={scene} onOpen={onFlip} />
+            <button className="btn sm" onClick={() => onOpenCodex(scene.id)}>
+              {tPrep("openInCodex")}
             </button>
-          ))}
-        </nav>
+          </div>
+        ) : (
+          <>
+            <div className="row between" style={{ flexWrap: "wrap" }}>
+              <button className="btn sm" disabled={!before} onClick={() => before && onFlip(before.id)}>
+                {t("previous")}
+              </button>
+              <span className="small dim">{t("position", { number: at + 1, total: siblings.length })}</span>
+              <button className="btn sm" disabled={!after} onClick={() => after && onFlip(after.id)}>
+                {t("next")}
+              </button>
+            </div>
+            <nav className="scene-strip" aria-label={t("strip")}>
+              {siblings.map((s, i) => (
+                <button
+                  key={s.id}
+                  className="btn"
+                  aria-current={s.id === scene.id ? "page" : undefined}
+                  aria-label={t("tab", { number: i + 1, title: s.title })}
+                  onClick={() => onFlip(s.id)}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </nav>
+          </>
+        )}
         <div className="row between" style={{ flexWrap: "wrap" }}>
           <h2 className="head" style={{ overflowWrap: "anywhere" }}>
             {scene.title}
           </h2>
-          <span className="chip">{tCodex(`status.${scene.status ?? "planned"}`)}</span>
+          {!isPlace && <span className="chip">{tCodex(`status.${scene.status ?? "planned"}`)}</span>}
         </div>
-        <div className="row" role="group" aria-label={tPrep("sceneStatus")}>
-          <button className="btn sm" aria-pressed={scene.status === "done"} onClick={handleStatus("done")}>
-            {tPrep("setStatus.done")}
-          </button>
-          <button className="btn sm" aria-pressed={scene.status === "skipped"} onClick={handleStatus("skipped")}>
-            {tPrep("setStatus.skipped")}
-          </button>
-        </div>
+        {!isPlace && (
+          <div className="row" role="group" aria-label={tPrep("sceneStatus")}>
+            <button className="btn sm" aria-pressed={scene.status === "done"} onClick={handleStatus("done")}>
+              {tPrep("setStatus.done")}
+            </button>
+            <button className="btn sm" aria-pressed={scene.status === "skipped"} onClick={handleStatus("skipped")}>
+              {tPrep("setStatus.skipped")}
+            </button>
+          </div>
+        )}
       </section>
 
       <div className="scene-layout">
         <div className="card scene-main">
-          {declaredFields({ ruleset, kind: "scene" }).length > 0 &&
+          {declaredFields({ ruleset, kind: scene.kind }).length > 0 &&
             part(
               "fields",
               t("fields"),
@@ -249,19 +271,20 @@ export function ScenePage({
                 </div>
               ),
             )}
-            {part(
-              "tests",
-              tPrep("plannedTests"),
-              scene.plannedTests.length === 0 ? (
-                <p className="dim">{tPrep("noTests")}</p>
-              ) : (
-                <ul className="list">
-                  {scene.plannedTests.map((id) => (
-                    <li key={id}>{testWords(names.test(id) ?? { id }).test}</li>
-                  ))}
-                </ul>
-              ),
-            )}
+            {!isPlace &&
+              part(
+                "tests",
+                tPrep("plannedTests"),
+                scene.plannedTests.length === 0 ? (
+                  <p className="dim">{tPrep("noTests")}</p>
+                ) : (
+                  <ul className="list">
+                    {scene.plannedTests.map((id) => (
+                      <li key={id}>{testWords(names.test(id) ?? { id }).test}</li>
+                    ))}
+                  </ul>
+                ),
+              )}
             <div className="row">
               {confirming ? (
                 <>
@@ -279,6 +302,29 @@ export function ScenePage({
               )}
             </div>
           </div>
+          {scenes.length > 0 && (
+            <nav className="card stack" aria-label={t("scenesHere")}>
+              <h3 className="head">{t("scenesHere")}</h3>
+              {scenes.map((s) => (
+                <button key={s.id} className="btn between" onClick={() => onFlip(s.id)}>
+                  {s.title}
+                  <span className="small dim">{tCodex(`status.${s.status ?? "planned"}`)}</span>
+                </button>
+              ))}
+            </nav>
+          )}
+          {ways.length > 0 && (
+            <nav className="card stack" aria-label={t("waysOn")}>
+              <h3 className="head">{t("waysOn")}</h3>
+              <p className="small dim">{t("waysOnHint")}</p>
+              {ways.map(({ place, why }) => (
+                <button key={place.id} className="btn between" onClick={() => onFlip(place.id)}>
+                  {place.title}
+                  <span className="small dim">{tWay(why)}</span>
+                </button>
+              ))}
+            </nav>
+          )}
         </div>
       </div>
     </div>

@@ -5,7 +5,9 @@ import "slices"
 // One operation of a primitive. run does steps the TypeScript runOp spreads over the op's fields, in the same order:
 // parse the input, validate, apply.
 type primitiveOp struct {
-	perm    string
+	perm string
+	// gmPerm is another GM-side permission that will do as well as perm; "" for none.
+	gmPerm  string
 	touches string
 	run     func(params any, input any, state *RuleState) ([]Delta, []TargetPattern, *Refusal)
 }
@@ -22,7 +24,7 @@ func defineOp[P, I any](
 	validate func(P, *RuleState, I) *Refusal,
 	apply func(P, *RuleState, I) []Delta,
 ) primitiveOp {
-	return primitiveOp{perm, "state", func(params, raw any, state *RuleState) ([]Delta, []TargetPattern, *Refusal) {
+	return primitiveOp{perm: perm, touches: "state", run: func(params, raw any, state *RuleState) ([]Delta, []TargetPattern, *Refusal) {
 		p := params.(P)
 		input, refusal := parse(raw)
 		if refusal != nil {
@@ -35,6 +37,12 @@ func defineOp[P, I any](
 		}
 		return apply(p, state, input), targets(p), nil
 	}}
+}
+
+// orGM is the op, open also to a seat that holds this GM-side permission (primitive.ts gmPerm).
+func (op primitiveOp) orGM(perm string) primitiveOp {
+	op.gmPerm = perm
+	return op
 }
 
 func definePrimitive[P any](parse func(any) (P, *Refusal), ops map[string]primitiveOp) primitive {
@@ -131,7 +139,9 @@ var opInputKeys = map[string][]string{
 	"dice.sumVsTarget.resolve":       {"advantage", "modifier", "roll", "target"},
 	"health.harm.convert":            {"actorId", "amount"},
 	"health.harm.hit":                {"actorId", "shock", "wounds"},
+	"health.harm.injure":             {"actorId"},
 	"health.harm.muster":             {"actorId", "members"},
+	"health.harm.restore":            {"actorId"},
 	"health.tracks.damage":           {"actorId", "amount", "critical", "track"},
 	"health.tracks.deathSave":        {"actorId", "result"},
 	"health.tracks.heal":             {"actorId", "amount", "track"},
@@ -170,6 +180,10 @@ func OpPerm(primitiveID, opID string) (string, bool) {
 	op, ok := primitives[primitiveID].ops[opID]
 	return op.perm, ok
 }
+
+// OpGMPerm is the other GM-side permission that lets a seat run the op, "" for none. cs.RequireOpPerm asks
+// it, of the GM side alone.
+func OpGMPerm(primitiveID, opID string) string { return primitives[primitiveID].ops[opID].gmPerm }
 
 // IsResetEvent says whether a rest or boundary event is one a resource can reset on (ResetEvent).
 func IsResetEvent(event string) bool { return slices.Contains(resetEvents, event) }

@@ -941,6 +941,23 @@ test("a GM removes players only; a removed player's character stays, retired", a
   for (const c of [owner, ben]) c.socket.close();
 });
 
+test("a member who spells the room's id in upper case is dropped like any other", async () => {
+  const { owner, campaignId } = await newRoom("Spelling");
+  const spelled = campaignId.toUpperCase();
+  assert.notEqual(spelled, campaignId);
+  const anaDevice = await seatPlayer(owner, "ana-sp");
+  const ana = connect({ auth: { campaignId: spelled, cookie: anaDevice } });
+  await ana.until(() => true);
+
+  // The room's changes reach them, and so does the kick.
+  ok(await owner.send({ type: "campaign.update", name: "Spelled" }));
+  await ana.until((s) => s.campaign.name === "Spelled");
+  const gone = dropped(ana);
+  ok(await owner.send({ type: "member.remove", userId: uid("ana-sp") }));
+  await gone;
+  owner.socket.close();
+});
+
 test("a room offer: cancelled by the owner, and withdrawn when the recipient is removed", async () => {
   const { owner, campaignId } = await newRoom("Offer");
   const gmInv = ok(await owner.send({ type: "invite.create", mode: "room", role: "gm", allowGuests: false })).token!;
@@ -1095,6 +1112,18 @@ test("spend requests: a player asks, the GM approves or denies, nobody else sees
   refused(await ana2.send({ type: "request.send", actorId: wren, resourceId: "tempHp", amount: 1 }), "requestLimit");
   refused(await ana2.send({ type: "request.send", actorId: hero, resourceId: "tempHp", amount: 1 }), "requestLimit");
   ana2.socket.close();
+  // Abandoning cancels them all, so none is approved between sessions (issue #493) or counted in the next (issue #412).
+  ok(await owner.send({ type: "session.abandon" }));
+  await owner.until((s) => s.session === null && s.requests.length === 0);
+  await ana.until((s) => s.session === null && s.requests.length === 0);
+  refused(await owner.send({ type: "request.approve", id: first }), "requestAnswered");
+  ok(await owner.send({ type: "session.start" }));
+  const fresh = ok(await ana.send({ type: "request.send", actorId: hero, resourceId: "tempHp", amount: 1 })).id!;
+  ok(await owner.send({ type: "request.approve", id: fresh }));
+  await ana.until((s) => spare(s, hero) === 4 && s.requests.length === 0);
+
+  const last = ok(await ana.send({ type: "request.send", actorId: hero, resourceId: "tempHp", amount: 1 })).id!;
+  await owner.until((s) => s.requests.some((q) => q.id === last));
   ok(await owner.send({ type: "session.end" }));
   await owner.until((s) => s.requests.length === 0);
   ben.socket.close();
@@ -1567,11 +1596,11 @@ test("scenes: a begin sends its reveals and can be taken back, an exit begins th
   await eventually(() => owner.codex()?.latestBegin === null, "the taken-back begin leaves the payload");
   refused(await owner.send({ type: "scene.undoBegin", beginId: begun.id! }), "notLatestBegin");
 
-  // An exit is scene.begin of the scene it names: the one being played goes to done.
+  // An exit is scene.begin of the scene it names: the one being played waits (house decision #250).
   const again = ok(await owner.send({ type: "scene.begin", sceneId: gate })).id!;
   const inside = ok(await owner.send({ type: "scene.begin", sceneId: hall }));
   assert.deepEqual(inside.notices, [{ code: "sceneBegun", params: { title: "Hall", revealed: 0 } }]);
-  await eventually(() => statusOf(gate) === "done" && statusOf(hall) === "active", "the exit began the next scene");
+  await eventually(() => statusOf(gate) === "waiting" && statusOf(hall) === "active", "the exit began the next scene");
   refused(await owner.send({ type: "scene.undoBegin", beginId: again }), "notLatestBegin");
   ok(await owner.send({ type: "codex.save", id: hall, kind: "scene", status: "done" }));
   refused(await owner.send({ type: "scene.undoBegin", beginId: inside.id! }), "sceneNotActive");
@@ -1585,6 +1614,157 @@ test("scenes: a begin sends its reveals and can be taken back, an exit begins th
     "the adventure went with its scenes",
   );
   for (const c of [owner, ana]) c.socket.close();
+});
+
+test("areas: the party goes to a place, a phone follows as far as it reads, and an arrival is taken back", async () => {
+  const { owner, campaignId, ownerDevice } = await newRoom("Areas");
+  const ana = connect({ auth: { campaignId, cookie: await seatPlayer(owner, "ana-areas") } });
+  await ana.until(() => true);
+  const save = async (a: Record<string, unknown>) => ok(await owner.send({ type: "codex.save", ...a } as never)).id!;
+  const keeper = await save({ kind: "npc", title: "Miller" });
+  const gate = await save({ kind: "location", title: "Gate" });
+  const mill = await save({
+    kind: "location",
+    title: "The hidden mill",
+    prep: { reveals: [{ id: "v", entryId: keeper }], exits: [{ id: "x", label: "Out", sceneId: gate }] },
+  });
+  const sees = (id: string) => ana.codex()?.entries.some((e) => e.id === id) ?? false;
+
+  refused(await ana.send({ type: "area.enter", locationId: gate }), "noPermission");
+  refused(await ana.send({ type: "area.make", title: "Mine" }), "noPermission");
+  refused(await owner.send({ type: "area.enter", locationId: keeper }), "notAPlace");
+  refused(await owner.send({ type: "area.enter", locationId: crypto.randomUUID() }), "entryNotFound");
+  refused(await owner.send({ type: "area.make", title: "In a person", parentId: keeper }), "parentOtherKind");
+  ok(await owner.send({ type: "area.enter", locationId: gate, show: true }));
+  await eventually(() => ana.codex()?.trail.at(-1) === gate, "the phone is at the gate");
+  refused(await owner.send({ type: "area.enter", locationId: gate }), "alreadyThere");
+
+  // Into a sealed place: its reveal goes out, the move itself is not told.
+  const inside = ok(await owner.send({ type: "area.enter", locationId: mill }));
+  assert.deepEqual(inside.notices, [{ code: "areaEntered", params: { title: "The hidden mill", revealed: 1 } }]);
+  await eventually(() => sees(keeper), "the place's reveal reaches the player");
+  await eventually(() => owner.codex()?.arrival?.id === inside.id, "the GM side carries the arrival");
+  assert.deepEqual(owner.codex()?.arrival, { id: inside.id, locationId: mill, revealed: [keeper] });
+  assert.deepEqual(owner.codex()?.trail, [gate, mill]);
+  assert.deepEqual([ana.codex()?.arrival, ana.codex()?.trail], [null, [gate]]);
+  assert.ok(!JSON.stringify([ana.codex(), await ana.until(() => true)]).includes("hidden mill"), "nor its name");
+  refused(await owner.send({ type: "codex.delete", id: mill }), "partyIsHere");
+
+  refused(await ana.send({ type: "area.undoEnter", visitId: inside.id! }), "noPermission");
+  ok(await owner.send({ type: "area.undoEnter", visitId: inside.id! }));
+  await eventually(() => !sees(keeper), "taking it back seals what it revealed");
+  assert.deepEqual(owner.codex()?.trail, [gate]);
+  refused(await owner.send({ type: "area.undoEnter", visitId: inside.id! }), "notLatestVisit");
+
+  // A place nobody prepared, made and entered in one step.
+  ok(await owner.send({ type: "area.make", title: "Back alley", parentId: gate, show: true }));
+  await eventually(() => ana.codex()?.trail.length === 2, "the new place is on the phone's trail");
+  const alley = ana.codex()?.entries.find((e) => e.id === ana.codex()?.trail.at(-1));
+  assert.deepEqual([alley?.title, alley?.parentId], ["Back alley", gate]);
+  assert.ok(!owner.codex()?.entries.some((e) => e.title === "In a person"), "a refused place is not left behind");
+
+  // The room document carries the trail; a place written twice in a row is one arrival.
+  const me = caller(ownerDevice);
+  const { body: exported } = await me.get<RoomDocumentInput>(`/campaigns/${campaignId}/export`);
+  exported.trail = exported.trail!.flatMap((id) => [id, id]);
+  const copied = await me.post<RoomImportReply>("/campaigns/import", exported);
+  assert.equal(copied.status, 201);
+  const copy = connect({ auth: { campaignId: copied.body.campaignId!, cookie: ownerDevice } });
+  await copy.until(() => true);
+  const been = () => copy.codex()?.trail.map((id) => copy.codex()?.entries.find((e) => e.id === id)?.title);
+  await eventually(() => been()?.length === 2, "the copy's party has been to the same places");
+  assert.deepEqual(been(), ["Gate", "Back alley"]);
+  copy.socket.close();
+  for (const c of [owner, ana]) c.socket.close();
+});
+
+test("moments: a scene takes the party to its place, waits when it is left, and is taken back whole (#250)", async () => {
+  const { owner, campaignId } = await newRoom("Moments");
+  const ana = connect({ auth: { campaignId, cookie: await seatPlayer(owner, "ana-moments") } });
+  await ana.until(() => true);
+  const save = async (a: Record<string, unknown>) => ok(await owner.send({ type: "codex.save", ...a } as never)).id!;
+  const gate = await save({ kind: "location", title: "Gate" });
+  const mill = await save({ kind: "location", title: "Mill" });
+  const guards = await save({ kind: "scene", title: "Guards" });
+  const miller = await save({ kind: "scene", title: "Miller" });
+  ok(await owner.send({ type: "codex.link", id: guards, targetId: gate }));
+  ok(await owner.send({ type: "codex.link", id: miller, targetId: mill }));
+  const statusOf = (id: string) => owner.codex()?.entries.find((e) => e.id === id)?.status;
+  const holds = (at: string, a: string, b: string) => () =>
+    owner.codex()?.trail.at(-1) === at && statusOf(guards) === a && statusOf(miller) === b;
+
+  refused(await owner.send({ type: "scene.begin", sceneId: guards, locationId: mill }), "notItsPlace");
+  const first = ok(await owner.send({ type: "scene.begin", sceneId: guards, show: true }));
+  assert.deepEqual(first.notices, [
+    { code: "areaEntered", params: { title: "Gate", revealed: 0 } },
+    { code: "sceneBegun", params: { title: "Guards", revealed: 0 } },
+  ]);
+  await eventually(holds(gate, "active", "planned"), "the party is at the scene's place");
+  await eventually(() => ana.codex()?.trail.at(-1) === gate, "the phone follows to the place shown");
+
+  const second = ok(await owner.send({ type: "scene.begin", sceneId: miller })).id!;
+  await eventually(holds(mill, "waiting", "active"), "the scene left half played waits");
+  assert.deepEqual(owner.codex()?.latestBegin, { id: second, sceneId: miller, locationId: mill, revealed: [] });
+  assert.equal(owner.codex()?.arrival, null, "one step is offered to take back");
+  refused(await owner.send({ type: "scene.undoBegin", beginId: first.id! }), "notLatestBegin");
+  ok(await owner.send({ type: "scene.undoBegin", beginId: second }));
+  await eventually(holds(gate, "active", "planned"), "taken back whole");
+
+  ok(await owner.send({ type: "area.enter", locationId: mill }));
+  await eventually(holds(mill, "waiting", "planned"), "going on leaves it waiting");
+  const arrived = owner.codex()!.arrival!.id;
+  const here = ok(await owner.send({ type: "scene.begin", sceneId: miller })).id!;
+  refused(await owner.send({ type: "area.undoEnter", visitId: arrived }), "notLatestStep");
+  ok(await owner.send({ type: "scene.undoBegin", beginId: here }));
+  await eventually(holds(mill, "waiting", "planned"), "the begin is taken back before the arrival under it");
+  ok(await owner.send({ type: "scene.begin", sceneId: guards }));
+  await eventually(holds(gate, "active", "planned"), "and it is picked up again where it happens");
+  const phone = JSON.stringify([ana.codex(), await ana.until(() => true)]);
+  for (const hidden of ["Mill", "Guards", "waiting", miller]) assert.ok(!phone.includes(hidden), hidden);
+  for (const c of [owner, ana]) c.socket.close();
+});
+
+test("areas: a new entry is made in the place it is added to, sealed, and still there when the party comes back (#249)", async () => {
+  const { owner, campaignId } = await newRoom("Here now");
+  const ana = connect({ auth: { campaignId, cookie: await seatPlayer(owner, "ana-here-now") } });
+  const tv = connect({ auth: { campaignId, token: ok(await owner.send({ type: "screen.issue" })).token! } });
+  await Promise.all([ana, tv].map((c) => c.until(() => true)));
+  ok(await owner.send({ type: "area.make", title: "Barge", show: true }));
+  const barge = owner.codex()!.trail.at(-1)!;
+  const links = (id: string) => owner.codex()?.entries.find((e) => e.id === id)?.links ?? [];
+
+  const made: string[] = [];
+  for (const kind of ["npc", "item", "handout"] as const)
+    made.push(ok(await owner.send({ type: "codex.save", kind, title: `Unseen ${kind}`, linkFrom: barge })).id!);
+  await eventually(() => links(barge).length === 3, "each new entry is in the place");
+  assert.deepEqual([...links(barge)].sort(), [...made].sort());
+
+  // A refused link leaves nothing behind, whoever sends it and whatever it names.
+  const save = (a: Record<string, unknown>) => ({ type: "codex.save", title: "Left over", ...a }) as never;
+  refused(await owner.send(save({ kind: "location", linkFrom: barge })), "cantLinkThat");
+  refused(await owner.send(save({ kind: "npc", linkFrom: made[0] })), "cantLinkThat");
+  refused(await owner.send(save({ kind: "npc", linkFrom: crypto.randomUUID() })), "entryNotFound");
+  refused(await ana.send(save({ kind: "npc", linkFrom: barge })), "noPermission");
+
+  // Creatures wait in the place's prepared lines; the party leaves and comes back to all of it.
+  const roster = [{ id: "c", pack: "some-pack", key: "barge-rat", count: 2, label: "Unseen rat" }];
+  ok(await owner.send({ type: "codex.save", id: barge, kind: "location", prep: { roster } }));
+  ok(await owner.send({ type: "area.make", title: "Quay", show: true }));
+  ok(await owner.send({ type: "area.enter", locationId: barge }));
+  await eventually(() => owner.codex()?.trail.length === 3, "the party is back at the barge");
+  assert.equal(links(barge).length, 3);
+  assert.equal(owner.codex()?.entries.find((e) => e.id === barge)?.prep?.roster[0]?.count, 2);
+  assert.ok(!owner.codex()?.entries.some((e) => e.title === "Left over"), "a refused entry is not left behind");
+
+  // Not a name nor an id of any of it reaches a phone or the TV, though the place itself is shown.
+  for (const c of [ana, tv]) {
+    await eventually(() => c.codex()?.trail.length === 3, "the seat follows the party");
+    const received = JSON.stringify([c.codex(), await c.until(() => true)]);
+    for (const hidden of ["Unseen", "barge-rat", ...made]) assert.ok(!received.includes(hidden), hidden);
+  }
+  ok(await owner.send({ type: "codex.reveal", id: made[0]!, visibility: "party", audienceMode: "all", audience: [] }));
+  await eventually(() => ana.codex()?.entries.some((e) => e.id === made[0]) ?? false, "SHOW is what sends one");
+  for (const c of [owner, ana, tv]) c.socket.close();
 });
 
 test("a quest has a status; only a quest", async () => {
@@ -2500,6 +2680,21 @@ test("scene prep: each line is sent as the action it stands for; players and the
   assert.equal(gmYard()?.status, "planned");
   refused(await ana.c.send({ type: "codex.save", id: yard, kind: "scene", prep: null }), "noPermission");
   refused(await owner.send({ type: "codex.save", id: keeper, kind: "npc", prep: null }), "sceneOnly");
+  // A place holds lines and links too; shown to the party, who and what is there stays with the GM (house decision #248).
+  const mill = await save({ kind: "location", title: "The mill", prep: { reveals: prep.reveals } });
+  ok(await owner.send({ type: "codex.link", id: mill, targetId: keeper }));
+  refused(await owner.send({ type: "codex.link", id: keeper, targetId: mill }), "cantLinkThat");
+  const ford = await save({ kind: "location", title: "The ford" });
+  for (const targetId of [ford, yard])
+    refused(await owner.send({ type: "codex.link", id: mill, targetId }), "cantLinkThat");
+  for (const id of [mill, keeper])
+    ok(await owner.send({ type: "codex.reveal", id, visibility: "party", audienceMode: "all", audience: [] }));
+  for (const c of [ana.c, screen]) {
+    await eventually(() => !!c.codex()?.entries.some((e) => e.id === mill), "the place is shown");
+    const seen = c.codex()?.entries.find((e) => e.id === mill);
+    assert.deepEqual([seen?.prep, seen?.links], [null, []]);
+  }
+  assert.deepEqual(owner.codex()?.entries.find((e) => e.id === mill)?.links, [keeper]);
   ok(await owner.send({ type: "codex.save", id: yard, kind: "scene", status: "active" }));
 
   // Shown to the party, the scene reaches the phone and the screen without its lines or where it stands.
@@ -2565,9 +2760,13 @@ test("scene prep: each line is sent as the action it stands for; players and the
   ok(await owner.send({ type: "event.undo" }));
   await owner.until((s) => menace(s) === before);
 
-  // Making the next scene active leaves this one done.
+  // Making the next scene active leaves this one waiting, which no player reads (house decision #250).
   ok(await owner.send({ type: "codex.save", id: well, kind: "scene", status: "active" }));
-  await eventually(() => gmYard()?.status === "done", "one scene is active at a time");
+  await eventually(() => gmYard()?.status === "waiting", "one scene is active at a time");
+  for (const c of [ana.c, screen]) {
+    const seen = c.codex()?.entries.find((e) => e.id === yard);
+    assert.deepEqual([seen?.title, seen?.status], ["The yard", null]);
+  }
   for (const c of [owner, ana.c, ben.c, screen]) c.socket.close();
 });
 
@@ -6139,7 +6338,6 @@ async function sessionFor(userId: string, { endsInS }: { endsInS: number }) {
   );
   return `${SESSION_COOKIE}=${token}`;
 }
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 test("a write without the web's origin is refused; the back-channel logout is the one exception", async () => {
   const bare = (path: string, headers: Record<string, string> = {}) =>
@@ -6169,11 +6367,9 @@ test("a session is its user over a device cookie; past its end, REST falls back 
   );
 
   const s = connect({ auth: { campaignId, cookie } });
-  await s.until((st) => st.campaign.name === "Session");
-  await sleep(3200);
   const dropped = new Promise((r) => s.socket.once("disconnect", r));
-  const reply = (await s.socket.emitWithAck("action", {})) as ActionResult;
-  refused(reply, "unauthorized");
+  await s.until((st) => st.campaign.name === "Session");
+  // It sends nothing: the socket goes at the session's end by itself.
   assert.equal(await dropped, "io server disconnect");
   const after = (await (await get("/auth/me", { cookie })).json()) as { account: unknown };
   assert.equal(after.account, null, "back to the stranger's anonymous device user");
@@ -6923,7 +7119,7 @@ const HARM_PACK = {
   ],
 };
 
-const harm = (op: "hit" | "muster", input: Record<string, unknown>) =>
+const harm = (op: "hit" | "muster" | "injure" | "restore", input: Record<string, unknown>) =>
   ({ type: "rule.op", primitive: "health.harm", op, input }) as ActionInput;
 
 test("health.harm: hit down, scarred, healed, destroyed, a mob thinned and mustered, Undo, and what each seat receives", async () => {
@@ -6987,6 +7183,13 @@ test("health.harm: hit down, scarred, healed, destroyed, a mob thinned and muste
   s = await owner.until((x) => actorIn(x, hero)?.resources.wounds === 5);
   assert.deepEqual(cb(s, hero).states, [{ id: "hurt", label: "Hurt" }]);
 
+  // Two taps on +1 sent before either is answered are two scars more (issue #418); a player's is refused.
+  const taps = await Promise.all([1, 2].map(() => owner.send(harm("injure", { actorId: hero }))));
+  taps.forEach((r) => ok(r));
+  await owner.until((x) => actorIn(x, hero)?.fields.scars === 3);
+  refused(await ana.send(harm("injure", { actorId: hero })), "gmOnly");
+  refused(await owner.send(harm("injure", { actorId: ogre })), "wrongState");
+
   // Unhurt, the Ogre takes one hit past twice its limit as wounds (house decision #174); once wounded, the next such
   // hit destroys it outright and its wounds do not move.
   ok(await owner.send(harm("hit", { actorId: ogre, wounds: 7 })));
@@ -6996,6 +7199,30 @@ test("health.harm: hit down, scarred, healed, destroyed, a mob thinned and muste
   ok(await owner.send(harm("hit", { actorId: ogre, wounds: 7 })));
   s = await owner.until((x) => actorIn(x, ogre)?.fields.gone === true);
   assert.equal(actorIn(s, ogre)?.resources.wounds, wounded);
+
+  // A co-GM who runs only the fight adds an injury and takes back a destroying hit, on a character and on a creature
+  // (issue #481), and still writes no field by hand; one without that scope does neither, nor does the hero's player.
+  const combat = await coGm({ owner, campaignId, name: "co-combat-Harm", scopes: ["combat"] });
+  const codex = await coGm({ owner, campaignId, name: "co-codex-Harm", scopes: ["codex"] });
+  ok(await combat.send(harm("injure", { actorId: hero })));
+  await combat.until((x) => actorIn(x, hero)?.fields.scars === 4);
+  ok(await combat.send(harm("hit", { actorId: hero, wounds: -5 })));
+  ok(await combat.send(harm("hit", { actorId: hero, wounds: 20 })));
+  await combat.until((x) => actorIn(x, hero)?.fields.gone === true);
+  for (const actorId of [hero, ogre]) {
+    refused(await ana.send(harm("restore", { actorId })), actorId === hero ? "gmOnly" : "notYourCharacter");
+    refused(await codex.send(harm("restore", { actorId })), "notYourCharacter");
+    refused(await combat.send({ type: "field.set", actorId, field: "gone", value: false }), "notYourCharacter");
+    ok(await combat.send(harm("restore", { actorId })));
+    await combat.until((x) => actorIn(x, actorId)?.fields.gone === false);
+  }
+  refused(await codex.send(harm("injure", { actorId: hero })), "notYourCharacter");
+  refused(await combat.send({ type: "field.set", actorId: hero, field: "scars", value: 0 }), "notYourCharacter");
+  // Undo takes back the fight as it stood before the co-GM, for what follows.
+  for (let i = 0; i < 5; i++) ok(await combat.send({ type: "event.undo" }));
+  s = await owner.until((x) => actorIn(x, hero)?.fields.scars === 3 && actorIn(x, ogre)?.fields.gone === true);
+  assert.equal(actorIn(s, hero)?.resources.wounds, 5);
+  for (const c of [combat, codex]) c.socket.close();
 
   // The swarm loses members, is mustered past its start, and Undo takes the last hit back.
   ok(await owner.send(harm("hit", { actorId: rats, wounds: 2 })));

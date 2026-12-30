@@ -2,6 +2,7 @@ import {
   canInCampaign,
   hideMentions,
   PARTY_KINDS,
+  ROOM_LIMITS,
   type Actor,
   type BuilderDraftBody,
   type Clock,
@@ -684,17 +685,25 @@ function seatCodex({ codex, ctx, sight }: { codex: Codex; ctx: Ctx; sight: Sight
         ? codex.recaps
         : codex.recaps.map((r) => ({ ...r, recap: hideMentions({ body: r.recap, canSee: (id) => ids.has(id) }) })),
     latestBegin: sight.secrets || sight.codex ? codex.latestBegin : null,
+    arrival: sight.secrets || sight.codex ? codex.arrival : null,
+    // Only the places it can read: a move to a sealed one is not told, nor by a gap in the trail (house decision #248).
+    // Cut to the last ones after that, so what is cut tells a phone nothing.
+    trail: (sight.secrets || sight.codex
+      ? codex.trail
+      : codex.trail.filter((id) => ids.has(id)).filter((id, i, seenTrail) => id !== seenTrail[i - 1])
+    ).slice(-ROOM_LIMITS.trail),
     entries: seen.map((e) => ({
       ...e,
       body: sight.secrets || sight.codex ? e.body : hideMentions({ body: e.body, canSee: (id) => ids.has(id) }),
       gmNotes: sight.secrets ? e.gmNotes : "",
       audience: sight.secrets || sight.codex ? e.audience : e.audience.filter((a) => held.includes(a)),
       parentId: e.parentId !== null && ids.has(e.parentId) ? e.parentId : null,
-      links: e.links.filter((l) => ids.has(l)),
+      // A place's links say who and what is there: the codex and secrets sides only, revealed or not (house decision #248).
+      links: e.kind === "location" && !sight.secrets && !sight.codex ? [] : e.links.filter((l) => ids.has(l)),
       plannedTests: sight.secrets || sight.codex ? e.plannedTests : [],
       // A picture reaches the table only once it is shown to it (house decision #70).
       ...(sight.secrets || sight.codex ? {} : shownPicture(e)),
-      // A scene's prepared lines and where it stands: the codex and secrets sides only (house decision #73).
+      // A scene's or a place's prepared lines and where a scene stands: the codex and secrets sides only (house decision #73).
       prep: sight.secrets || sight.codex ? e.prep : null,
       // The pack entry it was made from: the codex and secrets sides only (house decision #97).
       source: sight.secrets || sight.codex ? e.source : null,

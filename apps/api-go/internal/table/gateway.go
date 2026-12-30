@@ -7,6 +7,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"reflect"
 	"runtime/debug"
 	"slices"
 	"sync"
@@ -77,6 +78,8 @@ type deps struct {
 	apply       func(ctx context.Context, c cs.Ctx, a cs.Action) (Result, error)
 	logKey      func(ctx context.Context, action, campaignID, detail string) error
 	sessionLive func(ctx context.Context, tokenHash string) (bool, error)
+	// bookRoom is the campaign row's table mode and owner, for who may serve books.
+	bookRoom func(ctx context.Context, campaignID string) (mode string, owner *string, err error)
 	// draftRecap is the `session:draftRecap` read; nil in a gateway built without a database.
 	draftRecap func(ctx context.Context, c cs.Ctx) (string, error)
 	// history is the `session:history` read; nil in a gateway built without a database.
@@ -104,6 +107,7 @@ type Gateway struct {
 	// One X-Card touch per seat per XCardEvery (in memory, like the others).
 	allowXCard *core.Limiter
 	// HISTORY's reads, per seat: one on opening and one after each state while it stays open, so as many as actions.
+	// `book:serving` counts here too: each one reads the campaign row.
 	allowRead *core.Limiter
 
 	kickGrace   time.Duration
@@ -126,7 +130,11 @@ func NewGateway(db *pgxpool.Pool, authService *auth.Service, webOrigins []string
 		apply: func(ctx context.Context, c cs.Ctx, a cs.Action) (Result, error) {
 			var result Result
 			err := core.InTx(ctx, db, func(tx pgx.Tx) error {
-				var err error
+				// Here and not in ApplyAction: a room import applies its actions as a GM the room may not seat.
+				c, err := auth.Reseat(ctx, tx, c)
+				if err != nil {
+					return err
+				}
 				result, err = ApplyAction(ctx, tx, c, a)
 				return err
 			})
@@ -134,16 +142,26 @@ func NewGateway(db *pgxpool.Pool, authService *auth.Service, webOrigins []string
 		},
 		logKey:      logKey,
 		sessionLive: authService.SessionLive,
+		bookRoom: func(ctx context.Context, campaignID string) (string, *string, error) {
+			return bookRoom(ctx, db, campaignID)
+		},
 		draftRecap: func(ctx context.Context, c cs.Ctx) (string, error) {
 			var text string
 			err := core.InTx(ctx, db, func(tx pgx.Tx) error {
-				var err error
+				c, err := auth.Reseat(ctx, tx, c)
+				if err != nil {
+					return err
+				}
 				text, err = DraftRecap(ctx, tx, c)
 				return err
 			})
 			return text, err
 		},
 		history: func(ctx context.Context, c cs.Ctx) ([]cs.HistoryLine, error) {
+			c, err := auth.Reseat(ctx, db, c)
+			if err != nil {
+				return nil, err
+			}
 			return ReadHistory(ctx, db, c)
 		},
 	})
@@ -296,8 +314,13 @@ func (g *Gateway) onConnection(s *socket.Socket) {
 		return
 	}
 	campaignID := data.ctx.CampaignID
+	var sessionEnd *time.Timer
 	if data.session != nil {
 		s.Join(room(campaignID), sessionRoom(data.session.tokenHash))
+		// sessionEnded sees only a socket that sends something; one that only listens goes at the limit too.
+		sessionEnd = time.AfterFunc(time.Until(data.session.endsAt), func() {
+			guard("session end", nil, func() { g.kickSocket(s) })
+		})
 	} else {
 		s.Join(room(campaignID))
 	}
@@ -326,6 +349,9 @@ func (g *Gateway) onConnection(s *socket.Socket) {
 		go guard("book:request", func() { ack(Refused("serverError", nil)) }, func() { ack(g.onBookRequest(s, body)) })
 	})
 	_ = s.On("disconnect", func(...any) {
+		if sessionEnd != nil {
+			sessionEnd.Stop()
+		}
 		// A serving GM left (closed the tab, lost signal): the players' page links go back to plain text.
 		if len(data.servedBooks()) > 0 {
 			guard("disconnect", nil, func() { g.announceBooks(campaignID, nil) })
@@ -336,6 +362,15 @@ func (g *Gateway) onConnection(s *socket.Socket) {
 		// now it is in the room, and kick it the same way when it is gone (or the read fails).
 		if data.session != nil {
 			if live, err := g.sessionLive(context.Background(), data.session.tokenHash); err != nil || !live {
+				g.kickSocket(s)
+				return
+			}
+		}
+		// The same for a seat that changed in between, which that change's kick missed. The admin key's seat is not read
+		// again: reading it logs room.open.
+		if !data.script {
+			now, err := g.resolve(context.Background(), s.Request().Request(), s.Handshake().Auth)
+			if err != nil || now == nil || !reflect.DeepEqual(now.ctx, data.ctx) {
 				g.kickSocket(s)
 				return
 			}
@@ -570,6 +605,9 @@ func (g *Gateway) onBookServing(s *socket.Socket, body any) {
 	data := seatOf(s)
 	if g.sessionEnded(s) {
 		return
+	}
+	if !g.allowRead.Allow(data.seatKey) {
+		return // the event has no ack to refuse on
 	}
 	parsed, issues := schema.Parse(cs.BookServing, body)
 	if len(issues) > 0 || !g.mayServeBooks(data.ctx) {

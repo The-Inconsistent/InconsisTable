@@ -54,6 +54,7 @@ export const ROOM_LIMITS = {
   sessions: 500,
   clocks: MAX_CLOCKS,
   images: 200, // the picture store's count per room
+  trail: 30, // the places the party has been (house decision #248)
   imageBase64: 1_333_336, // one picture of 1 MB, the store's cap, in base64
 } as const;
 
@@ -143,7 +144,7 @@ export const RoomEntry = z.strictObject({
   audience: z.array(LocalId).max(ROOM_LIMITS.audience).optional(), // actors of this document
   parentId: LocalId.optional(),
   position: z.int().min(0).max(10_000).optional(), // among its siblings; absent ones follow, in document order
-  links: z.array(LocalId).max(ROOM_LIMITS.links).optional(), // a scene's
+  links: z.array(LocalId).max(ROOM_LIMITS.links).optional(), // a scene's or a place's
   plannedTests: z.array(z.string().min(1).max(100)).max(MAX_PLANNED_TESTS).optional(),
   status: EntryStatus.optional(),
   fields: capped(z.record(Key, CodexFieldValue), ROOM_LIMITS.entryFields, "fields").optional(),
@@ -218,6 +219,8 @@ export const RoomDocument = z
     sessions: z.array(RoomSession).max(ROOM_LIMITS.sessions).optional(),
     clocks: z.array(RoomClock).max(ROOM_LIMITS.clocks).optional(),
     images: z.array(RoomImage).max(ROOM_LIMITS.images).optional(),
+    // The places the party has been, oldest first; the last is where it is (house decision #248).
+    trail: z.array(LocalId).max(ROOM_LIMITS.trail).optional(),
   })
   .superRefine((d, ctx) => {
     const say = (message: string) => ctx.addIssue({ code: "custom", message });

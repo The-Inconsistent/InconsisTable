@@ -270,7 +270,7 @@ func remove(ctx context.Context, tx core.Conn, c cs.Ctx, combatantID string) (cs
 			return cs.Result{}, err
 		}
 	} else if strategy == "ranked" && acting && at == len(rows)-1 && len(rows) > 1 {
-		if err := removeRankedLast(ctx, tx, c, rows[at].ActorID); err != nil {
+		if err := removeRankedLast(ctx, tx, c); err != nil {
 			return cs.Result{}, err
 		}
 	} else if strategy != "sides" && acting {
@@ -295,35 +295,32 @@ func remove(ctx context.Context, tx core.Conn, c cs.Ctx, combatantID string) (cs
 	return cs.Done(""), renumber(ctx, tx, left)
 }
 
-// Ranked, and the last of the order leaves on their turn: the round ends as #15 says, and the next starts at the top of
-// those left (house decision #27).
-func removeRankedLast(ctx context.Context, tx core.Conn, c cs.Ctx, actorID string) error {
+// Ranked, and the last of the order leaves on their turn (house decision #27).
+func removeRankedLast(ctx context.Context, tx core.Conn, c cs.Ctx) error {
 	rc, err := ruleset.Open(ctx, tx, c)
 	if err != nil {
 		return err
 	}
+	// The next round's order is not known until it is rolled, which turn.next refuses: nobody acts.
+	if rc.Compiled.Ruleset.Initiative.RerollEachRound {
+		_, _, err := turn.Write(ctx, tx, c.CampaignID, turn.CurrentID, nil)
+		return err
+	}
+	return endLeaverTurn(ctx, tx, rc, c)
+}
+
+// endLeaverTurn moves the turn on as turn.next does when the one acting leaves, so the phase or the round moves on as
+// #15 and #37 say. Between sessions only the turn moves: nothing ticks (house decision #28). It is ruled (#53): whoever
+// may remove or delete a combatant need not be able to edit the ones whose conditions tick.
+func endLeaverTurn(ctx context.Context, tx core.Conn, rc *ruleset.Context, c cs.Ctx) error {
 	t, err := rc.Turn(ctx)
 	if err != nil {
 		return err
 	}
-	state := rc.State(nil, &t.TurnState)
-	next, err := ruleset.RunPrimitive(rc.Compiled.Ruleset, state, "initiative.ranked", "remove", map[string]any{"id": actorID})
+	deltas, err := PlanNext(rc.Compiled.Ruleset, rc.State(nil, &t.TurnState), t)
 	if err != nil {
 		return err
 	}
-	// The order itself is the tracker's.
-	next = slices.DeleteFunc(next, func(d engine.Delta) bool { return isTurn(d, turn.Order) })
-	expired, err := ruleset.RunPrimitive(rc.Compiled.Ruleset, state, "conditions.expire", "roundEnd", map[string]any{})
-	if err != nil {
-		return err
-	}
-	return applyLeaving(ctx, tx, rc, c, slices.Concat(next, expired))
-}
-
-// applyLeaving writes the turn change of a combatant that leaves while acting. Between sessions only the turn moves:
-// nothing ticks (house decision #28). It is ruled (#53): whoever may remove or delete a combatant need not be able to
-// edit the ones whose conditions tick.
-func applyLeaving(ctx context.Context, tx core.Conn, rc *ruleset.Context, c cs.Ctx, deltas []engine.Delta) error {
 	paused, err := ruleset.IsPaused(ctx, tx, c.CampaignID)
 	if err != nil {
 		return err
@@ -344,22 +341,15 @@ func removeSeated(ctx context.Context, tx core.Conn, c cs.Ctx, rows []Ranked, at
 	if at < 0 {
 		return cs.Fail("notInFight")
 	}
-	t, err := rc.Turn(ctx)
-	if err != nil {
-		return err
-	}
 	// With phases, the one acting leaves as if their turn ended, so the phase or round moves on as #37 says.
 	if len(rc.Compiled.Ruleset.Phases) > 0 && acting && len(rows) > 1 {
-		deltas, err := PlanNext(rc.Compiled.Ruleset, rc.State(nil, &t.TurnState), t)
-		if err != nil {
+		if err := endLeaverTurn(ctx, tx, rc, c); err != nil {
 			return err
 		}
-		if err := applyLeaving(ctx, tx, rc, c, deltas); err != nil {
-			return err
-		}
-		if t, err = turn.Load(ctx, tx, c.CampaignID); err != nil {
-			return err
-		}
+	}
+	t, err := turn.Load(ctx, tx, c.CampaignID)
+	if err != nil {
+		return err
 	}
 	// Not rc.Run, which refuses a turn op between sessions.
 	deltas, err := ruleset.RunPrimitive(rc.Compiled.Ruleset, rc.State(nil, &t.TurnState), "initiative.seated", "remove",

@@ -45,12 +45,11 @@ func seatedOrder() map[string]any {
 	return map[string]any{"strategy": "seated", "firstPlayer": "rotate", "cite": "Fixture p.4"}
 }
 
-func planThenAct() []any {
-	return []any{
-		map[string]any{"id": "plan", "label": "Plan", "mode": "simultaneous", "cite": "Fixture p.4"},
-		map[string]any{"id": "act", "label": "Act", "mode": "turns", "cite": "Fixture p.4"},
-	}
+func phase(id, mode string) any {
+	return map[string]any{"id": id, "label": id, "mode": mode, "cite": "Fixture p.4"}
 }
+
+func planThenAct() []any { return []any{phase("plan", "simultaneous"), phase("act", "turns")} }
 
 // newOrderPlay is a running fight of Ash, Bo and Cy, in that order, with this many turn steps taken.
 func newOrderPlay(t *testing.T, tx pgx.Tx, manifest string, steps int) (*play, map[string]string) {
@@ -111,6 +110,12 @@ func TestDeletingACombatantPassesTheTurnOnAsRemovingItDoes(t *testing.T) {
 		{"seated, the last of the round acting", seatedOrder(), nil, 3, "Cy", "1//Cy/Ash", "2//Bo/Bo", "2//Ash/Bo"},
 		{"seated, the first player acting", seatedOrder(), nil, 1, "Ash", "1//Ash/Ash", "1//Bo/Bo", "1//Cy/Bo"},
 		{"seated, the first player not acting", seatedOrder(), nil, 2, "Ash", "1//Bo/Ash", "1//Bo/Bo", "1//Cy/Bo"},
+		{"ranked with phases, the one acting", rankedOrder(), planThenAct(), 2, "Bo", "1/act/Bo/", "1/act/Cy/", "2/plan//"},
+		{"ranked with phases, the last of the round acting", rankedOrder(), planThenAct(), 3, "Cy", "1/act/Cy/", "2/plan//", "2/act/Ash/"},
+		{"ranked with phases, the last before a phase played at once", rankedOrder(),
+			[]any{phase("act", "turns"), phase("close", "simultaneous")}, 3, "Cy", "1/act/Cy/", "1/close//", "2/act/Ash/"},
+		{"ranked with phases, the last before a phase of turns", rankedOrder(),
+			[]any{phase("a", "turns"), phase("b", "turns")}, 3, "Cy", "1/a/Cy/", "1/b/Ash/", "1/b/Bo/"},
 		{"phases, the one acting", seatedOrder(), planThenAct(), 2, "Bo", "1/act/Bo/Ash", "1/act/Cy/Ash", "2/plan//Cy"},
 		{"phases, the last of the round acting", seatedOrder(), planThenAct(), 3, "Cy", "1/act/Cy/Ash", "2/plan//Bo", "2/act/Bo/Bo"},
 		{"phases, a phase played at once", seatedOrder(), planThenAct(), 0, "Ash", "1/plan//Ash", "1/plan//Bo", "1/act/Bo/Bo"},
@@ -267,6 +272,56 @@ func TestACoGMOfThePartyDeletesTheOneActing(t *testing.T) {
 		}
 		if n := p.conditions(rook); n != 0 {
 			t.Fatalf("Rook still holds %d conditions at the round's end", n)
+		}
+	})
+}
+
+// A phase of the round is still to come when the last of a ranked order leaves, so what ends with the round stays; when
+// it was the last phase it ends, except between sessions (house decisions #27, #28 and #37).
+func TestTheLastOfARankedOrderLeavingEndsOnlyItsPhase(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		phases []any
+		paused bool
+		at     string
+		held   int
+	}{
+		{"a phase to come", []any{phase("act", "turns"), phase("close", "simultaneous")}, false, "1/close//", 1},
+		{"the last phase", planThenAct(), false, "2/plan//", 0},
+		{"the last phase, between sessions", planThenAct(), true, "2/plan//", 1},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+				p, ids := newOrderPlay(t, tx, orderFixture(t, rankedOrder(), c.phases...), 3)
+				p.addCondition(ids["Ash"], "dazed")
+				if c.paused {
+					dbtest.Exec(t, tx, `UPDATE session SET ended_at = now() WHERE campaign_id = $1`, p.room.ID)
+				}
+				p.send(p.room.GM(), deletes(ids["Cy"]))
+				if got, n := p.at(ids), p.conditions(ids["Ash"]); got != c.at || n != c.held {
+					t.Fatalf("the turn is at %s and Ash holds %d conditions, want %s and %d", got, n, c.at, c.held)
+				}
+			})
+		})
+	}
+}
+
+// A ruleset that rolls initiative again each round cannot start the next one yet: the last one may still leave, and
+// nobody acts.
+func TestTheLastOfAnOrderRolledEachRoundMayLeave(t *testing.T) {
+	order := rankedOrder()
+	order["rerollEachRound"] = true
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		p, ids := newOrderPlay(t, tx, orderFixture(t, order), 0)
+		for range 3 {
+			p.send(p.room.GM(), map[string]any{"type": "rule.op", "primitive": "initiative.ranked", "op": "next", "input": map[string]any{}})
+		}
+		if got := p.at(ids); got != "1//Cy/" {
+			t.Fatalf("before: %s", got)
+		}
+		p.send(p.room.GM(), deletes(ids["Cy"]))
+		if got := p.at(ids); got != "1///" {
+			t.Fatalf("after: %s", got)
 		}
 	})
 }

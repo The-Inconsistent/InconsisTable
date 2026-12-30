@@ -61,7 +61,8 @@ Feature: The character library
     When "Pat" opens the builder of "Pip" on her phone
     And the first read of a library character by "Pat" is held
     And "Pat" opens the library import
-    And "Pat" closes and opens the library import
+    Then the first read of "Pat" is being held
+    When "Pat" closes and opens the library import
     Then the import lists "Wren" for "Pat"
     When the held read of "Pat" fails
     Then "Pat" is told of no unread character

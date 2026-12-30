@@ -199,9 +199,12 @@ When("the first read of a library character by {string} is held", async ({ table
   });
 });
 
+Then("the first read of {string} is being held", async ({ table }, name: string) => {
+  await expect.poll(() => held.has(table.page(name))).toBe(true);
+});
+
 When("the held read of {string} fails", async ({ table }, name: string) => {
   const page = table.page(name);
-  await expect.poll(() => held.has(page)).toBe(true);
   const failed = page.waitForEvent("requestfailed");
   await held.get(page)!();
   await failed;

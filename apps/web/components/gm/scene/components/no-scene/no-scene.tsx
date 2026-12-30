@@ -1,25 +1,30 @@
 "use client";
 import { useTranslations } from "next-intl";
 
-import type { CodexEntry } from "@inconsistable/core-schema";
+import type { ActionInput, ActionResult, CodexEntry } from "@inconsistable/core-schema";
 
-import type { nextUp } from "@/lib/scene-play/scene-play";
+import { BeginButtons } from "@/components/gm/scene/components/begin-buttons/begin-buttons";
+import { momentsAround } from "@/lib/area/area";
 
 type NoSceneProps = {
-  offers: ReturnType<typeof nextUp>;
+  entries: readonly CodexEntry[];
+  act: (a: ActionInput) => Promise<ActionResult>;
   /** The seat can start a fight (`encounter:run`): the fight layer holds the tracker's own start control. */
   canFight: boolean;
-  busy: boolean;
-  onBegin: (scene: CodexEntry) => void;
   onFight: () => void;
   /** Opens PREP; absent when the seat cannot open it. */
   onOpenPrep?: () => void;
 };
 
-// With no scene being played: each adventure's next scene to BEGIN (running adventures first), or a fight with no scene.
-// With none to begin, the way to PREP, where scenes are added, is the main action.
-export function NoScene({ offers, canFight, busy, onBegin, onFight, onOpenPrep }: NoSceneProps) {
+// With the party nowhere and no scene being played: every scene that can be begun, the ones left half played first, or a
+// fight with no scene. A room that writes no places plays from here. With none to begin, the way to PREP is the main
+// action.
+export function NoScene({ entries, act, canFight, onFight, onOpenPrep }: NoSceneProps) {
   const t = useTranslations("scene.none");
+  const tStatus = useTranslations("codex.status");
+  const { left, others } = momentsAround({ entries, here: null, playing: null });
+  const offers = [...left, ...others];
+  const titles = new Map(entries.map((e) => [e.id, e.title]));
   return (
     <section className="stack" aria-label={t("title")}>
       <h2 className="title">{t("title")}</h2>
@@ -37,23 +42,16 @@ export function NoScene({ offers, canFight, busy, onBegin, onFight, onOpenPrep }
         </div>
       )}
       <div className="grid">
-        {offers.map(({ adventure, scene, running }) => (
-          <article key={scene.id} className="card stack" aria-label={scene.title}>
+        {offers.map((scene) => (
+          <article key={scene.id} className="card stack" aria-label={scene.title} style={{ alignContent: "start" }}>
             <p className="small dim">
-              {t("next", { adventure: adventure.title })}
-              {running && <span className="chip"> {t("running")}</span>}
+              {titles.get(scene.parentId ?? "")}
+              {scene.status === "waiting" && <span className="chip"> {tStatus("waiting")}</span>}
             </p>
             <h3 className="head" style={{ overflowWrap: "anywhere" }}>
               {scene.title}
             </h3>
-            <button
-              className="btn primary"
-              aria-label={t("beginName", { title: scene.title })}
-              disabled={busy}
-              onClick={() => onBegin(scene)}
-            >
-              {t("begin")}
-            </button>
+            <BeginButtons scene={scene} entries={entries} here={null} act={act} />
           </article>
         ))}
       </div>

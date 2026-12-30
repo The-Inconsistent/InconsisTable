@@ -119,10 +119,10 @@ Then("the place {string} reads {string}", async ({ table }, place: string, body:
 When("{string} begins the scene {string} from here", async ({ table }, gm: string, scene: string) => {
   const page = table.page(gm);
   await page
-    .getByRole("navigation", { name: "Scenes to begin here" })
+    .getByRole("navigation", { name: "Scenes" })
     .getByRole("button", { name: new RegExp(`^${scene}`) })
     .click();
-  await page.getByRole("button", { name: "Begin this scene" }).click();
+  await page.getByRole("button", { name: `Begin ${scene}` }).click();
 });
 
 Then("{int} creatures are in the fight, one of them {string}", async ({ table }, count: number, name: string) => {

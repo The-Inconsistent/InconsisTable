@@ -64,8 +64,8 @@ Feature: What is in the place being played
     And an Ember Wisp waits in the scene "Ambush on the steps"
     When "Gwen" makes the creature "Old Ash" here with the stat block "Ember Wisp"
     And "Gwen" begins the scene "Ambush on the steps" from here
-    Then "Gwen" sees the layer "Scene"
-    And "Gwen" sees "Also here, in Mill:"
+    Then "Gwen" plays "Ambush on the steps" on the page
+    And "Gwen" sees "Also here, for Ambush on the steps:"
     When "Gwen" starts the fight of the scene
     Then "Gwen" sees the layer "Fight"
     And 2 creatures are in the fight, one of them "Old Ash"

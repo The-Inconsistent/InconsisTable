@@ -138,7 +138,6 @@ export function useLineSender({
   return {
     scene,
     prep,
-    beside,
     roster,
     busy,
     sent,

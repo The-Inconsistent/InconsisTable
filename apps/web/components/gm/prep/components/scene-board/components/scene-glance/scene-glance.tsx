@@ -5,7 +5,6 @@ import { useState } from "react";
 import type { ActionInput, ActionResult, CodexEntry } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
-import type { SceneLayer } from "@/lib/area/constants";
 import { sceneFixes, sceneGlance } from "@/lib/scene-play/scene-play";
 
 type SceneGlanceProps = {
@@ -19,7 +18,7 @@ type SceneGlanceProps = {
   here: CodexEntry | null;
   act: (a: ActionInput) => Promise<ActionResult>;
   /** RUN FROM HERE began the scene, or the party went to the place: the shell goes to the AREA tab. */
-  onPlay: (layer: SceneLayer) => void;
+  onPlay: () => void;
 };
 
 // The open scene at a glance, beside its page (house decisions #107, #235): what it holds, what is shown the moment it
@@ -42,7 +41,7 @@ export function SceneGlance({ scene, entries, ruleset, secrets, here, act, onPla
       isPlace ? { type: "area.enter", locationId: scene.id } : { type: "scene.begin", sceneId: scene.id },
     );
     setBusy(false);
-    if (r.ok) onPlay(isPlace ? "area" : "scene");
+    if (r.ok) onPlay();
   };
 
   const counts = [

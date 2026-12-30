@@ -187,8 +187,8 @@ func (r *room) grant(b *actor.Built, acq *Acquired, s *served, to, line string) 
 // addCounted adds q of a counted entry to b: to its row of the entry, or a new row, at most MaxQuantity.
 func (r *room) addCounted(b *actor.Built, kind *engine.ItemKind, typ, key string, q float64) {
 	for _, x := range b.Items {
-		if x.Kind == kind.ID && x.EntryKey != nil && *x.EntryKey == key && x.Quantity != nil {
-			r.set(x.ID, value(b.Row.ID, x, map[string]any{"quantity": float64(min(MaxQuantity, *x.Quantity+int(q)))}))
+		if x.Kind == kind.ID && x.EntryKey != nil && *x.EntryKey == key {
+			r.set(x.ID, value(b.Row.ID, x, map[string]any{"quantity": float64(min(MaxQuantity, quantity(x)+int(q)))}))
 			return
 		}
 	}

@@ -48,6 +48,24 @@ Feature: The character library
     And "Pat" opens the library import
     Then "Pat" is told "None of your characters could be loaded. Close this and open it again to retry."
     And "Pat" is not told the library is empty
+    When the library list cannot be read by "Pat"
+    And "Pat" closes and opens the library import
+    Then "Pat" is told "Couldn't reach your library. Try again."
+    And "Pat" is not told the library is empty
+
+  Scenario: A slow read from an import closed since does not overwrite the new one
+    Given "Pat" keeps the sample ledger ruleset in her library
+    And "Pat" has a finished library character "Wren"
+    And "Gwen" runs a room "Lamplight" with the sample ledger rules at tier 1
+    And "Pat" plays "Pip"
+    When "Pat" opens the builder of "Pip" on her phone
+    And the first read of a library character by "Pat" is held
+    And "Pat" opens the library import
+    And "Pat" closes and opens the library import
+    Then the import lists "Wren" for "Pat"
+    When the held read of "Pat" fails
+    Then "Pat" is told of no unread character
+    And the import lists "Wren" for "Pat"
 
   Scenario: Another user cannot open a library character
     Given "Pat" keeps the sample ledger ruleset in her library

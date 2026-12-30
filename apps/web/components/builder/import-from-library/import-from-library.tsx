@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { BuildCatalogue, BuildParams } from "@inconsistable/rules-engine";
 
@@ -33,19 +33,25 @@ export function ImportFromLibrary({ room, params, catalogue, onLoad }: ImportFro
   const [error, setError] = useState<string | null>(null);
   const [list, setList] = useState<{ entry: LibraryEntry; refused: NotHere | null }[] | null>(null);
   const [unread, setUnread] = useState(0);
+  // Which open is the latest: one closed and opened again drops what the earlier one reads late.
+  const latest = useRef(0);
 
   // IMPORT FROM LIBRARY: the list, each character read whole to say whether it can come.
   const handleOpen = async () => {
+    const mine = ++latest.current;
     setOpen(true);
     setBusy(true);
     setError(null);
     setUnread(0);
+    setList(null);
     const cards = await listLibrary();
+    if (mine !== latest.current) return;
     if (!cards.ok) {
       setBusy(false);
       return setError(cards.error ? tr(cards.error) : t("failed"));
     }
     const read = await Promise.all(cards.value.map((c) => readCharacter(c.id)));
+    if (mine !== latest.current) return;
     setList(
       read.flatMap((r) =>
         r.ok ? [{ entry: r.value, refused: notHere({ entry: r.value, room, params, catalogue }) }] : [],

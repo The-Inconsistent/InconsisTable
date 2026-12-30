@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { call, room } from "../../smoke/scripts/client.ts";
 import { LEDGER_BUILD } from "../../api-go/vectors/room-documents.ts";
 import { SAMPLE_LEDGER_PACK } from "../../../packages/rules-engine/src/fixtures/sample-ledger-pack.ts";
@@ -180,4 +180,31 @@ Then("{string} is told of no unread character", async ({ table }, name: string) 
 
 Then("{string} is not told the library is empty", async ({ table }, name: string) => {
   await expect(table.page(name).locator("#import-from-library")).not.toContainText("Nothing in your library yet");
+});
+
+// Lets the held read of a page go, as a failure.
+const held = new WeakMap<Page, () => Promise<void>>();
+
+When("the library list cannot be read by {string}", async ({ table }, name: string) => {
+  await table.page(name).route(/\/api\/library$/, (route) => route.abort());
+});
+
+When("the first read of a library character by {string} is held", async ({ table }, name: string) => {
+  const page = table.page(name);
+  let first = true;
+  await page.route(READS, (route) => {
+    if (!first) return route.fallback();
+    first = false;
+    held.set(page, () => route.abort());
+  });
+});
+
+When("the held read of {string} fails", async ({ table }, name: string) => {
+  const page = table.page(name);
+  await expect.poll(() => held.has(page)).toBe(true);
+  const failed = page.waitForEvent("requestfailed");
+  await held.get(page)!();
+  await failed;
+  // The page is given a moment to act on it: the next step expects that nothing changed.
+  await page.waitForTimeout(500);
 });

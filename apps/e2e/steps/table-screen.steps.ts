@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
-import type { ActionInput, LiveState } from "@inconsistable/core-schema";
-import { call, table as seat } from "../../smoke/scripts/client.ts";
+import { io } from "socket.io-client";
+import type { ActionInput, ActionResult, LiveState } from "@inconsistable/core-schema";
+import { API, call, table as seat } from "../../smoke/scripts/client.ts";
 import { LOCALE_COOKIE } from "../../web/lib/locale/locale.ts";
 import { SAMPLE_PACK } from "../../../packages/rules-engine/src/fixtures/sample-pack.ts";
 import { SAMPLE_SKIRMISH_PACK } from "../../../packages/rules-engine/src/fixtures/sample-skirmish-pack.ts";
@@ -210,21 +211,6 @@ Given("{string} plays a character with a name of {int} letters", async ({ table 
   await table.seat(player, "Wilhelmina of the Lower Quay ".repeat(5).slice(0, length).trim().padEnd(length, "a"));
 });
 
-When("every foe carries {int} conditions", async ({ table }, count: number) => {
-  const state = await table.state();
-  const foes = state.actors.filter((a) => a.kind !== "pc");
-  const conditions = state.encounter!.conditionDefs.slice(0, count);
-  await table.send(
-    ...foes.flatMap((a) =>
-      conditions.map((c): ActionInput => ({ type: "condition.add", actorId: a.id, condition: c.id })),
-    ),
-  );
-  // One of them may be kept from the table: at least all but that one show.
-  await expect
-    .poll(() => rowOf(table.page("the TV")).locator("[data-condition]").count())
-    .toBeGreaterThanOrEqual(foes.length * (count - 1));
-});
-
 When("{int} more of {string} join unseen", async ({ table }, count: number, foe: string) => {
   const key = SAMPLE_SKIRMISH_PACK.entries.find((e) => e.name === foe)!.key;
   await table.send({ type: "actor.spawn", packVersionId: attached.get(table)!, key, count, visibility: "hidden" });
@@ -288,26 +274,88 @@ Then(
   },
 );
 
-// Each measurement of the TV writes its size once, so the writes count how often a change made it lay itself out.
-When(
-  "{string} is renamed {string} and the TV's measurements are counted",
-  async ({ table }, from: string, to: string) => {
-    const page = table.page("the TV");
-    await page.getByRole("main").evaluate((main) => {
-      const w = window as unknown as { measured: number };
+// Each measurement of the TV writes its size, so the writes count how often a change made it lay itself out.
+type Counted = { measured: number };
+When("the TV's measurements are counted", async ({ table }) => {
+  await table
+    .page("the TV")
+    .getByRole("main")
+    .evaluate((main) => {
+      const w = window as unknown as Counted;
       w.measured = 0;
-      new MutationObserver((all) => (w.measured += all.length)).observe(main, { attributeFilter: ["style"] });
+      new MutationObserver((all) => (w.measured += all.length)).observe(main, {
+        attributeFilter: ["style", "data-cols"],
+      });
     });
-    const actor = (await table.state()).actors.find((a) => a.name === from)!;
-    await table.send({ type: "actor.rename", id: actor.id, name: to });
-    await expect(rowOf(page).filter({ hasText: to })).toHaveCount(1);
-  },
-);
+});
+
+When("{string} is renamed {string}", async ({ table }, from: string, to: string) => {
+  const actor = (await table.state()).actors.find((a) => a.name === from)!;
+  await table.send({ type: "actor.rename", id: actor.id, name: to });
+  await expect(rowOf(table.page("the TV")).filter({ hasText: to })).toHaveCount(1);
+});
+
+const measured = (page: Page) => page.evaluate(() => (window as unknown as Counted).measured);
 
 Then("the TV measured itself at most {int} times", async ({ table }, most: number) => {
-  const measured = await table.page("the TV").evaluate(() => (window as unknown as { measured: number }).measured);
-  expect(measured).toBeGreaterThan(0);
-  expect(measured).toBeLessThanOrEqual(most);
+  expect(await measured(table.page("the TV"))).toBeGreaterThan(0);
+  expect(await measured(table.page("the TV"))).toBeLessThanOrEqual(most);
+});
+
+Then("the TV measured itself {int} times", async ({ table }, times: number) => {
+  expect(await measured(table.page("the TV"))).toBe(times);
+});
+
+// A condition on every foe at once is more actions than a person may take in a minute, so they go over the admin's
+// socket, which is not limited.
+async function onFoes(table: Table, type: "condition.add" | "condition.remove", count: number) {
+  const socket = io(API, {
+    auth: { campaignId: table.campaignId, adminKey: process.env.ADMIN_KEY },
+    transports: ["websocket"],
+    reconnection: false,
+  });
+  try {
+    await new Promise((resolve, reject) => {
+      socket.once("state", resolve);
+      socket.once("connect_error", reject);
+    });
+    const state = await table.state();
+    const foes = state.actors.filter((a) => a.kind !== "pc");
+    const conditions = state.encounter!.conditionDefs.slice(0, count);
+    for (const { id: condition } of conditions)
+      for (const { id: actorId } of foes) {
+        const result = (await socket.emitWithAck("action", { type, actorId, condition })) as ActionResult;
+        if (!result.ok) throw new Error(`${type} ${condition}: ${JSON.stringify(result)}`);
+      }
+    // Rows left out are still in the page, so every one is counted. One condition may be kept from the table.
+    const chips = () => rowOf(table.page("the TV")).locator("[data-condition]").count();
+    if (type === "condition.remove") await expect.poll(chips).toBe(0);
+    else await expect.poll(chips).toBeGreaterThanOrEqual(foes.length * (count - 1));
+  } finally {
+    socket.close();
+  }
+}
+
+When("every foe starts {int} conditions", async ({ table }, count: number) => {
+  await onFoes(table, "condition.add", count);
+});
+
+When("every foe stops {int} conditions", async ({ table }, count: number) => {
+  await onFoes(table, "condition.remove", count);
+});
+
+When("the TV is opened again", async ({ table }) => {
+  await table.page("the TV").reload();
+  await expect(table.page("the TV").locator(".combatant").first()).toBeAttached();
+});
+
+Then("the TV shows as many rows as it does after a reload", async ({ table }) => {
+  const page = table.page("the TV");
+  const shown = () => rowOf(page).filter({ visible: true }).count();
+  const live = await shown();
+  await page.reload();
+  await expect(rowOf(page).first()).toBeAttached();
+  await expect.poll(shown).toBe(live);
 });
 
 Then("no row of the {string} side is left out", async ({ table }, side: string) => {

@@ -108,7 +108,7 @@ Feature: The table screen
     And a session "The sealed door" is running
     When the TV joins the table
     And a fight breaks out between the five and 12 lines of "Ash Hound"
-    And every foe carries 4 conditions
+    And every foe starts 4 conditions
     And the TV's screen is 1280 by 720
     Then the TV shows all 17 in the fight without scrolling
     And the TV says nothing about rows not shown
@@ -155,8 +155,9 @@ Feature: The table screen
     And a session "The sealed door" is running
     When the TV joins the table
     And a fight breaks out between the five and 19 lines of "Ash Hound"
-    And "Ash Hound 7" is renamed "Old Grey" and the TV's measurements are counted
-    Then the TV measured itself at most 4 times
+    And the TV's measurements are counted
+    And "Ash Hound 7" is renamed "Old Grey"
+    Then the TV measured itself at most 6 times
     And the TV shows all 24 in the fight without scrolling
 
   Scenario: A lopsided fight gives the larger side the spare width
@@ -168,3 +169,40 @@ Feature: The table screen
     And a fight breaks out between the five and 30 lines of "Ash Hound"
     And the TV's screen is 1280 by 720
     Then the TV shows all 35 in the fight without scrolling
+
+  Scenario: Conditions added to a fight too large for the TV show live as they do after a reload
+    Given "Gwen" runs a room "Ashfall" with the sample skirmish rules
+    And "Ana" plays "Mira"
+    And "Orrin", "Tamsin", "Bertrand" and "Isolde" have players too
+    And a session "The sealed door" is running
+    When the TV joins the table
+    And the TV's screen is 1280 by 720
+    And a fight breaks out between the five and 45 lines of "Ash Hound"
+    And every foe starts 4 conditions
+    Then the TV shows as many rows as it does after a reload
+
+  Scenario: Conditions ended in a fight too large for the TV show live as they do after a reload
+    Given "Gwen" runs a room "Ashfall" with the sample skirmish rules
+    And "Ana" plays "Mira"
+    And "Orrin", "Tamsin", "Bertrand" and "Isolde" have players too
+    And a session "The sealed door" is running
+    When the TV joins the table
+    And the TV's screen is 1280 by 720
+    And a fight breaks out between the five and 45 lines of "Ash Hound"
+    And every foe starts 4 conditions
+    And the TV is opened again
+    And every foe stops 4 conditions
+    Then the TV shows as many rows as it does after a reload
+
+  Scenario: A change that draws nothing new on the TV measures nothing
+    Given "Gwen" runs a room "Ashfall" with the sample skirmish rules
+    And "Ana" plays "Mira"
+    And "Orrin", "Tamsin", "Bertrand" and "Isolde" have players too
+    And a session "The sealed door" is running
+    And the table has read "The harbour ledger" and watches the clock "The tide comes in"
+    When the TV joins the table
+    And a fight breaks out between the five and 19 lines of "Ash Hound"
+    And the TV's measurements are counted
+    And "The harbour ledger" is held up to the table
+    Then "The harbour ledger" covers the whole TV
+    And the TV measured itself 0 times

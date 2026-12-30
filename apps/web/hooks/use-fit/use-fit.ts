@@ -5,8 +5,7 @@ import { FIT_COLS, FIT_TOP, FIT_VAR, largestFit, scaleAt } from "@/lib/fit/fit";
 
 type Note = (count: number) => string;
 /** The last fit: what it was for, and what it chose. `shown` counts rows only when some were left out. */
-type Fitted = { box: string; content: string; cols: string; step: number; shown: number | null };
-
+type Fitted = { key: string; cols: string; step: number; shown: number | null };
 /**
  * Fits what an element holds into its own box, for the TV, which nobody can scroll. It sets `--fit` to the largest step
  * at which nothing overflows, giving its rows more columns (`data-cols`) when that lets them be larger. When even the
@@ -14,7 +13,7 @@ type Fitted = { box: string; content: string; cols: string; step: number; shown:
  * how many into the box's `.fight-more`.
  *
  * Every measurement lays the screen out again, which a TV does slowly: it measures only when what is drawn or the screen
- * changed, and starts from what fitted last.
+ * changed. What it chooses is what a screen opened now would choose; what fitted last only says where to look first.
  */
 export function useFit<T extends HTMLElement>({ note }: { note: Note }) {
   const ref = useRef<T>(null);
@@ -49,13 +48,10 @@ function fit({ el, last, note }: { el: HTMLElement; last: Fitted | null; note: N
   const rows = [...el.querySelectorAll<HTMLElement>(".combatant")];
   const line = el.querySelector<HTMLElement>(".fight-more");
   const acting = rows.findIndex((r) => r.dataset.acting === "true");
-  const box = `${el.clientWidth}x${el.clientHeight}:${rows.length}`;
   const written = line?.textContent ?? "";
-  const content = `${el.textContent?.replace(written, "")}|${el.getElementsByTagName("*").length}|${acting}`;
-  if (last && last.box === box && last.content === content) return last;
-  // The same screen holding as many rows: what fitted last is the place to start.
-  const near = last?.box === box ? last : null;
-  const done = (chosen: Pick<Fitted, "cols" | "step" | "shown">) => ({ box, content, ...chosen });
+  const drawn = `${el.textContent?.replace(written, "")}|${el.getElementsByTagName("*").length}|${acting}`;
+  const key = `${el.clientWidth}x${el.clientHeight}|${drawn}`;
+  if (last?.key === key) return last;
 
   // Inside the box, and nothing in a row pushed out of its side of it.
   const fits = () =>
@@ -73,33 +69,27 @@ function fit({ el, last, note }: { el: HTMLElement; last: Fitted | null; note: N
     line.textContent = out.size === 0 ? "" : note(out.size);
   };
 
+  // Every column count is asked, since any change can make another one the best: the largest step wins, the fewer
+  // columns on a tie. The last one goes first, so the others are each asked only once whether they beat it.
   hide(new Set());
-  if (near && near.shown === null) {
-    setCols(near.cols);
-    const step = largestFit({ lo: 0, hi: FIT_TOP, hint: near.step, ok: scaleTo });
-    if (step !== null && step >= near.step) {
-      scaleTo(step);
-      return done({ cols: near.cols, step, shown: null });
-    }
+  let best: { cols: (typeof FIT_COLS)[number]; step: number } | null = null;
+  for (const cols of FIT_COLS.toSorted((a, b) => Number(b === last?.cols) - Number(a === last?.cols))) {
+    const beats = best === null ? 0 : best.step + (FIT_COLS.indexOf(cols) < FIT_COLS.indexOf(best.cols) ? 0 : 1);
+    if (beats > FIT_TOP) continue;
+    setCols(cols);
+    const hint = cols === last?.cols && last.step >= beats ? last.step : last ? beats : undefined;
+    const step = largestFit({ lo: beats, hi: FIT_TOP, hint, ok: scaleTo });
+    if (step !== null) best = { cols, step };
   }
-  // Every column count, each only asked whether it beats the best so far.
-  if (!near || near.shown === null) {
-    let best: { cols: string; step: number } | null = null;
-    for (const cols of FIT_COLS) {
-      setCols(cols);
-      const step = largestFit({ lo: best ? best.step + 1 : 0, hi: FIT_TOP, ok: scaleTo });
-      if (step !== null) best = { cols, step };
-    }
-    if (best) {
-      setCols(best.cols);
-      scaleTo(best.step);
-      return done({ ...best, shown: null });
-    }
+  if (best) {
+    setCols(best.cols);
+    scaleTo(best.step);
+    return { key, ...best, shown: null };
   }
 
   // Nothing holds them all: at the smallest size, leave out the lowest rows that are not acting.
   const others = rows.filter((_, i) => i !== acting);
-  const cut = (cols: string, hint?: number) => {
+  const cut = (cols: (typeof FIT_COLS)[number]) => {
     hide(new Set());
     setCols(cols);
     el.style.setProperty(FIT_VAR, String(scaleAt(0)));
@@ -109,21 +99,14 @@ function fit({ el, last, note }: { el: HTMLElement; last: Fitted | null; note: N
       hide(new Set(highest.slice(count)));
       return fits();
     };
-    const shown = largestFit({ lo: 0, hi: others.length, hint, ok: show }) ?? 0;
+    const shown = largestFit({ lo: 0, hi: others.length, hint: last?.shown ?? undefined, ok: show }) ?? 0;
     return { shown, show };
   };
-  if (near && near.shown !== null) {
-    const again = cut(near.cols, near.shown);
-    // Room for every row again: the sizes are worked out afresh.
-    if (again.shown === others.length) return fit({ el, last: null, note });
-    again.show(again.shown);
-    return done({ cols: near.cols, step: 0, shown: again.shown });
-  }
-  let most = { cols: "" as string, shown: -1 };
+  let most: { cols: (typeof FIT_COLS)[number]; shown: number } = { cols: FIT_COLS[0], shown: -1 };
   for (const cols of FIT_COLS) {
     const { shown } = cut(cols);
     if (shown > most.shown) most = { cols, shown };
   }
-  cut(most.cols, most.shown).show(most.shown);
-  return done({ cols: most.cols, step: 0, shown: most.shown });
+  cut(most.cols).show(most.shown);
+  return { key, cols: most.cols, step: 0, shown: most.shown };
 }

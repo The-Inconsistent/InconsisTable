@@ -11,7 +11,7 @@ import { PoolsView } from "@/components/ui/pools-view/pools-view";
 import { RollsView } from "@/components/ui/rolls-view/rolls-view";
 import { useFit } from "@/hooks/use-fit/use-fit";
 import { sustainedChips } from "@/lib/sustained/sustained";
-import { turnOf } from "@/lib/table-screen/table-screen";
+import { shortName, turnOf } from "@/lib/table-screen/table-screen";
 import { phaseOf } from "@/lib/track/track";
 
 type FightScreenProps = {
@@ -36,7 +36,7 @@ export function FightScreen({ encounter, state, ruleset, online }: FightScreenPr
     ? t("roundPhase", { round: encounter.round, phase: phase.label })
     : t("round", { round: encounter.round });
   const turnWords = () => {
-    if (turn?.key === "acting") return t("lineActing", { name: turn.name });
+    if (turn?.key === "acting") return t("lineActing", { name: shortName(turn.name) });
     if (turn?.key === "unseen") return t("lineUnseen");
     if (turn?.key === "pick") return t("linePick", { side: turn.side });
     if (turn?.key === "complete") return t("lineComplete", { round: turn.round });

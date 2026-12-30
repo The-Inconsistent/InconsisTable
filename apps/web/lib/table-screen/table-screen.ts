@@ -27,6 +27,18 @@ export function screenCardsOf({
   return state.actors.filter((a) => a.kind === "pc").flatMap(card);
 }
 
+/** The most letters of a name the TV's turn line holds and still says what it is doing, in two lines. */
+export const TURN_NAME = 28;
+export const shortName = (name: string) => {
+  const letters = Array.from(name);
+  return letters.length > TURN_NAME
+    ? `${letters
+        .slice(0, TURN_NAME - 1)
+        .join("")
+        .trimEnd()}…`
+    : name;
+};
+
 /**
  * Whose turn it is, for the largest line on the TV. A sides fight says it itself (`lineOf`); in a ranked or seated order
  * it is who acts, a hidden combatant taking its turn (#68), or null: nobody has the turn (not started, or a phase

@@ -1338,14 +1338,19 @@ label {
   --fs-name: max(16px, 40 * var(--u) * var(--fit));
   --fs-small: max(12px, 24 * var(--u) * var(--fit));
   --fs-body: max(12px, 28 * var(--u) * var(--fit));
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  display: flex;
   align-items: start;
   gap: calc(40 * var(--u));
   font-size: var(--fs-body);
 }
+/* A larger side takes more of the width (--side, set from how many it holds), so a lopsided fight wastes none. */
 .screen-fight .order-view > .stack {
+  --side: 1;
+  flex: var(--side) 1 0;
   gap: 14px;
+}
+.screen-fight .order-view > .order {
+  flex: 1;
 }
 .screen-fight .order-view .head {
   font-size: max(22px, 32 * var(--u));
@@ -1380,17 +1385,17 @@ label {
 }
 /* One order for everyone reads down the first column, then the second; a side of many does the same. */
 /* A side that still does not fit takes two or three columns itself (useFit's data-cols). */
-.screen-fight[data-cols] .order,
+.screen-fight[data-cols] .order:has(> :nth-child(5)),
 .screen-fight .order-view > .order,
 .screen-fight .order:has(> :nth-child(9)) {
   display: block;
   columns: 2;
   column-gap: calc(40 * var(--u));
 }
-.screen-fight[data-cols="3"] .order {
+.screen-fight[data-cols="3"] .order:has(> :nth-child(9)) {
   columns: 3;
 }
-.screen-fight[data-cols] .order > .combatant,
+.screen-fight[data-cols] .order:has(> :nth-child(5)) > .combatant,
 .screen-fight .order-view > .order > .combatant,
 .screen-fight .order:has(> :nth-child(9)) > .combatant {
   break-inside: avoid;

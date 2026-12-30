@@ -5,7 +5,7 @@ import type { Actor, Encounter } from "@inconsistable/core-schema";
 import { Ruleset } from "@inconsistable/rules-engine";
 
 import { SAMPLE_D20, SAMPLE_D20_0_1_11 } from "../../../../packages/rules-engine/src/fixtures/sample-d20.ts";
-import { screenCardsOf, turnOf } from "./table-screen.ts";
+import { screenCardsOf, shortName, TURN_NAME, turnOf } from "./table-screen.ts";
 
 const actor = (id: string, kind: Actor["kind"], entity: string) =>
   ({ id, kind, entity, name: id, fields: {}, resources: {}, derived: {}, conditions: [] }) as unknown as Actor;
@@ -42,4 +42,10 @@ test("the TV's turn line of a sides fight is the order's own: set up, a side to 
   assert.deepEqual(turnOf({ encounter: fight({ begun: false }) }), { key: "setup" });
   assert.deepEqual(turnOf({ encounter: fight({ begun: true, sideUp: "raiders" }) }), { key: "pick", side: "raiders" });
   assert.deepEqual(turnOf({ encounter: fight({ begun: true, sideUp: null }) }), { key: "complete", round: 2 });
+});
+
+test("a name too long for the TV's turn line is cut, so the line still says what it is doing", () => {
+  assert.equal(shortName("Mira"), "Mira");
+  assert.equal(shortName("a".repeat(TURN_NAME)), "a".repeat(TURN_NAME));
+  assert.equal(shortName("Đ".repeat(100)), `${"Đ".repeat(TURN_NAME - 1)}…`);
 });

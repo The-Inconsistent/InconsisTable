@@ -147,3 +147,24 @@ Feature: The table screen
     And the TV's screen is 3840 by 2160
     Then the TV's turn line and names are at least 180 and 72 pixels
     And the TV shows all 11 in the fight without scrolling
+
+  Scenario: A rename in a big fight is shown without measuring the whole TV again and again
+    Given "Gwen" runs a room "Ashfall" with the sample skirmish rules
+    And "Ana" plays "Mira"
+    And "Orrin", "Tamsin", "Bertrand" and "Isolde" have players too
+    And a session "The sealed door" is running
+    When the TV joins the table
+    And a fight breaks out between the five and 19 lines of "Ash Hound"
+    And "Ash Hound 7" is renamed "Old Grey" and the TV's measurements are counted
+    Then the TV measured itself at most 4 times
+    And the TV shows all 24 in the fight without scrolling
+
+  Scenario: A lopsided fight gives the larger side the spare width
+    Given "Gwen" runs a room "Ashfall" with the sample skirmish rules
+    And "Ana" plays "Mira"
+    And "Orrin", "Tamsin", "Bertrand" and "Isolde" have players too
+    And a session "The sealed door" is running
+    When the TV joins the table
+    And a fight breaks out between the five and 30 lines of "Ash Hound"
+    And the TV's screen is 1280 by 720
+    Then the TV shows all 35 in the fight without scrolling

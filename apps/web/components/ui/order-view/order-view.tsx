@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import type { Combatant, Encounter } from "@inconsistable/core-schema";
 import type { SidesInitiative } from "@inconsistable/rules-engine";
@@ -142,7 +142,12 @@ export function OrderView({
       )}
       {sided ? (
         groupBySide({ combatants: encounter.combatants, sides }).map((g) => (
-          <section key={g.id} className="stack" aria-label={g.label}>
+          <section
+            key={g.id}
+            className="stack"
+            aria-label={g.label}
+            style={tv ? ({ "--side": Math.sqrt(g.combatants.length) } as CSSProperties) : undefined}
+          >
             <h3 className="head">{g.label}</h3>
             <ol className={tv ? "order" : "order seat-strip"}>
               {g.combatants.flatMap((c) => [

@@ -273,6 +273,9 @@ Then("the TV's turn line is at most two lines", async ({ table }) => {
     .getByRole("heading", { level: 1 })
     .evaluate((el) => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight));
   expect(lines).toBeLessThan(2.3);
+  const line = table.page("the TV").getByRole("main").getByRole("heading", { level: 1 }).locator("span");
+  await expect(line).toContainText("is acting");
+  expect(await line.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(2);
 });
 
 Then(
@@ -284,3 +287,30 @@ Then(
     await expect.poll(() => main.locator(".combatant .name").first().evaluate(size)).toBeGreaterThanOrEqual(name);
   },
 );
+
+// Each measurement of the TV writes its size once, so the writes count how often a change made it lay itself out.
+When(
+  "{string} is renamed {string} and the TV's measurements are counted",
+  async ({ table }, from: string, to: string) => {
+    const page = table.page("the TV");
+    await page.getByRole("main").evaluate((main) => {
+      const w = window as unknown as { measured: number };
+      w.measured = 0;
+      new MutationObserver((all) => (w.measured += all.length)).observe(main, { attributeFilter: ["style"] });
+    });
+    const actor = (await table.state()).actors.find((a) => a.name === from)!;
+    await table.send({ type: "actor.rename", id: actor.id, name: to });
+    await expect(rowOf(page).filter({ hasText: to })).toHaveCount(1);
+  },
+);
+
+Then("the TV measured itself at most {int} times", async ({ table }, most: number) => {
+  const measured = await table.page("the TV").evaluate(() => (window as unknown as { measured: number }).measured);
+  expect(measured).toBeGreaterThan(0);
+  expect(measured).toBeLessThanOrEqual(most);
+});
+
+Then("no row of the {string} side is left out", async ({ table }, side: string) => {
+  const region = table.page("the TV").getByRole("main").getByRole("region", { name: side, exact: true });
+  await expect(region.locator(".combatant[hidden]")).toHaveCount(0);
+});

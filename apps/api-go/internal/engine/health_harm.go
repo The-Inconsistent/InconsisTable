@@ -210,7 +210,8 @@ func (a *ActorState) optResource(id *string) *ResourceState {
 	return a.resource(*id)
 }
 
-func (p harmParams) load(state *RuleState, actorID string) (*ActorState, *harmProfile, int, *Refusal) {
+// profileOf is health-harm.ts profileOf: the actor and the profile its type falls under.
+func (p harmParams) profileOf(state *RuleState, actorID string) (*ActorState, *harmProfile, int, *Refusal) {
 	actor := state.actor(actorID)
 	if actor == nil {
 		return nil, nil, 0, refuse("unknownActor", `no actor "%s"`, actorID)
@@ -222,10 +223,16 @@ func (p harmParams) load(state *RuleState, actorID string) (*ActorState, *harmPr
 	if at < 0 {
 		return nil, nil, 0, refuse("noHarmHere", `"%s" takes no hits under this ruleset`, actorID)
 	}
-	if actor.Scope == nil {
+	return actor, &p.profiles[at], at, nil
+}
+
+// load is profileOf for an op that reads the block's expressions: refused while the actor has no scope.
+func (p harmParams) load(state *RuleState, actorID string) (*ActorState, *harmProfile, int, *Refusal) {
+	actor, profile, at, refusal := p.profileOf(state, actorID)
+	if refusal == nil && actor.Scope == nil {
 		return nil, nil, 0, refuse("wrongState", `"%s" has values that cannot be read yet`, actorID)
 	}
-	return actor, &p.profiles[at], at, nil
+	return actor, profile, at, refusal
 }
 
 // spentNow is health-harm.ts spentNow: past its shock limit, by `spent.when` or a condition held.
@@ -291,6 +298,32 @@ func (p harmParams) convert(state *RuleState, in convertInput) ([]Delta, *Refusa
 		return nil, refuse("wrongState", `"%s" has no wounds to convert`, id)
 	}
 	return []Delta{addResource(id, p.wounds, -moved), addResource(id, *p.shock, moved)}, nil
+}
+
+func parseInjureInput(raw any) (string, *Refusal) {
+	r, ok := readObject(raw)
+	if !ok {
+		return "", refuse("badInput", "not an object")
+	}
+	return r.str("actorId"), r.refusal("badInput")
+}
+
+// injured is one more on the profile's injuries field.
+func injured(actor *ActorState, field string) Delta {
+	had, _ := actor.Fields[field].(float64)
+	return setField(actor.ID, field, had+1)
+}
+
+// injure is health-harm.ts injure: one injury by hand, down or not, on an unreadable sheet too (issue #418).
+func (p harmParams) injure(state *RuleState, actorID string) ([]Delta, *Refusal) {
+	actor, profile, _, refusal := p.profileOf(state, actorID)
+	if refusal != nil {
+		return nil, refusal
+	}
+	if profile.injuries == nil {
+		return nil, refuse("wrongState", "this ruleset counts no injuries here")
+	}
+	return []Delta{injured(actor, *profile.injuries)}, nil
 }
 
 // hit is what one hit does, in the order of house decision #66; every expression is read on the actor before it.
@@ -392,8 +425,7 @@ func (p harmParams) hit(state *RuleState, in hitInput) ([]Delta, *Refusal) {
 	if down {
 		if wounds > 0 {
 			if profile.injuries != nil {
-				had, _ := actor.Fields[*profile.injuries].(float64)
-				deltas = append(deltas, setField(id, *profile.injuries, had+1))
+				deltas = append(deltas, injured(actor, *profile.injuries))
 			}
 			return deltas, nil
 		}
@@ -475,6 +507,16 @@ var healthHarm = definePrimitive(parseHarmParams, map[string]primitiveOp{
 			if in.members != members.Value {
 				deltas = append(deltas, addResource(actor.ID, p.members, in.members-members.Value))
 			}
+			return deltas
+		}),
+	// What writing the field by hand asks, then its editableBy: this op replaced that write on the hit pad.
+	"injure": defineOp("character:edit:own", parseInjureInput, harmParams.targets,
+		func(p harmParams, state *RuleState, actorID string) *Refusal {
+			_, refusal := p.injure(state, actorID)
+			return refusal
+		},
+		func(p harmParams, state *RuleState, actorID string) []Delta {
+			deltas, _ := p.injure(state, actorID)
 			return deltas
 		}),
 	"convert": defineOp("encounter:run", parseConvertInput, harmParams.targets,

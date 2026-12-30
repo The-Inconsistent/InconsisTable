@@ -101,6 +101,28 @@ test("a wound while down is a scar; healing while down lifts no higher than heal
   assert.deepEqual(hit(hero(6), { wounds: -9 }), [add("wounds", -6)]);
 });
 
+test("injure adds one scar to the count held now, standing or down", () => {
+  const injure = (s: RuleState) =>
+    deltas({ primitive: "health.harm", op: "injure", params: HARM, state: s, input: { actorId: "a" } });
+  const scars = (value: number): Delta[] => [{ target: { actorId: "a", field: "scars" }, kind: "set", value }];
+  assert.deepEqual(injure(hero()), scars(1));
+  assert.deepEqual(injure(hero(7, 0, ["down"], 2)), scars(3));
+  const unset = state(actor({ entity: "hero", fields: { grit: 2 }, values: { wounds: 0, strain: 0 } }));
+  assert.deepEqual(injure(unset), scars(1), "never counted: the first");
+  // A sheet whose expressions cannot be read yet still counts: the op reads none.
+  const { scope: _scope, ...unread } = hero(0, 0, [], 1).actors.a!;
+  assert.deepEqual(injure(state(unread)), scars(2));
+  // The same input twice is two scars: it names no total.
+  const once = applyDeltas(hero(), injure(hero()));
+  assert.equal(applyDeltas(once, injure(once)).actors.a?.fields.scars, 2);
+});
+
+test("injure is refused where the profile counts no injuries", () => {
+  assert.equal(refused(brute(), {}, "injure"), "wrongState");
+  assert.equal(refused(state(), {}, "injure"), "unknownActor");
+  assert.equal(refused(hero(), { actorId: "" }, "injure"), "badInput");
+});
+
 test("one hit past twice the limit destroys outright and changes nothing else", () => {
   const gone = [{ target: { actorId: "a", field: "gone" }, kind: "set", value: true }];
   assert.deepEqual(hit(hero(0), { wounds: 11, shock: 2 }), gone);

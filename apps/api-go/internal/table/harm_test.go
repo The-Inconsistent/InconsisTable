@@ -156,6 +156,88 @@ func TestAHitIsOneActionAndUndoTakesItBackWhole(t *testing.T) {
 	})
 }
 
+// Issue #418: the tap names no total, so two sent from the same screen are two injuries, each its own step for Undo.
+func TestTwoInjuryTapsAreTwoInjuries(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		p := newHarmPlay(t, tx)
+		gm := p.room.GM()
+		hal := p.hero("Hal", 0, 0)
+		tap := harmOp("injure", map[string]any{"actorId": hal})
+		want := func(scars int) {
+			t.Helper()
+			if got := p.intField(hal, "scars"); got == nil || *got != scars {
+				t.Fatalf("want %d scars, got %v", scars, got)
+			}
+		}
+		p.send(gm, tap)
+		p.send(gm, tap)
+		want(2)
+		p.send(gm, undo)
+		want(1)
+		if p.res(hal, "wounds") != 0 || p.res(hal, "strain") != 0 || p.holds(hal, "down") {
+			t.Fatal("an injury moved something else")
+		}
+	})
+}
+
+// The tap was a field.set before issue #418: every seat may do with it what it may do with that write, no more.
+func TestAnInjuryAsksWhatAFieldWriteAsks(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		p := newHarmPlay(t, tx)
+		hal := p.hero("Hal", 0, 0)
+		foe := p.room.Actor(t, tx, "creature", "Foe", "hero")
+		dbtest.Exec(t, tx, `INSERT INTO actor_field (actor_id, field_id, ordinal, int_value) VALUES ($1, 'grit', 0, 2)`, foe)
+		p.counters(foe, map[string]int{"wounds": 0, "strain": 0})
+		// A sheet the rules cannot read yet: no grit, which the wound limit needs. Counting an injury reads none of it.
+		blank := p.room.Actor(t, tx, "pc", "Blank", "hero")
+		p.counters(blank, map[string]int{"wounds": 0, "strain": 0})
+		p.refused(p.room.GM(), hit(blank, 1, 0), "incomplete")
+		cogm := func(scope string) cs.Ctx {
+			c := p.room.Seat(t, tx, dbtest.User(t, tx, "Co "+scope))
+			c.Seat.Role, c.Seat.Scopes = "cogm", []string{scope}
+			return c
+		}
+		seats := map[string]cs.Ctx{
+			"gm": p.room.GM(), "holder": p.room.Seat(t, tx, dbtest.User(t, tx, "Ana"), hal, blank),
+			"other player": p.room.Seat(t, tx, dbtest.User(t, tx, "Ben")),
+			"party co-GM":  cogm("party"), "combat co-GM": cogm("combat"), "codex co-GM": cogm("codex"),
+		}
+		code := func(c cs.Ctx, action map[string]any) string {
+			_, err := p.try(c, action)
+			if err == nil {
+				return "ok"
+			}
+			refusal, ok := err.(*cs.Error)
+			if !ok {
+				t.Fatal(err)
+			}
+			return refusal.Code
+		}
+		seen := map[string]int{}
+		compare := func(who string, c cs.Ctx) {
+			for name, id := range map[string]string{"Hal": hal, "Foe": foe, "Blank": blank} {
+				set := code(c, map[string]any{"type": "field.set", "actorId": id, "field": "scars", "value": 1.0})
+				tap := code(c, harmOp("injure", map[string]any{"actorId": id}))
+				if set != tap {
+					t.Errorf("%s on %s: field.set answers %s, injure %s", who, name, set, tap)
+				}
+				seen[tap]++
+			}
+		}
+		for who, c := range seats {
+			compare(who, c)
+		}
+		// Without a GM too, where every player runs the table.
+		dbtest.Exec(t, tx, `UPDATE campaign SET table_mode = 'gmless' WHERE id = $1`, p.room.ID)
+		for _, who := range []string{"holder", "other player"} {
+			compare("GM-less "+who, seats[who])
+		}
+		if seen["ok"] == 0 || seen["gmOnly"] == 0 || seen["notYourCharacter"] == 0 {
+			t.Fatalf("the seats prove nothing: %v", seen)
+		}
+	})
+}
+
 func TestHarmRefusals(t *testing.T) {
 	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
 		p := newHarmPlay(t, tx)

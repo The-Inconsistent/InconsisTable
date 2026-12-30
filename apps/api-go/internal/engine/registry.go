@@ -131,6 +131,7 @@ var opInputKeys = map[string][]string{
 	"dice.sumVsTarget.resolve":       {"advantage", "modifier", "roll", "target"},
 	"health.harm.convert":            {"actorId", "amount"},
 	"health.harm.hit":                {"actorId", "shock", "wounds"},
+	"health.harm.injure":             {"actorId"},
 	"health.harm.muster":             {"actorId", "members"},
 	"health.tracks.damage":           {"actorId", "amount", "critical", "track"},
 	"health.tracks.deathSave":        {"actorId", "result"},

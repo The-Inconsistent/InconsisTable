@@ -6867,7 +6867,7 @@ const HARM_PACK = {
   ],
 };
 
-const harm = (op: "hit" | "muster", input: Record<string, unknown>) =>
+const harm = (op: "hit" | "muster" | "injure", input: Record<string, unknown>) =>
   ({ type: "rule.op", primitive: "health.harm", op, input }) as ActionInput;
 
 test("health.harm: hit down, scarred, healed, destroyed, a mob thinned and mustered, Undo, and what each seat receives", async () => {
@@ -6930,6 +6930,13 @@ test("health.harm: hit down, scarred, healed, destroyed, a mob thinned and muste
   ok(await owner.send(harm("hit", { actorId: hero, wounds: -1 })));
   s = await owner.until((x) => actorIn(x, hero)?.resources.wounds === 5);
   assert.deepEqual(cb(s, hero).states, [{ id: "hurt", label: "Hurt" }]);
+
+  // Two taps on +1 sent before either is answered are two scars more (issue #418); a player's is refused.
+  const taps = await Promise.all([1, 2].map(() => owner.send(harm("injure", { actorId: hero }))));
+  taps.forEach((r) => ok(r));
+  await owner.until((x) => actorIn(x, hero)?.fields.scars === 3);
+  refused(await ana.send(harm("injure", { actorId: hero })), "gmOnly");
+  refused(await owner.send(harm("injure", { actorId: ogre })), "wrongState");
 
   // Unhurt, the Ogre takes one hit past twice its limit as wounds (house decision #174); once wounded, the next such
   // hit destroys it outright and its wounds do not move.

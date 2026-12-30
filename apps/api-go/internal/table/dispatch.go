@@ -234,6 +234,14 @@ func saveBuild(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (Result
 	return actor.SaveBuild(ctx, tx, c, a, pack.LedgerCatalogue)
 }
 
+// actor.delete: the actor leaves the running fight first, as encounter.remove takes it out, so the turn passes on.
+func deleteActor(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (Result, error) {
+	if err := encounter.RemoveActor(ctx, tx, c, a.Str("id")); err != nil {
+		return Result{}, err
+	}
+	return actor.Delete(ctx, tx, c, a)
+}
+
 // handlers is each ported action's handler, by type.
 var handlers = map[string]handler{
 	// campaign/campaign.actions.ts
@@ -266,7 +274,7 @@ var handlers = map[string]handler{
 	"actor.create":         actor.Create,
 	"actor.rename":         actor.Rename,
 	"actor.picture":        actor.Picture,
-	"actor.delete":         actor.Delete,
+	"actor.delete":         deleteActor,
 	"actor.build":          buildActor,
 	"build.save":           saveBuild,
 	"build.ascend":         campaign.Ascend,

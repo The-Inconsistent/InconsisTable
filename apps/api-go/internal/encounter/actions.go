@@ -223,8 +223,9 @@ func add(ctx context.Context, tx core.Conn, cid string, a cs.Action) (cs.Result,
 	return cs.Done(""), err
 }
 
-// RemoveActor takes an actor's combatant out of the running fight as encounter.remove does, for the undo of a spawn
-// (house decision #238); an actor not in the fight is left as it is.
+// RemoveActor takes an actor's combatant out of the running fight as encounter.remove does, before the actor is deleted
+// (actor.delete, and the undo of a spawn, house decision #238); an actor not in the fight is left as it is. Unlike
+// encounter.remove it also works between sessions, when nothing ticks (house decision #28).
 func RemoveActor(ctx context.Context, tx core.Conn, c cs.Ctx, actorID string) error {
 	var id string
 	err := tx.QueryRow(ctx, `SELECT cb.id::text FROM combatant cb JOIN encounter e ON e.id = cb.encounter_id
@@ -299,19 +300,34 @@ func removeSeated(ctx context.Context, tx core.Conn, c cs.Ctx, rows []Ranked, at
 	if at < 0 {
 		return cs.Fail("notInFight")
 	}
+	t, err := rc.Turn(ctx)
+	if err != nil {
+		return err
+	}
 	// With phases, the one acting leaves as if their turn ended, so the phase or round moves on as #37 says.
-	after := rc
 	if len(rc.Compiled.Ruleset.Phases) > 0 && acting && len(rows) > 1 {
-		if err := step(ctx, rc, func(state *engine.RuleState, t *turn.Turn) ([]engine.Delta, error) {
-			return PlanNext(rc.Compiled.Ruleset, state, t)
-		}); err != nil {
+		deltas, err := PlanNext(rc.Compiled.Ruleset, rc.State(nil, &t.TurnState), t)
+		if err != nil {
 			return err
 		}
-		if after, err = ruleset.Open(ctx, tx, c); err != nil { // the context holds the turn it first read
+		paused, err := ruleset.IsPaused(ctx, tx, c.CampaignID)
+		if err != nil {
+			return err
+		}
+		if paused {
+			deltas = slices.DeleteFunc(deltas, func(d engine.Delta) bool { return d.Target.Turn == "" })
+		}
+		// Ruled: whoever may delete a character need not be able to edit the ones whose conditions tick (#53).
+		if _, err := rc.ApplyRuled(ctx, deltas); err != nil {
+			return err
+		}
+		if t, err = turn.Load(ctx, tx, c.CampaignID); err != nil {
 			return err
 		}
 	}
-	deltas, err := after.Run(ctx, ruleset.Run{Primitive: "initiative.seated", Op: "remove", Input: map[string]any{"id": rows[at].ActorID}})
+	// Not rc.Run, which refuses a turn op between sessions.
+	deltas, err := ruleset.RunPrimitive(rc.Compiled.Ruleset, rc.State(nil, &t.TurnState), "initiative.seated", "remove",
+		map[string]any{"id": rows[at].ActorID})
 	if err != nil {
 		return err
 	}
@@ -370,11 +386,6 @@ func stepID(ctx context.Context, rc *ruleset.Context, plan func(*engine.RuleStat
 		return "", err
 	}
 	return rc.Apply(ctx, deltas)
-}
-
-func step(ctx context.Context, rc *ruleset.Context, plan func(*engine.RuleState, *turn.Turn) ([]engine.Delta, error)) error {
-	_, err := stepID(ctx, rc, plan)
-	return err
 }
 
 func turnStep(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {

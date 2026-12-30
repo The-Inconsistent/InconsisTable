@@ -43,7 +43,7 @@ test("the old ?tab=track opens AREA on its fight layer, and the old ?tab=scene o
   assert.deepEqual(parseGmAddress(q("tab=track")), { tab: "area", layer: "fight" });
   assert.deepEqual(parseGmAddress(q("tab=scene&layer=scene&preview=s2")), {
     tab: "area",
-    layer: "scene",
+    layer: "area",
     preview: "s2",
   });
 });

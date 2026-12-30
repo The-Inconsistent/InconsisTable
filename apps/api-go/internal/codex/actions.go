@@ -140,10 +140,10 @@ func saveEntry(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Res
 	if fields != nil {
 		setFields, clearFields = string(fields.set), fields.clear
 	}
-	// One scene of a room is active at a time: making one active leaves the one being played done, as taking an exit
-	// does at a table (house decision #73).
+	// One scene of a room is active at a time: making one active leaves the one being played waiting, as beginning one
+	// does (house decision #250).
 	if kind == "scene" && status != nil && *status == "active" {
-		if _, err := tx.Exec(ctx, `UPDATE codex_entry SET status = 'done'
+		if _, err := tx.Exec(ctx, `UPDATE codex_entry SET status = 'waiting'
 			WHERE campaign_id = $1 AND kind = 'scene' AND status = 'active' AND id::text IS DISTINCT FROM $2`, cid, a["id"]); err != nil {
 			return cs.Result{}, err
 		}

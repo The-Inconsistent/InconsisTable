@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { ActionInput, ActionResult, CodexEntry } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
-import type { SceneLayer } from "@/lib/area/constants";
+import { BeginButtons } from "@/components/gm/scene/components/begin-buttons/begin-buttons";
 import { sceneFixes, sceneGlance } from "@/lib/scene-play/scene-play";
 
 type SceneGlanceProps = {
@@ -18,12 +18,12 @@ type SceneGlanceProps = {
   /** Where the party is; null when nowhere yet. */
   here: CodexEntry | null;
   act: (a: ActionInput) => Promise<ActionResult>;
-  /** RUN FROM HERE began the scene, or the party went to the place: the shell goes to the AREA tab. */
-  onPlay: (layer: SceneLayer) => void;
+  /** BEGIN played the scene, or the party went to the place: the shell goes to the AREA tab. */
+  onPlay: () => void;
 };
 
 // The open scene at a glance, beside its page (house decisions #107, #235): what it holds, what is shown the moment it
-// begins, what is left to fix before the table, and RUN FROM HERE, which begins it and goes to the AREA tab. A place has
+// begins, what is left to fix before the table, and BEGIN, which goes to the AREA tab. A place has
 // GO TO instead, which takes the party there.
 export function SceneGlance({ scene, entries, ruleset, secrets, here, act, onPlay }: SceneGlanceProps) {
   const t = useTranslations("prep.glance");
@@ -34,15 +34,17 @@ export function SceneGlance({ scene, entries, ruleset, secrets, here, act, onPla
   const glance = sceneGlance({ scene, entries });
   const fixes = sceneFixes({ ruleset, scene, entries, secrets });
 
-  // RUN FROM HERE begins this scene, GO TO takes the party to this place; then the AREA tab. A refusal stays on the page
-  // for the GM to read.
-  const handleRun = async () => {
+  // BEGIN plays this scene, GO TO takes the party to this place; then the AREA tab. A refusal stays on the page for the GM
+  // to read.
+  const run = async (a: ActionInput) => {
+    const r = await act(a);
+    if (r.ok) onPlay();
+    return r;
+  };
+  const handleGo = async () => {
     setBusy(true);
-    const r = await act(
-      isPlace ? { type: "area.enter", locationId: scene.id } : { type: "scene.begin", sceneId: scene.id },
-    );
+    await run({ type: "area.enter", locationId: scene.id });
     setBusy(false);
-    if (r.ok) onPlay(isPlace ? "area" : "scene");
   };
 
   const counts = [
@@ -92,11 +94,13 @@ export function SceneGlance({ scene, entries, ruleset, secrets, here, act, onPla
         )}
       </div>
       <div className="row">
-        {isPlace && here?.id === scene.id ? (
+        {!isPlace ? (
+          <BeginButtons scene={scene} entries={entries} here={here} act={run} />
+        ) : here?.id === scene.id ? (
           <p className="dim">{tGo("youAreHere")}</p>
         ) : (
-          <button className="btn primary" disabled={busy} onClick={handleRun}>
-            {isPlace ? tGo("go", { place: scene.title }) : t("run")}
+          <button className="btn primary" disabled={busy} onClick={handleGo}>
+            {tGo("go", { place: scene.title })}
           </button>
         )}
       </div>

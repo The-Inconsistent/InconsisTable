@@ -10,6 +10,9 @@ import {
   namedNotLinked,
   prepTree,
   sceneTargets,
+  sceneMap,
+  drawnPlaces,
+  type PlaceNode,
   stepIndex,
 } from "./prep.ts";
 
@@ -135,21 +138,47 @@ test("nameMatchesNone: a typed name is offered as new unless an entry has exactl
 });
 
 describe("sceneTargets", () => {
-  test("scenes with a scene in play first, then planned, then played; loose scenes last", () => {
+  test("scenes with a scene in play first, then waiting, then planned, then played; loose scenes last", () => {
     const list = [
       entry({ id: "a", kind: "adventure" }),
       entry({ id: "d", kind: "scene", parentId: "a", position: 0, status: "done" }),
       entry({ id: "p", kind: "scene", parentId: "a", position: 1, status: "planned" }),
       entry({ id: "x", kind: "scene", parentId: "a", position: 2, status: "active" }),
+      entry({ id: "w", kind: "scene", parentId: "a", position: 3, status: "waiting" }),
       entry({ id: "free", kind: "scene", status: "planned" }),
     ];
     const got = sceneTargets(list);
     assert.deepEqual(
       got.map((g) => [g.adventure?.id ?? null, ids(g.scenes)]),
       [
-        ["a", ["x", "p", "d"]],
+        ["a", ["x", "w", "p", "d"]],
         [null, ["free"]],
       ],
     );
   });
+});
+
+test("sceneMap: places inside places, each with its scenes; a place without any is left out", () => {
+  const place = (id: string, parentId: string | null = null) => entry({ id, kind: "location", parentId });
+  const at = (id: string, ...links: string[]) => entry({ id, kind: "scene", links });
+  const places = [
+    place("coast"),
+    place("camp", "coast"),
+    place("cellar", "camp"),
+    place("barge", "coast"),
+    place("isle"),
+  ];
+  const scenes = [at("both", "camp", "isle"), at("deep", "cellar"), at("call", "npc")];
+  const draw = (nodes: PlaceNode[]): unknown[] =>
+    nodes.map((n) => [n.place.id, n.scenes.map((s) => s.id), draw(n.inside)]);
+  const map = sceneMap({ scenes, entries: [...places, ...scenes] });
+  assert.deepEqual(draw(map.places), [
+    ["coast", [], [["camp", ["both"], [["cellar", ["deep"], []]]]]],
+    ["isle", ["both"], []],
+  ]);
+  assert.deepEqual(
+    map.follows.map((s) => s.id),
+    ["call"],
+  );
+  assert.deepEqual([...drawnPlaces([...places, ...scenes])].sort(), ["camp", "cellar", "coast", "isle"]);
 });

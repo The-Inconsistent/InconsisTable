@@ -10,6 +10,9 @@ import {
   namedNotLinked,
   prepTree,
   sceneTargets,
+  sceneMap,
+  drawnPlaces,
+  type PlaceNode,
   stepIndex,
 } from "./prep.ts";
 
@@ -153,4 +156,29 @@ describe("sceneTargets", () => {
       ],
     );
   });
+});
+
+test("sceneMap: places inside places, each with its scenes; a place without any is left out", () => {
+  const place = (id: string, parentId: string | null = null) => entry({ id, kind: "location", parentId });
+  const at = (id: string, ...links: string[]) => entry({ id, kind: "scene", links });
+  const places = [
+    place("coast"),
+    place("camp", "coast"),
+    place("cellar", "camp"),
+    place("barge", "coast"),
+    place("isle"),
+  ];
+  const scenes = [at("both", "camp", "isle"), at("deep", "cellar"), at("call", "npc")];
+  const draw = (nodes: PlaceNode[]): unknown[] =>
+    nodes.map((n) => [n.place.id, n.scenes.map((s) => s.id), draw(n.inside)]);
+  const map = sceneMap({ scenes, entries: [...places, ...scenes] });
+  assert.deepEqual(draw(map.places), [
+    ["coast", [], [["camp", ["both"], [["cellar", ["deep"], []]]]]],
+    ["isle", ["both"], []],
+  ]);
+  assert.deepEqual(
+    map.follows.map((s) => s.id),
+    ["call"],
+  );
+  assert.deepEqual([...drawnPlaces([...places, ...scenes])].sort(), ["camp", "cellar", "coast", "isle"]);
 });

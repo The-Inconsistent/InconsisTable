@@ -2470,6 +2470,8 @@
     "adventureTitle": "Adventure title",
     "newAdventure": "New adventure",
     "sceneTitle": "[Scene] title",
+    "sceneAt": "Where it happens",
+    "follows": "Follows the [party]",
     "newScene": "New [scene]",
     "sceneFromPack": "[Scene] from a pack",
     "create": "Create",
@@ -2638,8 +2640,7 @@
       "readyForTable": "Ready for the table",
       "toFix": "{count, plural, one {# thing to fix} other {# things to fix}}",
       "fixField": "Fill {label}",
-      "fixExit": "Exit ''{label}'' leads nowhere",
-      "run": "Run from here"
+      "fixExit": "Exit ''{label}'' leads nowhere"
     },
     "page": {
       "previous": "Previous [scene]",
@@ -2664,6 +2665,7 @@
     "linkedNamed": "{done} of {total} linked.",
     "places": {
       "title": "[Area*]",
+      "rest": "Other [area*]",
       "empty": "No [area] yet. Name one, or name it at the table when the [party] gets there.",
       "here": "The [party] is here",
       "name": "Name a new [area]",

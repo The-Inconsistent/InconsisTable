@@ -23,9 +23,11 @@ const UPGRADED = "5";
 // Socket.io's packet for the server's reply to an action, up to its body.
 const REPLY = /^43\d+/;
 
-// Loads the page again with its socket in the test's hands. `onReply` sees each reply from the server and returns what
-// the phone gets instead, or null for nothing.
-async function holdSocket(page: Page, onReply: (reply: string) => string | null = (reply) => reply) {
+type OnReply = (o: { reply: string; pass: (reply: string) => void }) => void;
+
+// Loads the page again with its socket in the test's hands. `onReply` sees each reply from the server and passes on what
+// the phone gets, and when.
+async function holdSocket(page: Page, onReply: OnReply = ({ reply, pass }) => pass(reply)) {
   let opened: (ws: WebSocketRoute) => void;
   const socket = new Promise<WebSocketRoute>((resolve) => (opened = resolve));
   await page.routeWebSocket(/socket\.io/, (ws) => {
@@ -35,8 +37,8 @@ async function holdSocket(page: Page, onReply: (reply: string) => string | null 
       if (message === UPGRADED) opened(ws);
     });
     server.onMessage((message) => {
-      const passed = typeof message === "string" && REPLY.test(message) ? onReply(message) : message;
-      if (passed !== null) ws.send(passed);
+      if (typeof message === "string" && REPLY.test(message)) onReply({ reply: message, pass: (r) => ws.send(r) });
+      else ws.send(message);
     });
   });
   await page.reload();
@@ -55,15 +57,19 @@ Given("{string} loses the signal", async ({ table }, player: string) => {
   await expect(page.locator(".badge-offline")).toBeVisible();
 });
 
-// The server hears the next action, but its answer never arrives, or arrives as something else.
+// Later than a second touch's refusal, sooner than the phone stops waiting (5 s).
+const LATE_MS = 3000;
+
+// The server hears the next action, but its answer never arrives, arrives late, or arrives as something else.
 Given(
-  /^"([^"]+)" will get (no|an unreadable) reply to (?:her|his|their) next action$/,
+  /^"([^"]+)" will get (no|a late|an unreadable) reply to (?:her|his|their) next action$/,
   async ({ table }, player: string, kind: string) => {
     let next = true;
-    await holdSocket(table.page(player), (reply) => {
-      if (!next) return reply;
+    await holdSocket(table.page(player), ({ reply, pass }) => {
+      if (!next) return pass(reply);
       next = false;
-      return kind === "no" ? null : `${REPLY.exec(reply)![0]}[{"ok":"perhaps"}]`;
+      if (kind === "a late") setTimeout(() => pass(reply), LATE_MS);
+      if (kind === "an unreadable") pass(`${REPLY.exec(reply)![0]}[{"ok":"perhaps"}]`);
     });
   },
 );
@@ -72,12 +78,25 @@ When("{string} touches the X-Card", async ({ table }, player: string) => {
   await touchButton(table.page(player)).click();
 });
 
+When("{string} touches the X-Card twice at once", async ({ table }, player: string) => {
+  await touchButton(table.page(player)).dblclick();
+});
+
+When("{string} taps the message {string}", async ({ table }, player: string, text: string) => {
+  await note(table.page(player), text).click();
+});
+
+Then("{string} no longer reads {string} beside the X-Card", async ({ table }, player: string, text: string) => {
+  await expect(note(table.page(player), text)).toHaveCount(0, { timeout: 1000 });
+});
+
 // Playwright counts a screen-reader-only line as visible, so these two measure the line itself.
 // The pattern is case-sensitive, which keeps "No signal" apart from the header's NO SIGNAL badge.
 // Like the button, the last one is the one in reach.
 const note = (page: Page, text: string) =>
   page
     .getByRole("status")
+    .locator("> *")
     .filter({ hasText: new RegExp(`^${text}$`) })
     .last();
 
@@ -106,6 +125,7 @@ Then("{string} can read {string} beside the X-Card", async ({ table }, player: s
   expect(box.height).toBeGreaterThan(12);
   expect(gap, "the reason sits right under the button and does not cover it").toBeGreaterThanOrEqual(0);
   expect(gap).toBeLessThan(24);
+  expect(box.width, "the reason is as wide as the phone").toBeGreaterThan(300);
   // Nothing lies over it: what is painted at its middle is the line itself.
   const onTop = await line.evaluate((el) => {
     const r = el.getBoundingClientRect();
@@ -123,7 +143,7 @@ When("{string} touches the X-Card and hears {string} again", async ({ table }, p
       new Promise<boolean>((resolve) => {
         new MutationObserver((changes) => {
           if (changes.some((c) => [...c.addedNodes].some((n) => n.textContent === words))) resolve(true);
-        }).observe(el!, { childList: true, subtree: true });
+        }).observe(el!.parentElement!, { childList: true, subtree: true });
         setTimeout(() => resolve(false), 5000);
       }),
     [line, text] as const,

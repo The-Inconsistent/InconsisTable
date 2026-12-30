@@ -39,8 +39,8 @@ Feature: Safety at the table
 
     Examples:
       | language | told                     | refusal                                 |
-      | en       | The table has been told. | Wait a moment before touching it again. |
-      | vi       | Cả bàn đã được báo.      | Chờ một chút rồi hãy chạm lại.          |
+      | en       | The table has been told. | The table has already been told. You can touch it again in a moment. |
+      | vi       | Cả bàn đã được báo.      | Cả bàn đã được báo rồi. Chờ một chút là chạm lại được.          |
 
   Scenario Outline: A touch that never leaves the phone says why
     Given "Ana" reads her phone in "<language>"
@@ -61,8 +61,8 @@ Feature: Safety at the table
     When "Ana" touches the X-Card
     Then "Ana" is told "The table has been told." without it showing on the screen
     When "Ana" touches the X-Card
-    Then "Ana" can read "Wait a moment before touching it again." beside the X-Card
-    And "Ana" can still read "Wait a moment before touching it again." five seconds later
+    Then "Ana" can read "The table has already been told. You can touch it again in a moment." beside the X-Card
+    And "Ana" can still read "The table has already been told. You can touch it again in a moment." five seconds later
 
   Scenario Outline: A touch with no clear reply says that the table may have been told
     Given "Ana" reads her phone in "<language>"
@@ -88,17 +88,44 @@ Feature: Safety at the table
     Then "Ana" sees "Keeps the quay lamps lit"
     And "Ana" can read "No clear answer from the server: the table may already have been told. Speak up if you can, or wait a moment and touch again." beside the X-Card
 
-  Scenario: An earlier touch's lost reply does not replace a later touch's answer
-    Given "Ana" will get no reply to her next action
+  Scenario Outline: An earlier touch's lost reply does not replace a later touch's answer
+    Given "Ana" reads her phone in "<language>"
+    And "Ana" will get no reply to her next action
     When "Ana" touches the X-Card
     Then "Gwen" is shown the X-Card
     When "Ana" touches the X-Card
-    Then "Ana" can read "Wait a moment before touching it again." beside the X-Card
-    And "Ana" can still read "Wait a moment before touching it again." five seconds later
+    Then "Ana" can read "<refusal>" beside the X-Card
+    And "Ana" can still read "<refusal>" five seconds later
+
+    Examples:
+      | language | refusal |
+      | en       | An earlier touch reached the server, so the table may already have been told. Speak up if you can, or wait a moment and touch again. |
+      | vi       | Máy chủ đã nhận lần chạm trước, nên có thể cả bàn đã được báo rồi. Hãy lên tiếng nếu được, hoặc chờ một chút rồi chạm lại. |
+
+  Scenario: A later touch's refusal does not hide that an earlier one got through late
+    Given "Ana" will get a late reply to her next action
+    When "Ana" touches the X-Card
+    Then "Gwen" is shown the X-Card
+    When "Ana" touches the X-Card
+    Then "Ana" can read "An earlier touch reached the server, so the table may already have been told. Speak up if you can, or wait a moment and touch again." beside the X-Card
+    And "Ana" can read "The table has already been told. You can touch it again in a moment." beside the X-Card
+
+  Scenario: A quick second touch says that the table was told
+    When "Ana" touches the X-Card twice at once
+    Then "Gwen" is shown the X-Card
+    And "Ana" can read "The table has already been told. You can touch it again in a moment." beside the X-Card
+
+  Scenario: A player puts the message away without touching the X-Card
+    Given "Ana" loses the signal
+    When "Ana" touches the X-Card
+    Then "Ana" can read "No signal" beside the X-Card
+    When "Ana" taps the message "No signal"
+    Then "Ana" no longer reads "No signal" beside the X-Card
+    And "Gwen" is not shown the X-Card
 
   Scenario: A second refusal is said to a screen reader again
     When "Ana" touches the X-Card
     Then "Ana" is told that the table has been told
     When "Ana" touches the X-Card
-    Then "Ana" can read "Wait a moment before touching it again." beside the X-Card
-    When "Ana" touches the X-Card and hears "Wait a moment before touching it again." again
+    Then "Ana" can read "The table has already been told. You can touch it again in a moment." beside the X-Card
+    When "Ana" touches the X-Card and hears "The table has already been told. You can touch it again in a moment." again

@@ -1,0 +1,105 @@
+import { expect } from "@playwright/test";
+import { call } from "../../smoke/scripts/client.ts";
+import { asGm, idOf } from "./areas.steps.ts";
+import { Given, Then, When, type Table } from "./table.ts";
+
+const panel = (table: Table, gm: string) => table.page(gm).getByRole("complementary", { name: "Here now" });
+const field = (table: Table, gm: string) => panel(table, gm).getByRole("region", { name: "Add to this area" });
+
+const isAt = (table: Table, title: string, place: string) => () =>
+  asGm(table, async (gm) => {
+    const { entries } = await gm.codex();
+    const id = entries.find((e) => e.title === title)?.id;
+    return id !== undefined && entries.find((e) => e.title === place)!.links.includes(id);
+  });
+
+Given("the NPC {string} is always at {string}", async ({ table }, title: string, place: string) => {
+  const linkFrom = await idOf(table, place);
+  await asGm(table, (gm) => gm.send({ type: "codex.save", kind: "npc", title, linkFrom }));
+});
+
+When("{string} adds {string} here by typing {string}", async ({ table }, gm: string, title: string, typed: string) => {
+  const add = field(table, gm);
+  await add.getByRole("searchbox").fill(typed);
+  await add.getByRole("button", { name: new RegExp(`^${title}`) }).click();
+  await expect(add.getByRole("status")).toHaveText(`Added: ${title}`);
+});
+
+When("{string} makes the {string} {string} here", async ({ table }, gm: string, kind: string, title: string) => {
+  const add = field(table, gm);
+  await add.getByRole("searchbox").fill(title);
+  await add.getByRole("button", { name: `+ ${kind}` }).click();
+  await expect(add.getByRole("status")).toHaveText(`Added: ${title}`);
+});
+
+When(
+  "{string} makes the creature {string} here with the stat block {string}",
+  async ({ table }, gm: string, title: string, block: string) => {
+    const add = field(table, gm);
+    await add.getByRole("searchbox").fill(title);
+    await add.getByRole("button", { name: "+ Creature" }).click();
+    await expect(add.getByText(`Which stat block does ${title} use?`)).toBeVisible();
+    await add.getByRole("searchbox", { name: "Find a stat block" }).fill(block.slice(0, 5));
+    await add.getByRole("button", { name: new RegExp(`^${block}`) }).click();
+    await expect(add.getByRole("status")).toHaveText(`Added: ${title}`);
+  },
+);
+
+When("{string} takes {string} out of {string}", async ({ table }, gm: string, title: string, place: string) => {
+  await panel(table, gm)
+    .getByRole("button", { name: `Open ${title} in Codex` })
+    .click();
+  const peek = table.page(gm).getByRole("dialog", { name: title });
+  await peek.getByRole("button", { name: `Take out of ${place}` }).click();
+  await expect(peek).toBeHidden();
+});
+
+When(
+  "{string} takes the creature {string} out of {string}",
+  async ({ table }, gm: string, name: string, place: string) => {
+    await panel(table, gm)
+      .getByRole("button", { name: `Change ${name}` })
+      .click();
+    const line = table.page(gm).getByRole("dialog", { name });
+    await line.getByRole("button", { name: `Take out of ${place}` }).click();
+    await expect(line).toBeHidden();
+  },
+);
+
+When("{string} shows {string}", async ({ table }, gm: string, title: string) => {
+  await panel(table, gm)
+    .getByRole("button", { name: `Show ${title} to the Crew` })
+    .click();
+});
+
+Then("{string} is at {string}", async ({ table }, title: string, place: string) => {
+  await expect.poll(isAt(table, title, place)).toBe(true);
+});
+
+Then("{string} is not at {string}", async ({ table }, title: string, place: string) => {
+  await expect.poll(isAt(table, title, place)).toBe(false);
+});
+
+Then("{string} sees {string} here", async ({ table }, gm: string, title: string) => {
+  await expect(panel(table, gm).getByRole("button", { name: `Open ${title} in Codex` })).toBeVisible();
+});
+
+Then("{string} sees the creature {string} here", async ({ table }, gm: string, text: string) => {
+  await expect(panel(table, gm).getByText(text, { exact: true })).toBeVisible();
+});
+
+Given("{string} is a co-GM who only runs the fights", async ({ table }, name: string) => {
+  const { cookie } = await table.person(name);
+  await asGm(table, async (gm) => {
+    const before = new Set((await table.state()).access.members.map((m) => m.userId));
+    const { token } = await gm.send({ type: "invite.create", mode: "room", role: "cogm", allowGuests: false });
+    await call({ method: "POST", path: `/invites/${token}/accept`, body: {}, cookie });
+    const member = (await table.state()).access.members.find((m) => !before.has(m.userId))!;
+    await gm.send({ type: "member.appoint", userId: member.userId, role: "cogm", scopes: ["combat"] });
+  });
+});
+
+Then("{string} is offered nothing to add here", async ({ table }, gm: string) => {
+  await expect(field(table, gm)).toHaveCount(0);
+  await expect(panel(table, gm).getByRole("searchbox")).toHaveCount(0);
+});

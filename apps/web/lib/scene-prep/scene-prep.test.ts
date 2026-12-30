@@ -9,6 +9,7 @@ import { SAMPLE_HARVEST } from "../../../../packages/rules-engine/src/fixtures/s
 import {
   creatureLine,
   creatureOf,
+  creaturesNamed,
   EMPTY_PREP,
   fightSteps,
   lineAsks,
@@ -20,7 +21,9 @@ import {
   resolveLine,
   revealedNames,
   stepLine,
+  storedPrep,
   withLine,
+  withOneMore,
   withoutLine,
   withSwitch,
   type PrepWorld,
@@ -461,6 +464,49 @@ test("creatureOf and creatureLine: an entry made from a spawnable pack creature 
   );
   assert.equal(creatureOf({ entry: { ...made, source: null }, spawnable: SPAWNABLE }), null);
   assert.equal(creatureOf({ entry: made, spawnable: { ...SPAWNABLE, entries: [] } }), null);
+});
+
+test("creaturesNamed: by part of a name whatever its case, the GM's own pack first, all of them for no name", () => {
+  const spawnable: Spawnable = {
+    packs: [
+      { slug: "sample", id: "pv-1" },
+      { slug: "mine", id: "pv-2", own: true },
+    ],
+    entries: [...SPAWNABLE.entries, { pack: "mine", key: "ember-king", type: "creature", name: "Ember King" }],
+    complete: true,
+  };
+  const names = (name: string) => creaturesNamed({ spawnable, name }).map((e) => e.name);
+  assert.deepEqual(names("eMBer"), ["Ember King", "Ember Wisp"]);
+  assert.deepEqual(names("wisp"), ["Ember Wisp"]);
+  assert.deepEqual(names(""), ["Ember King", "Ember Wisp"]);
+  assert.deepEqual(names("rat"), []);
+});
+
+test("withOneMore: a second of a creature counts its plain line up; a named one, a mob or a full line gets a new line", () => {
+  const creature = SPAWNABLE.entries[0]!;
+  const add = (prep: ScenePrep, label?: string) => withOneMore({ prep, creature, label, id: `l${prep.roster.length}` });
+  const counts = (prep: ScenePrep) => prep.roster.map((l) => [l.label, l.count]);
+  const two = add(add(EMPTY_PREP));
+  assert.deepEqual(counts(two), [[undefined, 2]]);
+  const named = add(two, "Old Ash");
+  assert.deepEqual(counts(named), [
+    [undefined, 2],
+    ["Old Ash", 1],
+  ]);
+  assert.deepEqual(counts(add(named)), [
+    [undefined, 3],
+    ["Old Ash", 1],
+  ]);
+  for (const over of [{ mob: 5 }, { count: 50 }]) {
+    const line = { ...creatureLine({ creature, id: "x" }), ...over };
+    assert.equal(add({ ...EMPTY_PREP, roster: [line] }).roster.length, 2);
+  }
+});
+
+test("storedPrep: lines are saved as they are, no line at all as none", () => {
+  const one = withOneMore({ prep: EMPTY_PREP, creature: SPAWNABLE.entries[0]!, id: "a" });
+  assert.equal(storedPrep(one), one);
+  assert.equal(storedPrep(withoutLine({ prep: one, kind: "roster", id: "a" })), null);
 });
 
 test("a pool line from a pack entry takes the declared pool, the amount spent, the name and the words (#178)", () => {

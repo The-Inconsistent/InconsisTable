@@ -5,7 +5,7 @@ import { table as connect } from "../../smoke/scripts/client.ts";
 import { Given, Then, When, type Table } from "./table.ts";
 
 // Runs with the owner's socket, closed after: the codex is read and written through it.
-async function asGm<T>(table: Table, run: (gm: Awaited<ReturnType<typeof connect>>) => Promise<T>): Promise<T> {
+export async function asGm<T>(table: Table, run: (gm: Awaited<ReturnType<typeof connect>>) => Promise<T>): Promise<T> {
   const gm = await connect({ campaignId: table.campaignId!, cookie: table.owner!.cookie });
   try {
     return await run(gm);
@@ -14,7 +14,7 @@ async function asGm<T>(table: Table, run: (gm: Awaited<ReturnType<typeof connect
   }
 }
 
-const idOf = (table: Table, title: string) =>
+export const idOf = (table: Table, title: string) =>
   asGm(table, async (gm) => (await gm.codex()).entries.find((e) => e.title === title)!.id);
 
 Given(
@@ -77,8 +77,10 @@ When("{string} goes to the place {string}", async ({ table }, gm: string, place:
   await page.getByRole("button", { name: "Go to…" }).click();
   const sheet = page.getByRole("dialog", { name: /^Go to/ });
   await sheet.getByRole("searchbox").fill(place.slice(0, 3));
-  await sheet.getByRole("button", { name: place, exact: true }).click();
+  // One the party has been to says so after its name.
+  await sheet.getByRole("button", { name: new RegExp(`^${place}( ✓ Been)?$`) }).click();
   await sheet.getByRole("button", { name: `Go to ${place}` }).click();
+  await expect(sheet).toBeHidden();
 });
 
 Given("the scene {string} happens at {string}", async ({ table }, title: string, place: string) => {

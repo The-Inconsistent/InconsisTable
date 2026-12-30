@@ -1170,11 +1170,12 @@
       "title": "Trong [scene] này",
       "titleArea": "Đang ở đây",
       "empty": "Chưa có gì gắn với [scene] này. Gắn người, nơi chốn và [handout] ở Chuẩn bị.",
-      "emptyArea": "Chưa có gì gắn với [area] này. Gắn người và vật luôn có ở đây trong Chuẩn bị.",
+      "emptyArea": "Chưa có ai hay gì ở đây.",
       "open": "Mở {name} trong [Codex]",
       "fight": "[Fight] đã chuẩn bị",
       "creatures": "{count, plural, =0 {Chưa chuẩn bị [creature] nào} other {Đã chuẩn bị # [creature]}}",
-      "prepare": "Chuẩn bị"
+      "prepare": "Chuẩn bị",
+      "alsoIn": "Cũng ở {places}"
     },
     "whereNext": {
       "title": "Đi tiếp",
@@ -1257,7 +1258,23 @@
       "show": "Cho hiện trên điện thoại",
       "go": "Đi đến {place}",
       "makeAndGo": "Tạo và đến đó"
-    }
+    },
+    "add": {
+      "title": "Thêm vào [area] này",
+      "find": "Tìm hoặc đặt tên người hay vật",
+      "findBlock": "Tìm bảng chỉ số",
+      "whichBlock": "{name} dùng bảng chỉ số nào?",
+      "noBlock": "Không có bảng chỉ số nào tên như vậy.",
+      "already": "Đã ở đây: {names}",
+      "make": "Chưa có gì tên “{name}”. Tạo mới:",
+      "sealed": "Những gì bạn tạo ban đầu được niêm.",
+      "added": "Đã thêm: {name}"
+    },
+    "creatures": {
+      "line": "{name} ×{count}",
+      "open": "Sửa {name}"
+    },
+    "takeOut": "Đưa ra khỏi {place}"
   },
   "gmApp": {
     "campaigns": "← Campaign",

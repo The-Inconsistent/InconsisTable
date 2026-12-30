@@ -21,6 +21,7 @@ import { RequestBar } from "@/components/gm/request-bar/request-bar";
 import { RulesPanel } from "@/components/gm/rules/rules-panel";
 import { RulesReader } from "@/components/rules/rules-reader/rules-reader";
 import { SetupChecklist } from "@/components/gm/setup-checklist/setup-checklist";
+import { TakeOut } from "@/components/gm/scene/components/take-out/take-out";
 import { Scene } from "@/components/gm/scene/scene";
 import { WhisperButton } from "@/components/gm/whisper-button/whisper-button";
 import { ActionNotices } from "@/components/ui/action-notices/action-notices";
@@ -40,6 +41,7 @@ import { useOwnCreatures } from "@/hooks/use-own-creatures/use-own-creatures";
 import { useSpent } from "@/hooks/use-spent/use-spent";
 import { useTable } from "@/hooks/use-table/use-table";
 import { useWorldRefresh } from "@/hooks/use-world-refresh/use-world-refresh";
+import { whereabouts } from "@/lib/area/area";
 import { anchorId, checklistRoom, revealAnchor } from "@/lib/checklist/checklist";
 import { headerItems } from "@/lib/header/header";
 import { gmAddress, parseGmAddress, type GmAddress } from "@/lib/gm-address/gm-address";
@@ -135,6 +137,7 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
   const [peekId, setPeekId] = useState<string | null>(null);
   // Above the tabs: an ask is approved from any of them, and its next table is opened in the fight.
   const { spent, onSpent } = useSpent();
+  const { here } = whereabouts(codex);
   const handleOpenCodex = (entryId: string) => setPeekId(entryId);
   // GO TO under a peek: CODEX with that entry open, where it is edited.
   const handleGoTo = (entryId: string) => {
@@ -260,6 +263,13 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
             onOpen={setPeekId}
             onClose={() => setPeekId(null)}
             onGoTo={canInCampaign({ ctx: me, perm: "codex:write" }) ? handleGoTo : undefined}
+            actions={
+              tab === "area" &&
+              here?.links.includes(peekId) &&
+              canInCampaign({ ctx: me, perm: "codex:write" }) && (
+                <TakeOut key={peekId} place={here} entryId={peekId} send={send} onDone={() => setPeekId(null)} />
+              )
+            }
           />
         )}
         <CreatureDesk

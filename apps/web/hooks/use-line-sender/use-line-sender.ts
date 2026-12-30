@@ -8,11 +8,11 @@ import type {
   CodexEntry,
   LatestBegin,
   PickLine,
-  RosterLine,
   SceneStatus,
 } from "@inconsistable/core-schema";
 
 import {
+  creatureName,
   EMPTY_PREP,
   fightSteps,
   revealedNames,
@@ -52,9 +52,10 @@ export function useLineSender({ scene, world, names, act, sided, latestBegin, on
   // What the GM filled in on a Test line that lacked inputs, by line id: for the next send only, never saved.
   const [filled, setFilled] = useState<Record<string, InputDraft>>({});
   const prep = scene.prep ?? EMPTY_PREP;
-  const creatureName = (line: RosterLine) => line.label || names.creature(line.pack, line.key) || line.key;
   const stepName = (step: FightStep) =>
-    step.line ? creatureName(step.line) : t(step.action.type === "encounter.start" ? "fight.start" : "fight.party");
+    step.line
+      ? creatureName({ line: step.line, names })
+      : t(step.action.type === "encounter.start" ? "fight.start" : "fight.party");
 
   // SEND: the line's action; the status line says what went out, the refusal shows where every refusal does. What the
   // GM filled in on the line served this send and is cleared. An exit begins its scene, which then opens here.
@@ -116,7 +117,7 @@ export function useLineSender({ scene, world, names, act, sided, latestBegin, on
       }
     }
     setBusy(null);
-    const lines = skipped.map((s) => creatureName(s.line)).join(", ");
+    const lines = skipped.map((s) => creatureName({ line: s.line, names })).join(", ");
     setSent(skipped.length > 0 ? t("fight.skipped", { lines }) : t("fight.done"));
   };
 

@@ -1,5 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import type { CodexEntry } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
@@ -33,6 +34,8 @@ type PeekProps = {
   onGoTo?: (entryId: string) => void;
   /** SHOW THE TABLE, on a phone: a handout or a picture held up full-screen (#2). */
   onHold?: (entryId: string) => void;
+  /** What else the app may do with the entry from where it was opened. */
+  actions?: ReactNode;
 };
 
 // One look at an entry over the current screen (#218): from a mention, a search hit or an inbox card, on the GM's app and
@@ -49,6 +52,7 @@ export function Peek({
   onClose,
   onGoTo,
   onHold,
+  actions,
 }: PeekProps) {
   const t = useTranslations("peek");
   const tKind = useTranslations("codex.kind");
@@ -88,6 +92,7 @@ export function Peek({
             {t("goTo")}
           </button>
         )}
+        {actions}
       </div>
       <EntryPath entries={entries} entry={entry} onOpen={onOpen} />
       <EntryPicture campaignId={campaignId} entry={entry} />

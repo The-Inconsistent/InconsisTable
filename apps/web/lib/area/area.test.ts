@@ -5,10 +5,11 @@ import type { Codex, CodexEntry } from "@inconsistable/core-schema";
 
 import {
   areaLayer,
+  beginsAt,
+  momentsAround,
   newPlaceSpots,
   otherPlaces,
   placesAround,
-  playedAt,
   scenesAt,
   waysOn,
   whereabouts,
@@ -104,20 +105,51 @@ test("newPlaceSpots: next to here, inside it, one step wider, or nowhere yet", (
   assert.deepEqual(spots(null), ["nowhere:null"]);
 });
 
-test("areaLayer: the layer asked for when it can be, else the fight, the scene played here, or the place", () => {
-  const playing = scene("s", ["mill"], { status: "active" });
-  const entries = [...PLACES, playing];
-  const base = { asked: undefined, fighting: false, canFight: true, playing, here: place("mill"), entries };
-  assert.equal(areaLayer(base), "scene");
-  assert.equal(areaLayer({ ...base, here: place("gate") }), "area"); // the party walked away from the scene
-  assert.equal(areaLayer({ ...base, here: null }), "scene");
-  assert.equal(areaLayer({ ...base, playing: { ...playing, links: [] }, here: place("gate") }), "scene");
-  assert.equal(areaLayer({ ...base, playing: null, asked: "scene" }), "area");
-  assert.equal(areaLayer({ ...base, asked: "area" }), "area");
-  assert.equal(areaLayer({ ...base, asked: "area", here: null }), "scene"); // nowhere: there is no place to open
+test("areaLayer: the layer asked for when it can be, else the fight, or what is happening here", () => {
+  const base = { asked: undefined, fighting: false, canFight: true };
+  assert.equal(areaLayer(base), "area");
+  assert.equal(areaLayer({ ...base, asked: "fight" }), "fight");
   assert.equal(areaLayer({ ...base, fighting: true }), "fight");
   assert.equal(areaLayer({ ...base, fighting: true, asked: "area" }), "area");
-  assert.equal(areaLayer({ ...base, fighting: true, canFight: false }), "scene");
+  assert.equal(areaLayer({ ...base, fighting: true, canFight: false }), "area");
+});
+
+test("momentsAround: this place's scenes, the ones left elsewhere, and the ones that follow the party", () => {
+  const entries = [
+    ...PLACES,
+    entry("adv", { kind: "adventure" }),
+    scene("done-here", ["mill"], { parentId: "adv", position: 0, status: "done" }),
+    scene("playing", ["mill"], { parentId: "adv", position: 1, status: "active" }),
+    scene("left", ["gate"], { parentId: "adv", position: 2, status: "waiting" }),
+    scene("planned-there", ["gate"], { parentId: "adv", position: 3, status: "planned" }),
+    scene("call", [], { parentId: "adv", position: 4, status: "planned" }),
+    scene("dream", [], { status: "waiting" }),
+    scene("told", [], { status: "done" }),
+  ];
+  const around = (here: string | null, playing: string | null) => {
+    const m = momentsAround({
+      entries,
+      here: here ? place(here) : null,
+      playing: entries.find((e) => e.id === playing) ?? null,
+    });
+    return [ids(m.atHere), ids(m.left), ids(m.others)];
+  };
+  assert.deepEqual(around("mill", "playing"), [["done-here", "playing"], ["left"], ["dream", "call"]]);
+  // One that follows the party is on this page while it is played, and in no other list.
+  assert.deepEqual(around("mill", "call"), [["call", "done-here", "playing"], ["left"], ["dream"]]);
+  // Back at the gate, the one left there is one of the place's.
+  assert.deepEqual(around("gate", null), [["left", "planned-there"], [], ["dream", "call"]]);
+  // Nowhere: everything still to be played.
+  assert.deepEqual(around(null, null), [[], ["left"], ["dream", "playing", "planned-there", "call"]]);
+});
+
+test("beginsAt: the places a scene would take the party to, none when it is played where they are", () => {
+  const at = (here: string | null, links: string[]) =>
+    ids(beginsAt({ scene: scene("s", links), here: here ? place(here) : null, entries: PLACES }));
+  assert.deepEqual(at("mill", ["mill", "gate"]), []);
+  assert.deepEqual(at("island", ["mill", "gate"]), ["gate", "mill"]);
+  assert.deepEqual(at(null, ["mill"]), ["mill"]);
+  assert.deepEqual(at("mill", []), []);
 });
 
 test("scenesAt: the scenes that link the place, in play order", () => {
@@ -138,10 +170,4 @@ test("otherPlaces: a person or an item is told to be elsewhere too; a scene that
   ];
   assert.deepEqual(ids(otherPlaces({ entry: npc, place: mill, entries })), ["gate"]);
   assert.deepEqual(otherPlaces({ entry: cult, place: mill, entries }), []);
-});
-
-test("playedAt: a scene is played here when it links this place, or none; one of another place is not", () => {
-  const here = place("mill");
-  const played = (links: string[]) => playedAt({ scene: scene("s", links), here, entries: PLACES });
-  assert.deepEqual([played(["mill", "gate"]), played([]), played(["gate"])], [true, true, false]);
 });

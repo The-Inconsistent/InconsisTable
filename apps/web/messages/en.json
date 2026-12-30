@@ -1147,13 +1147,20 @@
   },
   "scene": {
     "layers": {
-      "label": "[Area], [scene] or [fight]",
+      "label": "[Area] or [fight]",
       "area": "[Area]",
-      "scene": "[Scene]",
       "fight": "[Fight]"
     },
-    "label": "{adventure}, {kind} {number}",
-    "labelLoose": "{kind}",
+    "label": "{adventure}, {kind}",
+    "finished": "{title} is finished.",
+    "finishedBack": "Take back finishing it",
+    "begin": {
+      "begin": "Begin",
+      "name": "Begin {title}",
+      "at": "Begin at {place}",
+      "where": "Where to begin {title}",
+      "goesTo": "The [party] goes to {place}."
+    },
     "closed": "[gm] notes and closed fields",
     "gmNotes": "[gm] notes",
     "reveal": {
@@ -1169,6 +1176,8 @@
     "inScene": {
       "title": "In this [scene]",
       "titleArea": "Here now",
+      "stays": "Stays here",
+      "brings": "Here for this [scene]",
       "empty": "Nothing is linked to this [scene]. Link people, places and [handout*] in Prep.",
       "emptyArea": "Nobody and nothing is here yet.",
       "open": "Open {name} in [Codex]",
@@ -1176,8 +1185,7 @@
       "creatures": "{count, plural, =0 {No [creature*] prepared} one {# [creature] prepared} other {# [creature*] prepared}}",
       "prepare": "Prepare",
       "alsoIn": "Also in {places}",
-      "besideScene": "Also from {title}, being played here:",
-      "besideArea": "Also here, in {title}:"
+      "fromScene": "Also here, for {title}:"
     },
     "whereNext": {
       "title": "Where next",
@@ -1186,32 +1194,17 @@
         "next": "Next to here",
         "inside": "Inside here",
         "out": "Back out to"
-      },
-      "other": "Other [scene]…",
-      "otherTitle": "Other [scene*] in this adventure",
-      "noOthers": "No other [scene*]."
-    },
-    "strip": {
-      "label": "[Scene*] in this adventure",
-      "tab": "{number}. {title}",
-      "played": "Played",
-      "playing": "Playing now",
-      "previewing": "Previewing"
+      }
     },
     "preview": {
       "title": "Preview of {title}",
       "note": "Nothing is sent until you begin.",
-      "begin": "Begin this [scene]",
       "back": "Back"
     },
     "none": {
       "title": "No [scene] is being played",
-      "intro": "Begin the next [scene] of an adventure, or start a [fight] without one.",
-      "begin": "Begin",
-      "beginName": "Begin {title}",
-      "next": "Next in {adventure}",
-      "running": "Running",
-      "empty": "No [scene] is waiting to begin. Add [scene*] to an adventure in Prep.",
+      "intro": "Begin any [scene], in any order, or start a [fight] without one. Go to an [area] to see what is there.",
+      "empty": "No [scene] can be begun. Go to an [area], or add [scene*] in Prep.",
       "fight": "Start a [fight] without a [scene]",
       "openPrep": "Open Prep"
     },
@@ -1230,8 +1223,16 @@
     "goTo": "Go to…",
     "takeBack": "Take back arriving at {place}",
     "sealsAgain": "Seals again: {titles}",
-    "scenes": "[Scene*] to begin here",
-    "nextIn": "Next in {adventure}",
+    "always": "Always here",
+    "moments": {
+      "title": "[Scene*]",
+      "playing": "Playing now",
+      "left": "Left waiting elsewhere",
+      "back": "Go back",
+      "backTo": "Go back to {title}",
+      "follows": "Follows the [party]: {count} can happen anywhere",
+      "others": "Not played yet: {count}"
+    },
     "goToSheet": {
       "title": "Go to",
       "titleFrom": "Go to, from {place}",
@@ -2591,7 +2592,7 @@
       "planned": "Planned",
       "active": "Play this [scene]",
       "waiting": "Leave it waiting",
-      "done": "Done",
+      "done": "Finished",
       "skipped": "Skip"
     },
     "startFight": "Start the [fight]",

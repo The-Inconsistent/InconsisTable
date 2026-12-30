@@ -5079,6 +5079,13 @@ textarea.mf-json {
   align-items: center;
   font-weight: 700;
 }
+.scene-closed:not(.sealed) > summary::before {
+  content: "▸" / "";
+  margin-inline-end: 8px;
+}
+.scene-closed[open]:not(.sealed) > summary::before {
+  content: "▾" / "";
+}
 .scene-exit {
   gap: 6px;
   min-height: calc(var(--tap) + 8px);

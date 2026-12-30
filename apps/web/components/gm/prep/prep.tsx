@@ -23,7 +23,6 @@ import { PrintRunSheet } from "@/components/print/print-run-sheet/print-run-shee
 import { PrintScene } from "@/components/print/print-scene/print-scene";
 import type { Send } from "@/hooks/use-table/use-table";
 import { whereabouts } from "@/lib/area/area";
-import type { SceneLayer } from "@/lib/area/constants";
 import { fromKinds } from "@/lib/entry-fields/entry-fields";
 import type { RulesEntry } from "@/lib/library/library";
 import { holdsPrep, prepTree, stepIndex } from "@/lib/prep/prep";
@@ -47,7 +46,7 @@ type PrepProps = {
   /** Pack entries this seat already read, to name a picked ref in a scene's fields. */
   known: readonly RulesEntry[];
   /** RUN FROM HERE began a scene, or the party went to a place: the shell goes to the AREA tab, on that layer. */
-  onPlay: (layer: SceneLayer) => void;
+  onPlay: () => void;
   /** The address (house decision #111): the scene or place whose page is open and how a scene is looked at. */
   openId: string | null;
   mode: PrepMode;

@@ -1080,3 +1080,71 @@ func TestARoomsHomebrewValueHoldsWhileItsCharactersComeIn(t *testing.T) {
 		}
 	})
 }
+
+// A string holding half a surrogate pair is refused, as pack import refuses it, rather than stored as another character:
+// in the file itself, and in a character's build, which is JSON text of its own (#427).
+func TestALoneSurrogateIsRefused(t *testing.T) {
+	db := dbtest.Open(t)
+	v := load(t)
+	s := &Service{DB: db, Auth: &auth.Service{DB: db}}
+	device := auth.DeviceCookie + "=" + auth.NewSecret()
+	user, err := s.Auth.EnsureDeviceUser(context.Background(), device)
+	if err != nil || user == nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		for _, sql := range []string{`DELETE FROM campaign WHERE owner_user_id = $1`, `DELETE FROM pack WHERE owner_user_id = $1`,
+			`DELETE FROM ruleset WHERE owner_user_id = $1`, `DELETE FROM app_user WHERE id = $1`} {
+			_, _ = db.Exec(context.Background(), sql, user.UserID)
+		}
+	})
+	post := func(raw, query string) (int, map[string]any) {
+		r := httptest.NewRequest(http.MethodPost, "/api/campaigns/import"+query, strings.NewReader(raw))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Cookie", device)
+		w := httptest.NewRecorder()
+		core.Serve(s.Import)(w, r)
+		var body map[string]any
+		_ = json.Unmarshal(w.Body.Bytes(), &body)
+		return w.Code, body
+	}
+	// named is the bare document with its room's name written as this JSON text.
+	named := func(name string) string {
+		d := v.document(t, "bare")
+		d["room"].(map[string]any)["name"] = "NAME"
+		raw, _ := json.Marshal(d)
+		return strings.Replace(string(raw), "NAME", name, 1)
+	}
+	for _, query := range []string{"?dryRun=1", ""} {
+		code, body := post(named(`Harbour \ud800`), query)
+		if code != http.StatusUnprocessableEntity || body["code"] != "badRequest" || body["message"] != pack.LoneSurrogateMessage ||
+			body["path"] != "(root)" {
+			t.Errorf("the file %q: %d %v", query, code, body)
+		}
+	}
+
+	if _, err := ruleset.Import(context.Background(), db, user.UserID, v.fixture(t, "ledgerRuleset")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pack.Import(context.Background(), db, user.UserID, v.fixture(t, "ledgerPack")); err != nil {
+		t.Fatal(err)
+	}
+	d := v.document(t, "ledger")
+	actor := d["actors"].([]any)[0].(map[string]any)
+	actor["build"] = strings.Replace(actor["build"].(string), "{", `{"note":"\udc00",`, 1)
+	raw, _ := json.Marshal(d)
+	code, body := post(string(raw), "?dryRun=1")
+	if code != http.StatusUnprocessableEntity || body["code"] != "badRequest" || body["message"] != pack.LoneSurrogateMessage ||
+		body["path"] != "actors[0].build" || body["name"] == nil {
+		t.Errorf("a build: %d %v", code, body)
+	}
+
+	var rooms int
+	if err := db.QueryRow(context.Background(), `SELECT count(*) FROM campaign WHERE owner_user_id = $1`, user.UserID).Scan(&rooms); err != nil || rooms != 0 {
+		t.Errorf("a refused file makes no room: %d %v", rooms, err)
+	}
+	// A whole pair is the character itself, and comes in.
+	if code, body := post(named(`Harbour \ud83d\ude00`), "?dryRun=1"); code != http.StatusOK || body["name"] != "Harbour \U0001F600" {
+		t.Errorf("a whole pair: %d %v", code, body)
+	}
+}

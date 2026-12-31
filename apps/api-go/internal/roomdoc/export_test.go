@@ -590,14 +590,53 @@ func TestTheExportRoute(t *testing.T) {
 		t.Errorf("no room: %d", w.Code)
 	}
 	t.Setenv("ADMIN_KEY", "an-admin-key-for-the-test")
+	logged := func() int {
+		t.Helper()
+		var n int
+		if err := db.QueryRow(ctx, `SELECT count(*) FROM admin_event
+			WHERE action = 'room.export' AND actor_user_id = 'admin-key' AND campaign_id = $1`, room).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
 	if w := get("/api/admin/campaigns/"+room+"/export", "", ""); w.Code != http.StatusUnauthorized {
 		t.Errorf("admin without key: %d", w.Code)
 	}
 	if w := get("/api/admin/campaigns/"+room+"/export", "", "wrong"); w.Code != http.StatusForbidden {
 		t.Errorf("admin wrong key: %d", w.Code)
 	}
+	// Neither the owner's export nor a refused key is the admin key doing something.
+	if n := logged(); n != 0 {
+		t.Errorf("logged before the admin's export: %d", n)
+	}
 	if w := get("/api/admin/campaigns/"+room+"/export?pictures=0", "", "an-admin-key-for-the-test"); w.Code != http.StatusOK {
 		t.Errorf("admin: %d %s", w.Code, w.Body)
+	}
+	if n := logged(); n != 1 {
+		t.Errorf("logged after the admin's export: %d", n)
+	}
+	none := "00000000-0000-4000-8000-000000000999"
+	if w := get("/api/admin/campaigns/"+none+"/export", "", "an-admin-key-for-the-test"); w.Code != http.StatusNotFound {
+		t.Errorf("admin, no room: %d", w.Code)
+	}
+	var strays int
+	if err := db.QueryRow(ctx, `SELECT count(*) FROM admin_event WHERE campaign_id = $1`, none).Scan(&strays); err != nil || strays != 0 {
+		t.Errorf("logged for no room: %d %v", strays, err)
+	}
+	// A log that cannot be written refuses the export: the trigger fails this room's rows only.
+	drop := func() { _, _ = db.Exec(ctx, `DROP FUNCTION IF EXISTS refuse_export_log() CASCADE`) }
+	drop()
+	t.Cleanup(drop)
+	if _, err := db.Exec(ctx, `CREATE FUNCTION refuse_export_log() RETURNS trigger LANGUAGE plpgsql AS
+		'BEGIN RAISE EXCEPTION ''no log''; END'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `CREATE TRIGGER refuse_export_log BEFORE INSERT ON admin_event FOR EACH ROW
+		WHEN (NEW.campaign_id = '`+room+`') EXECUTE FUNCTION refuse_export_log()`); err != nil {
+		t.Fatal(err)
+	}
+	if w := get("/api/admin/campaigns/"+room+"/export?pictures=0", "", "an-admin-key-for-the-test"); w.Code != http.StatusInternalServerError || strings.Contains(w.Body.String(), "inconsistable-room") {
+		t.Errorf("admin without a log: %d %s", w.Code, w.Body)
 	}
 }
 

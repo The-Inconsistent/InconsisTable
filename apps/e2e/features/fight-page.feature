@@ -12,6 +12,19 @@ Feature: The GM's fight page
     When "Gwen" taps what "Dazed" means in the fight
     Then "Gwen" sees "Your footing is gone for a moment: Grace counts 2 lower until the round ends."
 
+  Scenario: The GM looks back at what happened in the fight
+    Given "Gwen" runs a room "Ashfall" with the sample d20 rules
+    And "Ana" plays "Mira"
+    And "Ben" plays "Orrin"
+    And a session "The sealed door" is running
+    And a fight is running between "Mira", "Orrin" and the hidden "Ember Wisp"
+    And "Ember Wisp" is "dazed"
+    And "Gwen" opens the table on her tablet
+    When "Gwen" opens the log of the fight
+    Then the log "Gwen" reads tells of "Dazed"
+    When "Gwen" closes the log of the fight
+    Then "Gwen" can move the fight on
+
   Scenario: A fighter ready to act shows the button of its turn
     Given "Gwen" runs a room "Ashfall" with the sample skirmish rules
     And "Ana" plays "Mira"

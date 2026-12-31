@@ -54,7 +54,8 @@ type SceneEditorProps = {
   names: LineNames;
   ruleset: Ruleset | null;
   act: (a: ActionInput) => Promise<ActionResult>;
-  onCall: (testId: string) => void;
+  /** Calls a planned Test; absent for a seat that may not. */
+  onCall?: (testId: string) => void;
   onOpenCodex: (entryId: string) => void;
 };
 
@@ -316,7 +317,7 @@ export function SceneEditor({
                     {!known && <span className="small"> {t("unknownTest")}</span>}
                   </span>
                   <span className="row">
-                    {known && (
+                    {known && onCall && (
                       <button className="act" onClick={() => onCall(id)}>
                         {t("call")}
                       </button>

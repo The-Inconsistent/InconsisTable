@@ -20,6 +20,33 @@ export function sceneCast({ scene, entries }: { scene: CodexEntry; entries: read
   }));
 }
 
+/**
+ * HERE NOW's two lists: what stays in the place, itself first, and what the scene being played brings (house decision
+ * #250). Somebody who is always here is listed once, with what stays. `others` counts them all but the place.
+ */
+export function hereCast({
+  place,
+  playing,
+  entries,
+}: {
+  place: CodexEntry | null;
+  playing: CodexEntry | null;
+  entries: readonly CodexEntry[];
+}) {
+  const stays = place
+    ? [
+        { kind: "location" as CodexKind, entries: [{ entry: place, shown: place.visibility !== "gm" }] },
+        ...sceneCast({ scene: place, entries }),
+      ]
+    : [];
+  const listed = new Set(stays.flatMap((g) => g.entries.map((e) => e.entry.id)));
+  const brings = (playing ? sceneCast({ scene: playing, entries }) : [])
+    .map((g) => ({ kind: g.kind, entries: g.entries.filter((e) => !listed.has(e.entry.id)) }))
+    .filter((g) => g.entries.length > 0);
+  const brought = brings.reduce((sum, g) => sum + g.entries.length, 0);
+  return { stays, brings, listed, others: listed.size - (place ? 1 : 0) + brought };
+}
+
 /** An entry's shown fields split by what the ruleset declares: a `gm` field is closed, the rest read aloud or open. */
 export function pageFields({ ruleset, entry }: { ruleset: Ruleset | null; entry: CodexEntry }) {
   const shown = shownFields({ ruleset, entry });

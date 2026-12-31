@@ -8,6 +8,7 @@ import { SAMPLE_D20 } from "../../../../packages/rules-engine/src/fixtures/sampl
 
 import {
   beginTakenBack,
+  hereCast,
   pageFields,
   playingScene,
   sceneCast,
@@ -67,6 +68,18 @@ test("sceneCast: links by kind in the scene's order; shown once visible to the p
       ["handout", [["h", true]]],
     ],
   );
+});
+
+test("hereCast: who is always here is listed once, and the place itself is not counted", () => {
+  const place = entry("mill", { kind: "location", links: ["n"] });
+  const playing = entry("s", { links: ["n", "h", "mill"] });
+  const entries = [place, playing, entry("n", { kind: "npc" }), entry("h", { kind: "handout" })];
+  const ids = (groups: ReturnType<typeof hereCast>["stays"]) => groups.flatMap((g) => g.entries.map((e) => e.entry.id));
+  const both = hereCast({ place, playing, entries });
+  assert.deepEqual([ids(both.stays), ids(both.brings), both.others], [["mill", "n"], ["h"], 2]);
+  // With the party nowhere, only what the scene brings.
+  const nowhere = hereCast({ place: null, playing, entries });
+  assert.deepEqual([nowhere.stays, nowhere.others], [[], 3]);
 });
 
 test("pageFields: a gm field lands in closed, the rest open", () => {

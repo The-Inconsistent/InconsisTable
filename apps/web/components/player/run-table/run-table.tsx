@@ -13,6 +13,7 @@ import type { Ruleset } from "@inconsistable/rules-engine";
 
 import { BookShelf } from "@/components/gm/book-shelf/book-shelf";
 import { Codex } from "@/components/gm/codex/codex";
+import { CallButton } from "@/components/gm/header/call-button/call-button";
 import { Party } from "@/components/gm/party/party";
 import { Tests } from "@/components/gm/tests/tests";
 import { Track } from "@/components/gm/track/track";
@@ -134,7 +135,10 @@ export function RunTable({
         {shown === "fight" ? (
           <Track me={me} state={state} send={send} sheet={sheet} entries={codex?.entries ?? []} {...taken} reference />
         ) : shown === "tests" ? (
-          <Tests state={state} send={send} />
+          <div className="stack" style={{ gap: 24, justifyItems: "start" }}>
+            <CallButton state={state} send={send} />
+            <Tests state={state} send={send} />
+          </div>
         ) : shown === "codex" ? (
           <Codex me={me} state={state} codex={codex} send={send} ruleset={ruleset} />
         ) : shown === "books" ? (

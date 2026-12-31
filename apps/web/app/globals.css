@@ -360,6 +360,38 @@ span.mention {
     text-overflow: ellipsis;
   }
 }
+/* HERE NOW beside AREA's page: the same pane, its buttons beside its title, since WHERE NEXT is docked over the foot. */
+@media (min-width: 1024px) {
+  .scene-layout > .side-drawer {
+    position: sticky;
+    top: 8px;
+    z-index: 1;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
+    width: auto;
+    max-height: calc(100dvh - 320px);
+    border-inline-start: 1px solid var(--line);
+    box-shadow: none;
+  }
+  .scene-layout > .side-drawer > .side-drawer-body {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .scene-layout > .side-drawer > .side-drawer-foot {
+    grid-row: 1;
+    grid-column: 2;
+    align-items: center;
+    padding-block: 8px 0;
+    padding-inline-start: 0;
+    border: 0;
+  }
+  .scene-layout > .side-drawer > .side-drawer-head {
+    align-content: center;
+  }
+  .scene-layout > .side-drawer > .side-drawer-head > .head::after {
+    content: none;
+  }
+}
 /* PARTY's own head stands over the pane as well. */
 @media (min-width: 1000px) {
   .party-body > .side-drawer {
@@ -4045,8 +4077,11 @@ summary {
   margin: 0;
   font-weight: 700;
 }
-.fight-top .turn-back {
+.fight-top :is(.turn-back, .fight-log-open) {
   margin-inline-start: auto;
+}
+.fight-top .turn-back + .fight-log-open {
+  margin-inline-start: 0;
 }
 .track {
   display: grid;
@@ -4056,6 +4091,10 @@ summary {
 }
 .track > * {
   min-width: 0;
+}
+/* Nobody selected yet: the table has the whole width. */
+.track:not(:has(> .fight-aside)) {
+  grid-template-columns: minmax(0, 1fr);
 }
 @media (max-width: 900px) {
   .track {
@@ -6073,21 +6112,17 @@ textarea.mf-json {
 }
 
 /* ---------- The SCENE tab (house decision #106): the scene being played, read as a page ----------
-   Read at arm's length on the tablet: the read-aloud text and the exit buttons are the big type. The side panel sits
-   beside the page from 1024px and under it before that. */
+   Read at arm's length on the tablet: the read-aloud text and the exit buttons are the big type. HERE NOW, open,
+   stands beside the page from 1024px and is the drawer over it before that (#261). */
 .scene-layout {
   display: grid;
   gap: 16px;
   min-width: 0;
 }
 @media (min-width: 1024px) {
-  .scene-layout {
+  .scene-layout:has(> .side-drawer) {
     grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
     align-items: start;
-  }
-  .scene-side {
-    position: sticky;
-    top: 8px;
   }
 }
 .scene-text {

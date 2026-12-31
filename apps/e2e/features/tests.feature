@@ -10,6 +10,19 @@ Feature: Called Tests
     And "Ana" opens the table on her phone
     And the TV joins the table
 
+  Scenario: A Test planned in PREP opens the call on it, over the page being read
+    Given the scene "The sealed door" plans a gambit
+    When "Gwen" calls the planned gambit of "The sealed door" from PREP
+    Then "Gwen" is asked who rolls the gambit
+    When "Gwen" puts the call away
+    Then "Gwen" still reads "The sealed door" in PREP
+
+  Scenario: The Tests page holds the calls alone
+    When "Gwen" opens the Tests page
+    Then "Gwen" sees "No Test called this session."
+    When "Gwen" calls the gambit for "Mira"
+    Then "Gwen" sees "0 of 1 rolled"
+
   Scenario: A Test with a hidden target, reported from the phone
     When "Gwen" calls an Ability check on "Mira" for "Strength" against a DC of 17
     Then "Ana" sees "Roll 1d20 for Mira"

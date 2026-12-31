@@ -17,8 +17,6 @@ export type GmAddress = {
   layer?: SceneLayer;
   /** AREA: a previewed scene. */
   preview?: string;
-  /** TESTS: the Test preselected. */
-  test?: string;
 };
 type InnerKey = Exclude<keyof GmAddress, "tab">;
 
@@ -27,10 +25,9 @@ const INNER: Partial<Record<GmTab, readonly InnerKey[]>> = {
   area: ["layer", "preview"],
   prep: ["scene"],
   codex: ["kind", "entry"],
-  tests: ["test"],
 };
-// `mode` was PREP's until house decision #255: an old bookmark still carries it.
-const INNER_KEYS = new Set<string>([...Object.values(INNER).flat(), "mode"]);
+// `mode` was PREP's until house decision #255 and `test` TESTS' until #261: an old bookmark still carries them.
+const INNER_KEYS = new Set<string>([...Object.values(INNER).flat(), "mode", "test"]);
 
 // An id as the api issues it; anything else is dropped rather than carried into a lookup.
 const ID = /^[\w-]{1,64}$/;
@@ -50,7 +47,6 @@ export function parseGmAddress(params: { get(key: string): string | null }): GmA
     // The scene had a layer of its own before house decision #250.
     layer: params.get("layer") === "scene" ? "area" : asOne(params.get("layer"), SCENE_LAYERS),
     preview: asId(params.get("preview")),
-    test: asId(params.get("test")),
   };
   const own = INNER[tab] ?? [];
   return { tab, ...Object.fromEntries(own.flatMap((k) => (all[k] === undefined ? [] : [[k, all[k]]]))) };

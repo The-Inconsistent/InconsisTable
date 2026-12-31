@@ -15,11 +15,13 @@ type FightTopProps = {
   run: Run;
   /** What the page puts first on the line: the way back to the area. */
   lead?: ReactNode;
+  /** What ends the line: the log. */
+  children?: ReactNode;
 };
 
 // The line over the fight: the round, whose turn it is, and TURN BACK, named by the turn step it would take back (house
-// decision #82).
-export function FightTop({ encounter, mode, sides, run, lead }: FightTopProps) {
+// decision #82), then what happened before.
+export function FightTop({ encounter, mode, sides, run, lead, children }: FightTopProps) {
   const t = useTranslations("fightBar");
   const [turningBack, setTurningBack] = useState(false);
   const back = encounter?.turnBack;
@@ -51,6 +53,7 @@ export function FightTop({ encounter, mode, sides, run, lead }: FightTopProps) {
             : t("turnBack", { kind: back.kind, name: back.name ?? "", round: back.round, later: back.later })}
         </button>
       )}
+      {children}
     </div>
   );
 }

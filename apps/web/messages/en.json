@@ -1173,6 +1173,7 @@
       "sealed": "Sealed"
     },
     "inScene": {
+      "button": "{title}{count, plural, =0 {} other { · #}}",
       "title": "In this [scene]",
       "titleArea": "Here now",
       "stays": "Stays here",
@@ -1840,6 +1841,7 @@
     "sustaining": "Sustaining and effects"
   },
   "tests": {
+    "none": "No Test called this [session].",
     "open": "Open Tests",
     "closedThisSession": "Closed this [session] · {count}"
   },

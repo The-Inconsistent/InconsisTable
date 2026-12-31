@@ -24,6 +24,23 @@ When("{string} taps what {string} means in the fight", async ({ table }, gm: str
   await table.page(gm).locator(".fight-row").getByRole("button", { name: condition }).click();
 });
 
+When("{string} opens the log of the fight", async ({ table }, gm: string) => {
+  await table.page(gm).getByRole("button", { name: "LOG", exact: true }).click();
+});
+
+Then("the log {string} reads tells of {string}", async ({ table }, gm: string, what: string) => {
+  await expect(table.page(gm).getByRole("dialog", { name: "Log" }).getByRole("listitem")).toContainText([what]);
+});
+
+When("{string} closes the log of the fight", async ({ table }, gm: string) => {
+  await table.page(gm).getByRole("button", { name: "Close Log" }).click();
+  await expect(table.page(gm).getByRole("dialog", { name: "Log" })).toHaveCount(0);
+});
+
+Then("{string} can move the fight on", async ({ table }, gm: string) => {
+  await table.page(gm).getByRole("button", { name: "Next turn" }).click();
+});
+
 When("{string} turns to the fight layer", async ({ table }, gm: string) => {
   await table.page(gm).getByRole("button", { name: "Fight", exact: true }).click();
 });

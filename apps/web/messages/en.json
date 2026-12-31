@@ -899,6 +899,8 @@
     "lineComplete": "[Round] {round} complete",
     "lineActing": "{name} is acting",
     "lineUnseen": "Someone unseen is acting",
+    "notShown": "{count} more not shown",
+    "lineNobody": "No one has the [turn]",
     "mark": {
       "ready": "ready",
       "acting": "acting",

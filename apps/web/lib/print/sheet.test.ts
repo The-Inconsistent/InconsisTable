@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import type { ActorItem } from "@inconsistable/core-schema";
 import { compileRuleset, Ruleset, toViewerView } from "@inconsistable/rules-engine";
 
 import { SAMPLE_D20 } from "../../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 import { SAMPLE_HARM } from "../../../../packages/rules-engine/src/fixtures/sample-harm.ts";
+import { SAMPLE_LEDGER_RULESET } from "../../../../packages/rules-engine/src/fixtures/sample-ledger-ruleset.ts";
 import { printSheet, type PrintActor, type PrintWords } from "./sheet.ts";
 
 const base = Ruleset.parse(SAMPLE_D20);
@@ -149,4 +151,35 @@ test("an entity with no layout prints its derived values, resources and fields u
     sheet.sections.map((s) => s.title),
     ["section.derived", "section.resources", "section.fields", "conditions"],
   );
+});
+
+const held = (name: string, kind: string): ActorItem => ({
+  id: name,
+  kind,
+  entry: null,
+  name,
+  cite: null,
+  note: "",
+  quantity: null,
+  fittedTo: null,
+  source: "hand",
+  entryId: null,
+  rev: 1,
+  tags: [],
+  effects: [],
+});
+
+test("an item of a counted kind with no quantity prints as one (issue #522)", () => {
+  const hero: PrintActor = {
+    name: "Ash",
+    entity: "hero",
+    fields: {},
+    resources: {},
+    derived: {},
+    conditions: [],
+    items: [held("flare", "stores"), held("rope", "kit")],
+  };
+  const text = JSON.stringify(printSheet({ ruleset: Ruleset.parse(SAMPLE_LEDGER_RULESET), actor: hero, t }));
+  assert.ok(text.includes('"flare ×1"'));
+  assert.ok(text.includes('"rope"'));
 });

@@ -376,7 +376,6 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
                 known={view?.first.entries ?? []}
                 onPlay={() => openTab("area", { layer: "area" })}
                 openId={address.scene ?? null}
-                mode={address.mode ?? "prepare"}
                 onNav={go}
               />
             ) : tab === "codex" ? (

@@ -5443,25 +5443,6 @@ textarea.mf-json {
   min-height: calc(var(--tap) + 8px);
   font-size: var(--fs-name);
 }
-.scene-strip {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-.scene-strip .btn {
-  gap: 6px;
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-.scene-strip .btn[aria-current] {
-  font-weight: 800;
-}
-/* An outline, since a World may give its buttons their own shadow. */
-.scene-strip .btn[aria-current]:not(:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
 /* A quiet action: its word in the accent, no frame. The rows of a page carry these; a frame is for the page's one or two
    main actions. */
 .act {
@@ -5775,147 +5756,297 @@ textarea.mf-json {
 .go-to-choices label {
   min-height: var(--tap);
 }
-/* PREP's scene board: scenes as cards across the width. */
-.scene-board {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* PREP's board: a row a place, its scenes beside it, on the page itself. */
+.prep-board {
   display: grid;
-  gap: var(--gap);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-}
-.scene-card {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  gap: 6px;
+  gap: 28px;
   min-width: 0;
 }
-/* PREP's board: places inside places, each holding its scenes; the strip under them holds the ones that follow the party. */
-.place-inside {
+.place-rows {
   display: grid;
-  gap: var(--gap);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 18px;
+  min-width: 0;
+}
+.place-row {
+  display: grid;
+  gap: 0 20px;
   align-items: start;
-}
-.place-box {
-  display: grid;
-  gap: var(--gap);
-  align-content: start;
   min-width: 0;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  padding: 2px 0;
+  border-top: 1px solid var(--line);
 }
-.place-box[data-follows] {
-  border-style: dashed;
-}
-.place-name {
+.place-row > div:first-child {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 10px;
+  gap: 0 10px;
   align-items: center;
+}
+.place-row > p {
+  margin: 0 0 10px;
+}
+.place-group > nav {
+  padding-bottom: 8px;
+}
+.place-row > .act-label {
   min-height: var(--tap);
+}
+@media (min-width: 720px) {
+  .place-row {
+    grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  }
+  .place-row > p {
+    padding: 0;
+    margin: 12px 0;
+  }
+}
+.scene-lines,
+.scene-order {
+  display: grid;
+  margin: 0;
   padding: 0;
+  list-style: none;
+}
+.scene-lines > li + li,
+.scene-order > li {
+  border-top: 1px dotted var(--line);
+}
+.scene-order {
+  counter-reset: scene;
+}
+.scene-order > li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  counter-increment: scene;
+}
+.scene-order > li::before {
+  content: counter(scene);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.scene-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 16px;
+  align-content: center;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 8px 4px;
   font: inherit;
   text-align: start;
   overflow-wrap: anywhere;
   color: var(--ink);
-  background: transparent;
+  background: none;
   border: 0;
-  border-bottom: 2px solid var(--line);
   cursor: pointer;
 }
-.scene-node {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 2px solid var(--line);
-  border-radius: 50%;
-  background: var(--paper);
-  font-weight: 700;
+@media (hover: hover) {
+  .scene-line:hover {
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
 }
-.scene-pick {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
-  gap: 6px 10px;
-  align-content: start;
-  align-items: center;
-  min-width: 0;
-  min-height: var(--tap);
-  padding: 10px;
-  font: inherit;
-  text-align: start;
-  color: var(--ink);
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-btn);
-  cursor: pointer;
+.scene-line-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  align-items: baseline;
 }
-/* Under the number and the title, every line has the card's width. */
-.scene-pick > :nth-child(n + 3) {
+.scene-line-tag {
   grid-column: 1 / -1;
 }
-/* A card with no number: one column. */
-.scene-pick.place-pick {
-  grid-template-columns: minmax(0, 1fr);
+.scene-line-tag,
+.place-row > p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
-.scene-title,
-.scene-tagline,
-.scene-to {
-  overflow-wrap: anywhere;
+@media (min-width: 720px) {
+  .scene-line-tag,
+  .place-row > p {
+    -webkit-line-clamp: 1;
+  }
 }
-.scene-title {
-  font-size: var(--fs-name);
+.scene-line-exits {
+  white-space: pre-wrap;
+  color: var(--ink-2);
 }
-.scene-to {
+@media (max-width: 719px) {
+  .scene-line {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline-start: 14px;
+  }
+}
+.scene-line:is([data-status="done"], [data-status="skipped"]) strong {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.scene-state {
+  font-weight: 700;
+  color: var(--accent);
+}
+/* What is left to do before the table: words, with a mark that is not colour alone. */
+.to-fix {
   font-weight: 700;
 }
-.scene-to[data-exit="nowhere"] {
-  justify-self: start;
-  padding: 2px 8px;
-  border: 1px dashed var(--line);
-  border-radius: var(--radius-sm);
-  font-weight: 800;
+.to-fix::before {
+  content: "! " / "";
+  color: var(--accent);
 }
-/* PREP's scene page: a declared field is read as prose under its label, not as a number at the row's end. */
-.scene-main {
+.prep-board .act {
+  justify-self: start;
+}
+.new-entry {
+  flex: 1 1 100%;
+}
+.new-entry > :is(input, select) {
+  flex: 1 1 14rem;
   min-width: 0;
 }
-.scene-main > .scene-part:first-child,
-.scene-side .scene-part:first-child {
-  padding-top: 0;
-  border-top: 0;
+.prep-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  align-items: start;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
 }
-.scene-page .sheet-row[data-field="value"] {
+.prep-foot > [data-open] {
+  flex: 1 1 100%;
+}
+
+/* PREP's page of a scene or a place: read on the left, who, what and where next on the right, with no card around them. */
+.prep-page {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.prep-head {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.prep-nav {
+  display: flex;
+  gap: 4px 12px;
+  align-items: center;
+  min-width: 0;
+}
+.prep-nav > .act {
+  flex: none;
+}
+.scene-strip {
+  display: flex;
+  flex: 1 1 0;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+}
+.scene-strip > .moment {
+  flex: none;
+}
+.prep-title,
+.prep-go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+.prep-title > .head {
+  overflow-wrap: anywhere;
+}
+.prep-go {
+  flex-wrap: nowrap;
+  min-width: 0;
+  margin-inline-start: auto;
+}
+/* BEGIN, with where it takes the party on the same line. */
+.prep-go > .stack {
+  display: flex;
+  align-items: center;
+}
+.prep-fixes,
+.prep-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  align-items: center;
+}
+.prep-fixes > .mention {
+  min-height: var(--tap);
+}
+.prep-columns {
+  display: grid;
+  gap: 8px 32px;
+  align-items: start;
+}
+.prep-columns > div {
+  display: grid;
+  min-width: 0;
+}
+@media (min-width: 900px) {
+  .prep-columns {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  }
+}
+/* A part, its pencil at the end of its first line. */
+.scene-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 8px;
+  align-items: start;
+}
+.scene-part > .stack {
+  padding: 12px 0;
+}
+.prep-group {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: 0 12px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.prep-group > .act-label {
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+}
+.prep-group :is(ul, p) {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.prep-group .names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.prep-notes {
+  max-width: 74ch;
+  margin-top: 20px;
+}
+.prep-notes > p {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* A declared field is read as prose under its label, not as a number at the row's end. */
+:is(.prep-page, .scene-page) .sheet-row[data-field="value"] {
   display: grid;
   gap: 2px;
   justify-content: start;
   min-height: 0;
 }
-.scene-page .sheet-row[data-field="value"] > span {
+:is(.prep-page, .scene-page) .sheet-row[data-field="value"] > span {
   font-size: var(--fs-small);
   color: var(--ink-2);
 }
-.scene-page .sheet-row[data-field="value"] > .entry-value {
+:is(.prep-page, .scene-page) .sheet-row[data-field="value"] > .entry-value {
   max-width: 68ch;
   font-weight: 400;
   text-align: start;
-}
-.scene-glance ul.row {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.scene-part {
-  display: grid;
-  gap: 8px;
-  padding-top: var(--gap);
-  border-top: 1px solid var(--line);
-}
-/* The strip's own tick means "played": the scene being previewed is the filled one, with no pressed check. */
-.scene-strip .btn[aria-pressed="true"]::before {
-  content: none;
 }
 
 /* A pool in the GM header: its value in a round seal, its name beside it. */

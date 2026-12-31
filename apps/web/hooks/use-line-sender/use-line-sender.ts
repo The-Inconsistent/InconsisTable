@@ -2,14 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import type {
-  ActionInput,
-  ActionResult,
-  CodexEntry,
-  LatestBegin,
-  PickLine,
-  SceneStatus,
-} from "@inconsistable/core-schema";
+import type { ActionInput, ActionResult, CodexEntry, LatestBegin, PickLine } from "@inconsistable/core-schema";
 
 import {
   creatureName,
@@ -37,25 +30,14 @@ type LineSenderArgs = {
   sided: boolean;
   /** The room's latest begin from the codex payload (null for none): what TAKE BACK takes back. */
   latestBegin: LatestBegin | null;
-  /** A scene begun here (an exit, PLAY THIS SCENE): opens it here. */
-  onOpenScene?: (sceneId: string) => void;
 };
 
 export type LineSender = ReturnType<typeof useLineSender>;
 
-// The one send path for a scene's prepared lines, shared by PREP's run view and the AREA tab: a tap sends the action
+// The one send path for a scene's prepared lines, shared by the AREA tab and the header's pools: a tap sends the action
 // the line stands for, through the table's one path (refused as that action is, in the log and Undo as that action is).
 // Nothing records that a line was sent; a line can be sent again.
-export function useLineSender({
-  scene,
-  beside = null,
-  world,
-  names,
-  act,
-  sided,
-  latestBegin,
-  onOpenScene,
-}: LineSenderArgs) {
+export function useLineSender({ scene, beside = null, world, names, act, sided, latestBegin }: LineSenderArgs) {
   const t = useTranslations("prep");
   const [busy, setBusy] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
@@ -70,7 +52,7 @@ export function useLineSender({
       : t(step.action.type === "encounter.start" ? "fight.start" : "fight.party");
 
   // SEND: the line's action; the status line says what went out, the refusal shows where every refusal does. What the
-  // GM filled in on the line served this send and is cleared. An exit begins its scene, which then opens here.
+  // GM filled in on the line served this send and is cleared.
   const handleSend = (id: string, what: string, action: ActionInput) => async () => {
     setBusy(id);
     setAsking(null);
@@ -78,17 +60,11 @@ export function useLineSender({
     setBusy(null);
     setSent(r.ok ? t("sent", { what }) : null);
     if (r.ok) setFilled((cur) => Object.fromEntries(Object.entries(cur).filter(([lineId]) => lineId !== id)));
-    if (r.ok && action.type === "scene.begin") onOpenScene?.(action.sceneId);
   };
 
-  // PLAY THIS SCENE begins it (house decision #86); the other statuses are set as they are.
-  const handleStatus = (status: SceneStatus) => async () => {
-    if (status !== "active") {
-      await act({ type: "codex.save", id: scene.id, kind: "scene", status });
-      return;
-    }
-    const r = await act({ type: "scene.begin", sceneId: scene.id });
-    if (r.ok) onOpenScene?.(scene.id);
+  // FINISHED: the scene being played is over.
+  const handleFinish = async () => {
+    await act({ type: "codex.save", id: scene.id, kind: "scene", status: "done" });
   };
 
   // TAKE BACK: the room's latest begin, which the server carries only while its scene is the one being played.
@@ -148,7 +124,7 @@ export function useLineSender({
     takenFrom,
     revealedTitles,
     handleSend,
-    handleStatus,
+    handleFinish,
     handleTakeBack,
     handleSwitch,
     handleFill,

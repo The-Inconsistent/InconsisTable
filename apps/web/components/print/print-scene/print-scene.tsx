@@ -50,9 +50,10 @@ export function PrintScene({ scene, world, campaignId }: PrintSceneProps) {
 
   if (cardCount === 0 && handouts.length === 0) return null;
   return (
-    <div className="row">
+    <>
       {cardCount > 0 && (
         <PrintDialog
+          quiet
           label={t("cards.button")}
           ariaLabel={t("cards.label", { title: scene.title })}
           title={t("cards.title")}
@@ -65,6 +66,7 @@ export function PrintScene({ scene, world, campaignId }: PrintSceneProps) {
       )}
       {handouts.length > 0 && (
         <PrintDialog
+          quiet
           label={t("handouts.button")}
           ariaLabel={t("handouts.label", { title: scene.title })}
           title={t("handouts.title")}
@@ -75,6 +77,6 @@ export function PrintScene({ scene, world, campaignId }: PrintSceneProps) {
           make={handleHandouts}
         />
       )}
-    </div>
+    </>
   );
 }

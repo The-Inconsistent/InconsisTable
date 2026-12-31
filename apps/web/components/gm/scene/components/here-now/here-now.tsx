@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 
 import type { ActionInput, ActionResult, CodexEntry } from "@inconsistable/core-schema";
 
-import { FightButton } from "@/components/gm/prep/components/scene-run/components/fight-button/fight-button";
+import { FightButton } from "@/components/gm/scene/components/fight-button/fight-button";
 import { AddHere } from "@/components/gm/scene/components/add-here/add-here";
 import { CreatureLines } from "@/components/gm/scene/components/creature-lines/creature-lines";
 import { RevealSwitch } from "@/components/ui/reveal-switch/reveal-switch";

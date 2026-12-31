@@ -4,8 +4,7 @@ import { useTranslations } from "next-intl";
 import type { PrepKind, PrepLine } from "@inconsistable/core-schema";
 
 import { LineText } from "@/components/gm/prep/components/line-text/line-text";
-import { FightButton } from "@/components/gm/prep/components/scene-run/components/fight-button/fight-button";
-import { PickedRows } from "@/components/gm/prep/components/scene-run/components/picked-rows/picked-rows";
+import { PickedRows } from "@/components/gm/scene/components/picked-rows/picked-rows";
 import { TestInputField } from "@/components/gm/tests/components/test-input/test-input";
 import type { LineSender } from "@/hooks/use-line-sender/use-line-sender";
 import { useSummaryWords } from "@/hooks/use-summary-words/use-summary-words";
@@ -20,13 +19,11 @@ type LineListProps = {
   kinds: readonly PrepKind[];
   /** A read-only page (a preview): the lines as text, no button and no switch. */
   readOnly?: boolean;
-  /** The roster's heading carries START THE FIGHT (the run view); the AREA tab puts it in its side panel. */
-  fightInHeading?: boolean;
 };
 
 // A scene's prepared lines by kind, one row each, large enough to read and tap at arm's length on the GM's tablet: the
 // whole row is its button. A tap sends the action the line stands for (use-line-sender).
-export function LineList({ sender, world, names, kinds, readOnly = false, fightInHeading = false }: LineListProps) {
+export function LineList({ sender, world, names, kinds, readOnly = false }: LineListProps) {
   const t = useTranslations("prep");
   const words = useSummaryWords();
   const { prep, busy, asking, filled } = sender;
@@ -36,10 +33,7 @@ export function LineList({ sender, world, names, kinds, readOnly = false, fightI
         .filter((k) => prep[k].length > 0)
         .map((kind) => (
           <div key={kind} className="stack" data-kind={kind}>
-            <div className="row between">
-              <h3 className="head">{t(`kind.${kind}`)}</h3>
-              {kind === "roster" && fightInHeading && !readOnly && <FightButton sender={sender} world={world} />}
-            </div>
+            <h3 className="head">{t(`kind.${kind}`)}</h3>
             <ul className="list">
               {(prep[kind] as PrepLine[]).map((line) => {
                 const resolved = resolveLine({ kind, line, world, filled: filled[line.id] });

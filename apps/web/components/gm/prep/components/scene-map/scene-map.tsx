@@ -3,59 +3,49 @@ import { useTranslations } from "next-intl";
 
 import type { CodexEntry } from "@inconsistable/core-schema";
 
+import { PlaceRows } from "@/components/gm/prep/components/place-rows/place-rows";
 import {
-  SceneCard,
-  type SceneCardProps,
-} from "@/components/gm/prep/components/scene-board/components/scene-card/scene-card";
-import { sceneMap, type PlaceNode } from "@/lib/prep/prep";
-import { sceneFixes } from "@/lib/scene-play/scene-play";
+  SceneLine,
+  type SceneLineProps,
+} from "@/components/gm/prep/components/scene-board/components/scene-line/scene-line";
+import { sceneMap } from "@/lib/prep/prep";
 
-type SceneMapProps = Omit<SceneCardProps, "scene" | "number"> & {
+type SceneMapProps = Omit<SceneLineProps, "scene"> & {
   /** One adventure's scenes (or the scenes outside any adventure). */
   scenes: readonly CodexEntry[];
   /** Where the party is, marked on its place; null when nowhere yet. */
   hereId: string | null;
 };
 
-// Where an adventure can happen (house decision #250): places inside places, each holding its scenes, then the scenes
-// that follow the party. A place's name opens its page, a card the scene's.
-export function SceneMap({ scenes, hereId, ...card }: SceneMapProps) {
+// Where an adventure can happen (house decisions #250, #255): a row a place with its scenes beside it, then the scenes
+// that follow the party. A place's name opens its page, a line the scene's.
+export function SceneMap({ scenes, hereId, ...line }: SceneMapProps) {
   const t = useTranslations("prep");
-  const { places, follows } = sceneMap({ scenes, entries: card.entries });
-  const cards = (listed: readonly CodexEntry[]) => (
-    <ul className="scene-board">
+  const { groups, follows } = sceneMap({ scenes, entries: line.entries });
+  const lines = (listed: readonly CodexEntry[]) => (
+    <ul className="scene-lines">
       {listed.map((s) => (
-        <li key={s.id} className="scene-card">
-          <SceneCard {...card} scene={s} />
+        <li key={s.id}>
+          <SceneLine {...line} scene={s} />
         </li>
       ))}
     </ul>
   );
-  const box = ({ place, scenes: held, inside }: PlaceNode) => {
-    const fixes = sceneFixes({ ...card, scene: place }).length;
-    return (
-      <section key={place.id} className="place-box" aria-label={place.title}>
-        <button className="place-name" onClick={() => card.onOpen(place.id)}>
-          <strong>{place.title}</strong>
-          {place.id === hereId && (
-            <span className="chip" data-state="on">
-              {t("places.here")}
-            </span>
-          )}
-          {fixes > 0 && <span className="chip">{t("board.toFix", { count: fixes })}</span>}
-        </button>
-        {held.length > 0 && cards(held)}
-        {inside.length > 0 && <div className="place-inside">{inside.map(box)}</div>}
-      </section>
-    );
-  };
   return (
-    <div className="stack">
-      {places.length > 0 && <div className="place-inside">{places.map(box)}</div>}
+    <div className="place-rows">
+      <PlaceRows
+        groups={groups}
+        entries={line.entries}
+        ruleset={line.ruleset}
+        secrets={line.secrets}
+        hereId={hereId}
+        onOpen={line.onOpen}
+        beside={(place) => lines(scenes.filter((s) => s.links.includes(place.id)))}
+      />
       {follows.length > 0 && (
-        <section className="place-box" data-follows="" aria-label={t("follows")}>
-          <h3 className="w-label">{t("follows")}</h3>
-          {cards(follows)}
+        <section className="place-row" aria-label={t("follows")}>
+          <h3 className="act-label">{t("follows")}</h3>
+          {lines(follows)}
         </section>
       )}
     </div>

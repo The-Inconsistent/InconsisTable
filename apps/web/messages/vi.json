@@ -2489,22 +2489,17 @@
     "reorder": "Sắp xếp lại",
     "moveUp": "Đưa {title} lên",
     "moveDown": "Đưa {title} xuống",
-    "testsCount": "{count, plural, other {# Test}}",
     "links": "Mục đã liên kết",
-    "noLinks": "Chưa liên kết gì.",
     "linkFilter": "Tìm mục để liên kết",
-    "noCandidates": "Không có mục để liên kết.",
     "openInCodex": "Mở trong [CODEX]",
     "remove": "Gỡ",
     "unlink": "Gỡ liên kết {title}",
     "plannedTests": "Test dự kiến",
-    "noTests": "Chưa dự kiến Test nào.",
     "planTest": "Dự kiến một Test",
     "unknownTest": "(không có trong bộ luật này)",
     "call": "Gọi",
     "unplan": "Bỏ dự kiến {id}",
     "lines": "Các dòng chuẩn bị",
-    "noLines": "Chưa chuẩn bị gì.",
     "kind": {
       "reveals": "Cho cả [party] xem",
       "tests": "Test",
@@ -2590,19 +2585,7 @@
     "edit": "Sửa",
     "moveLineUp": "Đưa dòng này lên",
     "moveLineDown": "Đưa dòng này xuống",
-    "mode": {
-      "label": "Chuẩn bị hay chạy [scene]",
-      "prepare": "Chuẩn bị",
-      "run": "Chạy"
-    },
     "sceneStatus": "[Scene] này đang ở đâu",
-    "setStatus": {
-      "planned": "Dự kiến",
-      "active": "Chơi [scene] này",
-      "waiting": "Để đó chờ",
-      "done": "Kết thúc",
-      "skipped": "Bỏ qua"
-    },
     "startFight": "Bắt đầu [fight]",
     "joinFight": "Đưa họ vào [fight]",
     "fight": {
@@ -2626,43 +2609,21 @@
     "pickedRows": "Đã chọn {field}",
     "switchRow": "{label}: {row}",
     "board": {
-      "ready": "Sẵn sàng",
       "toFix": "Còn {count} việc",
-      "exit": "→ {scene}",
-      "nowhere": "{label} chẳng dẫn đi đâu",
-      "moveUp": "Đưa {title} lên",
-      "moveDown": "Đưa {title} xuống"
-    },
-    "glance": {
-      "label": "{title} trong một cái nhìn",
-      "empty": "Chưa liên kết hay chuẩn bị gì.",
-      "holds": "Có gì",
-      "count": "{label} {count}",
-      "tests": "Test",
-      "fight": "Kẻ [foe]",
-      "exits": "Lối ra",
-      "onEntry": "Hiện khi vào",
-      "nothingOnEntry": "Không có gì hiện khi vào.",
-      "readyForTable": "Sẵn sàng cho bàn chơi",
-      "toFix": "Còn {count} việc cần sửa",
-      "fixField": "Điền {label}",
-      "fixExit": "Lối ra ''{label}'' chẳng dẫn đi đâu"
+      "exit": "→ {scene}"
     },
     "page": {
-      "previous": "[Scene] trước",
-      "next": "[Scene] sau",
-      "position": "[Scene] {number} trên {total}",
       "strip": "Các [scene] của cuộc phiêu lưu này",
-      "tab": "[Scene] {number}, {title}",
       "fields": "Trường",
-      "text": "Nội dung và ghi chú [gm]",
-      "nothingWritten": "Chưa viết gì.",
+      "text": "Tên, nội dung và ghi chú [gm]",
       "edit": "Sửa {part}",
       "closeEdit": "Thôi sửa {part}",
       "close": "Đóng",
-      "scenesHere": "Các [scene] diễn ra ở đây",
-      "waysOn": "Đường đi tiếp",
-      "waysOnHint": "Theo vị trí của [area] này. Chỉ cần viết lối ra cho đường tắt."
+      "scenesHere": "[Scene] ở đây",
+      "add": "Thêm",
+      "more": "Thêm về {title}",
+      "fixField": "Điền {label}",
+      "fixExit": "Lối ra ''{label}'' chẳng dẫn đi đâu"
     },
     "newEntry": "{kind} mới: {title}",
     "newEntryShort": "+ {kind}",
@@ -2676,7 +2637,11 @@
       "here": "[Party] đang ở đây",
       "name": "Tên [area] mới",
       "new": "[Area] mới"
-    }
+    },
+    "finish": "Kết thúc",
+    "reorderDone": "Xong sắp xếp",
+    "link": "Liên kết",
+    "linkOne": "Liên kết {title}"
   },
   "safety": {
     "card": {

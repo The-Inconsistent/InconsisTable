@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 import type { CodexEntry } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
-import { LineList } from "@/components/gm/prep/components/scene-run/components/line-list/line-list";
-import { StatusBar } from "@/components/gm/prep/components/scene-run/components/status-bar/status-bar";
+import { LineList } from "@/components/gm/scene/components/line-list/line-list";
+import { StatusBar } from "@/components/gm/scene/components/status-bar/status-bar";
 import { FieldBlocks } from "@/components/gm/scene/components/play-page/components/field-blocks/field-blocks";
 import { Missions } from "@/components/gm/scene/components/play-page/components/missions/missions";
 import { PAGE_LINE_KINDS } from "@/components/gm/scene/constants";
@@ -35,9 +35,6 @@ type PlayPageProps = {
   children?: ReactNode;
   onOpenEntry: (entryId: string) => void;
 };
-
-/** Playing it, a scene is only finished: beginning another leaves it waiting (house decision #250). */
-const FINISH = ["done"] as const;
 
 // The scene being played as a page, or the place the party is at (issue #216, house decision #248): the open fields, the
 // text read aloud, the closed notes, then the lines to send, on the page itself with no card around them. Exits and the
@@ -72,7 +69,7 @@ export function PlayPage({
   return (
     <article className="stack scene-page" aria-label={scene.title}>
       <h2 className={label ? "head" : "sr-only"}>{label ?? scene.title}</h2>
-      {!readOnly && scene.kind === "scene" && <StatusBar scene={scene} sender={sender} statuses={FINISH} quiet />}
+      {!readOnly && scene.kind === "scene" && <StatusBar sender={sender} />}
       {scene.kind !== "scene" && sender.sent && (
         <p className="small" role="status">
           {sender.sent}

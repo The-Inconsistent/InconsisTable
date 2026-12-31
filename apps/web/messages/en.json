@@ -2489,22 +2489,17 @@
     "reorder": "Reorder",
     "moveUp": "Move {title} up",
     "moveDown": "Move {title} down",
-    "testsCount": "{count, plural, one {# Test} other {# Tests}}",
     "links": "Linked entries",
-    "noLinks": "Nothing linked yet.",
     "linkFilter": "Find an entry to link",
-    "noCandidates": "No entry to link.",
     "openInCodex": "Open in [CODEX]",
     "remove": "Remove",
     "unlink": "Unlink {title}",
     "plannedTests": "Planned Tests",
-    "noTests": "No Test planned.",
     "planTest": "Plan a Test",
     "unknownTest": "(not in this ruleset)",
     "call": "Call",
     "unplan": "Stop planning {id}",
     "lines": "Prepared lines",
-    "noLines": "Nothing prepared yet.",
     "kind": {
       "reveals": "Shown to the [party]",
       "tests": "Tests",
@@ -2590,19 +2585,7 @@
     "edit": "Edit",
     "moveLineUp": "Move this line up",
     "moveLineDown": "Move this line down",
-    "mode": {
-      "label": "Prepare or run the [scene]",
-      "prepare": "Prepare",
-      "run": "Run"
-    },
     "sceneStatus": "Where this [scene] stands",
-    "setStatus": {
-      "planned": "Planned",
-      "active": "Play this [scene]",
-      "waiting": "Leave it waiting",
-      "done": "Finished",
-      "skipped": "Skip"
-    },
     "startFight": "Start the [fight]",
     "joinFight": "Bring them into the [fight]",
     "fight": {
@@ -2626,43 +2609,21 @@
     "pickedRows": "Picked {field}",
     "switchRow": "{label}: {row}",
     "board": {
-      "ready": "Ready",
       "toFix": "{count} to fix",
-      "exit": "→ {scene}",
-      "nowhere": "{label} leads nowhere",
-      "moveUp": "Move {title} up",
-      "moveDown": "Move {title} down"
-    },
-    "glance": {
-      "label": "{title} at a glance",
-      "empty": "Nothing linked or prepared yet.",
-      "holds": "What it holds",
-      "count": "{label} {count}",
-      "tests": "Tests",
-      "fight": "Fighters",
-      "exits": "Exits",
-      "onEntry": "Shown on entry",
-      "nothingOnEntry": "Nothing shown on entry.",
-      "readyForTable": "Ready for the table",
-      "toFix": "{count, plural, one {# thing to fix} other {# things to fix}}",
-      "fixField": "Fill {label}",
-      "fixExit": "Exit ''{label}'' leads nowhere"
+      "exit": "→ {scene}"
     },
     "page": {
-      "previous": "Previous [scene]",
-      "next": "Next [scene]",
-      "position": "[Scene] {number} of {total}",
       "strip": "[Scene*] of this adventure",
-      "tab": "[Scene] {number}, {title}",
       "fields": "Fields",
-      "text": "Text and [gm] notes",
-      "nothingWritten": "Nothing written yet.",
+      "text": "Name, text and [gm] notes",
       "edit": "Edit {part}",
       "closeEdit": "Stop editing {part}",
       "close": "Close",
-      "scenesHere": "[Scene*] that happen here",
-      "waysOn": "Ways on",
-      "waysOnHint": "From where this [area] sits. Write an exit only for a shortcut."
+      "scenesHere": "[Scene*] here",
+      "add": "Add",
+      "more": "More for {title}",
+      "fixField": "Fill {label}",
+      "fixExit": "Exit ''{label}'' leads nowhere"
     },
     "newEntry": "New {kind}: {title}",
     "newEntryShort": "+ {kind}",
@@ -2676,7 +2637,11 @@
       "here": "The [party] is here",
       "name": "Name a new [area]",
       "new": "New [area]"
-    }
+    },
+    "finish": "Finished",
+    "reorderDone": "Done reordering",
+    "link": "Link",
+    "linkOne": "Link {title}"
   },
   "safety": {
     "card": {

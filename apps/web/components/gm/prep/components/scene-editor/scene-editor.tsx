@@ -35,13 +35,12 @@ import { EMPTY_PREP, type LineNames, type PrepWorld } from "@/lib/scene-prep/sce
 import { rosterPicks, spawnRoom } from "@/lib/spawn/spawn";
 import { testWords } from "@/lib/test-inputs/test-inputs";
 
-/** The parts of the editor, so a page can open one: the declared fields, the texts, the links, the lines, the Tests. */
-export const SCENE_SECTIONS = ["fields", "text", "links", "lines", "tests"] as const;
-export type SceneSection = (typeof SCENE_SECTIONS)[number];
+/** The parts of a scene or a place: the declared fields, the texts, the links, the lines, the Tests. */
+export type SceneSection = "fields" | "text" | "links" | "lines" | "tests";
 
 type SceneEditorProps = {
-  /** Draws only this part, without the card around it; absent: the whole editor. */
-  only?: SceneSection;
+  /** The part to edit; the page around it names it. */
+  part: SceneSection;
   /** Called after a SAVE the server took. */
   onSaved?: () => void;
   campaignId: string;
@@ -64,10 +63,10 @@ type SceneEditorProps = {
 // The most candidates the link picker lists at once; the filter narrows the rest.
 const PICKER_ROWS = 8;
 
-// One scene or place: its text and GM notes, the entries it links and the Tests it plans. Links and planned Tests are saved as
+// The editor of one part of a scene or a place. Links and planned Tests are saved as
 // they are changed; the text is saved with SAVE.
 export function SceneEditor({
-  only,
+  part,
   onSaved,
   campaignId,
   known,
@@ -97,7 +96,6 @@ export function SceneEditor({
   const patch = savePatch({ entry: scene, draft, canSecrets });
   const fields = fieldsPatch({ entry: scene, draft: fieldsDraft });
   const dirty = (Object.keys(patch).length > 0 || fields !== null) && draft.title.trim() !== "";
-  const show = (part: SceneSection) => only === undefined || only === part;
   const groups = groupLinks({ entry: scene, entries });
   const named = namedNotLinked({ scene, entries });
   const candidates = linkCandidates({ entry: scene, entries, query }).slice(0, PICKER_ROWS);
@@ -156,8 +154,8 @@ export function SceneEditor({
   };
 
   return (
-    <section className={only ? "stack" : "card stack"} aria-label={scene.title} style={{ minWidth: 0 }}>
-      {show("fields") && declared.length > 0 && (
+    <div className="stack" style={{ minWidth: 0 }}>
+      {part === "fields" && declared.length > 0 && (
         <EntryFieldsForm
           ruleset={ruleset}
           fields={declared}
@@ -172,7 +170,7 @@ export function SceneEditor({
           act={act}
         />
       )}
-      {show("text") && (
+      {part === "text" && (
         <>
           <label className="stack">
             {tCodex("titleLabel")}
@@ -209,7 +207,7 @@ export function SceneEditor({
           )}
         </>
       )}
-      {(show("text") || show("fields")) && (
+      {(part === "text" || part === "fields") && (
         <div className="row">
           <button className="btn primary" disabled={!dirty} onClick={handleSave}>
             {tCodex("save")}
@@ -217,10 +215,8 @@ export function SceneEditor({
         </div>
       )}
 
-      {show("links") && (
+      {part === "links" && (
         <div className="stack">
-          <h3 className="head">{t("links")}</h3>
-          {groups.length === 0 && <p className="dim">{t("noLinks")}</p>}
           {named.length > 0 && (
             <button className="btn primary" onClick={handleLinkNamed}>
               {t("linkNamed", { count: named.length })}
@@ -237,19 +233,16 @@ export function SceneEditor({
               <ul className="list">
                 {g.entries.map((e) => (
                   <li key={e.id} className="row between">
-                    <strong>{e.title}</strong>
-                    <span className="row">
-                      <button className="btn sm" onClick={() => onOpenCodex(e.id)}>
-                        {t("openInCodex")}
-                      </button>
-                      <button
-                        className="btn sm"
-                        aria-label={t("unlink", { title: e.title })}
-                        onClick={() => act({ type: "codex.unlink", id: scene.id, targetId: e.id })}
-                      >
-                        {t("remove")}
-                      </button>
-                    </span>
+                    <button className="name-act" onClick={() => onOpenCodex(e.id)}>
+                      {e.title}
+                    </button>
+                    <button
+                      className="act"
+                      aria-label={t("unlink", { title: e.title })}
+                      onClick={() => act({ type: "codex.unlink", id: scene.id, targetId: e.id })}
+                    >
+                      {t("remove")}
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -280,35 +273,30 @@ export function SceneEditor({
               </div>
             </div>
           )}
-          <ul className="list">
-            {candidates.length === 0 && <li className="dim">{t("noCandidates")}</li>}
-            {candidates.map((e) => (
-              <li key={e.id}>
-                <button
-                  className="btn"
-                  onClick={() => act({ type: "codex.link", id: scene.id, targetId: e.id })}
-                  style={{ flex: 1, justifyContent: "space-between", textAlign: "left" }}
-                >
-                  <strong>{e.title}</strong>
-                  <span className="small dim">{tCodex(`kind.${e.kind}`)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {query.trim() !== "" && (
+            <ul className="list">
+              {candidates.map((e) => (
+                <li key={e.id} className="tap-row">
+                  <span>
+                    <strong>{e.title}</strong> <span className="small dim">{tCodex(`kind.${e.kind}`)}</span>
+                  </span>
+                  <button
+                    className="act tap-go"
+                    aria-label={t("linkOne", { title: e.title })}
+                    onClick={() => act({ type: "codex.link", id: scene.id, targetId: e.id })}
+                  >
+                    {t("link")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
-      {show("lines") && (
+      {part === "lines" && (
         <>
-          <PrepLines
-            scene={scene}
-            world={world}
-            names={names}
-            ruleset={ruleset}
-            act={act}
-            heading={only === undefined}
-            campaignId={campaignId}
-          />
+          <PrepLines scene={scene} world={world} names={names} ruleset={ruleset} act={act} campaignId={campaignId} />
           <BudgetLines
             ruleset={ruleset}
             picks={rosterPicks({ prep: scene.prep ?? EMPTY_PREP, bodies })}
@@ -317,10 +305,8 @@ export function SceneEditor({
         </>
       )}
 
-      {show("tests") && (
+      {part === "tests" && (
         <div className="stack">
-          <h3 className="head">{t("plannedTests")}</h3>
-          {scene.plannedTests.length === 0 && <p className="dim">{t("noTests")}</p>}
           <ul className="list">
             {scene.plannedTests.map((id) => {
               const known = testIds.includes(id);
@@ -333,12 +319,12 @@ export function SceneEditor({
                   </span>
                   <span className="row">
                     {known && (
-                      <button className="btn sm primary" onClick={() => onCall(id)}>
+                      <button className="act" onClick={() => onCall(id)}>
                         {t("call")}
                       </button>
                     )}
                     <button
-                      className="btn sm"
+                      className="act"
                       aria-label={t("unplan", { id: name })}
                       onClick={() => setPlanned(scene.plannedTests.filter((p) => p !== id))}
                     >
@@ -361,6 +347,6 @@ export function SceneEditor({
           )}
         </div>
       )}
-    </section>
+    </div>
   );
 }

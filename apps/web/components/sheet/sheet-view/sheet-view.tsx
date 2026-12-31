@@ -35,6 +35,7 @@ import { ledgerLaidOut } from "@/lib/sheet-widgets/sheet-widgets";
 import { pendingFor, resourceLabels } from "@/lib/spend-request/spend-request";
 import {
   canAskToSpend,
+  glanceOf,
   guideOf,
   stepAction,
   printValue,
@@ -49,7 +50,7 @@ import {
   type SheetRow,
 } from "@/lib/sheet/sheet";
 
-import type { SheetViewPart } from "./constants";
+import { SHEET_PAGES, type SheetPage, type SheetViewPart } from "./constants";
 
 type SheetViewProps = {
   actor: Actor;
@@ -114,7 +115,13 @@ export function SheetView({
     return c.ok ? c.compiled : null;
   }, [ruleset]);
   const inPlay = campaign ?? (compiled ? campaignValues({ compiled, stored: {} }) : undefined);
-  const sections = sectionsOf({ ruleset, actor });
+  const all = sectionsOf({ ruleset, actor });
+  // A player's phone opens on what the ruleset marks for a glance, the whole sheet a tap away (house decision #252).
+  const [view, setView] = useState<SheetPage>("glance");
+  const glances = glanceOf(all);
+  const switches = !gm && table !== undefined && part === "all" && glances.length > 0;
+  const glance = switches && view === "glance";
+  const sections = glance ? glances : all;
   // The spawn options it was spawned with, by their labels (house decision #92); the GM side is the one sent them.
   const spawnedWith = (actor.spawnOptions ?? []).map(
     (id) => ruleset.spawn?.options?.find((o) => o.id === id)?.label ?? id,
@@ -245,7 +252,7 @@ export function SheetView({
   };
   const models = sections.flatMap((s) => s.parts.flatMap((p) => (p.kind === "widget" ? [p.model] : [])));
   const anchor = (id: string) => `sheet-${actor.id}-${id}`;
-  const jump = showJump(sections);
+  const jump = !glance && showJump(sections);
   const openedDef = open
     ? ruleset.entities.find((e) => e.id === actor.entity)?.derived.find((d) => d.id === open)
     : undefined;
@@ -296,14 +303,17 @@ export function SheetView({
       </div>
     );
   return (
-    <div className="stack sheet">
-      <PrintSheets actors={[actor]} {...{ ruleset, characters, campaign }} />
-      {room &&
-        (gm || table ? (
-          <ActorPictureField campaignId={room} actor={actor} send={send} className="stack sheet-card sheet-picture" />
-        ) : (
-          <ActorPicture campaignId={room} actor={actor} portrait />
-        ))}
+    <div className="stack sheet" data-glance={glance || undefined}>
+      {switches && (
+        <div className="seg sheet-pages" role="group" aria-label={t("pages")}>
+          {SHEET_PAGES.map((p) => (
+            <button key={p} className="btn" aria-pressed={view === p} onClick={() => setView(p)}>
+              {t(`page.${p}`)}
+            </button>
+          ))}
+        </div>
+      )}
+      {room && !glance && <ActorPicture campaignId={room} actor={actor} portrait />}
       {whole && gm && rests.length > 0 && (
         <div className="row">
           {rests.map((b) => (
@@ -337,7 +347,6 @@ export function SheetView({
           ))}
         </nav>
       )}
-      {!readOnly && <SheetGuide guide={guideOf(sections)} env={terms} />}
       {sections.map((s) => (
         <section key={s.id} className="stack sheet-card" id={jump ? anchor(s.id) : undefined}>
           <h2 className="head">{s.label ?? t(`section.${s.id as "derived" | "resources" | "fields"}`)}</h2>
@@ -359,21 +368,23 @@ export function SheetView({
           {...{ ruleset, compiled, actor, table, characters, requests, send }}
         />
       )}
-      {!gm && table && <AcquireBox {...{ ruleset, compiled, actor, table, characters, requests, send }} />}
+      {!gm && table && !glance && <AcquireBox {...{ ruleset, compiled, actor, table, characters, requests, send }} />}
       {!gm && table && sustainedLists({ ruleset, actor }).some((l) => l.owner) && (
         <section className="stack sheet-card">
           <SustainedListEditor ruleset={ruleset} actor={actor} campaignId={table.campaign.id} gm={false} send={send} />
         </section>
       )}
-      <LedgerLines
-        sheet={actor.ledger?.sheet}
-        skip={ledgerLaidOut(models)}
-        items={actor.items ?? []}
-        onTakeOff={handleTakeOff}
-        {...{ ruleset, books, requestPage }}
-      />
-      {whole && itemsBox}
-      {build?.xp && ledger && (
+      {!glance && (
+        <LedgerLines
+          sheet={actor.ledger?.sheet}
+          skip={ledgerLaidOut(models)}
+          items={actor.items ?? []}
+          onTakeOff={handleTakeOff}
+          {...{ ruleset, books, requestPage }}
+        />
+      )}
+      {whole && !glance && itemsBox}
+      {!glance && build?.xp && ledger && (
         <XpBox
           earned={earned}
           spent={ledger.xpSpent}
@@ -383,35 +394,40 @@ export function SheetView({
         />
       )}
       {/* The holder's phone reads its awards; only the GM side's dossier gives and takes them back. */}
-      {(award || (actor.xpAwards?.length ?? 0) > 0) && (
+      {!glance && (award || (actor.xpAwards?.length ?? 0) > 0) && (
         <XpAwards actorId={actor.id} name={actor.name} awards={actor.xpAwards ?? []} award={award} send={send} />
       )}
 
-      {whole && (
+      {whole && conditions.length > 0 && (
         <section className="stack sheet-card">
           <h2 className="head">{t("conditions")}</h2>
-          {conditions.length === 0 ? (
-            <p className="dim">{t("none")}</p>
-          ) : (
-            <ul className="list">
-              {conditions.map((c) => (
-                <li key={c.id}>
-                  <span className="stack" style={{ gap: 2 }}>
-                    <strong>
-                      <Term term={c} env={terms} />
-                    </strong>
-                    <span className="small dim">
-                      {tDuration(c.duration)}
-                      {leftText(c.id) && `, ${leftText(c.id)}`}
-                    </span>
-                    {c.cite && <Cite cite={c.cite} {...{ ruleset, books, requestPage }} />}
+          <ul className="list">
+            {conditions.map((c) => (
+              <li key={c.id}>
+                <span className="stack" style={{ gap: 2 }}>
+                  <strong>
+                    <Term term={c} env={terms} />
+                  </strong>
+                  <span className="small dim">
+                    {tDuration(c.duration)}
+                    {leftText(c.id) && `, ${leftText(c.id)}`}
                   </span>
-                </li>
-              ))}
-            </ul>
-          )}
+                  {c.cite && <Cite cite={c.cite} {...{ ruleset, books, requestPage }} />}
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
+      {/* What is seldom needed, folded at the foot (house decision #252). */}
+      {!readOnly && !glance && <SheetGuide guide={guideOf(sections)} env={terms} />}
+      {room && !glance && (gm || table) && (
+        <details className="fold">
+          <summary className="act-label">{t("picture", { name: actor.name })}</summary>
+          <ActorPictureField campaignId={room} actor={actor} send={send} />
+        </details>
+      )}
+      {!glance && <PrintSheets actors={[actor]} {...{ ruleset, characters, campaign }} />}
       {opened && (
         <Breakdown
           label={opened.label}

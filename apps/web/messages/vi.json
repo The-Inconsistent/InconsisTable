@@ -1046,7 +1046,6 @@
     "build": "Tạo [character]",
     "rulesFailed": "Không đọc được luật. Kiểm tra kết nối rồi tải lại.",
     "sheetPending": "Tab này sẽ có nội dung khi bàn chọn bộ luật.",
-    "tabPending": "Tab này sẽ có nội dung khi bàn chơi tiếp.",
     "leave": "Rời bàn này",
     "tabsLabel": "Tab [player]",
     "tabLive": "{tab}, đang diễn ra",
@@ -1054,7 +1053,6 @@
     "status": {
       "label": "Tình trạng [fight]",
       "noFight": "Không có [fight]",
-      "yourTurn": "Đến [turn] bạn",
       "done": "Bạn: xong",
       "round": "[Round] {round}"
     },
@@ -1062,7 +1060,6 @@
       "sheet": "Sheet",
       "rules": "Luật",
       "fight": "[Fight]",
-      "map": "Bản đồ",
       "standings": "Xếp hạng",
       "notebook": "Sổ tay",
       "run": "Chạy bàn"
@@ -1070,7 +1067,7 @@
     "buildDraft": "Bản tạo dở dang của bạn đã được lưu. [gm] có thể mở nó để duyệt phần của [gm]."
   },
   "turnBanner": {
-    "yourTurn": "Đến [turn] bạn, {name}",
+    "yourTurn": "Đến [turn] bạn",
     "side": {
       "noTurn": "[Round] này bạn không có [turn]",
       "setup": "[Fight] đang được dàn",
@@ -1078,7 +1075,8 @@
       "done": "Bạn đã đi [round] này",
       "holding": "Bạn đang giữ một hành động"
     },
-    "allyTurn": "[Turn] của {name} · bạn điều khiển"
+    "allyTurn": "Đến [turn] của {name}",
+    "youRunIt": "Bạn điều khiển"
   },
   "outcomePad": {
     "pickFor": "Kết quả của {who}",
@@ -1347,7 +1345,6 @@
     },
     "nothing": "Bộ luật chưa có gì để hiện cho [character] này.",
     "conditions": "Trạng thái",
-    "none": "Không có.",
     "turnsLeft": "{count, plural, other {còn # [turn]}}",
     "roundsLeft": "{count, plural, other {còn # [round]}}",
     "jump": "Đến một mục",
@@ -1443,7 +1440,12 @@
       "set": "Đặt",
       "clear": "Xoá"
     },
-    "picture": "Hình của {name}"
+    "picture": "Hình của {name}",
+    "pages": "Các trang của tờ [character]",
+    "page": {
+      "glance": "Tóm tắt",
+      "full": "Đầy đủ"
+    }
   },
   "breakdown": {
     "hidden": "Các thành phần của chỉ số này không hiện trên điện thoại của bạn.",
@@ -2860,7 +2862,7 @@
     "denySend": "Từ chối yêu cầu",
     "spends": "Chi tiêu",
     "spendsFor": "Chi tiêu cho {name}",
-    "spendAsk": "Xin: {label}",
+    "spendAsk": "Xin",
     "spendAskAria": "Xin [gm]: {label}",
     "free": "miễn phí",
     "inputAria": "{input} cho {label}",
@@ -3762,8 +3764,6 @@
   "fightTab": {
     "noFight": "Chưa có [fight]. Khi [gm] bắt đầu, thẻ này sẽ hiện ra.",
     "nowActing": "Đang hành động",
-    "yourTurn": "[Turn] của bạn",
-    "you": "Bạn",
     "settingUp": "[gm] đang dựng cảnh",
     "unseen": "Ai đó không thấy được",
     "nobody": "Chưa có ai",
@@ -3773,7 +3773,6 @@
     "after": "Còn {after} trên {of} người hành động sau bạn",
     "paused": "Tạm dừng",
     "foeHidden": "Không có số liệu về kẻ này. Hãy hỏi [gm] xem một lần Thử có giúp biết thêm không.",
-    "youRunIt": "Bạn điều khiển",
     "allyYou": "[Follower] của bạn · bạn điều khiển",
     "allyGm": "[Ally] · [gm] điều khiển",
     "allyOther": "[Ally] · {name}",

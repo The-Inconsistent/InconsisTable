@@ -35,7 +35,8 @@ export function HealthBar({ combatant: c, ...chips }: HealthBarProps) {
           )}
         </span>
       )}
-      <HealthChips combatant={c} {...chips} />
+      {/* A mob named for its count ("Rat Mob ×5") says it once while the count stands. */}
+      <HealthChips combatant={c} counted={c.members != null && c.name.endsWith(`×${c.members.value}`)} {...chips} />
     </>
   );
 }

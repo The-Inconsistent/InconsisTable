@@ -153,10 +153,10 @@ export function SpendList({
           );
         }
         return (
-          <div key={spend.id} className="stack spend-offer">
-            <span className="row spend-head">
+          <div key={spend.id} className="row tap-row spend-offer">
+            <span className="stack spend-name">
               <strong>{spend.label}</strong>
-              <span className="dim">{cost || t("free")}</span>
+              <span className="small dim">{cost || t("free")}</span>
             </span>
             {defs.map(([name, def]) => (
               <span key={name} className="row">
@@ -175,12 +175,12 @@ export function SpendList({
               </span>
             ))}
             <button
-              className="btn sm primary"
+              className="act tap-go"
               aria-label={t("spendAskAria", { label: spend.label })}
               disabled={busy || asked || plan === null}
               onClick={() => handleAsk(spend.id, inputs)}
             >
-              {t("spendAsk", { label: spend.label })}
+              {t("spendAsk")}
             </button>
           </div>
         );

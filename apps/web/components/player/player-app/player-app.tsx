@@ -3,7 +3,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 
-import { canInCampaign, type Me } from "@inconsistable/core-schema";
+import { canInCampaign, type Me, type PoolState } from "@inconsistable/core-schema";
 import { compileRuleset, type Ruleset } from "@inconsistable/rules-engine";
 
 import { TAB_PARAM } from "@/components/gm/gm-app/constants";
@@ -70,7 +70,8 @@ type PlayerAppProps = {
 };
 
 // The phone: one seat, possibly several characters (a companion, a funnel, a friend's character). The strip at the
-// top switches between them (docs/design.md §3.7). Sheets, the fight and the map arrive with the first ruleset (P1).
+// top switches between them (docs/design.md §3.7). Who the character is, its short values and whose turn it is stand in the
+// head of every tab and nowhere else (house decision #252).
 export function PlayerApp({ me, view, spawnable: read = null, quick = false }: PlayerAppProps) {
   const t = useTranslations("playerApp");
   const tTable = useTranslations("table");
@@ -239,6 +240,9 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
       ? layoutRows({ ruleset, entity: character.entity, target: "phoneStrip" })
       : null;
 
+  // Which of a pool's − and + this seat may press.
+  const steps = (pool: PoolState) => poolSteps({ pool, ...poolSidesOf(me) });
+
   // LEAVE: give up this seat; the character stays at the table for the GM.
   const handleLeave = async () => {
     const r = await send({ type: "seat.leave" });
@@ -251,27 +255,48 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
   return (
     <CiteProvider ruleset={ruleset} books={books} requestPage={requestPage}>
       <div className="surface-table">
-        <header className="band">
+        <header className="band phone-band">
           {!online && (
             <span className="badge-offline" role="status">
               {tTable("offline")}
             </span>
           )}
-          <strong>{state.campaign.name}</strong>
-          {status && (
-            <span className="chip phone-status" role="status" aria-label={tPhoneStatus("label")}>
-              {tPhoneStatus(status.line, { round: status.line === "round" ? status.round : 0 })}
+          <span className="header-name">
+            <strong>{state.campaign.name}</strong>
+            <span className="small phone-status" role="status" aria-label={tPhoneStatus("label")}>
+              {[
+                status && tPhoneStatus(status.line, { round: status.line === "round" ? status.round : 0 }),
+                state.session && tTable("session", { number: state.session.number }),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </span>
-          )}
+          </span>
           <span className="row">
-            {state.session && <span className="chip">{tTable("session", { number: state.session.number })}</span>}
             <XCardButton me={me} state={state} send={send} />
-            <SettingsMenu />
+            <SettingsMenu>
+              <button className="btn" onClick={handleLeave}>
+                {t("leave")}
+              </button>
+            </SettingsMenu>
           </span>
         </header>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <TurnBanner encounter={state.encounter} held={held} />
         {state.campaign.archived && <ArchivedBanner />}
         {ruleset && character && strip && (
-          <PhoneStrip ruleset={ruleset} actor={character} rows={strip} maxOf={maxOf} pools={state.pools} />
+          <PhoneStrip
+            ruleset={ruleset}
+            actor={character}
+            rows={strip}
+            pools={state.pools}
+            full={tab === "sheet"}
+            {...{ maxOf, steps, send }}
+          />
         )}
         {ruleset && character && (
           <HitSheet
@@ -369,10 +394,9 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
                 onDismiss={handleDismissLastTime}
               />
             )}
-            <TurnBanner encounter={state.encounter} held={held} />
             <DoneButton encounter={state.encounter} held={held} send={send} />
             <TestPrompt state={state} ruleset={seatRuleset} send={send} />
-            <h1 className="title sheet-name">{character?.name ?? t("noCharacter")}</h1>
+            {!strip && <h1 className="title sheet-name">{character?.name ?? t("noCharacter")}</h1>}
             {character && buildEntry && (
               <a
                 className="btn primary"
@@ -415,7 +439,7 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
               held={held}
               spends={spendLabels(view?.ruleset ?? null)}
             />
-            <PoolsView pools={state.pools} steps={(pool) => poolSteps({ pool, ...poolSidesOf(me) })} send={send} />
+            {!strip && <PoolsView pools={state.pools} steps={steps} send={send} />}
             <ClocksView clocks={state.clocks} />
             <YourCards
               dealt={state.dealt}
@@ -471,8 +495,8 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
                 onPeek={setPeekId}
                 bookServer={bookServer}
               />
-            ) : tab === "sheet" ? (
-              <>
+            ) : (
+              <div className="stack flat">
                 {character && view?.ruleset && !needsBuild(character) ? (
                   <SheetView
                     key={character.id}
@@ -500,18 +524,8 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
                   campaign={state.campaign.fields}
                   onPeek={setPeekId}
                 />
-              </>
-            ) : (
-              <p className="dim">{t("tabPending")}</p>
+              </div>
             )}
-            {error && (
-              <p className="error" role="alert">
-                {error}
-              </p>
-            )}
-            <button className="btn" onClick={handleLeave} style={{ justifySelf: "start" }}>
-              {t("leave")}
-            </button>
           </main>
         </CreatureDesk>
         <nav className="tabs tabs-bottom safe-bottom" role="tablist" aria-label={t("tabsLabel")}>

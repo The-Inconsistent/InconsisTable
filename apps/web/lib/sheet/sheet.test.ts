@@ -8,6 +8,7 @@ import { SAMPLE_HARM } from "../../../../packages/rules-engine/src/fixtures/samp
 import {
   printValue,
   canAskToSpend,
+  glanceOf,
   guideOf,
   pageOfCite,
   rangeOf,
@@ -270,4 +271,15 @@ test("a choice prints in the ruleset's words, and as it is stored where there ar
   assert.equal(print(), "small");
   size.labels = { small: "Little" };
   assert.equal(print(), "Little");
+});
+
+test("the sheet at a glance is the marked sections, in their places there (#252)", () => {
+  const section = (id: string, glance?: number) => ({ id, label: id, show: ["name"], glance });
+  const marked = { ...ruleset, layout: { character: { sections: [section("a", 2), section("b"), section("c", 1)] } } };
+  const all = sectionsOf({ ruleset: marked, actor });
+  assert.deepEqual(
+    glanceOf(all).map((s) => s.id),
+    ["c", "a"],
+  );
+  assert.deepEqual(glanceOf(sectionsOf({ ruleset: plain, actor })), []);
 });

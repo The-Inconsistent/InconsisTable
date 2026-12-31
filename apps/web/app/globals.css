@@ -1239,11 +1239,81 @@ label {
 
 /* ---------- The table screen: read from across the room ---------- */
 .screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
   font-size: var(--fs-body);
   padding: var(--pad-page);
 }
+.screen p {
+  margin: 0;
+}
+.screen-head {
+  display: flex;
+  gap: var(--gap);
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--line);
+}
+.screen-test {
+  padding: 10px 20px;
+  border-inline-start: 8px solid var(--accent);
+}
+/* Where the party is: read from the sofa, so a line of text stays short. */
+.screen-entry {
+  max-width: 38ch;
+  font-size: 1.35em;
+}
+.screen-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* A fact's words begin beside its name, not at the far edge of the screen. */
+.screen .sheet-row {
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: var(--gap);
+}
+.screen .entry-value {
+  text-align: start;
+}
+.screen-party {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 0;
+  margin-top: auto;
+  padding: 0;
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+  list-style: none;
+}
+/* The fight: its sides beside each other, a line a fighter; an order without sides runs down one column, then the next. */
+.screen .order-view {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 640px), 1fr));
+  column-gap: 64px;
+  align-items: start;
+}
+.screen .order-view > .title:first-child:last-child,
+.screen .order-view > .end-notice {
+  grid-column: 1 / -1;
+}
+.screen .order-view > .title {
+  margin: 0;
+}
+.screen .order-view > .side-line {
+  align-self: center;
+}
+.screen .order-view > .order {
+  display: block;
+  grid-column: 1 / -1;
+  columns: 2 640px;
+  column-gap: 64px;
+}
 .screen .order .combatant {
-  padding: 16px 20px;
+  padding: 8px 18px;
+  break-inside: avoid;
 }
 .screen .bar {
   height: 20px;
@@ -1708,8 +1778,10 @@ label {
   animation: rise var(--dur-move) var(--ease-out) backwards;
 }
 .spend-ask {
-  padding-block: 4px 10px;
   border-bottom: 1px dotted var(--line);
+}
+.spend-ask > .act {
+  justify-self: end;
 }
 .spend-waiting {
   justify-content: space-between;
@@ -1717,8 +1789,16 @@ label {
 }
 /* Spends a ruleset declares (house decision #84): each offer a label, its cost and its numbers; rows wrap, never scroll. */
 .spend-offer {
-  padding-block: 4px 10px;
   border-bottom: 1px dotted var(--line);
+}
+.spend-offer.stack {
+  padding-block: 4px 10px;
+}
+.spend-name {
+  gap: 0;
+}
+.spend-offer > .tap-go {
+  margin-inline-start: auto;
 }
 .spend-head,
 .spend-buttons > .row,
@@ -3764,14 +3844,47 @@ summary {
   font-size: calc(var(--fs-title) * 0.72);
 }
 
-/* ---------- Your turn: a glowing lantern plate, the one thing on the phone that is not a card ---------- */
+/* ---------- Your turn: a glowing lantern plate across the phone's head ---------- */
+.turn-banner strong {
+  display: block;
+  line-height: 1.05;
+}
+.turn-banner small {
+  display: block;
+  font-size: var(--fs-small);
+}
+.test-closed {
+  gap: 4px 12px;
+  border-bottom: 1px dotted var(--line);
+}
+.test-closed p {
+  flex: 1;
+  margin: 0;
+  font-weight: 700;
+}
+.turn-line {
+  margin: 0;
+  padding: 0 16px 8px;
+  font-size: var(--fs-small);
+}
+.phone-band {
+  flex-wrap: nowrap;
+}
+/* LEAVE stands last, away from the tap that opened the menu. */
+.phone-band .menu-pop > .stack {
+  order: 1;
+}
+.phone-band .header-name strong {
+  display: block;
+  line-height: 1.1;
+}
 .turn-banner {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.5em;
   margin: 0;
-  padding: 16px;
+  padding: 8px 16px;
   font-size: var(--fs-banner);
   font-weight: 700;
   text-align: center;
@@ -3784,7 +3897,6 @@ summary {
     360px 120px,
     auto;
   border: 3px solid var(--brass);
-  border-radius: var(--radius-lg);
   box-shadow:
     inset 0 0 0 4px var(--wood-0),
     inset 0 0 0 5px var(--brass-lo),
@@ -5854,18 +5966,19 @@ textarea.mf-json {
 }
 
 /* ---------- The phone's strip and Fight tab (house decisions #114, #115, #117) ---------- */
-/* The strip under the header on every tab: the character's short values, sticking to the top; once the page scrolls
-   it folds to one line of the name and the values (no chips), so the tab keeps the screen. */
+/* The strip under the header on every tab: the character's name, short values and the shared pools, sticking to the top.
+   Off the sheet, or once the page scrolls, it folds to one line of the values (house decision #252). */
 .phone-strip-mark {
   height: 1px;
+  margin-bottom: -1px;
 }
 .phone-strip {
   position: sticky;
   top: 0;
   z-index: 4;
   display: grid;
-  gap: 6px;
-  padding: 8px 16px;
+  gap: 8px;
+  padding: 10px 12px;
   background: var(--grain-h), linear-gradient(180deg, var(--wood-2), var(--wood-0));
   background-size:
     360px 120px,
@@ -5875,10 +5988,23 @@ textarea.mf-json {
   box-shadow: 0 6px 12px rgb(0 0 0 / 0.45);
 }
 .phone-strip-name {
+  margin: 0;
   font-family: var(--font-display);
-  font-size: var(--fs-name);
+  font-size: var(--fs-title);
   font-weight: 650;
+  line-height: 1.1;
   overflow-wrap: anywhere;
+}
+.phone-strip-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+}
+.phone-strip .value-cells {
+  gap: inherit;
+}
+.phone-strip .value-cell dt {
+  letter-spacing: 0;
 }
 .phone-strip-chips {
   gap: 6px;
@@ -5887,35 +6013,170 @@ textarea.mf-json {
   list-style: none;
 }
 .phone-strip[data-folded="true"] {
-  grid-template-columns: fit-content(40%) minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-  padding-block: 4px;
+  gap: 4px;
+  padding-block: 6px;
 }
+/* Folded, the name is only read out: the phone is its holder's, and its tabs name several characters. */
 .phone-strip[data-folded="true"] .phone-strip-name {
-  font-size: 17px;
-  line-height: 1.15;
-}
-/* Folded, each value is its label then its number on one line, the values apart by a gap and a rule, wrapping. */
-.phone-strip[data-folded="true"] .value-cells {
-  gap: 2px 12px;
-}
-.phone-strip[data-folded="true"] .value-cell {
-  display: flex;
-  gap: 6px;
-  align-items: baseline;
-  padding-inline-start: 12px;
-  border-inline-start: 1px solid var(--brass-lo);
-}
-.phone-strip[data-folded="true"] .value-cell:first-child {
-  padding-inline-start: 0;
-  border-inline-start: 0;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .phone-strip[data-folded="true"] .value-cell dd {
   font-size: 17px;
+  line-height: 1.15;
 }
-.phone-strip[data-folded="true"] .phone-strip-chips {
+.phone-strip[data-folded="true"] .chip {
+  font-size: 12px;
+  padding-block: 0;
+}
+/* A pool this seat may change: the whole cell taps. */
+.value-cell[data-pool] {
+  position: relative;
+}
+.pool-open {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.pool-open::after {
+  content: "";
+  position: absolute;
+  inset: -6px -8px;
+}
+
+/* The shared pools, side by side: the value in a seal, its name beside it, − and + where the seat may change it. */
+.pool-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pool-line {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.pool-seal {
+  display: grid;
+  place-items: center;
+  min-width: 1.9em;
+  height: 1.9em;
+  padding: 0 0.3em;
+  font-size: 1.25em;
+  color: var(--brass-ink);
+  background: var(--brass);
+  border: 2px solid color-mix(in srgb, var(--brass-ink) 45%, var(--brass));
+  border-radius: var(--radius-lg);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.pool-name {
+  font-size: var(--fs-small);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---------- One page, not a stack of cards (house decision #252): what is a card elsewhere lies on the page here ----------
+   The phone's fight and sheet. A card re-declares the inks for its own paper; flat, it reads the page's again. */
+.flat :is(.sheet-card, .combatant) {
+  color-scheme: inherit;
+  --paper: inherit;
+  --paper-2: inherit;
+  --ink: inherit;
+  --ink-2: inherit;
+  --line: inherit;
+  --accent: inherit;
+  --accent-ink: inherit;
+  --ok: inherit;
+  --link: inherit;
+  --focus: inherit;
+  --focus-halo: inherit;
+  --plate: inherit;
+  --plate-line: inherit;
+  --plate-shade: inherit;
+  --plate-lit: inherit;
+  padding: 0;
+  filter: none;
+  transform: none;
+}
+.flat :is(.sheet-card, .combatant):is(*, :nth-child(even))::before,
+.flat .sheet-card:is(*, :nth-child(even))::after {
+  content: none;
+}
+/* Said nothing yet: a live region waits out of the page's flow. */
+.page > .spend-notices:empty {
+  position: absolute;
+}
+/* At a glance a number's page is a tap away, in its breakdown; the full sheet prints it. */
+.sheet[data-glance="true"] .w-cell > .w-cell-num ~ * {
   display: none;
+}
+.flat .order {
+  gap: 0;
+}
+.flat .combatant {
+  min-height: var(--tap);
+  padding-inline: 10px 8px;
+  border-bottom: 1px dotted var(--line);
+  border-inline-start: 4px solid var(--side-mark, transparent);
+}
+.flat .combatant[data-acting="true"] {
+  border-inline-start-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.flat .combatant .name {
+  overflow-wrap: break-word;
+}
+.flat .combatant[data-you="true"] .name {
+  text-decoration: none;
+}
+.fight-tab .combatant .name {
+  font-size: 18px;
+}
+/* A line each: the name, then its health at one width, then its turn. */
+.order-view .combatant .who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: center;
+}
+.order-view .combatant .who > :is(.name, .who-toggle) {
+  flex: 1 1 11ch;
+}
+.order-view .combatant .who > .row:has(> .bar) {
+  flex: 0 0 auto;
+}
+.order-view .combatant .bar {
+  flex: none !important;
+  width: 5.5em;
+  min-width: 0;
+}
+.order-view .combatant .ally-line {
+  flex-basis: 100%;
+}
+.order-view :is(.turn-mark, .state-word) {
+  min-width: 6ch;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: end;
+  text-transform: uppercase;
+}
+.turn-mark[data-turn="acting"] {
+  color: var(--accent);
+}
+.order-view :is(.combatant:has(.turn-mark[data-turn="done"]), .combatant:has(.turn-mark[data-turn="out"])) {
+  color: var(--ink-2);
 }
 
 /* Short values: each its label over its number, side by side, wrapping; the limit after a slash, quieter. */
@@ -5960,10 +6221,6 @@ textarea.mf-json {
     auto;
   border: 2px solid var(--brass-lo);
   border-radius: var(--radius-lg);
-}
-.fight-plate[data-mine="true"] {
-  border: 3px solid var(--brass);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--candle) 30%, transparent);
 }
 .fight-plate-kicker {
   font-size: 13px;
@@ -6033,10 +6290,46 @@ textarea.mf-json {
 .notebook-views {
   flex-wrap: wrap;
 }
+.notebook-views {
+  flex-wrap: nowrap;
+}
 .notebook-views .btn {
   flex: 1 1 auto;
   min-width: 0;
-  padding-inline: 8px;
+  padding-inline: 4px;
+  font-size: clamp(12px, 3.2vw, 15px);
+}
+.notebook-views .btn[aria-pressed="true"]::before {
+  content: none;
+}
+/* HERE: the place's picture, its name, then what may be read of it. */
+.here-place {
+  display: grid;
+  gap: 8px;
+}
+.here-place > .entry-picture {
+  order: -1;
+  width: 100%;
+  max-height: 34vh;
+  object-fit: cover;
+}
+.here-place p {
+  margin: 0;
+}
+.here-place .title {
+  margin: 0;
+  color: var(--accent);
+}
+.notebook-row {
+  display: block;
+  width: 100%;
+  padding: 10px 0;
+  font: inherit;
+  color: var(--ink);
+  text-align: start;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
 /* An inbox card or a search hit: the whole row is the button; the body's first line stays on one line. */
 .notebook-list > li {

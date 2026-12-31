@@ -24,7 +24,8 @@ export type { SheetActor, SheetRow } from "../sheet-widgets/sheet-widgets.ts";
 /** A run of value rows, or one widget, in the order the layout lists them. */
 export type SheetPart = { kind: "rows"; rows: SheetRow[] } | { kind: "widget"; model: WidgetModel };
 /** A section of the sheet. `label` is the ruleset's own; null for the three built-in ones, named by the `sheet.section` messages. */
-export type SheetSection = { id: string; label: string | null; parts: SheetPart[] };
+/** `glance`: its place on the phone's sheet at a glance, where the ruleset gives it one (house decision #252). */
+export type SheetSection = { id: string; label: string | null; parts: SheetPart[]; glance?: number };
 
 /** The layout key a ruleset may use for every entity that has no layout of its own. */
 export const SHARED_LAYOUT = "sheet";
@@ -55,7 +56,12 @@ export function sectionsOf({ ruleset, actor }: { ruleset: Ruleset; actor: SheetA
   if (!def) return [];
   const layout = ruleset.layout[actor.entity] ?? ruleset.layout[SHARED_LAYOUT];
   const sections: SheetSection[] = layout
-    ? layout.sections.map((s) => ({ id: s.id, label: s.label, parts: partsOf({ ruleset, actor, show: s.show }) }))
+    ? layout.sections.map((s) => ({
+        id: s.id,
+        label: s.label,
+        parts: partsOf({ ruleset, actor, show: s.show }),
+        glance: s.glance,
+      }))
     : [
         {
           id: "derived",
@@ -79,6 +85,10 @@ export function sectionsOf({ ruleset, actor }: { ruleset: Ruleset; actor: SheetA
       ];
   return sections.filter((s) => s.parts.length > 0);
 }
+
+/** The sections the ruleset puts on the phone's sheet at a glance, in their places there. */
+export const glanceOf = (sections: readonly SheetSection[]): SheetSection[] =>
+  sections.filter((s) => s.glance !== undefined).toSorted((a, b) => a.glance! - b.glance!);
 
 /** The value rows of a section, in order (widgets left out). */
 export const rowsOf = (s: SheetSection): SheetRow[] => s.parts.flatMap((p) => (p.kind === "rows" ? p.rows : []));

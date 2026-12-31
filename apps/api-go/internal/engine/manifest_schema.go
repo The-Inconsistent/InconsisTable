@@ -777,6 +777,7 @@ var rulesetSchema = schema.Object(
 			schema.Req("id", idSchema),
 			schema.Req("label", text(80)),
 			schema.Req("show", layoutRows),
+			schema.Opt("glance", schema.Int().Min(1).Max(50)), // its place on the phone's sheet at a glance (house decision #252)
 		)).Max(50)),
 		schema.Opt("phoneTurn", layoutRows),
 		schema.Opt("trackerRow", layoutRows),

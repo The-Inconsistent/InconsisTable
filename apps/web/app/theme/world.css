@@ -207,13 +207,6 @@ html:has([data-world]) {
     auto;
   border-color: var(--line);
 }
-[data-world] .phone-strip[data-folded="true"] .value-cell {
-  border-inline-start-color: var(--line);
-}
-[data-world] .fight-plate[data-mine="true"] {
-  border-color: var(--brass);
-  box-shadow: none;
-}
 [data-world] .fight-plate-kicker {
   color: var(--ink);
 }

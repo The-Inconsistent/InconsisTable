@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { Me, PoolState } from "@inconsistable/core-schema";
 
-import { poolFraction, poolSidesOf, poolStepLimits, poolSteps } from "./pools.ts";
+import { poolSidesOf, poolStepLimits, poolSteps } from "./pools.ts";
 
 const pool = (o: Partial<PoolState> = {}): PoolState => ({
   id: "p",
@@ -62,13 +62,6 @@ test("the seat's sides: GM, player with a character, TV, and a room without a GM
   });
   // No GM: nobody is the GM side, even the owner who runs the table.
   assert.equal(poolSidesOf(me({ tableMode: "gmless", userId: "x", seat: member("player", ["a"]) })).gmSide, false);
-});
-
-test("the bar fills from min to max, stays full past it, and is absent without a maximum", () => {
-  assert.equal(poolFraction(pool({ value: 2, max: 8 })), 0.25);
-  assert.equal(poolFraction(pool({ value: 9, max: 5, capped: false })), 1);
-  assert.equal(poolFraction(pool({ value: 0 })), 0);
-  assert.equal(poolFraction(pool({ max: null })), null);
 });
 
 test("the minus stops at min, the plus at max only when capped", () => {

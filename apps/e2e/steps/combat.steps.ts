@@ -131,7 +131,9 @@ Then("the server has no fight", async ({ table }) => {
 
 // What a seat is told about whose turn it is.
 Then("{string} is told it is their turn as {string}", async ({ table }, name: string, character: string) => {
-  await expect(table.page(name).getByText(`Your turn, ${character}`)).toBeVisible();
+  const page = table.page(name);
+  await expect(page.getByRole("status").filter({ hasText: /^Your turn/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: character, level: 1 })).toBeAttached();
 });
 
 Then("{string} is told that {string} is acting", async ({ table }, name: string, who: string) => {
@@ -245,9 +247,11 @@ When("{string} taps where the damage button was", async ({ table }, gm: string) 
 When("{string} opens the sheet of {string} from down in the fight", async ({ table }, gm: string, name: string) => {
   const page = table.page(gm);
   await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
-  await page.locator(".combatant-panel").evaluate((p) => window.scrollBy(0, p.getBoundingClientRect().top - 84));
   await page.locator(".combatant-panel").getByRole("button", { name: "Sheet", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
+  // After the click, which would scroll the panel's button back up: the fighter's panel stands at the head of the fight.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
 });
 
 When("{string} opens the {string} tab and scrolls to its foot", async ({ table }, gm: string, tab: string) => {

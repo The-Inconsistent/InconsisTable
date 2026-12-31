@@ -11,7 +11,7 @@ import { playTurnTone, unlockTone } from "@/lib/turn-tone/turn-tone";
 
 type TurnBannerProps = { encounter: Encounter | null; held: readonly string[] };
 
-// "Your turn" when the acting combatant is a character this seat holds, "<name>'s turn · you run it" when it is an ally
+// The head of the phone says whose turn it is, once (house decision #252): "Your turn" when the acting combatant is a character this seat holds, "<name>'s turn · you run it" when it is an ally
 // one of them runs (house decision #230), with the same buzz and tone. The banner flashes in the accent as the turn
 // starts until the next tap (CSS; iOS has no vibrate), Android phones buzz twice, and a device that chose the tone
 // plays it once (house decision #112).
@@ -52,15 +52,20 @@ export function TurnBanner({ encounter, held }: TurnBannerProps) {
 
   if (sideLine)
     return (
-      <p className="dim" role="status">
+      <p className="turn-line" role="status">
         {t(`side.${sideLine}`)}
       </p>
     );
   if (!mine) return null;
+  const own = held.includes(acting.actorId);
   return (
     <p key={turnKey} className="turn-banner" role="status" data-flash={tapped !== turnKey}>
       <span className="turn-icon" aria-hidden="true" />
-      {held.includes(acting.actorId) ? t("yourTurn", { name: acting.name }) : t("allyTurn", { name: acting.name })}
+      <span>
+        <strong>{own ? t("yourTurn") : t("allyTurn", { name: acting.name })}</strong>
+        {/* Which of several characters it is; one alone is named by the page. */}
+        {(!own || held.length > 1) && <small>{own ? acting.name : t("youRunIt")}</small>}
+      </span>
     </p>
   );
 }

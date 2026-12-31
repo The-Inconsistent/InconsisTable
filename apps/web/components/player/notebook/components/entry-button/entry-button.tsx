@@ -10,7 +10,7 @@ import { entrySeenKey } from "@/lib/seen/seen";
 import type { CardScope } from "../entry-card/entry-card";
 import { FollowsChip } from "../follows-chip/follows-chip";
 
-// One entry as a compact button (an inbox card, a search hit): title, kind, the first line of its body, and the marks.
+// One entry as a row (in the inbox, a search hit), the whole of it a button: title, kind, the first line of its body, and the marks.
 // A tap opens its peek.
 export function EntryButton({ entry: e, scope }: { entry: CodexEntry; scope: CardScope }) {
   const t = useTranslations("notebook");
@@ -18,7 +18,7 @@ export function EntryButton({ entry: e, scope }: { entry: CodexEntry; scope: Car
   const tPeek = useTranslations("peek");
   const line = firstLine(e.body);
   return (
-    <button className="btn codex-row notebook-row" onClick={() => scope.onPeek(e.id)}>
+    <button className="notebook-row" onClick={() => scope.onPeek(e.id)}>
       <span className="codex-row-text">
         <strong className="codex-row-title">{e.title}</strong>
         <span className="codex-row-meta small">

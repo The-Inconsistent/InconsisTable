@@ -48,7 +48,7 @@ type OrderViewProps = {
 };
 
 // The turn order as a seat that doesn't run the fight sees it (the table screen, a phone): who acts, in order, with the
-// health the seat was sent. The acting row is marked by an edge and by the word ACTING, not by colour alone.
+// health the seat was sent, a line each. The acting row is marked by an edge and by the word ACTING, not by colour alone.
 // A sides fight (its snapshot carries `begun`) is grouped by side, each row marked with its turn.
 export function OrderView({
   encounter,
@@ -101,7 +101,8 @@ export function OrderView({
         ) : (
           <span className="name">{c.name}</span>
         )}
-        {you.includes(c.actorId) && (
+        {/* On its own turn the phone's head and the row's mark say so already. */}
+        {you.includes(c.actorId) && c.id !== encounter.currentId && (
           <span className="chip" data-you="true">
             {t("you")}
           </span>
@@ -130,9 +131,9 @@ export function OrderView({
         {encounter.paused && <span className="chip">{t("paused")}</span>}
       </h2>
       <EndNotice encounter={encounter} />
-      {sided && <SideLine encounter={encounter} sides={sides} />}
-      {/* A ranked or seated order has no side line: say here that a hidden combatant holds the turn (#68). The phone's
-          Fight tab (with `cards`) says it on its plate already. */}
+      {/* Whose turn it is, in a line. A phone (with `cards`) says it on its plate already. */}
+      {sided && cards === undefined && <SideLine encounter={encounter} sides={sides} />}
+      {/* A ranked or seated order has no side line: say here that a hidden combatant holds the turn (#68). */}
       {!sided && encounter.unseen && cards === undefined && (
         <p className="side-line" role="status">
           {t("lineUnseen")}

@@ -163,13 +163,17 @@ export function StrikeGuide(props: StrikeGuideProps) {
 
   if (!open)
     return (
-      <>
-        {/* A card for one kind names it, so two cards on a phone are told apart. */}
+      // A line for one kind names it, so two on a phone are told apart; the whole line opens it.
+      <div className={only === undefined ? undefined : "row tap-row"}>
         {only !== undefined && <strong>{strike.label}</strong>}
-        <button type="button" className="btn strike-open" onClick={handleOpen}>
+        <button
+          type="button"
+          className={only === undefined ? "btn strike-open" : "act tap-go strike-open"}
+          onClick={handleOpen}
+        >
           {t("open")}
         </button>
-      </>
+      </div>
     );
 
   // One number the guide shows, with its lines.

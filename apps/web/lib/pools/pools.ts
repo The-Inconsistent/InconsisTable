@@ -20,12 +20,6 @@ export function poolSteps({ pool, gmSide, holder }: { pool: PoolState } & PoolSi
   return { dec: pool.editableBy === "owner" || pool.editableBy === "ownerSpendOnly", inc: pool.editableBy === "owner" };
 }
 
-/** The bar's fill from 0 to 1: nothing when the pool has no maximum; a value past the maximum stays full. */
-export function poolFraction(pool: Pick<PoolState, "value" | "min" | "max">) {
-  if (pool.max === null || pool.max <= pool.min) return null;
-  return Math.min(1, Math.max(0, (pool.value - pool.min) / (pool.max - pool.min)));
-}
-
 /** The server clamps at min, and at max only when the pool is capped. */
 export function poolStepLimits(pool: PoolState) {
   return {

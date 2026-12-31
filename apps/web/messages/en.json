@@ -1046,7 +1046,6 @@
     "build": "Build [character]",
     "rulesFailed": "Couldn't read the rules. Check the connection and reload.",
     "sheetPending": "This tab fills in when the table picks a ruleset.",
-    "tabPending": "This tab fills in when the table plays on.",
     "leave": "Leave this table",
     "tabsLabel": "[Player] tabs",
     "tabLive": "{tab}, running",
@@ -1054,7 +1053,6 @@
     "status": {
       "label": "[Fight] status",
       "noFight": "No [fight]",
-      "yourTurn": "Your [turn]",
       "done": "You: done",
       "round": "[Round] {round}"
     },
@@ -1062,7 +1060,6 @@
       "sheet": "Sheet",
       "rules": "Rules",
       "fight": "[Fight]",
-      "map": "Map",
       "notebook": "Notebook",
       "standings": "Standings",
       "run": "Run the table"
@@ -1070,7 +1067,7 @@
     "buildDraft": "Your unfinished build is saved. The [gm] can open it to approve their part."
   },
   "turnBanner": {
-    "yourTurn": "Your [turn], {name}",
+    "yourTurn": "Your [turn]",
     "side": {
       "noTurn": "You take no [turn] this [round]",
       "setup": "The [fight] is being set up",
@@ -1078,7 +1075,8 @@
       "done": "You have acted this [round]",
       "holding": "You are holding an action"
     },
-    "allyTurn": "{name}'s [turn] · you run it"
+    "allyTurn": "{name}'s [turn]",
+    "youRunIt": "You run it"
   },
   "outcomePad": {
     "pickFor": "Result for {who}",
@@ -1347,7 +1345,6 @@
     },
     "nothing": "The ruleset has nothing to show for this [character] yet.",
     "conditions": "Conditions",
-    "none": "None.",
     "turnsLeft": "{count, plural, one {# [turn] left} other {# [turn*] left}}",
     "roundsLeft": "{count, plural, one {# [round] left} other {# [round*] left}}",
     "jump": "Jump to a section",
@@ -1443,7 +1440,12 @@
       "set": "Set",
       "clear": "Clear"
     },
-    "picture": "Picture of {name}"
+    "picture": "Picture of {name}",
+    "pages": "Pages of the sheet",
+    "page": {
+      "glance": "At a glance",
+      "full": "Full sheet"
+    }
   },
   "breakdown": {
     "hidden": "The parts of this number aren't shown on your phone.",
@@ -2860,7 +2862,7 @@
     "denySend": "Deny request",
     "spends": "Spends",
     "spendsFor": "Spends for {name}",
-    "spendAsk": "Ask: {label}",
+    "spendAsk": "Ask",
     "spendAskAria": "Ask the [gm]: {label}",
     "free": "free",
     "inputAria": "{input} for {label}",
@@ -3762,8 +3764,6 @@
   "fightTab": {
     "noFight": "No [fight] right now. When the [gm] starts one, this tab fills in.",
     "nowActing": "Now acting",
-    "yourTurn": "Your [turn]",
-    "you": "You",
     "settingUp": "The [gm] is setting the scene",
     "unseen": "Someone unseen",
     "nobody": "Nobody yet",
@@ -3773,7 +3773,6 @@
     "after": "{after} of {of} still to act after you",
     "paused": "Paused",
     "foeHidden": "No numbers on this one. Ask the [gm] whether a Test could tell you more.",
-    "youRunIt": "You run it",
     "allyYou": "Your [follower] · you run it",
     "allyGm": "[Ally] · the [gm] runs it",
     "allyOther": "[Ally] · {name}",

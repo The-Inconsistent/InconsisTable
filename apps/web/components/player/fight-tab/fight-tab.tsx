@@ -13,6 +13,7 @@ import { StatBlock } from "@/components/ui/stat-block/stat-block";
 import { StrikeGuide } from "@/components/ui/strike-guide/strike-guide";
 import { ValueCells } from "@/components/ui/value-cells/value-cells";
 import type { RequestPage, Send } from "@/hooks/use-table/use-table";
+import { afterYou } from "@/lib/fight/fight";
 import { layoutRows, panelNow, panelOfRow } from "@/lib/panels/panels";
 import { stripCellsOf } from "@/lib/phone-strip/phone-strip";
 import { allyLine, runsOf } from "@/lib/runs/runs";
@@ -157,6 +158,7 @@ export function FightTab(props: FightTabProps) {
     );
   };
   // An ally's row says who runs it (house decision #230); any other row says nothing.
+  const after = afterYou({ encounter: e, held, sides });
   const party = partySide(ruleset?.initiative);
   const line = (c: Combatant) => {
     const l = allyLine({ combatant: c, party, actors: state.actors, held });
@@ -165,7 +167,7 @@ export function FightTab(props: FightTabProps) {
   };
 
   return (
-    <div className="stack fight-tab">
+    <div className="stack flat fight-tab">
       <FightPlate encounter={e} sides={sides} held={held} />
       {blocks.map((b) =>
         b.ally ? (
@@ -184,6 +186,7 @@ export function FightTab(props: FightTabProps) {
           {error}
         </p>
       )}
+      {after && <p className="small dim">{t("after", after)}</p>}
       <OrderView
         encounter={e}
         sides={sides}

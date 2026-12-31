@@ -14,6 +14,13 @@ import { SAMPLE_WORDS } from "../../../packages/rules-engine/src/fixtures/sample
 const HARM_FIGHT = {
   ...SAMPLE_HARM,
   id: "sample-harm-fight",
+  // A hero's row in the tracker reads its harm and its limit, beside the stepper of its own pool.
+  layout: {
+    hero: {
+      ...SAMPLE_HARM.layout!.hero!,
+      trackerRow: ["res.wounds", "res.strain", "derived.limit", "res.resolve"],
+    },
+  },
   game: { title: "Harm", players: { min: 1, max: 6 }, modes: ["gm", "gmless"], cite: "Sample p.1" },
   initiative: {
     strategy: "ranked",
@@ -23,6 +30,12 @@ const HARM_FIGHT = {
     rerollEachRound: false,
     cite: "Sample p.7",
   },
+};
+// The same with a creature's row too, its limit the GM's alone and its strain limit 0. A sample of its own: a layout
+// takes the whole sheet over, and other scenarios read a creature's.
+const ROWED = {
+  ...HARM_FIGHT,
+  layout: { ...HARM_FIGHT.layout, brute: { sections: [], trackerRow: ["res.wounds", "res.strain", "hide"] } },
 };
 // The d20 sample in two languages, playable without a GM as well.
 const WORDS = {
@@ -38,6 +51,7 @@ export const SAMPLES = {
   d20: SAMPLE_D20,
   pool: SAMPLE_POOL,
   harm: HARM_FIGHT,
+  rowed: ROWED,
   skirmish: SAMPLE_SKIRMISH,
   words: WORDS,
   shared: SHARED,

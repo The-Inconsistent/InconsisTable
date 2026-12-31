@@ -5246,6 +5246,8 @@ textarea.mf-json {
 /* A tracker row's shortcuts (house decision #92): its tag and its steppers, beside the row's own button. */
 .row-shortcuts {
   min-width: 0;
+  /* a line of its own: beside the name it left a ten-letter name too narrow to stay whole (issue #403) */
+  grid-column: 1 / -1;
 }
 .budget-lines [data-over="true"] {
   font-weight: 700;

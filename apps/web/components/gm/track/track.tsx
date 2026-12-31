@@ -6,6 +6,7 @@ import {
   canInCampaign,
   gmPermOf,
   type ActionInput,
+  type Actor,
   type BookSource,
   type CodexEntry,
   type LiveState,
@@ -118,9 +119,6 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent }: Track
 
   // What each combatant sustains, for its row (house decision #91).
   const sustainedOf = (actorId: string) => sustainedChips({ ruleset: rules, actor: actors.get(actorId) });
-  // Its tag and steppers, beside its row (house decision #92).
-  const shortcutsOf = (actorId: string) => <RowShortcuts ruleset={rules} actor={actors.get(actorId)} run={run} />;
-
   // The selected combatant's hit pad, when the ruleset has `health.harm` and a profile holds its type (#66).
   const compiled = useMemo(() => {
     const c = rules ? compileRuleset(rules) : null;
@@ -150,11 +148,15 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent }: Track
     setOpened({ table: { ...open, n: (opened?.table.n ?? 0) + 1 }, panel: on !== undefined });
   };
   const harmPad = selected ? harmPadOf({ ruleset: rules, actor: selectedActor, combatant: selected }) : null;
-  const maxOf = (resource: string) =>
-    compiled && selectedActor
-      ? (rangeOf({ compiled, resource, actor: selectedActor, characters, campaign: state.campaign.fields })?.max ??
-        null)
+  const maxFor = (actor: Actor | undefined) => (resource: string) =>
+    compiled && actor
+      ? (rangeOf({ compiled, resource, actor, characters, campaign: state.campaign.fields })?.max ?? null)
       : null;
+  const maxOf = maxFor(selectedActor);
+  // A row's tag, steppers and numbers (house decision #92).
+  const shortcutsOf = (actorId: string) => (
+    <RowShortcuts ruleset={rules} actor={actors.get(actorId)} run={run} maxOf={maxFor(actors.get(actorId))} />
+  );
 
   // What an order on the command line can name and do (house decision #100).
   const resourceLabel = (id: string) => rules?.resources.find((r) => r.id === id)?.label ?? id;

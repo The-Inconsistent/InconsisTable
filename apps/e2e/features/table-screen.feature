@@ -137,6 +137,18 @@ Feature: The table screen
     Then the TV's turn line is at most two lines
     And the TV shows all 11 in the fight without scrolling
 
+  Scenario: The TV never breaks a name inside a word, beside the word that says it acts
+    Given "Gwen" runs a room "Ashfall" with the sample skirmish rules
+    And "Ana" plays "Quartermistress Wilhelmina Oakenfield"
+    And "Orrin", "Tamsin", "Bertrand" and "Isolde" have players too
+    And a session "The sealed door" is running
+    When the TV joins the table
+    And a fight breaks out between the five and 6 lines of "Ash Hound"
+    And it is the turn of "Quartermistress"
+    And the TV's screen is 1280 by 720
+    Then every word of a name on the TV is whole
+    And the TV shows all 11 in the fight without scrolling
+
   Scenario: A 4K TV draws the fight twice as large
     Given "Gwen" runs a room "Ashfall" with the sample skirmish rules
     And "Ana" plays "Mira"

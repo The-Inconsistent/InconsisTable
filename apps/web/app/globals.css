@@ -1639,6 +1639,11 @@ label {
   align-items: center;
   gap: calc(6 * var(--u) * var(--fit)) calc(20 * var(--u));
 }
+/* A word of a name stays whole, so useFit takes a size or columns that hold it, up to a length no real one has. */
+.screen-fight .combatant .who > .name {
+  max-width: 20em;
+  overflow-wrap: break-word;
+}
 .screen-fight .combatant .row {
   gap: calc(8 * var(--u));
 }
@@ -4402,8 +4407,12 @@ summary {
   padding: 12px 16px 8px;
   font-size: var(--fs-small);
 }
-.phone-band {
+.phone-band,
+.phone-band > .row {
   flex-wrap: nowrap;
+}
+.phone-band > .row {
+  flex: none;
 }
 /* LEAVE stands last, away from the tap that opened the menu. */
 .phone-band .menu-pop > .stack {

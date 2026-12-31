@@ -253,6 +253,24 @@ Then(
   },
 );
 
+// A word drawn in two boxes was broken over two lines.
+Then("every word of a name on the TV is whole", async ({ table }) => {
+  const broken = await rowOf(table.page("the TV"))
+    .locator(".name")
+    .evaluateAll((names) =>
+      names.flatMap((el) => {
+        const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode()!;
+        return [...text.textContent!.matchAll(/\p{L}+/gu)].flatMap((word) => {
+          const range = document.createRange();
+          range.setStart(text, word.index);
+          range.setEnd(text, word.index + word[0].length);
+          return range.getClientRects().length > 1 ? [word[0]] : [];
+        });
+      }),
+    );
+  expect(broken).toEqual([]);
+});
+
 Then("the TV's turn line is at most two lines", async ({ table }) => {
   const lines = await table
     .page("the TV")

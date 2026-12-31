@@ -409,6 +409,9 @@ span.mention {
 .side-drawer-body:has(.entry-page) {
   padding-top: 0;
 }
+.entry-page .item-give .row > .dim {
+  flex: 1 1 100%;
+}
 .entry-page .item-give .row > label {
   flex: 1 1 60%;
   min-width: 0;

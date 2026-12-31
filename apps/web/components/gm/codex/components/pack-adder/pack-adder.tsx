@@ -82,7 +82,7 @@ export function PackAdder({ kinds, parentId, campaignId, ruleset, act, onMade, o
             ))}
           </select>
         )}
-        <button type="button" className="btn sm" onClick={onClose}>
+        <button type="button" className="act" onClick={onClose}>
           {t("cancel")}
         </button>
       </div>

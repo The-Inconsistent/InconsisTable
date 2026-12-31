@@ -154,7 +154,6 @@ export function EntryDrawer({ editing, onEditing, error, onClose, books, request
             campaignId={campaignId}
             entry={entry}
             entries={entries}
-            onOpenEntry={onOpenEntry}
             draft={draft}
             onDraft={setDraft}
             fieldsDraft={fieldsDraft}

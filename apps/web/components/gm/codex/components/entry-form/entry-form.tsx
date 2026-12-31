@@ -32,7 +32,6 @@ type EntryFormProps = {
   entry: CodexEntry;
   /** Every entry this seat reads: the `@` picker and INSIDE list them. */
   entries: readonly CodexEntry[];
-  onOpenEntry: (entryId: string) => void;
   /** What is typed so far; the drawer keeps it and saves it. */
   draft: EntryDraft;
   onDraft: (draft: EntryDraft) => void;
@@ -53,12 +52,12 @@ type EntryFormProps = {
 };
 
 // EDIT on an entry's page (house decision #256): its title, what the table reads, the GM notes, then its declared fields,
-// where it sits, a handout's layout and header, and its picture.
+// where it sits, a handout's layout and header, and its picture. Nothing in it opens another entry, which would drop what
+// is typed.
 export function EntryForm({
   campaignId,
   entry,
   entries,
-  onOpenEntry,
   draft,
   onDraft,
   fieldsDraft,
@@ -152,7 +151,6 @@ export function EntryForm({
       {draft.layout !== undefined && (
         <section className="stack" aria-label={tHandout("preview")}>
           <span className="dim small">{tHandout("preview")}</span>
-          {/* Its names open nothing here: leaving the form would drop what is typed. */}
           <HandoutDoc
             layout={draft.layout}
             header={draft.header ?? ""}
@@ -184,7 +182,6 @@ export function EntryForm({
         disabled={false}
         entryId={entry.id}
         entries={entries}
-        onOpenEntry={onOpenEntry}
         act={act}
         campaign={campaign}
         terms={ruleset && books && requestPage ? { ruleset, books, requestPage } : undefined}

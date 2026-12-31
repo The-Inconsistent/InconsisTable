@@ -83,8 +83,10 @@ export function Codex({
   const kind = (givenNav ? givenKind : own.kind) ?? tabOf({ entries, openId });
   const [query, setQuery] = useState("");
   // Opens an entry on its own kind's tab, or closes the open one (null); the tab then stays.
-  const setOpenId = (entry: string | null) =>
+  const setOpenId = (entry: string | null) => {
+    setEditingId(null);
     onNav({ kind: entries.find((e) => e.id === entry)?.kind ?? kind, entry: entry ?? undefined });
+  };
   // The entry open on its form: EDIT, or one just made here, which has nothing to read yet.
   const [editingId, setEditingId] = useState<string | null>(null);
   const [fromPack, setFromPack] = useState(false);
@@ -164,7 +166,6 @@ export function Codex({
   // CLOSE, Escape and a deleted entry put the drawer away, with no refusal left over.
   const handleClose = () => {
     setError(null);
-    setEditingId(null);
     setOpenId(null);
   };
 
@@ -251,8 +252,8 @@ export function Codex({
       </div>
       {/* The list across the page; with an entry open, beside it where there is room (house decision #256). */}
       <div className="codex-body">
-        {/* While an entry is edited the list waits: another one opened would drop what is typed. */}
-        <div className="stack codex-side" inert={editing}>
+        {/* While an entry is edited or generated the list waits: another one opened would drop what is typed. */}
+        <div className="stack codex-side" inert={editing || generating}>
           <div className="codex-tools">
             <input
               id="codex-search"

@@ -104,6 +104,7 @@ When("{string} archives the room from the party tab", async ({ table }, name: st
   const page = table.page(name);
   await page.getByRole("tab", { name: "Party" }).click();
   await page.getByRole("button", { name: "More" }).click();
+  await page.locator("summary", { hasText: /^Campaign$/ }).click();
   await page.getByRole("button", { name: "Archive", exact: true }).click();
   await expect(page.getByRole("button", { name: "Unarchive" })).toBeVisible();
 });

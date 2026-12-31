@@ -10,14 +10,10 @@ import { DRAWER_TABS, type DrawerTab } from "./constants";
 
 type CharacterDrawerProps = {
   actor: Actor;
-  /** The card's line, who plays it and its rank, as the sub-line. */
+  /** The card's line, for the sub-line. */
   line: string | null;
   /** Who plays it ("Played by Ana", "Open seat"). */
   seat: string;
-  /** "Rank 2"-like, from its XP; null when the ruleset keeps none. */
-  rank: string | null;
-  /** The ADVANCE tab's count ("12 XP"), or null. */
-  xp: string | null;
   /** Each tab's body; a tab without one is not drawn. */
   tabs: Partial<Record<DrawerTab, ReactNode>>;
   error: string | null;
@@ -28,24 +24,13 @@ type CharacterDrawerProps = {
 
 // The character drawer (house decision #222, as Auspex's dossier): the side drawer with the character's name, a
 // sub-line, and its tabs.
-export function CharacterDrawer({
-  actor,
-  line,
-  seat,
-  rank,
-  xp,
-  tabs,
-  error,
-  onClose,
-  paused = false,
-}: CharacterDrawerProps) {
+export function CharacterDrawer({ actor, line, seat, tabs, error, onClose, paused = false }: CharacterDrawerProps) {
   const t = useTranslations("party");
   const ids = useId();
   const [tab, setTab] = useState<DrawerTab>("status");
   const shown = DRAWER_TABS.filter((id) => tabs[id] !== undefined);
   const current = shown.includes(tab) ? tab : (shown[0] ?? "status");
-  const sub = [line, seat, rank].filter(Boolean).join(" · ");
-  const label = (id: DrawerTab) => (id === "advance" && xp ? t("drawer.advanceXp", { xp }) : t(`drawer.${id}`));
+  const sub = [line, seat].filter(Boolean).join(" · ");
   const tabId = (id: DrawerTab) => `${ids}-tab-${id}`;
 
   // ← and → move between the tabs, as a tablist's keys do; focus follows the tab picked.
@@ -84,7 +69,7 @@ export function CharacterDrawer({
                 tabIndex={current === id ? 0 : -1}
                 onClick={() => setTab(id)}
               >
-                {label(id)}
+                {t(`drawer.${id}`)}
               </button>
             ))}
           </nav>

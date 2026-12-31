@@ -1132,10 +1132,7 @@
       "world": "World",
       "open": "Đang mở"
     },
-    "title": "Chuẩn bị",
-    "progress": "Xong {done}/{count} bước · đánh dấu theo phòng, không lưu lại",
-    "fold": "Thu gọn",
-    "show": "Xem các bước",
+    "progress": "Chuẩn bị · {done}/{count} bước",
     "done": "Xong",
     "toDo": "Chưa xong",
     "next": "Tiếp theo",
@@ -1466,10 +1463,6 @@
     "showMore": "Xem thêm (còn {left})"
   },
   "party": {
-    "xp": {
-      "line": "{xp} XP · Rank {rank}",
-      "toSpend": "còn {xp} XP để tiêu"
-    },
     "ascension": "Ascension · Tier {tier}",
     "qrFailed": "Không vẽ được mã QR. Hãy thử lại",
     "campaignInviteTitle": "Lời mời campaign · {role}",
@@ -1496,7 +1489,7 @@
     "restSkipped": "Không được nghỉ vì đang ở trạng thái đó: {names}",
     "newCharacter": "Tên [character] mới",
     "add": "Thêm",
-    "seats": "Ghế",
+    "seats": "Ghế · {count}",
     "owner": "Chủ campaign",
     "seatOf": "Ghế của {name}",
     "offerLabel": "Nhượng campaign cho {name}",
@@ -1556,10 +1549,8 @@
     "openSeat": "Ghế trống",
     "barLabel": "{label}: còn {left} trên {max}",
     "leftOf": "{left}/{max}",
-    "objectivesLine": "{total} mục tiêu · {done} xong",
-    "rank": "Rank {rank}",
+    "objectivesLine": "{total} mục tiêu{done, plural, =0 {} other { · # xong}}",
     "conditions": "Trạng thái",
-    "noConditions": "Không có.",
     "removeCondition": "Gỡ {condition} khỏi {name}",
     "addCondition": "+ Trạng thái",
     "addConditionLabel": "Thêm trạng thái cho {name}",
@@ -1570,22 +1561,26 @@
       "status": "Tình trạng",
       "gear": "Trang bị",
       "advance": "Thăng tiến",
-      "advanceXp": "Thăng tiến · {xp} XP",
       "seat": "Ghế",
       "tabs": "Ngăn của {name}",
       "closeLabel": "Đóng ngăn của {name}"
     },
     "objectives": {
-      "heading": "Mục tiêu (chỉ [player] của {name} thấy)",
-      "none": "Chưa có mục tiêu.",
+      "heading": "Mục tiêu",
       "linkLabel": "Nhiệm vụ mà {title} nằm dưới",
       "noLink": "Không gắn",
       "removeLabel": "Bỏ {title} khỏi {name}",
       "new": "Mục tiêu mới",
-      "add": "Thêm"
+      "add": "Thêm",
+      "edit": "Sửa",
+      "editDone": "Xong",
+      "newHint": "Mới, chỉ người chơi thấy"
     },
     "hitPad": "Gây hoặc chữa thương",
-    "xpShort": "XP <b>{xp}</b>"
+    "xpShort": "XP <b>{xp}</b>",
+    "journal": "Nhật ký · {count}",
+    "idleCounters": "Đang bằng 0 · {count}",
+    "restAndSpend": "Nghỉ và tiêu"
   },
   "roomExport": {
     "title": "Xuất",
@@ -3672,7 +3667,6 @@
     }
   },
   "journal": {
-    "heading": "Nhật ký",
     "empty": "Chưa có [session] nào. Mỗi [session] hiện ở đây khi bắt đầu.",
     "session": "[Session] {number}",
     "since": "từ {start}",
@@ -3694,7 +3688,6 @@
   },
   "xpAwards": {
     "title": "XP thưởng riêng",
-    "none": "Chưa có lần thưởng riêng nào.",
     "line": "+{xp} XP",
     "lineWhy": "+{xp} XP · {reason}",
     "session": "[Session] {number}",
@@ -3709,7 +3702,8 @@
     "award": "Thưởng {xp} XP",
     "noticeLabel": "Được thưởng XP",
     "whose": "{name}:",
-    "dismiss": "Đã rõ"
+    "dismiss": "Đã rõ",
+    "give": "Thưởng XP"
   },
   "nextSession": {
     "heading": "[Session] tới",

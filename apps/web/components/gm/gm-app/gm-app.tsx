@@ -45,7 +45,7 @@ import { useSpent } from "@/hooks/use-spent/use-spent";
 import { useTable } from "@/hooks/use-table/use-table";
 import { useWorldRefresh } from "@/hooks/use-world-refresh/use-world-refresh";
 import { whereabouts } from "@/lib/area/area";
-import { anchorId, checklistRoom, revealAnchor } from "@/lib/checklist/checklist";
+import { checklistRoom, revealAnchor } from "@/lib/checklist/checklist";
 import { headerItems } from "@/lib/header/header";
 import { gmAddress, parseGmAddress, type GmAddress } from "@/lib/gm-address/gm-address";
 import type { RulesTabData } from "@/lib/library/library";
@@ -338,9 +338,7 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
                         terms={view?.ruleset ? { ruleset: view.ruleset, books, requestPage } : undefined}
                       />
                     )}
-                    <div id={anchorId("tableMode")} tabIndex={-1}>
-                      <TableModePicker me={me} state={state} ruleset={view?.ruleset ?? null} send={send} />
-                    </div>
+                    <TableModePicker me={me} state={state} ruleset={view?.ruleset ?? null} send={send} />
                   </>
                 }
               />

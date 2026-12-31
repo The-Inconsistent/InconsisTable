@@ -90,6 +90,31 @@ export function sectionsOf({ ruleset, actor }: { ruleset: Ruleset; actor: SheetA
 export const glanceOf = (sections: readonly SheetSection[]): SheetSection[] =>
   sections.filter((s) => s.glance !== undefined).toSorted((a, b) => a.glance! - b.glance!);
 
+/** The saved build's cards that are things carried; powers are cards too, but nothing to carry. */
+const CARRIED: readonly string[] = ["weapons", "armour", "gear"];
+const isCarried = (p: SheetPart) =>
+  p.kind === "widget" && p.model.widget === "cards" && CARRIED.includes(p.model.variant);
+
+/** The sections of PARTY's GEAR tab: what the layout draws of the things carried (house decision #257). */
+export const gearSections = (sections: readonly SheetSection[]): SheetSection[] =>
+  sections.flatMap((s) => {
+    const parts = s.parts.filter(isCarried);
+    return parts.length > 0 ? [{ ...s, parts }] : [];
+  });
+
+/**
+ * The sections of PARTY's ADVANCE tab: the sheet without what the drawer's other tabs hold, the counters (STATUS; a row
+ * of pips stays, as its steps are said nowhere else) and the things carried (GEAR).
+ */
+export const advanceSections = (sections: readonly SheetSection[]): SheetSection[] =>
+  sections.flatMap((s) => {
+    const parts = s.parts.flatMap((p): SheetPart[] => {
+      if (p.kind === "rows") return rowsPart(p.rows.filter((r) => r.kind !== "resource"));
+      return isCarried(p) || (p.model.widget === "track" && p.model.value.kind === "resource") ? [] : [p];
+    });
+    return parts.length > 0 ? [{ ...s, parts }] : [];
+  });
+
 /** The value rows of a section, in order (widgets left out). */
 export const rowsOf = (s: SheetSection): SheetRow[] => s.parts.flatMap((p) => (p.kind === "rows" ? p.rows : []));
 

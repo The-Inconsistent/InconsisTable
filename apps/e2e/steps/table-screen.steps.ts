@@ -15,6 +15,7 @@ When("{string} revokes the table screens on her tablet", async ({ table }, gm: s
   await page.goto(`/c/${table.campaignId}`);
   await page.getByRole("tab", { name: "Crew" }).click();
   await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.locator("summary", { hasText: /^Invite$/ }).click();
   await page.getByRole("button", { name: /^Revoke screens/ }).click();
 });
 

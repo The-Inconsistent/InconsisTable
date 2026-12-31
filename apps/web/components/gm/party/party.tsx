@@ -51,8 +51,9 @@ type PartyProps = {
 // A link the phones open, shown as a QR and as text to copy.
 type Shown = { title: string; url: string; qr: string };
 
-// PARTY (docs/design.md §3.6, §3.7; house decision #222, as Auspex's): the session band, the seated characters as
-// cards, those in reserve folded below; a card opens the character's drawer. Everything else waits under MORE.
+// PARTY (docs/design.md §3.6, §3.7; house decisions #222 and #257): the session's line, the seated characters as cards,
+// those in reserve folded below; a card opens the character's drawer, beside the cards where there is room, so the next
+// card is one tap away. Everything else waits under MORE.
 export function Party({ me, state, send, draftRecap, sheet, entries, autoQr = false, setup }: PartyProps) {
   const t = useTranslations("party");
   const tWhisper = useTranslations("whisper");
@@ -135,26 +136,17 @@ export function Party({ me, state, send, draftRecap, sheet, entries, autoQr = fa
     const mine = entries ? objectivesOf({ entries, actorId: a.id }) : [];
     const objectives = { total: mine.length, done: mine.filter((e) => e.status === "done").length };
     return (
-      <div key={a.id} className="party-cell">
-        <PartyCard
-          campaignId={state.campaign.id}
-          actor={a}
-          card={card}
-          seat={seatOf(a.id)}
-          objectives={objectives}
-          xp={ruleset ? (xpFiguresOf({ ruleset, actor: a })?.earned ?? null) : null}
-          onOpen={ruleset ? handleOpen : null}
-        />
-        {whispers && (
-          <button
-            className="btn sm"
-            aria-label={t("whisperLabel", { name: a.name })}
-            onClick={() => setWhisperTo(a.id)}
-          >
-            {t("whisper")}
-          </button>
-        )}
-      </div>
+      <PartyCard
+        key={a.id}
+        campaignId={state.campaign.id}
+        actor={a}
+        card={card}
+        seat={seatOf(a.id)}
+        objectives={objectives}
+        xp={ruleset ? (xpFiguresOf({ ruleset, actor: a })?.earned ?? null) : null}
+        onOpen={ruleset ? handleOpen : null}
+        open={a.id === openId}
+      />
     );
   };
 
@@ -186,8 +178,6 @@ export function Party({ me, state, send, draftRecap, sheet, entries, autoQr = fa
         actor={a}
         line={partyCardOf({ ruleset: rs, compiled: null, actor: a, characters: pcs.length }).line}
         seat={seatOf(a.id)}
-        rank={xp ? t("rank", { rank: xp.rank }) : null}
-        xp={xp ? String(xp.earned) : null}
         error={error}
         onClose={() => setOpenId(null)}
         paused={shown !== null || whisperTo !== null}
@@ -214,13 +204,8 @@ export function Party({ me, state, send, draftRecap, sheet, entries, autoQr = fa
           gear: sheetOpen && a.items !== undefined ? <SheetView {...sheetProps} part="gear" /> : undefined,
           advance: (
             <div className="stack">
-              {xp && (
-                <p data-stat="xp">
-                  {t("xp.line", { xp: xp.earned, rank: xp.rank })}
-                  {xp.toSpend > 0 && <strong> · {t("xp.toSpend", { xp: xp.toSpend })}</strong>}
-                </p>
-              )}
-              {ledgerEntry && (
+              {/* Once built, the sheet's own XP box leads to the builder. */}
+              {ledgerEntry && (ledgerEntry !== "open" || !xp) && (
                 <a
                   className="btn"
                   data-state={ledgerEntry}
@@ -288,7 +273,7 @@ export function Party({ me, state, send, draftRecap, sheet, entries, autoQr = fa
           <h2 className="head">{t("active", { count: active.length })}</h2>
           <div className="row">
             {can("member:invite") && (
-              <button className="btn" onClick={handleRoomQr}>
+              <button className="act" onClick={handleRoomQr}>
                 {t("roomQr")}
               </button>
             )}
@@ -297,21 +282,21 @@ export function Party({ me, state, send, draftRecap, sheet, entries, autoQr = fa
               restsOf(ruleset).map((b) => (
                 <button
                   key={b.event}
-                  className="btn"
+                  className="act"
                   aria-label={t("restParty", { rest: tRest(b.event) })}
                   onClick={() => act({ type: "actor.rest", event: b.event })}
                 >
                   {t("restPartyButton", { rest: tRest(b.event) })}
                 </button>
               ))}
-            <button className="btn" aria-expanded={more} onClick={() => setMore(!more)}>
+            <button className="act" aria-expanded={more} aria-controls="party-more" onClick={() => setMore(!more)}>
               {t("more")}
             </button>
           </div>
         </div>
 
-        <details className="card party-more" open={more} onToggle={handleMoreToggle}>
-          <summary className="head">{t("more")}</summary>
+        <details id="party-more" className="party-more" open={more} onToggle={handleMoreToggle}>
+          <summary>{t("more")}</summary>
           <MorePanel
             me={me}
             state={state}
@@ -325,20 +310,23 @@ export function Party({ me, state, send, draftRecap, sheet, entries, autoQr = fa
           </MorePanel>
         </details>
 
-        {active.length > 0 ? (
-          <div className="party-grid">{active.map(cardOf)}</div>
-        ) : (
-          <p className="dim">{t("noneActive")}</p>
-        )}
-        {reserve.length > 0 && (
-          <details className="stack ws-fold" open={active.length === 0 || undefined}>
-            <summary className="head">{t("reserve", { count: reserve.length })}</summary>
-            <div className="party-grid">{reserve.map(cardOf)}</div>
-          </details>
-        )}
+        <div className="party-body">
+          <div className="stack">
+            {active.length > 0 ? (
+              <div className="party-grid">{active.map(cardOf)}</div>
+            ) : (
+              <p className="dim">{t("noneActive")}</p>
+            )}
+            {reserve.length > 0 && (
+              <details className="fold" open={active.length === 0 || undefined}>
+                <summary className="act-label">{t("reserve", { count: reserve.length })}</summary>
+                <div className="party-grid">{reserve.map(cardOf)}</div>
+              </details>
+            )}
+          </div>
+          {drawer}
+        </div>
       </section>
-
-      {drawer}
 
       {shown && (
         <BottomSheet title={shown.title} onClose={() => setShown(null)}>

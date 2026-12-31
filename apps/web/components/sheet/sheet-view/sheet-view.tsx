@@ -35,6 +35,8 @@ import { ledgerLaidOut } from "@/lib/sheet-widgets/sheet-widgets";
 import { pendingFor, resourceLabels } from "@/lib/spend-request/spend-request";
 import {
   canAskToSpend,
+  advanceSections,
+  gearSections,
   glanceOf,
   guideOf,
   stepAction,
@@ -48,6 +50,7 @@ import {
   stepsOf,
   timeLeft,
   type SheetRow,
+  type SheetSection,
 } from "@/lib/sheet/sheet";
 
 import { SHEET_PAGES, type SheetPage, type SheetViewPart } from "./constants";
@@ -75,8 +78,8 @@ type SheetViewProps = {
   /** Read only (a foe's card on a phone, house decision #117): no steppers, no asks, no editing, no items box. */
   readOnly?: boolean;
   /**
-   * The part drawn (PARTY's character drawer, house decision #222): `gear` its items alone, `advance` the sheet without
-   * its items, conditions and rests (the drawer's STATUS has those); the whole sheet by default.
+   * The part drawn (PARTY's character drawer, house decision #257): `gear` what it carries, `advance` its XP, then the
+   * sheet without what the drawer's other tabs hold; the whole sheet by default.
    */
   part?: SheetViewPart;
   /** A seat with `session:run` (PARTY's dossier): AWARD XP to this character within `build.award` (house decision #233). */
@@ -121,7 +124,7 @@ export function SheetView({
   const glances = glanceOf(all);
   const switches = !gm && table !== undefined && part === "all" && glances.length > 0;
   const glance = switches && view === "glance";
-  const sections = glance ? glances : all;
+  const sections = glance ? glances : part === "advance" ? advanceSections(all) : all;
   // The spawn options it was spawned with, by their labels (house decision #92); the GM side is the one sent them.
   const spawnedWith = (actor.spawnOptions ?? []).map(
     (id) => ruleset.spawn?.options?.find((o) => o.id === id)?.label ?? id,
@@ -250,7 +253,10 @@ export function SheetView({
     onError: setError,
     readOnly,
   };
-  const models = sections.flatMap((s) => s.parts.flatMap((p) => (p.kind === "widget" ? [p.model] : [])));
+  // Every widget the layout draws, on whichever tab: what one of them lists is never listed again under it.
+  const models = (glance ? glances : all).flatMap((s) =>
+    s.parts.flatMap((p) => (p.kind === "widget" ? [p.model] : [])),
+  );
   const anchor = (id: string) => `sheet-${actor.id}-${id}`;
   const jump = !glance && showJump(sections);
   const openedDef = open
@@ -289,7 +295,43 @@ export function SheetView({
   const room = campaignId ?? table?.campaign.id ?? null;
   const whole = part === "all";
   const itemsBox = !readOnly && actor.items !== undefined && (
-    <ItemsBox env={env} kinds={boxKinds({ ruleset, drawn: ledgerLaidOut(models) })} campaignId={campaignId} />
+    <ItemsBox
+      env={env}
+      kinds={boxKinds({ ruleset, drawn: ledgerLaidOut(models) })}
+      campaignId={campaignId}
+      after={part === "gear" && gearSections(all).length > 0}
+    />
+  );
+  const sectionView = (s: SheetSection) => (
+    <section key={s.id} className="stack sheet-card" id={jump ? anchor(s.id) : undefined}>
+      <h2 className="head">{s.label ?? t(`section.${s.id as "derived" | "resources" | "fields"}`)}</h2>
+      {s.parts.map((p, i) =>
+        p.kind === "rows" ? (
+          <div key={i} className="sheet-rows">
+            {p.rows.map(rowView)}
+          </div>
+        ) : (
+          <SheetWidget key={i} model={p.model} env={env} />
+        ),
+      )}
+    </section>
+  );
+  const xp = (
+    <>
+      {!glance && build?.xp && ledger && (
+        <XpBox
+          earned={earned}
+          spent={ledger.xpSpent}
+          rank={rankOf({ earned, ...build.params.rank })}
+          built={ledger.build !== null}
+          href={builderHref}
+        />
+      )}
+      {/* The holder's phone reads its awards; only the GM side's dossier gives and takes them back. */}
+      {!glance && (award || (actor.xpAwards?.length ?? 0) > 0) && (
+        <XpAwards actorId={actor.id} name={actor.name} awards={actor.xpAwards ?? []} award={award} send={send} />
+      )}
+    </>
   );
   if (part === "gear")
     return (
@@ -299,6 +341,7 @@ export function SheetView({
             {error}
           </p>
         )}
+        {gearSections(all).map(sectionView)}
         {itemsBox}
       </div>
     );
@@ -347,20 +390,8 @@ export function SheetView({
           ))}
         </nav>
       )}
-      {sections.map((s) => (
-        <section key={s.id} className="stack sheet-card" id={jump ? anchor(s.id) : undefined}>
-          <h2 className="head">{s.label ?? t(`section.${s.id as "derived" | "resources" | "fields"}`)}</h2>
-          {s.parts.map((p, i) =>
-            p.kind === "rows" ? (
-              <div key={i} className="sheet-rows">
-                {p.rows.map(rowView)}
-              </div>
-            ) : (
-              <SheetWidget key={i} model={p.model} env={env} />
-            ),
-          )}
-        </section>
-      ))}
+      {!whole && xp}
+      {sections.map(sectionView)}
       {sections.length === 0 && <p className="dim">{t("nothing")}</p>}
       {!gm && table && (
         <SpendList
@@ -384,19 +415,7 @@ export function SheetView({
         />
       )}
       {whole && !glance && itemsBox}
-      {!glance && build?.xp && ledger && (
-        <XpBox
-          earned={earned}
-          spent={ledger.xpSpent}
-          rank={rankOf({ earned, ...build.params.rank })}
-          built={ledger.build !== null}
-          href={builderHref}
-        />
-      )}
-      {/* The holder's phone reads its awards; only the GM side's dossier gives and takes them back. */}
-      {!glance && (award || (actor.xpAwards?.length ?? 0) > 0) && (
-        <XpAwards actorId={actor.id} name={actor.name} awards={actor.xpAwards ?? []} award={award} send={send} />
-      )}
+      {whole && xp}
 
       {whole && conditions.length > 0 && (
         <section className="stack sheet-card">

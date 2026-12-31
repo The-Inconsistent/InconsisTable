@@ -327,13 +327,13 @@ span.mention {
 }
 /* An entry open stands beside the list, where the page is wide enough for both; elsewhere it is the drawer over it. */
 @media (min-width: 1000px) {
-  .codex-body:has(> .side-drawer) {
+  :is(.codex-body, .party-body):has(> .side-drawer) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
     gap: 24px;
     align-items: start;
   }
-  .codex-body > .side-drawer {
+  :is(.codex-body, .party-body) > .side-drawer {
     position: sticky;
     top: 8px;
     z-index: 1;
@@ -358,6 +358,12 @@ span.mention {
     max-width: 8rem;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+}
+/* PARTY's own head stands over the pane as well. */
+@media (min-width: 1000px) {
+  .party-body > .side-drawer {
+    max-height: calc(100dvh - 206px);
   }
 }
 /* An entry's page: over its title what it is and where it sits, then what the table gets of it beside what is the GM's. */
@@ -403,7 +409,7 @@ span.mention {
 .entry-who .btn {
   justify-self: start;
 }
-.codex-body > .side-drawer {
+:is(.codex-body, .party-body) > .side-drawer {
   container-type: inline-size;
 }
 .side-drawer-body:has(.entry-page) {
@@ -2708,7 +2714,7 @@ summary {
 .lb-members > li[data-state="gone"] {
   opacity: 0.8;
 }
-.lb-ascend-ways > .lb-card .btn {
+.lb-ascend-ways .btn {
   justify-self: start;
 }
 .lb-ascend-ways p {
@@ -4399,6 +4405,11 @@ fieldset:disabled select {
   background-size: auto;
   background-position: 0 0;
   background-repeat: repeat;
+}
+/* The hatch takes the main action's plate away, so its word takes the ink of the ground it stands on. */
+.btn.primary:disabled,
+fieldset:disabled .btn.primary {
+  color: inherit;
 }
 /* A disabled select keeps its caret over the hatch. */
 select:disabled,
@@ -6758,10 +6769,7 @@ textarea.mf-json {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  gap: 0 16px;
 }
 .party-band-state {
   font-size: var(--fs-name);
@@ -6784,25 +6792,35 @@ textarea.mf-json {
   justify-content: space-between;
   gap: 8px 16px;
 }
-/* MORE is a fold the head's button opens; closed, it takes no room (a checklist GO TO opens it too). */
-.party-more:not([open]) {
+/* MORE is a fold the head's button opens; closed, it takes no room (a checklist GO TO opens it too). Its own summary
+   would say MORE a second time. */
+.party-more:not([open]),
+.party-more > summary {
   display: none;
+}
+/* A list of folds: a line each, a rule between. */
+.fold-list > .fold {
+  border-block-end: 1px dotted var(--line);
+}
+.party .fold > summary {
+  min-height: var(--tap);
+}
+.fold[open] > .stack + :not(summary) {
+  margin-block-start: 12px;
+}
+.check-mark {
+  width: 1.2em;
+  font-weight: 700;
 }
 .party-grid {
   display: grid;
   gap: calc(var(--gap) * 1.2);
   padding-top: 8px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
-}
-.party-cell {
-  display: grid;
-  gap: 6px;
-  justify-items: end;
-  align-content: start;
-  min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
 }
 .party-card {
   width: 100%;
+  max-width: 500px;
   align-content: start;
   gap: 8px;
   font: inherit;
@@ -6813,6 +6831,9 @@ textarea.mf-json {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
   box-shadow: 0 0 0 6px var(--focus-halo);
+}
+.party-card[data-open] {
+  outline: 2px solid var(--accent);
 }
 .party-card-head {
   display: flex;
@@ -6846,8 +6867,15 @@ textarea.mf-json {
 }
 .party-tiles {
   display: grid;
-  gap: 4px 16px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 0 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+}
+.party-objective {
+  display: grid;
+}
+.party-objective > label {
+  flex-wrap: nowrap;
+  min-height: var(--tap);
 }
 .party-objective[data-done="true"] .party-objective-text {
   text-decoration: line-through;
@@ -6897,6 +6925,16 @@ textarea.mf-json {
   padding: 4px 8px;
   line-height: 1.15;
   overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .side-drawer-head .tab {
+    padding: 4px 2px;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+  .side-drawer-head .tab::before {
+    content: none;
+  }
 }
 /* An objective's link select is as wide as its longest option unless told otherwise: it takes what its row has. */
 .side-drawer-body .list {

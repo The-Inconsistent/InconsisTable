@@ -71,8 +71,8 @@ export function AscensionPanel({ tier, topTier, needed, members, busy, refusal, 
   );
 
   return (
-    <section className="card stack lb-play lb-ascend" aria-labelledby={id}>
-      <h3 id={id} className="lb-sub">
+    <section className="stack lb-play lb-ascend" aria-labelledby={id}>
+      <h3 id={id} className="sr-only">
         {t("title")}
       </h3>
       <p className="dim">{rows.atTop ? t("top", { tier }) : t("now", { tier, next: tier + 1 })}</p>
@@ -116,7 +116,7 @@ export function AscensionPanel({ tier, topTier, needed, members, busy, refusal, 
 
       {!rows.atTop && (
         <div className="stack lb-ascend-ways">
-          <div className="stack lb-card">
+          <div className="stack">
             {goButton("experience")}
             <p className="small dim">
               {rows.experience
@@ -126,7 +126,7 @@ export function AscensionPanel({ tier, topTier, needed, members, busy, refusal, 
                   : t("nobody")}
             </p>
           </div>
-          <div className="stack lb-card">
+          <div className="stack">
             {goButton("milestone")}
             <p className="small dim">{t("milestoneNote")}</p>
             <label className="row lb-waive">

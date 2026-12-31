@@ -11,6 +11,7 @@ import { CallForm } from "@/components/gm/tests/components/call-form/call-form";
 import { ResourceRow } from "@/components/ui/resource-row/resource-row";
 import type { Send } from "@/hooks/use-table/use-table";
 import { harmPadOf } from "@/lib/harm/harm";
+import { countersOf, partyCardOf } from "@/lib/party-card/party-card";
 import { rangeOf, restsOf, shownResource, stepAction, stepsOf } from "@/lib/sheet/sheet";
 
 import { Objectives } from "../objectives/objectives";
@@ -30,13 +31,18 @@ type StatusTabProps = {
   quests: { mine: readonly CodexEntry[]; all: readonly CodexEntry[] } | null;
 };
 
-// STATUS: the character's resources with their steppers (harm, which moves only by a hit, through the tracker's hit
-// pad), its conditions, its objectives, then what the ruleset lets the GM do for it now (rests, spends, a Test).
+// STATUS: the character's resources with their steppers (those at zero that say nothing folded; harm, which moves only by a
+// hit, through the tracker's hit pad), its conditions, then a line each for what the ruleset lets the GM do for it now (rests, spends, a
+// Test), and last its objectives, which may run long.
 export function StatusTab({ actor, ruleset, compiled, state, send, act, gm, may, quests }: StatusTabProps) {
   const t = useTranslations("party");
   const tRest = useTranslations("rest");
   const characters = state.actors.filter((a) => a.kind === "pc").length;
-  const resources = ruleset.resources.filter((r) => actor.resources[r.id] !== undefined);
+  const { used, idle } = countersOf({
+    ruleset,
+    card: partyCardOf({ ruleset, compiled, actor, characters, campaign: state.campaign.fields }),
+    actor,
+  });
   const held = actor.conditions.flatMap((id) => ruleset.conditions.find((c) => c.id === id) ?? []);
   const addable = ruleset.conditions.filter((c) => !actor.conditions.includes(c.id));
   const rests = gm ? restsOf(ruleset) : [];
@@ -55,41 +61,24 @@ export function StatusTab({ actor, ruleset, compiled, state, send, act, gm, may,
     if (condition !== "") void act({ type: "condition.add", actorId: actor.id, condition });
   };
 
+  const counter = (r: Ruleset["resources"][number]) => (
+    <ResourceRow
+      key={r.id}
+      stat={r.id}
+      label={r.label}
+      value={shownValue(r.id)}
+      range={rangeFor(r.id)}
+      steps={stepsOf({ ruleset, resource: r.id, gm })}
+      holder={actor.name}
+      onStep={(delta) => void act(stepAction({ ruleset, actorId: actor.id, resource: r.id, delta }))}
+    />
+  );
+
   return (
     <div className="stack">
-      {resources.length > 0 && (
-        <div className="party-tiles">
-          {resources.map((r) => (
-            <ResourceRow
-              key={r.id}
-              stat={r.id}
-              label={r.label}
-              value={shownValue(r.id)}
-              range={rangeFor(r.id)}
-              steps={stepsOf({ ruleset, resource: r.id, gm })}
-              holder={actor.name}
-              onStep={(delta) => void act(stepAction({ ruleset, actorId: actor.id, resource: r.id, delta }))}
-            />
-          ))}
-        </div>
-      )}
-      {harm && (
-        <details className="stack ws-fold">
-          <summary className="head">{t("hitPad")}</summary>
-          <HarmPad
-            combatant={{ actorId: actor.id, name: actor.name, members: null }}
-            actor={actor}
-            pad={harm}
-            maxOf={(resource) => rangeFor(resource)?.max ?? null}
-            run={run}
-          />
-        </details>
-      )}
-
-      <section className="stack">
-        <h3 className="head">{t("conditions")}</h3>
-        <div className="row" style={{ gap: 6 }}>
-          {held.length === 0 && <span className="dim small">{t("noConditions")}</span>}
+      {used.length > 0 && <div className="party-tiles">{used.map(counter)}</div>}
+      {(held.length > 0 || may.conditions) && (
+        <div className="row" role="group" aria-label={t("conditions")}>
           {held.map((c) =>
             may.conditions ? (
               <button
@@ -121,32 +110,57 @@ export function StatusTab({ actor, ruleset, compiled, state, send, act, gm, may,
             </select>
           )}
         </div>
-      </section>
+      )}
+
+      <div className="fold-list">
+        {harm && (
+          <details className="fold">
+            <summary className="act-label">{t("hitPad")}</summary>
+            <HarmPad
+              combatant={{ actorId: actor.id, name: actor.name, members: null }}
+              actor={actor}
+              pad={harm}
+              maxOf={(resource) => rangeFor(resource)?.max ?? null}
+              run={run}
+            />
+          </details>
+        )}
+        {(rests.length > 0 || may.spend) && (
+          <details className="fold">
+            <summary className="act-label">{t("restAndSpend")}</summary>
+            <div className="row">
+              {rests.map((b) => (
+                <button
+                  key={b.event}
+                  className="btn sm"
+                  aria-label={t("restFor", { rest: tRest(b.event), name: actor.name })}
+                  onClick={() => act({ type: "actor.rest", event: b.event, actorId: actor.id })}
+                >
+                  {tRest(b.event)}
+                </button>
+              ))}
+              {may.spend && (
+                <SpendButtons ruleset={ruleset} compiled={compiled} state={state} actor={actor} send={send} />
+              )}
+            </div>
+          </details>
+        )}
+        {may.call && state.testDefs.length > 0 && (
+          <details className="fold">
+            <summary className="act-label">{t("callTest")}</summary>
+            <CallForm state={state} send={send} initialTargets={[actor.id]} />
+          </details>
+        )}
+        {idle.length > 0 && (
+          <details className="fold">
+            <summary className="act-label">{t("idleCounters", { count: idle.length })}</summary>
+            <div className="party-tiles">{idle.map(counter)}</div>
+          </details>
+        )}
+      </div>
 
       {quests && may.objectives && (
         <Objectives actor={actor} objectives={quests.mine} quests={quests.all} act={act} send={send} />
-      )}
-
-      {(rests.length > 0 || may.spend) && (
-        <div className="row">
-          {rests.map((b) => (
-            <button
-              key={b.event}
-              className="btn"
-              aria-label={t("restFor", { rest: tRest(b.event), name: actor.name })}
-              onClick={() => act({ type: "actor.rest", event: b.event, actorId: actor.id })}
-            >
-              {tRest(b.event)}
-            </button>
-          ))}
-          {may.spend && <SpendButtons ruleset={ruleset} compiled={compiled} state={state} actor={actor} send={send} />}
-        </div>
-      )}
-      {may.call && state.testDefs.length > 0 && (
-        <details className="stack ws-fold">
-          <summary className="head">{t("callTest")}</summary>
-          <CallForm state={state} send={send} initialTargets={[actor.id]} />
-        </details>
       )}
     </div>
   );

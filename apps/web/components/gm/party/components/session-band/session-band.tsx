@@ -93,7 +93,7 @@ export function SessionBand({ state, send, act, onError, draftRecap, ruleset, ru
           </form>
         ))}
       {plan && (
-        <button className="btn" onClick={() => setDating(true)}>
+        <button className="act" onClick={() => setDating(true)}>
           {next ? t("nextOn", { when: format.dateTime(new Date(next), NEXT_SESSION_FORMAT) }) : t("nextSetDate")}
         </button>
       )}

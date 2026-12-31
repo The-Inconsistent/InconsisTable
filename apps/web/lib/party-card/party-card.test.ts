@@ -6,7 +6,7 @@ import { compileRuleset } from "@inconsistable/rules-engine";
 
 import { SAMPLE_HARM } from "../../../../packages/rules-engine/src/fixtures/sample-harm.ts";
 import { SAMPLE_LEDGER_RULESET } from "../../../../packages/rules-engine/src/fixtures/sample-ledger-ruleset.ts";
-import { isSeated, lineOf, objectivesOf, partyCardOf } from "./party-card.ts";
+import { countersOf, isSeated, lineOf, objectivesOf, partyCardOf } from "./party-card.ts";
 
 test("a card draws harm as what is left of its limit, the strip's other numbers, and the states that hold (#222)", () => {
   const c = compileRuleset(SAMPLE_HARM);
@@ -94,4 +94,17 @@ test("seated characters, and the quests listed to one character are its objectiv
     objectivesOf({ entries, actorId: "a2" }).map((e) => e.id),
     ["q2"],
   );
+});
+
+test("a counter at zero folds away unless the card names it or it is harm (#257)", () => {
+  const c = compileRuleset(SAMPLE_HARM);
+  assert.ok(c.ok);
+  const ruleset = c.compiled.ruleset;
+  const ids = (resources: Record<string, number>, numbers: { id: string; label: string; value: number }[] = []) => {
+    const { used, idle } = countersOf({ ruleset, card: { bars: [], numbers }, actor: { resources } });
+    return [used.map((r) => r.id), idle.map((r) => r.id)];
+  };
+  assert.deepEqual(ids({ wounds: 0, strain: 0, resolve: 0 }), [["wounds", "strain"], ["resolve"]]);
+  assert.deepEqual(ids({ wounds: 0, strain: 0, resolve: 1 }), [["wounds", "strain", "resolve"], []]);
+  assert.deepEqual(ids({ resolve: 0 }, [{ id: "resolve", label: "Resolve", value: 0 }]), [["resolve"], []]);
 });

@@ -11,11 +11,19 @@ type ConfirmButtonProps = {
   className?: string;
   /** A line shown beside it while it waits for the second tap ("Nobody can undo a deal."). */
   warning?: string;
+  /** Runs on the first tap, before the second is asked for. */
+  onArm?: () => void;
+  /** For a button at the foot of a page: scrolls the whole question into view. */
+  reveal?: boolean;
 };
+
+// At module level: an inline ref would run on every render and scroll the page back.
+const revealQuestion = (el: HTMLElement | null) => el?.scrollIntoView({ block: "center" });
 
 // A one-way action behind a second tap on the same place (as PREP's DELETE): the first tap turns the button into
 // "… : tap again" with CANCEL beside it; no dialog, so the table stays in view.
-export function ConfirmButton({ label, ariaLabel, onConfirm, className = "btn", warning }: ConfirmButtonProps) {
+export function ConfirmButton(props: ConfirmButtonProps) {
+  const { label, ariaLabel, onConfirm, className = "btn", warning, onArm, reveal = false } = props;
   const t = useTranslations("confirmButton");
   const [armed, setArmed] = useState(false);
 
@@ -25,14 +33,20 @@ export function ConfirmButton({ label, ariaLabel, onConfirm, className = "btn", 
     onConfirm();
   };
 
+  // The first tap: the question.
+  const handleArm = () => {
+    setArmed(true);
+    onArm?.();
+  };
+
   if (!armed)
     return (
-      <button className={className} aria-label={ariaLabel} onClick={() => setArmed(true)}>
+      <button className={className} aria-label={ariaLabel} onClick={handleArm}>
         {label}
       </button>
     );
   return (
-    <span className="row" style={{ gap: 6 }}>
+    <span ref={reveal ? revealQuestion : undefined} className="row" style={{ gap: 6 }}>
       <button
         className={className}
         aria-label={ariaLabel && t("againLabel", { action: ariaLabel })}

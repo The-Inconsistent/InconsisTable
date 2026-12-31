@@ -21,13 +21,14 @@ Feature: Invite and join
     Then "Ana" sees "Your character is retired and you lose your seat. Coming back takes a new invite."
     And "Ana" is still at the table
     And the server seats "Ana" holding "Mira"
-    When "Ana" chooses "Cancel"
+    When "Ana" cancels leaving
     Then "Ana" never sees "Coming back takes a new invite"
     And the server seats "Ana" holding "Mira"
     When "Ana" chooses "Leave this table"
-    And "Ana" chooses "Leave this table: tap again"
+    And "Ana" confirms leaving
     Then "Ana" is away from the table
     And "Gwen" finds "Mira" retired
+    And the server has no seat for "Ana"
 
   Scenario: A guest is told what leaving does, and may stay
     Given "Gwen" runs a room "Ashfall"
@@ -36,9 +37,29 @@ Feature: Invite and join
     When "Gus" chooses "Leave this table"
     Then "Gus" sees "Your character is retired and every guest QR code for it stops working, on other phones too."
     And the server has "Pip" active
-    When "Gus" chooses "Cancel"
+    When "Gus" cancels leaving
     Then "Gus" is still at the table
     When "Gus" chooses "Leave this table"
-    And "Gus" chooses "Leave this table: tap again"
+    And "Gus" confirms leaving
     Then "Gus" is away from the table
     And "Gwen" finds "Pip" retired
+
+  Scenario: On a long page the question comes into view, and a double tap does not leave
+    Given "Gwen" runs a room "Ashfall"
+    And "Ana" plays "Mira"
+    And "Ana" opens the table on her phone
+    And "Ana" holds a 390 by 360 phone
+    When "Ana" scrolls to the foot of the page
+    And "Ana" double taps "Leave this table"
+    Then "Ana" can read all of "Coming back takes a new invite" and "Cancel" above the tabs
+    And "Ana" is still at the table
+    And the server seats "Ana" holding "Mira"
+
+  Scenario: The owner of a room without a GM is not offered a way out the server refuses
+    Given "Olga" runs a room "Hearth" without a GM
+    And "Ana" plays "Lyra"
+    When "Olga" opens the table on her phone
+    And "Ana" opens the table on her phone
+    Then "Ana" sees "Leave this table"
+    And "Olga" sees "Run the table"
+    And "Olga" never sees "Leave this table"

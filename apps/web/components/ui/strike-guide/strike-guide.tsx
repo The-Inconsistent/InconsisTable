@@ -260,8 +260,9 @@ export function StrikeGuide(props: StrikeGuideProps) {
         </ul>
       )}
       {targets.length === 0 ? (
-        // A phone cannot know who else fights (house decision #117), so it says only what it is not shown.
-        <p className="dim">{t(phone ? "noTargetShown" : "noTarget")}</p>
+        // With a GM, a phone cannot know who else fights (house decision #117), so it says only what it is not shown.
+        // Without one, every player is sent the whole fight.
+        <p className="dim">{t(phone?.tableMode === "gm" ? "noTargetShown" : "noTarget")}</p>
       ) : (
         <label className="row table-target">
           <span>{t("target")}</span>

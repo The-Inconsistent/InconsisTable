@@ -29,6 +29,21 @@ Feature: An ally's attack guide without a foe's numbers
     And "Ana" picks the "Mobbing" strike
     Then "Ana" reads no dice to roll
 
+  Scenario: Without a GM nothing is hidden, so the guide says nobody is there
+    When the GM ends the running session
+    And the room goes on without a GM
+    And a session "After dark" is running
+    And "Ana" opens the ally's guide on her phone
+    Then "Ana" reads 5 "Bite dice" to roll, and that there is no one to strike
+
+  Scenario: A foe hidden before the room went on without a GM can be struck there
+    When a "hidden" foe "Grim Rats" joins the fight
+    And the GM ends the running session
+    And the room goes on without a GM
+    And a session "After dark" is running
+    And "Ana" opens the ally's guide on her phone
+    Then "Ana" reads 5 "Bite dice" against the "Guard" of "Grim Rats"
+
   Scenario: A foe shown in full gives the whole guide, as before
     When a "full" foe "Grim Rats" joins the fight
     And "Ana" opens the ally's guide on her phone

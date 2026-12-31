@@ -98,6 +98,16 @@ Then(
   },
 );
 
+Then(
+  "{string} reads {int} {string} to roll, and that there is no one to strike",
+  async ({ table }, name: string, dice: number, label: string) => {
+    const page = table.page(name);
+    await expect(figureOf(page, label).locator(".strike-num")).toHaveText(String(dice));
+    await expect(guideOf(page).getByText(/^No one in the .* this strike can land on\.$/)).toBeVisible();
+    await expect(guideOf(page).getByText("No target's numbers")).toHaveCount(0);
+  },
+);
+
 Then("{string} reads no dice to roll", async ({ table }, name: string) => {
   const guide = guideOf(table.page(name));
   await expect(guide.getByText("No target's numbers are shown to you.")).toBeVisible();

@@ -284,6 +284,7 @@ test("without a target a pool that reads it, however it is written, gives no dic
   assert.equal(pool({ expr: "derived.might + ctx.targetMob" }), null);
   assert.equal(pool({ expr: 'ctx["target"].derived.guard' }), null);
   assert.equal(pool({ expr: "max(derived.might, ctx.aim ? ctx.target.derived.guard : 0)" }), null); // the branch not taken
+  assert.equal(pool({ expr: "ctx.aim ? 0 : ctx.target.derived.guard" }), null);
   assert.equal(pool({ expr: "has(ctx.target.hide) ? 1 : 2" }), null);
   // An addition that would not count now still reads the target: "the dice" would be a guess.
   assert.equal(pool({ adds: [{ label: "Big", when: "ctx.target.derived.guard > 3", by: "1" }] }), null);

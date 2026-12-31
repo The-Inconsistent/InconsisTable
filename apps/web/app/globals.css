@@ -3665,7 +3665,7 @@ summary {
     display: flex;
     flex-wrap: wrap;
   }
-  .fight-mark {
+  .fight-row > .fight-mark:first-child {
     flex: 0 0 84px;
   }
   .fight-name {

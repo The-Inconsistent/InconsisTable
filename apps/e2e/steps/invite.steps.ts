@@ -48,3 +48,26 @@ Then("the server seats {string} holding {string}", async ({ table }, player: str
   expect(member?.role).toBe("player");
   expect(member?.characterIds).toEqual([actor!.id]);
 });
+
+// The guest QR for one character, as the GM's party tab shows it.
+Given("{string} joins as a guest for {string}", async ({ table }, player: string, character: string) => {
+  const { id } = (await table.state()).actors.find((a) => a.name === character)!;
+  const token = await table.issueToken(id);
+  const page = await table.open(player, "phone");
+  await page.goto(`/join/${token}`);
+  await expect(page.getByRole("tablist", { name: "Player tabs" })).toBeVisible();
+});
+
+// /leave sends the phone home.
+Then("{string} is away from the table", async ({ table }, player: string) => {
+  await expect(table.page(player)).toHaveURL(/\/$/);
+});
+
+Then("the server has {string} active", async ({ table }, character: string) => {
+  const state = await table.state();
+  expect(state.actors.find((a) => a.name === character)?.status).toBe("active");
+});
+
+Then("{string} finds {string} retired", async ({ table }, _gm: string, character: string) => {
+  await expect.poll(async () => (await table.state()).actors.find((a) => a.name === character)?.status).toBe("retired");
+});

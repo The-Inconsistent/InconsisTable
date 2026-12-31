@@ -20,6 +20,7 @@ import { PhoneStrip } from "@/components/player/phone-strip/phone-strip";
 import { TurnBanner } from "@/components/player/turn-banner/turn-banner";
 import { WhisperSheet } from "@/components/player/whisper-sheet/whisper-sheet";
 import { Peek } from "@/components/ui/peek/peek";
+import { ConfirmButton } from "@/components/ui/confirm-button/confirm-button";
 import { SpotlightCard } from "@/components/ui/spotlight-card/spotlight-card";
 import { CreatureDesk } from "@/components/gm/creature-editor/creature-desk";
 import { ShowingBar } from "@/components/gm/codex/components/showing-bar/showing-bar";
@@ -512,9 +513,14 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
                 {error}
               </p>
             )}
-            <button className="btn" onClick={handleLeave} style={{ justifySelf: "start" }}>
-              {t("leave")}
-            </button>
+            {/* The server retires what a seat holds; a member also loses the seat, a guest the QR codes (access.go). */}
+            <div>
+              <ConfirmButton
+                label={t("leave")}
+                warning={t(me.seat.kind === "member" ? "leaveMember" : "leaveGuest", { count: held.length })}
+                onConfirm={handleLeave}
+              />
+            </div>
           </main>
         </CreatureDesk>
         <nav className="tabs tabs-bottom safe-bottom" role="tablist" aria-label={t("tabsLabel")}>

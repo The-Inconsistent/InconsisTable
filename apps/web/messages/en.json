@@ -1054,6 +1054,8 @@
     "sheetPending": "This tab fills in when the table picks a ruleset.",
     "tabPending": "This tab fills in when the table plays on.",
     "leave": "Leave this table",
+    "leaveMember": "{count, plural, =0 {You lose your seat. Coming back takes a new invite.} one {Your [character] is retired and you lose your seat. Coming back takes a new invite.} other {Your [character*] are retired and you lose your seat. Coming back takes a new invite.}}",
+    "leaveGuest": "{count, plural, one {Your [character] is retired and every guest QR code for it stops working, on other phones too.} other {Your [character*] are retired and every guest QR code for them stops working, on other phones too.}}",
     "tabsLabel": "[Player] tabs",
     "tabLive": "{tab}, running",
     "tabNew": "{tab}, {count} new",

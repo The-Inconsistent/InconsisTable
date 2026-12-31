@@ -1,7 +1,10 @@
 import { expect, type Page } from "@playwright/test";
-import { call } from "../../smoke/scripts/client.ts";
+import { call, room } from "../../smoke/scripts/client.ts";
+import { LEDGER_BUILD } from "../../api-go/vectors/room-documents.ts";
 import { LOCALE_COOKIE } from "../../web/lib/locale/locale.ts";
 import { SAMPLE_PACK } from "../../../packages/rules-engine/src/fixtures/sample-pack.ts";
+import { SAMPLE_LEDGER_PACK } from "../../../packages/rules-engine/src/fixtures/sample-ledger-pack.ts";
+import { SAMPLE_LEDGER_RULESET } from "../../../packages/rules-engine/src/fixtures/sample-ledger-ruleset.ts";
 import { Given, SAMPLES, Then, When, type Table } from "./table.ts";
 
 const cardOf = (page: Page, name: string) => page.locator(".party-card", { hasText: name });
@@ -78,3 +81,91 @@ Then(
     ).toBeVisible();
   },
 );
+
+// The ledger sample with a layout: its arms and its Kit are drawn as cards, beside the saved build's lines.
+const CARDED = {
+  ...SAMPLE_LEDGER_RULESET,
+  id: "sample-ledger-carded",
+  layout: {
+    hero: {
+      sections: [
+        {
+          id: "arms",
+          label: "Arms and kit",
+          show: [
+            { widget: "cards", variant: "weapons", bind: {} },
+            { widget: "cards", variant: "gear", bind: {} },
+          ],
+        },
+      ],
+    },
+  },
+};
+
+Given(
+  "{string} runs a room {string} with ledger rules that draw weapons and Kit as cards",
+  async ({ table }, gm: string, name: string) => {
+    table.owner = await table.person(gm);
+    const cookie = table.owner.cookie;
+    const rs = await call({ method: "POST", path: "/rulesets", body: CARDED, cookie });
+    const body = { ...SAMPLE_LEDGER_PACK, ruleset: { ...SAMPLE_LEDGER_PACK.ruleset, id: CARDED.id } };
+    const pack = await call({ method: "POST", path: "/packs", body, cookie });
+    table.campaignId = await room({ owner: cookie, name, rulesetVersionId: rs.versionId as string });
+    await table.send(
+      { type: "campaign.attachPack", packVersionId: pack.versionId as string },
+      { type: "campaign.setField", fieldId: "tier", value: 1 },
+    );
+  },
+);
+
+Given("{string} is built with the ledger builder", async ({ table }, name: string) => {
+  await table.send({ type: "build.save", actorId: await idOf({ table, name }), build: LEDGER_BUILD });
+});
+
+Given(
+  "{string} holds one item of each kind, and a charm fitted to the build's {string}",
+  async ({ table }, name: string, weapon: string) => {
+    const actorId = await idOf({ table, name });
+    await table.send(
+      { type: "item.add", actorId, kind: "arms", entry: "wargear.hunting-bow" },
+      { type: "item.add", actorId, kind: "kit", entry: "wargear.rope" },
+      { type: "item.add", actorId, kind: "stores", entry: "supply.pellets", quantity: 2 },
+      { type: "item.add", actorId, kind: "fittings", name: "Bone Charm" },
+    );
+    const items = (await table.state()).actors.find((a) => a.id === actorId)!.items!;
+    const charm = items.find((x) => x.name === "Bone Charm")!;
+    await table.send({ type: "item.fit", itemId: charm.id, to: null, line: `weapons/${weapon}` });
+  },
+);
+
+const drawerOf = (page: Page, name: string) => page.getByRole("dialog", { name });
+
+When("{string} opens the Party tab of the ledger table", async ({ table }, gm: string) => {
+  await table.page(gm).goto(`/c/${table.campaignId}?tab=party`);
+});
+
+When("{string} reads the {string} tab of {string}", async ({ table }, gm: string, tab: string, who: string) => {
+  await drawerOf(table.page(gm), who)
+    .getByRole("tab", { name: new RegExp(`^${tab}`) })
+    .click();
+});
+
+// An item's own line, or its name among those fitted to a host.
+Then(
+  "{string} finds {string} once in the drawer of {string}",
+  async ({ table }, gm: string, item: string, who: string) => {
+    const panel = drawerOf(table.page(gm), who).getByRole("tabpanel");
+    await expect(panel.locator("b, .item-fitted > span", { hasText: item })).toHaveCount(1);
+  },
+);
+
+When("{string} takes {string} off {string}", async ({ table }, gm: string, item: string, host: string) => {
+  await table
+    .page(gm)
+    .getByRole("button", { name: `Take ${item} off ${host}` })
+    .click();
+});
+
+Then("{string} may fit {string} again", async ({ table }, gm: string, item: string) => {
+  await expect(table.page(gm).getByLabel(`Fit ${item} to`)).toBeVisible();
+});

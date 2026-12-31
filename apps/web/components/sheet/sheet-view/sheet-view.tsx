@@ -281,10 +281,17 @@ export function SheetView({
   // Its picture (house decision #155): the GM side, or the phone holding it (a phone opens only its own sheet), runs it.
   const room = campaignId ?? table?.campaign.id ?? null;
   const whole = part === "all";
+  // `gear` draws no `cards` widget and no build line, so its box lists those items too (issue #527).
+  const gear = part === "gear";
   const itemsBox = !readOnly && actor.items !== undefined && (
-    <ItemsBox env={env} kinds={boxKinds({ ruleset, drawn: ledgerLaidOut(models) })} campaignId={campaignId} />
+    <ItemsBox
+      env={env}
+      kinds={boxKinds({ ruleset, drawn: gear ? new Set() : ledgerLaidOut(models) })}
+      onBuild={gear}
+      campaignId={campaignId}
+    />
   );
-  if (part === "gear")
+  if (gear)
     return (
       <div className="stack sheet">
         {error && (

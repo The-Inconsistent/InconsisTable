@@ -141,6 +141,7 @@ export function TableScreen({ campaignId, view }: TableScreenProps) {
             {shown && (
               <ScreenEntry
                 entry={shown}
+                pictureFrom={here ? campaignId : null}
                 ruleset={ruleset}
                 entries={revealed}
                 known={view?.first.entries ?? []}

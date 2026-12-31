@@ -677,6 +677,15 @@ func ShowsPicture(codex cs.Codex, c cs.Ctx, imageID string) bool {
 	})
 }
 
+// ShowsPlacePicture says whether the picture is shown on the place a seat reads the party to be at: the last of the trail
+// it receives. The table screen is served this one of the codex and no other (house decision #253).
+func ShowsPlacePicture(codex cs.Codex, c cs.Ctx, imageID string) bool {
+	seen := seatCodex(codex, c, SightOf(c))
+	return len(seen.Trail) > 0 && slices.ContainsFunc(seen.Entries, func(e cs.CodexEntry) bool {
+		return e.ID == seen.Trail[len(seen.Trail)-1] && e.ImageID != nil && *e.ImageID == imageID
+	})
+}
+
 // seatTests is the calls one seat receives. The session side sees them whole. The table screen sees that a Test is open
 // and how far it is, never who or what. A player sees only the calls that name a character they hold, and in them: the
 // target only if it is shown, their own result only as far as the call allows, and the other characters' results

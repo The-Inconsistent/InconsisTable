@@ -1262,8 +1262,14 @@ label {
 }
 /* Where the party is: read from the sofa, so a line of text stays short. */
 .screen-entry {
-  max-width: 38ch;
+  display: grid;
+  grid-template-columns: minmax(0, 38ch) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
   font-size: 1.35em;
+}
+.screen-entry > .entry-picture {
+  justify-self: end;
 }
 .screen-text {
   white-space: pre-wrap;

@@ -3,6 +3,7 @@ package codex
 import (
 	"context"
 	"errors"
+	"maps"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -152,6 +153,46 @@ func TestPictureWithoutAGMIsShownAtOnce(t *testing.T) {
 	})
 }
 
+// The table screen is served the picture of the place the party is at, once the place and the picture are both shown
+// (house decision #253).
+func TestTheScreenIsServedOnlyThePictureOfThePlaceThePartyIsAt(t *testing.T) {
+	dbtest.Tx(t, dbtest.Open(t), func(tx pgx.Tx) {
+		room := dbtest.NewRoom(t, tx)
+		screen := cs.Ctx{CampaignID: room.ID, CampaignOwnerID: &room.Owner, Seat: cs.Seat{Kind: cs.SeatToken, Role: "screen"}}
+		picture := put(t, tx, room)
+		mill := run(t, tx, room, Save, save("location", "Mill", cs.Action{"imageId": picture}))
+		gate := run(t, tx, room, Save, save("location", "Gate", nil))
+		served := func(want bool, when string) {
+			t.Helper()
+			p, err := servable(context.Background(), tx, screen, picture)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if (p != nil) != want {
+				t.Fatalf("%s: served %v", when, p != nil)
+			}
+		}
+		reveal := func(more cs.Action) {
+			t.Helper()
+			a := cs.Action{"type": "codex.reveal", "id": mill}
+			maps.Copy(a, more)
+			run(t, tx, room, Reveal, a)
+		}
+		run(t, tx, room, Enter, enter(mill, false))
+		reveal(cs.Action{"imageRevealed": true})
+		served(false, "a shown picture on a place not shown")
+		reveal(cs.Action{"visibility": "party", "audienceMode": "listed", "audience": []any{room.Actor(t, tx, "pc", "Wren", "")}})
+		served(false, "a place shown to one character")
+		reveal(cs.Action{"visibility": "party", "audienceMode": "all", "audience": []any{}})
+		served(true, "the place and its picture shown to everyone")
+		reveal(cs.Action{"imageRevealed": false})
+		served(false, "the picture held back")
+		reveal(cs.Action{"imageRevealed": true})
+		run(t, tx, room, Enter, enter(gate, true))
+		served(false, "the party moved on")
+	})
+}
+
 func TestServeAnswersOnlyWhoMaySeeThePicture(t *testing.T) {
 	db := dbtest.Open(t)
 	dbtest.Tx(t, db, func(tx pgx.Tx) {
@@ -178,7 +219,7 @@ func TestServeAnswersOnlyWhoMaySeeThePicture(t *testing.T) {
 			t.Fatal("a shown picture on an entry the player reads")
 		}
 		if sees(screen, picture) {
-			t.Fatal("the table screen is never served a picture")
+			t.Fatal("the table screen is served no picture but the place's")
 		}
 		run(t, tx, room, Reveal, cs.Action{"type": "codex.reveal", "id": npc, "visibility": "gm", "audienceMode": "all"})
 		if sees(player, picture) {

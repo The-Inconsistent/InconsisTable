@@ -9,7 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"unicode/utf16"
+	"unicode/utf8"
 )
 
 const maxSafeInteger = 9007199254740991
@@ -178,8 +178,8 @@ func unitOf(what string) string {
 	return "characters"
 }
 
-// Zod counts UTF-16 units, as JavaScript's length does.
-func length(text string) int { return len(utf16.Encode([]rune(text))) }
+// Zod measures a string in code points (util.codePointLength), so an emoji is one, though JavaScript's length is two.
+func length(text string) int { return utf8.RuneCountInString(text) }
 
 // Min is .min(n).
 func (s *StringSchema) Min(n int) *StringSchema {

@@ -81,7 +81,7 @@ export function EntryFollow({ entry, ruleset, state, act, can }: EntryFollowProp
 
   return (
     <section className="stack item-give" aria-label={t("title")}>
-      <h3 className="w-label">{t("title")}</h3>
+      <h3 className="act-label">{t("title")}</h3>
       {can.give &&
         (holder ? (
           <div className="row">

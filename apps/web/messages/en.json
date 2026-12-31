@@ -1167,9 +1167,7 @@
       "showName": "Show {name} to the [party]",
       "sealName": "Seal {name} from the [party]",
       "shown": "Shown",
-      "sealed": "Sealed",
-      "readers": "Readers",
-      "readersName": "Change who reads {name}"
+      "sealed": "Sealed"
     },
     "inScene": {
       "title": "In this [scene]",
@@ -2426,10 +2424,8 @@
       "add": "Add {name} to the [scene]",
       "added": "Added to {scene}"
     },
-    "readersOf": "Who reads {title}",
     "searchKey": "Search the [codex] (press /)",
     "hits": "{kind}: {count, plural, one {# match} other {# matches}}",
-    "hitLabel": "Peek at {title}",
     "follow": {
       "title": "[Follower]",
       "labeled": "{label} {name}",
@@ -2445,7 +2441,18 @@
       "runByGm": "The [gm]",
       "addToFight": "Add to [fight]",
       "addAsAlly": "Add to [fight] as an [ally]"
-    }
+    },
+    "said": "What the [player*] see",
+    "notes": "[gm] notes",
+    "details": "For the [gm]",
+    "noText": "Nothing written for the table yet.",
+    "seenBy": "Who sees it: {who}",
+    "revealIt": "Reveal",
+    "hideIt": "Hide",
+    "edit": "Edit",
+    "editLabel": "Edit {title}",
+    "more": "More for {title}",
+    "editOf": "Edit {kind}"
   },
   "handout": {
     "layoutLabel": "Layout",

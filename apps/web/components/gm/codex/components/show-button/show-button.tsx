@@ -11,11 +11,13 @@ type ShowButtonProps = {
   /** The room's characters, to show it to some of them only. */
   characters: readonly Actor[];
   act: (a: ActionInput) => Promise<{ ok: boolean }>;
+  /** The main button where it stands: the foot of an entry's page. */
+  primary?: boolean;
 };
 
 // SHOW (#2, house decision #139): puts the entry full-screen in front of the table, everyone or the ticked characters,
 // which reveals it to them for good. A new SHOW replaces the one up.
-export function ShowButton({ entry, characters, act }: ShowButtonProps) {
+export function ShowButton({ entry, characters, act, primary = false }: ShowButtonProps) {
   const t = useTranslations("spotlight");
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
@@ -38,7 +40,7 @@ export function ShowButton({ entry, characters, act }: ShowButtonProps) {
   return (
     <>
       <button
-        className="btn sm"
+        className={primary ? "btn primary" : "btn sm"}
         aria-haspopup="dialog"
         aria-label={t("showLabel", { title: entry.title })}
         onClick={() => setOpen(true)}

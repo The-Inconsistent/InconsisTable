@@ -36,8 +36,6 @@ type RunTableProps = {
   requestPage: RequestPage;
   /** A quick game just made this room: open on PARTY with the invite QR up. */
   quick?: boolean;
-  /** Opens a codex search hit in the phone's peek (#218). */
-  onPeek?: (entryId: string) => void;
   /** This device's book server, for BOOKS. */
   bookServer: BookServer;
 };
@@ -55,7 +53,6 @@ export function RunTable({
   books,
   requestPage,
   quick = false,
-  onPeek,
   bookServer,
 }: RunTableProps) {
   const t = useTranslations("runTable");
@@ -139,7 +136,7 @@ export function RunTable({
         ) : shown === "tests" ? (
           <Tests state={state} send={send} />
         ) : shown === "codex" ? (
-          <Codex me={me} state={state} codex={codex} send={send} ruleset={ruleset} onPeek={onPeek} />
+          <Codex me={me} state={state} codex={codex} send={send} ruleset={ruleset} />
         ) : shown === "books" ? (
           <BookShelf server={bookServer} sources={ruleset?.sources ?? []} />
         ) : (

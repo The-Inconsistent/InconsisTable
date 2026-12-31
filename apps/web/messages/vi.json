@@ -1167,9 +1167,7 @@
       "showName": "Cho cả [party] xem {name}",
       "sealName": "Niêm {name} lại, giấu khỏi cả [party]",
       "shown": "Đã cho xem",
-      "sealed": "Đã niêm",
-      "readers": "Người đọc",
-      "readersName": "Đổi người được đọc {name}"
+      "sealed": "Đã niêm"
     },
     "inScene": {
       "title": "Trong [scene] này",
@@ -2426,10 +2424,8 @@
       "add": "Thêm {name} vào [scene]",
       "added": "Đã thêm vào {scene}"
     },
-    "readersOf": "Ai đọc {title}",
     "searchKey": "Tìm trong [codex] (nhấn /)",
     "hits": "{kind}: {count, plural, other {# kết quả}}",
-    "hitLabel": "Xem nhanh {title}",
     "follow": {
       "title": "[Follower]",
       "labeled": "{label} {name}",
@@ -2445,7 +2441,18 @@
       "runByGm": "[GM]",
       "addToFight": "Thêm vào [fight]",
       "addAsAlly": "Thêm vào [fight] làm [ally]"
-    }
+    },
+    "said": "[Player] thấy gì",
+    "notes": "Ghi chú [gm]",
+    "details": "Dành cho [gm]",
+    "noText": "Chưa viết gì cho cả bàn.",
+    "seenBy": "Ai được xem: {who}",
+    "revealIt": "Tiết lộ",
+    "hideIt": "Giấu",
+    "edit": "Sửa",
+    "editLabel": "Sửa {title}",
+    "more": "Thêm về {title}",
+    "editOf": "Sửa {kind}"
   },
   "handout": {
     "layoutLabel": "Bố cục",

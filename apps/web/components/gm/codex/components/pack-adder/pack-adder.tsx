@@ -55,7 +55,7 @@ export function PackAdder({ kinds, parentId, campaignId, ruleset, act, onMade, o
   };
 
   return (
-    <section className="card stack pack-adder" aria-label={t("fromPack")}>
+    <section className="stack pack-adder" aria-label={t("fromPack")}>
       <div className="row">
         {kinds.length > 1 && (
           <select

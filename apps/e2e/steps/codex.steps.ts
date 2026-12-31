@@ -44,6 +44,26 @@ When("{string} shows {string} to the table", async ({ table }, gm: string, title
   await page.getByRole("button", { name: "Everyone", exact: true }).click();
 });
 
+When(
+  "{string} makes the NPC {string} in the codex, written up as {string}",
+  async ({ table }, gm: string, title: string, body: string) => {
+    const page = table.page(gm);
+    await page.getByRole("tab", { name: "Codex" }).click();
+    await page.getByRole("button", { name: "New NPC" }).click();
+    await page.getByRole("textbox", { name: "Title" }).fill(title);
+    await page.getByRole("button", { name: "Create" }).click();
+    await page.getByRole("textbox", { name: "Text the table sees once revealed" }).fill(body);
+    await page.getByRole("button", { name: "Save" }).click();
+  },
+);
+
+When("{string} reveals {string} from its page", async ({ table }, gm: string, title: string) => {
+  await table
+    .page(gm)
+    .getByRole("button", { name: new RegExp(`^Reveal\\. Show ${title} `) })
+    .click();
+});
+
 When("{string} opens her/his/their notebook", async ({ table }, player: string) => {
   await table.page(player).getByRole("tab", { name: "Notebook" }).click();
 });

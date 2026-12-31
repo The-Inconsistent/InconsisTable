@@ -492,7 +492,6 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
                 books={books}
                 requestPage={requestPage}
                 quick={quick}
-                onPeek={setPeekId}
                 bookServer={bookServer}
               />
             ) : (

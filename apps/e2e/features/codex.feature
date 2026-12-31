@@ -41,3 +41,11 @@ Feature: The codex and what the table is shown
     And "Gwen" sees "To Mira"
     And "Ben" never sees "The cellar door is unlocked."
     And "the TV" never sees "The cellar door is unlocked."
+
+  Scenario: The GM writes up someone new, then reads the page
+    When "Gwen" makes the NPC "Ferryman" in the codex, written up as "Asks no names"
+    Then "Gwen" sees "Asks no names"
+    And "Gwen" sees "Who sees it: GM only"
+    And "Ana" never sees "Asks no names"
+    When "Gwen" reveals "Ferryman" from its page
+    Then "Gwen" sees "Who sees it: Crew"

@@ -193,9 +193,9 @@ span.mention {
   border-inline-start: 1px dotted var(--line);
   padding-inline-start: 8px;
 }
-/* The GM's codex, as Auspex lays it out (house decision #237): a tab per kind, then one row per entry across the width.
-   The title starts every row and the chips end it, the one that says who reads it last, so both edges read as columns.
-   An entry inside another is indented from the start only. */
+/* The GM's codex (house decisions #237, #256): a tab per kind, then one line per entry across the page. The title starts
+   it, dots lead to its end, and who reads it stands last, so both edges read as columns. An entry inside another is
+   indented from the start only. */
 .kind-tabs {
   display: flex;
   gap: 4px 20px;
@@ -217,39 +217,65 @@ span.mention {
 .kind-tabs > button[aria-pressed="true"] {
   border-block-end-color: var(--accent);
 }
+.codex {
+  gap: 12px;
+}
+.codex-side {
+  align-content: start;
+  min-width: 0;
+}
+.codex-side[inert] {
+  opacity: 0.5;
+}
+.codex-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+.codex-tools > input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+/* The name first, then CREATE, then the other ways to make one. */
+.codex-tools .new-entry > .act {
+  order: 1;
+}
 .codex-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
 }
 .codex-list.tree-child {
-  margin-block-start: 8px;
-  padding-inline-start: 16px;
+  margin-inline-start: 8px;
+  padding-inline-start: 12px;
 }
 .codex-line {
   position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
-  min-height: 56px;
-  padding: 6px 12px;
-  color: var(--ink);
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-btn);
+  gap: 0 12px;
+  min-height: 48px;
+  padding: 4px 8px;
 }
 .codex-line[data-open] {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  color: var(--paper);
+  background: var(--ink);
+}
+.codex-line[data-open] :is(.codex-end, .codex-who, .scene-state, .act) {
+  color: inherit;
 }
 .codex-open {
-  flex: 1 1 140px;
+  /* two lines at most: a sentence for a title is read whole on its page */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  flex: 0 1 max-content;
   min-width: 0;
-  padding: 6px 0;
+  padding: 0;
+  overflow: hidden;
   font: inherit;
   font-size: var(--fs-name);
   font-weight: 700;
@@ -260,22 +286,38 @@ span.mention {
   border: 0;
   cursor: pointer;
 }
-/* The whole row opens the entry; the buttons at its end stand above this. */
+/* The whole line opens the entry; the fold at its end stands above this. */
 .codex-open::after {
   content: "";
   position: absolute;
   inset: 0;
 }
+@media (hover: hover) {
+  .codex-line:not([data-open]):hover {
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+}
 .codex-end {
   display: flex;
-  flex-wrap: wrap;
+  flex: 1 0 auto;
   align-items: center;
-  justify-content: flex-end;
-  gap: 6px 8px;
-  margin-inline-start: auto;
+  gap: 4px 12px;
+  max-width: 100%;
+}
+.codex-end::before {
+  content: "";
+  flex: 1 1 16px;
+  border-block-end: 1px dotted var(--line);
 }
 .codex-end > button {
   position: relative;
+}
+.codex-who {
+  flex: none;
+  white-space: nowrap;
+}
+.codex-who[data-sealed] {
+  color: var(--ink-2);
 }
 .codex-reach {
   min-width: 112px;
@@ -283,17 +325,157 @@ span.mention {
 .codex-reach[data-sealed] {
   color: var(--accent);
 }
-.reach-chip {
-  min-height: 32px;
-  font: inherit;
-  font-weight: 600;
-  color: inherit;
-  cursor: pointer;
+/* An entry open stands beside the list, where the page is wide enough for both; elsewhere it is the drawer over it. */
+@media (min-width: 1000px) {
+  .codex-body:has(> .side-drawer) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .codex-body > .side-drawer {
+    position: sticky;
+    top: 8px;
+    z-index: 1;
+    width: auto;
+    /* the band and the tabs stand above it until the page is scrolled: its foot is always on the screen */
+    max-height: calc(100dvh - 160px);
+    /* its own paper stays: on a dark look the page around it is not the colour its ink is for */
+    border-inline-start: 1px solid var(--line);
+    box-shadow: none;
+  }
+  /* The list is a way to the next entry then: a title in two lines at most, and who reads it. */
+  .codex-body:has(> .side-drawer) :is(.codex-end > .chip, .codex-end > .act) {
+    display: none;
+  }
+  .codex-body:has(> .side-drawer) .codex-open {
+    font-size: var(--fs-body);
+  }
+  .codex-body:has(> .side-drawer) .codex-line {
+    flex-wrap: nowrap;
+  }
+  .codex-body:has(> .side-drawer) .codex-who {
+    max-width: 8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
-.reach-names {
-  flex: 1 0 100%;
-  margin: 0;
+/* An entry's page: over its title what it is and where it sits, then what the table gets of it beside what is the GM's. */
+.entry-over {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  align-items: center;
+  color: var(--ink-2);
+}
+.entry-title {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.entry-tools {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  align-items: center;
+}
+.codex-body > .side-drawer > .side-drawer-foot {
+  flex-wrap: wrap;
+}
+.side-drawer-foot > .codex-reach {
+  min-width: 0;
+}
+.entry-title > .head {
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+.side-drawer-head:has(.menu[open]) {
+  position: relative;
+  z-index: 2;
+}
+.entry-who > summary {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: var(--tap);
+}
+.entry-who .btn {
+  justify-self: start;
+}
+.codex-body > .side-drawer {
+  container-type: inline-size;
+}
+.side-drawer-body:has(.entry-page) {
+  padding-top: 0;
+}
+.entry-page .item-give .row > label {
+  flex: 1 1 60%;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+.entry-page .item-give select {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+}
+.entry-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px 28px;
+}
+.entry-page > .stack {
+  align-content: start;
+  min-width: 0;
+}
+.entry-page > .stack > .act-label {
+  margin-block-end: -8px;
+}
+/* What a field names opens it, as a name in the text does: no frame. */
+.entry-page .sheet-row > .btn.sm {
+  min-width: 0;
+  padding: 0;
+  text-transform: none;
+  letter-spacing: 0;
+  text-align: end;
+  color: inherit;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.entry-page > .stack:empty {
+  display: none;
+}
+.entry-said {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.entry-tick {
+  min-height: var(--tap);
+}
+@container (max-width: 420px) {
+  .side-drawer .entry-title > .head::after {
+    content: none;
+  }
+  .side-drawer .side-drawer-foot {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+}
+@container (min-width: 540px) {
+  .entry-page:not(:has(> .stack:empty)) {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+  /* The form: two pickers a line; what is long takes the whole of it. */
+  .codex-body .entry-fields-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .codex-body .entry-fields-form > :not(.stack:has(> select, > .row > select)) {
+    grid-column: 1 / -1;
+  }
 }
 /* FOR YOUR EYES ONLY: the word says it; the dashed edge marks it at a glance. */
 .chip[data-eyes="only"] {
@@ -6033,17 +6215,17 @@ textarea.mf-json {
   overflow-wrap: anywhere;
 }
 /* A declared field is read as prose under its label, not as a number at the row's end. */
-:is(.prep-page, .scene-page) .sheet-row[data-field="value"] {
+:is(.prep-page, .scene-page, .entry-page) .sheet-row[data-field="value"] {
   display: grid;
   gap: 2px;
   justify-content: start;
   min-height: 0;
 }
-:is(.prep-page, .scene-page) .sheet-row[data-field="value"] > span {
+:is(.prep-page, .scene-page, .entry-page) .sheet-row[data-field="value"] > span {
   font-size: var(--fs-small);
   color: var(--ink-2);
 }
-:is(.prep-page, .scene-page) .sheet-row[data-field="value"] > .entry-value {
+:is(.prep-page, .scene-page, .entry-page) .sheet-row[data-field="value"] > .entry-value {
   max-width: 68ch;
   font-weight: 400;
   text-align: start;

@@ -383,7 +383,6 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
                 kind={address.kind ?? null}
                 openId={address.entry ?? null}
                 onNav={go}
-                onPeek={setPeekId}
                 me={me}
                 state={state}
                 codex={codex}

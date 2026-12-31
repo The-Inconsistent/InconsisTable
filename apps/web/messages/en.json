@@ -3218,6 +3218,8 @@
     "sayAloud": "Its [player*] see only a bar: say the {label} aloud, {number}.",
     "target": "Target",
     "noTarget": "No one in the [fight] this strike can land on.",
+    "noTargetShown": "No target's numbers are shown to you.",
+    "rollAloud": "Roll these dice, then say the total aloud.",
     "less": "Less {label}",
     "more": "More {label}",
     "linesOf": "What makes {name}",

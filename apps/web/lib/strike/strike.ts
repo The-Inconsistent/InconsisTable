@@ -3,11 +3,14 @@ import {
   actorScope,
   campaignValues,
   meansValues,
+  parseExpr,
   planStrike,
   strikeTargets,
   withFittedCard,
   type StrikeMeans,
   type CompiledRuleset,
+  type ExprNode,
+  type Refusal,
   type Ruleset,
   type Strike,
   type StrikePlan,
@@ -170,6 +173,58 @@ export function previewStrike({
     inputs,
     total,
   });
+}
+
+/**
+ * Whether an expression names the target (`ctx.target`, `ctx.targetMob`) anywhere, a branch not taken included. `ctx`
+ * read any other way than by a plain key counts too: what it would read cannot be told from the text.
+ */
+const namesTarget = (n: ExprNode): boolean => {
+  switch (n.k) {
+    case "id":
+      return n.name === "ctx";
+    case "get":
+      return n.obj.k === "id" && n.obj.name === "ctx" ? ["target", "targetMob"].includes(n.key) : namesTarget(n.obj);
+    case "index":
+      return namesTarget(n.obj) || namesTarget(n.key);
+    case "unary":
+      return namesTarget(n.arg);
+    case "binary":
+      return namesTarget(n.left) || namesTarget(n.right);
+    case "cond":
+      return namesTarget(n.test) || namesTarget(n.then) || namesTarget(n.else);
+    case "call":
+      return n.args.some(namesTarget);
+    default:
+      return false;
+  }
+};
+
+/**
+ * What to roll before a target can be picked (#515): the strike's pool alone, as `planStrike` reads it. Null when the
+ * pool reads the target, or without the means the strike takes. It is given no fighter but the attacker, so it cannot
+ * say whether one this seat is not sent is there.
+ */
+export function previewPool({
+  strike,
+  ...side
+}: Omit<Parameters<typeof previewStrike>[0], "target" | "total">): StrikePlan["pool"] | Refusal | null {
+  const { ruleset } = side.compiled;
+  const reads = [strike.pool.expr, ...(strike.pool.adds ?? []).flatMap((a) => [a.when ?? "true", a.by])];
+  const [entity] = strikeTargets(ruleset, strike);
+  if (entity === undefined || reads.some((source) => namesTarget(parseExpr(source)))) return null;
+  // The strike cut to its pool, at a stand-in no expression left reads.
+  const { soak: _soak, shows: _shows, notes: _notes, ...rest } = strike;
+  const bare: Strike = { ...rest, beat: { label: "", expr: "0" }, outcomes: [] };
+  const strikes = (ruleset.strikes ?? []).map((s) => (s.id === strike.id ? bare : s));
+  const plan = previewStrike({
+    ...side,
+    compiled: { ...side.compiled, ruleset: { ...ruleset, strikes } },
+    strike: bare,
+    target: { id: "", name: "", entity, fields: {}, derived: {}, resources: {} },
+    total: null,
+  });
+  return isPlan(plan) ? plan.pool : plan;
 }
 
 /** Why a phone may not send a strike itself (house decision #113), or null when it may: the server's own refusals. */

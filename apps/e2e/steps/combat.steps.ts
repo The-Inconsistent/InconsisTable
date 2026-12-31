@@ -23,6 +23,12 @@ Given("the sample bestiary is attached to the room", async ({ table }) => {
   await attachBestiary(table);
 });
 
+// A small fight fits the screen; this many make its page long.
+Given("a dozen more Ember Wisps are in the fight", async ({ table }) => {
+  const packVersionId = await attachBestiary(table);
+  await table.send({ type: "actor.spawn", packVersionId, key: "ember-wisp", count: 12 });
+});
+
 // ponytail: initiative is typed by the order of the names, 20 down by 5; a ruleset that rolls for it needs its own step.
 Given(
   "a fight is running between {string}, {string} and the hidden {string}",
@@ -45,9 +51,7 @@ Given(
 );
 
 When("{string} starts a fight without a scene", async ({ table }, gm: string) => {
-  const page = table.page(gm);
-  await page.getByRole("button", { name: "Start a fight without a moment" }).click();
-  await page.getByRole("button", { name: "Start fight" }).click();
+  await table.page(gm).getByRole("button", { name: "Start a fight without a moment" }).click();
 });
 
 When("{string} adds the crew to the fight", async ({ table }, gm: string) => {
@@ -77,16 +81,22 @@ When("{string} takes the last turn step back", async ({ table }, gm: string) => 
     .click();
 });
 
+// The pad opens under the row whose number is tapped.
+async function typeDamage({ page, amount, name }: { page: Page; amount: number; name: string }) {
+  await page.getByRole("button", { name: new RegExp(`^Vigour of ${name}`) }).click();
+  for (const digit of String(amount)) await page.getByRole("button", { name: digit, exact: true }).click();
+}
+
 When("{string} deals {int} damage to {string}", async ({ table }, gm: string, amount: number, name: string) => {
   const page = table.page(gm);
-  await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
-  for (const digit of String(amount)) await page.getByRole("button", { name: digit, exact: true }).click();
+  await typeDamage({ page, amount, name });
   await page.getByRole("button", { name: "Damage" }).click();
 });
 
 When("{string} ends the fight", async ({ table }, gm: string) => {
   // The button asks first: it turns into "End fight and clear temporary creatures", and the second tap ends it.
   const page = table.page(gm);
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("button", { name: "End fight", exact: true }).click();
   await page.getByRole("button", { name: "End fight and clear temporary creatures" }).click();
 });
@@ -189,7 +199,7 @@ When("{string} asks to spend a {string}", ({ table }, name: string, resource: st
 
 // Where each button of the fight stands on the screen, the count itself left out.
 const fightButtons = (page: Page) =>
-  page.locator(".fightbar > .btn, .combatant-panel .btn").evaluateAll((all) =>
+  page.locator(".fight-keys > .btn, .fight-pad .btn, .combatant-panel .btn").evaluateAll((all) =>
     all.map((b) => {
       const { x, y, width, height } = b.getBoundingClientRect();
       return [b.textContent, Math.round(x), Math.round(y), Math.round(width), Math.round(height)];
@@ -205,13 +215,12 @@ When(
   "{string} readies {int} damage to {string} with the button at the foot of the screen",
   async ({ table }, gm: string, amount: number, name: string) => {
     const page = table.page(gm);
-    await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
-    for (const digit of String(amount)) await page.getByRole("button", { name: digit, exact: true }).click();
-    // 12px clear of the edge, where the thumb rests
-    await page
-      .getByRole("button", { name: "Damage" })
-      .evaluate((b) => window.scrollBy(0, b.getBoundingClientRect().bottom - window.innerHeight + 12));
-    await expect(page.locator(".gm-tabs")).not.toBeInViewport();
+    await typeDamage({ page, amount, name });
+    // 12px clear of the fight's bar, where the thumb rests
+    await page.getByRole("button", { name: "Damage" }).evaluate((b) => {
+      const foot = document.querySelector(".fightbar")!.getBoundingClientRect().top;
+      window.scrollBy(0, b.getBoundingClientRect().bottom - foot + 12);
+    });
   },
 );
 

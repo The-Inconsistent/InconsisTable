@@ -5,7 +5,7 @@ import { Ruleset } from "@inconsistable/rules-engine";
 
 import { SAMPLE_D20 } from "../../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 import { SAMPLE_HARM } from "../../../../packages/rules-engine/src/fixtures/sample-harm.ts";
-import { canMob, drawnOf, harmOnly, harmPadOf, parseCount, parseDelta } from "./harm.ts";
+import { canMob, drawnOf, harmOnly, harmPadOf, parseCount, parseDelta, rowTracks } from "./harm.ts";
 
 const harm = Ruleset.parse(SAMPLE_HARM);
 const d20 = Ruleset.parse(SAMPLE_D20);
@@ -87,4 +87,31 @@ test("a seat at bar draws the bar, the states and the count, never numbers", () 
     states: [],
     count: null,
   });
+});
+
+test("a fight row's numbers: the pad's tracks, a mob's members counted down, or the ruleset's health track", () => {
+  const maxOf = () => 9;
+  const hero = { entity: "hero", resources: { wounds: 2, strain: 1 } };
+  const none = { hp: null, members: null };
+  const pad = harmPadOf({ ruleset: harm, actor: hero, combatant: none });
+  assert.deepEqual(rowTracks({ pad, health: null, actor: hero, combatant: none, maxOf }), [
+    { key: "wounds", label: "Wounds", value: 2, max: 9, mob: false },
+    { key: "shock", label: "Strain", value: 1, max: 9, mob: false },
+  ]);
+  const swarm = { entity: "swarm", resources: { wounds: 0, members: 4 } };
+  const mob = { hp: null, members: { value: 4, max: 6 } };
+  const swarmPad = harmPadOf({ ruleset: harm, actor: swarm, combatant: mob });
+  assert.deepEqual(rowTracks({ pad: swarmPad, health: null, actor: swarm, combatant: mob, maxOf })[0], {
+    key: "wounds",
+    label: "Members",
+    value: 4,
+    max: 6,
+    mob: true,
+  });
+  const hurt = { hp: { value: 4, max: 7 }, members: null };
+  const health = { label: "Vigour" };
+  assert.deepEqual(rowTracks({ pad: null, health, actor: undefined, combatant: hurt, maxOf }), [
+    { key: "health", label: "Vigour", value: 4, max: 7, mob: false },
+  ]);
+  assert.deepEqual(rowTracks({ pad: null, health: null, actor: undefined, combatant: none, maxOf }), []);
 });

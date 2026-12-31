@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, type SyntheticEvent } from "react";
 
 import type { ActionInput, ActionResult, Actor, BookSource, PoolState } from "@inconsistable/core-schema";
 import type { CompiledRuleset, RandomTable, Ruleset } from "@inconsistable/rules-engine";
@@ -30,8 +30,9 @@ type PanelLookupsProps = {
   ask: (a: ActionInput) => Promise<ActionResult>;
 };
 
-// The lookups on the selected combatant's panel (house decision #225): one toggle per table it can be looked up on, then
-// the lookup for this combatant, with no target to pick. A second tap on the toggle folds it away.
+// The lookups on the selected combatant's panel (house decision #225), folded under one line until the GM or a spend
+// opens one: a toggle per table it can be looked up on, then the lookup for this combatant, with no target to pick. A
+// second tap on the toggle folds it all away.
 export function PanelLookups(props: PanelLookupsProps) {
   const { lookups: mine, actor, opened, onOpen, ...env } = props;
   const t = useTranslations("tables");
@@ -57,6 +58,13 @@ export function PanelLookups(props: PanelLookupsProps) {
     setTrail([]);
   };
 
+  // FOLD: closing the line forgets the open lookup, so a spend can open the next one.
+  const handleFold = (e: SyntheticEvent<HTMLDetailsElement>) => {
+    if (e.currentTarget.open) return;
+    setCurrent(null);
+    setTrail([]);
+  };
+
   // NEXT: a line names another table; one the panel holds comes up here with the step on the trail, any other opens in
   // the drawer for this actor.
   const handleNext = (id: string, from: { title: string; label: string }) => {
@@ -66,10 +74,11 @@ export function PanelLookups(props: PanelLookupsProps) {
   };
 
   return (
-    <div className="stack panel-lookups">
-      <div className="seg" role="group" aria-label={t("lookupsFor", { name: actor.name })}>
+    <details className="fold panel-lookups" open={current !== null} onToggle={handleFold}>
+      <summary className="act">{t("rollOne")}</summary>
+      <div className="row" role="group" aria-label={t("lookupsFor", { name: actor.name })}>
         {mine.map(([id, x]) => (
-          <button key={id} className="btn" aria-pressed={current === id} onClick={() => handleToggle(id)}>
+          <button key={id} className="btn sm" aria-pressed={current === id} onClick={() => handleToggle(id)}>
             {x.title}
           </button>
         ))}
@@ -88,6 +97,6 @@ export function PanelLookups(props: PanelLookupsProps) {
           onApplied={() => setTrail([])}
         />
       )}
-    </div>
+    </details>
   );
 }

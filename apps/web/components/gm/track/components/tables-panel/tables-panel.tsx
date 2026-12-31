@@ -44,6 +44,10 @@ type TablesPanelProps = {
   ask: (a: ActionInput) => Promise<ActionResult>;
   /** The table a spend opened last (house decision #91): its drawer opens, its actor the target, its inputs the table's. */
   opened: OpenedTable | null;
+  /** A refusal to show in the drawer, where nothing else on the page shows it. */
+  error?: string | null;
+  /** Given, the list stands in a side drawer of its own, closed by this, instead of on the page (the header's TABLES). */
+  onClose?: () => void;
 };
 
 // The ruleset's random tables on TRACK (house decisions #49, #225): one row per listed table, and one drawer for the
@@ -69,6 +73,8 @@ export function TablesPanel(props: TablesPanelProps) {
     requestPage,
     ask,
     opened,
+    error,
+    onClose,
   } = props;
   const t = useTranslations("tables");
   const tSheet = useTranslations("bottomSheet");
@@ -171,6 +177,11 @@ export function TablesPanel(props: TablesPanelProps) {
         }
       >
         <div className="side-drawer-body stack">
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
           {!usable ? (
             <p className="dim" role="status">
               {t("noGm")}
@@ -316,27 +327,38 @@ export function TablesPanel(props: TablesPanelProps) {
     );
   };
 
+  const list = (
+    <ul className="list">
+      {listed.map(([id, x]) => (
+        <li key={id} className="tap-row">
+          <button className="name-act tap-go" aria-expanded={openId === id} onClick={() => handleOpen(id)}>
+            {x.title}
+          </button>
+          <span className="small dim">
+            {[x.die, x.visibility !== "gm" && t(x.visibility)].filter(Boolean).join(" · ")}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <>
-      {listed.length > 0 && (
+      {listed.length > 0 && !onClose && (
         <section className="stack tables-panel" aria-label={t("title")}>
-          <h2 className="head">{t("heading", { count: listed.length })}</h2>
-          <ul className="list">
-            {listed.map(([id, x]) => (
-              <li key={id}>
-                <button className="btn codex-row" aria-expanded={openId === id} onClick={() => handleOpen(id)}>
-                  <span className="codex-row-text">
-                    <span className="codex-row-title">{x.title}</span>
-                    <span className="codex-row-meta">
-                      {x.die && <span className="dim">{x.die}</span>}
-                      <span className="chip">{t(x.visibility)}</span>
-                    </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <h2 className="head">{t("title")}</h2>
+          {list}
         </section>
+      )}
+      {onClose && openId === null && (
+        <SideDrawer
+          label={t("title")}
+          closeLabel={tSheet("closeLabel", { title: t("title") })}
+          onClose={onClose}
+          head={<h2 className="head">{t("title")}</h2>}
+        >
+          <div className="side-drawer-body stack">{list}</div>
+        </SideDrawer>
       )}
       {openId !== null && table && drawerOf(openId, table)}
     </>

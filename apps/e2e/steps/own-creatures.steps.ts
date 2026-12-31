@@ -135,6 +135,10 @@ Given(
 When("{string} opens the Fight layer", async ({ table }, gm: string) => {
   const page = table.page(gm);
   await page.goto(`/c/${table.campaignId}?tab=scene&layer=fight`);
+  // Open by itself only while nobody is in the fight.
+  const add = page.getByRole("button", { name: "Add to the fight" });
+  await expect(add).toBeVisible();
+  if ((await add.getAttribute("aria-expanded")) === "false") await add.click();
   await expect(page.getByRole("heading", { name: "Add creatures" })).toBeVisible();
 });
 

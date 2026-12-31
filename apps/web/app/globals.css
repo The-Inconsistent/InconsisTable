@@ -380,7 +380,7 @@ fieldset {
 .ws-brand strong,
 .roll-title,
 .step-title,
-.fightbar .round,
+.fight-top .round,
 .turn-banner,
 .combatant .name,
 .keypad-out,
@@ -1659,16 +1659,20 @@ label {
   top: auto;
   bottom: 70vh;
 }
-.gm-shell:has(.fightbar) > .request-count {
+.gm-shell:has(.fightbar):not(:has(.bottom-sheet)) > .request-count {
   display: none;
 }
-/* In the fight bar: a slot kept free at all times, so a request moves no button of the fight. Two short lines. */
-.fightbar > .request-count {
-  width: 7rem;
-  min-height: var(--tap);
-  margin-right: auto;
+/* The sheet covers the fight bar: the count above the sheet stands in for the bar's. */
+.gm-shell:has(.bottom-sheet) .fightbar .request-count {
+  visibility: hidden;
 }
-.fightbar > .request-count > .btn {
+/* In the fight bar: a slot kept free at all times, so a request moves no button of the fight. Two short lines. */
+.fightbar .request-count {
+  width: 9rem;
+  min-height: var(--tap);
+  margin-inline-start: auto;
+}
+.fightbar .request-count > .btn {
   width: 100%;
   padding: 2px 8px;
   font-size: var(--fs-small);
@@ -3328,10 +3332,6 @@ summary {
     inset 0 0 0 2px var(--brass),
     inset 0 0 26px color-mix(in srgb, var(--candle) 45%, transparent);
 }
-.combatant[data-selected="true"] {
-  outline: 3px dashed var(--brass-hi);
-  outline-offset: 4px;
-}
 .combatant .who {
   all: unset;
   cursor: pointer;
@@ -3369,12 +3369,6 @@ summary {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
-}
-.combatant .score {
-  width: 76px;
-  font-size: 22px;
-  font-weight: 800;
-  text-align: center;
 }
 .state-word {
   font-weight: 800;
@@ -3423,98 +3417,328 @@ summary {
     linear-gradient(180deg, var(--wax), var(--wax));
 }
 
-/* ---------- The fight (the tablet): slips on the left, a larger sheet for the combatant on the right ---------- */
-.fightbar {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+/* ---------- The fight (the tablet): the table of who fights, the selected one beside it, one bar at the foot ---------- */
+.fight-top {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px 16px;
   align-items: center;
-  padding: 10px var(--pad-page);
-  margin: calc(var(--pad-page) * -1) calc(var(--pad-page) * -1) 0;
-  background: var(--grain-h), linear-gradient(180deg, var(--wood), var(--wood-0));
-  background-size:
-    360px 120px,
-    auto;
-  border-bottom: 2px solid var(--brass);
-  box-shadow: 0 6px 14px rgb(0 0 0 / 0.5);
 }
-.fightbar .round {
-  font-size: 30px;
+.fight-top .round {
+  font-family: var(--font-display);
+  font-size: 26px;
   font-weight: 700;
   animation: tick var(--dur-quick) var(--ease-out); /* remounted by key on a new round */
-  color: var(--candle);
-  text-shadow: 0 0 14px color-mix(in srgb, var(--candle) 60%, transparent);
 }
-/* The turn's main button keeps a width a thumb finds. */
-.fightbar .turn-primary {
-  min-width: 120px;
+.fight-top .side-line {
+  margin: 0;
+  font-weight: 700;
 }
-/* A long TURN BACK takes a second line: with the request slot, the bar still holds one row at 1024px in Vietnamese. */
-.fightbar .turn-back {
-  max-width: 14rem;
-  padding-block: 2px;
-  line-height: 1.2;
-  white-space: normal;
-}
-/* Phone: the round and the request slot on a line of their own, then the buttons three to a row, so five of them take two rows (#223). TURN
-   BACK spans two columns; a long label wraps inside its button rather than pushing a row of its own. */
-@media (max-width: 480px) {
-  .fightbar {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .fightbar .round {
-    grid-column: span 2;
-  }
-  .fightbar > .request-count {
-    width: auto;
-  }
-  .fightbar > .btn {
-    min-width: 0;
-    padding: 4px 8px;
-    font-size: var(--fs-small);
-    line-height: 1.2;
-    white-space: normal;
-  }
-  .fightbar .turn-back {
-    grid-column: span 2;
-    max-width: none;
-  }
+.fight-top .turn-back {
+  margin-inline-start: auto;
 }
 .track {
   display: grid;
   gap: 28px;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
   align-items: start;
-  padding: 8px 12px 0 0;
 }
 .track > * {
   min-width: 0;
 }
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   .track {
     grid-template-columns: minmax(0, 1fr);
-    padding-right: 0;
   }
 }
-.combatant-panel > .title {
-  font-size: 26px;
+/* The columns are the table's: every row takes them (subgrid), so numbers stand under each other. */
+.fight-table {
+  display: grid;
 }
-.order-view > .title {
-  font-size: calc(var(--fs-title) * 0.72);
+.fight-table > ol {
+  display: contents;
+  list-style: none;
 }
-@media (min-width: 801px) {
-  .combatant-panel {
-    position: sticky;
-    top: 84px;
-    padding: 24px 26px 22px;
-    gap: 14px;
+.fight-table > :not(ol),
+.fight-row {
+  grid-column: 1 / -1;
+}
+.fight-side {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0;
+  padding: 6px 14px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--band-ink);
+  background: var(--band);
+}
+.fight-table[data-party="true"] > .fight-side {
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+.fight-side > span {
+  font-size: 13px;
+}
+.fight-columns,
+.fight-row {
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  column-gap: 12px;
+  padding: 0 8px;
+}
+.fight-columns {
+  padding-block: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--line);
+}
+.fight-row {
+  min-height: 52px;
+  border-bottom: 1px dotted var(--line);
+}
+.fight-row[data-selected="true"] {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.fight-row[data-acting="true"] {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+.fight-name {
+  display: grid;
+}
+.fight-name .name-act {
+  gap: 8px;
+  font-size: var(--fs-name);
+}
+.fight-row[data-done="true"] .name-act {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.fight-name .health-states {
+  gap: 4px;
+  padding-bottom: 6px;
+}
+.fight-name .health-states:empty {
+  display: none;
+}
+.fight-cell {
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.fight-num {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.fight-num .bar {
+  width: 56px;
+  min-width: 0;
+  height: 11px;
+}
+.fight-count {
+  white-space: nowrap;
+  border-bottom: 1px dotted currentColor;
+}
+.fight-num[aria-expanded="true"] .fight-count {
+  color: var(--accent);
+  border-bottom-style: solid;
+}
+.fight-end {
+  display: flex;
+  justify-content: flex-end;
+}
+.fight-table .fight-sees {
+  padding-inline: 4px 28px;
+  font-size: var(--fs-small);
+  background-color: transparent;
+  border: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+.fight-sees[data-visibility="hidden"] {
+  font-style: italic;
+  color: var(--ink-2);
+}
+.fight-row .score {
+  width: 64px;
+  font-size: 20px;
+  font-weight: 800;
+  text-align: center;
+}
+.row-shortcuts .stepper output {
+  min-width: 0;
+  font-size: var(--fs-small);
+}
+/* A line that opens what is seldom needed. */
+.fold > summary {
+  justify-content: flex-start;
+  padding: 0;
+  cursor: pointer;
+}
+.fold > summary::after {
+  content: "▸";
+}
+.fold[open] > summary::after {
+  content: "▾";
+}
+.fold[open] > :not(summary) {
+  margin-block-end: 12px;
+}
+.combatant-panel {
+  gap: 8px;
+}
+.combatant-panel .fold + .fold {
+  margin-block-start: -8px;
+}
+.fight-pad {
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / -1;
+  max-width: 460px;
+  padding: 8px 0 16px;
+}
+.turn-mark {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.fight-table .fight-row .chip[data-turn="acting"] {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.fight-table .fight-row .chip[data-turn="done"] {
+  background: none;
+  border-color: transparent;
+}
+.fight-table .fight-row .chip[data-turn="noTurn"] {
+  border-style: dashed;
+}
+.turn-pop {
+  gap: 10px;
+  width: min(320px, calc(100vw - 32px));
+  margin: auto;
+  padding: 18px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--ink-2);
+  box-shadow: var(--lift-3);
+}
+.turn-pop:popover-open {
+  display: grid;
+}
+.turn-pop > strong {
+  font-size: var(--fs-name);
+}
+@media (max-width: 600px) {
+  .fight-table {
+    display: block;
   }
-  .combatant-panel > .title {
-    font-size: 34px;
+  .fight-columns {
+    display: none;
+  }
+  .fight-row {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .fight-mark {
+    flex: 0 0 84px;
+  }
+  .fight-name {
+    flex: 1 1 calc(100% - 116px);
+  }
+  .fight-cell::before {
+    content: attr(data-label) " ";
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .fight-pad {
+    flex-basis: 100%;
+  }
+}
+/* Docked at the foot of the screen, over a phone's bottom tabs. */
+.fightbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  gap: 6px;
+  margin: 0 calc(var(--pad-page) * -1);
+  padding: 8px var(--pad-page) max(8px, env(safe-area-inset-bottom));
+  background: var(--paper-2);
+  border-top: 3px double var(--line);
+}
+.surface-table:has(> .tabs-bottom) .fightbar {
+  bottom: calc(var(--tap) + 18px);
+}
+.fightbar fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.fight-keys,
+.fight-panel,
+.fight-order {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.fight-order > :first-child:not(:only-child) {
+  flex: 1;
+  min-width: 0;
+}
+.fightbar .fight-panel {
+  max-height: 40dvh;
+  overflow-y: auto;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+/* The turn's main button keeps a width a thumb finds. */
+.fightbar .turn-primary {
+  min-width: 180px;
+}
+/* A phone: the main button on a line of its own, the others side by side under it. */
+@media (max-width: 480px) {
+  .fight-keys > .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 4px 6px;
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+  .fightbar .fight-keys > .turn-primary {
+    flex-basis: 100%;
+    font-size: var(--fs-small);
+  }
+  .fightbar .fight-order > .request-count:empty {
+    width: 0;
   }
 }
 .keypad {
@@ -3535,6 +3759,9 @@ summary {
   font-weight: 800;
   text-align: right;
   font-variant-numeric: lining-nums tabular-nums;
+}
+.order-view > .title {
+  font-size: calc(var(--fs-title) * 0.72);
 }
 
 /* ---------- Your turn: a glowing lantern plate, the one thing on the phone that is not a card ---------- */
@@ -5110,16 +5337,286 @@ textarea.mf-json {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
-/* AREA: where the party is, above every layer but the fight. */
+/* A quiet action: its word in the accent, no frame. The rows of a page carry these; a frame is for the page's one or two
+   main actions. */
+.act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 4px;
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.act:disabled {
+  color: var(--ink-2);
+  cursor: default;
+}
+.band .act {
+  color: var(--band-ink);
+}
+.act-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+/* A row that is its own button: the whole of it taps the one `.tap-go` at its end. */
+.tap-row {
+  position: relative;
+  min-height: var(--tap);
+}
+.tap-row > :first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.tap-go::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.act.tap-go::before {
+  order: 1;
+  content: "›" / "";
+}
+.tap-row :is(input, select, summary, button:not(.tap-go)) {
+  position: relative;
+  z-index: 1;
+}
+@media (hover: hover) {
+  .tap-row:has(.tap-go:not(:disabled)):hover {
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+}
+.status-bar > p {
+  margin: 0;
+}
+.outcomes {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 10px;
+  margin: 0;
+}
+.outcomes dt {
+  font-weight: 700;
+}
+.outcomes dd {
+  margin: 0;
+}
+
+/* AREA: where the party is, one line under the header, which names the place. */
 .area-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 4px 12px;
   align-items: center;
-  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
 }
 .area-bar p {
   margin: 0;
+}
+.area-bar .mention {
+  min-height: var(--tap);
+}
+.here-mark {
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+.area-bar-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  margin-inline-start: auto;
+}
+/* The scenes to pick from, on one strip; the filled one is being played. */
+.moments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.moment {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  max-width: 100%;
+  min-height: var(--tap);
+  padding: 6px 12px;
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.moment > span {
+  font-size: var(--fs-small);
+  font-weight: 400;
+}
+.moment[aria-current] {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.moment[aria-pressed="true"]:not([aria-current]) {
+  border-color: var(--accent);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+.moments-more > summary {
+  border-style: dashed;
+  list-style: none;
+}
+.moments-more[open] {
+  flex-basis: 100%;
+}
+.moments-more[open] > summary {
+  width: fit-content;
+  margin-bottom: 8px;
+}
+/* What the GM reads out: the only frame on the page. */
+.read-aloud {
+  position: relative;
+  max-width: 74ch;
+  margin-top: 8px;
+  padding: 18px 18px 14px;
+  border: 3px double var(--ink-2);
+}
+.read-aloud > h3 {
+  position: absolute;
+  top: -10px;
+  left: 14px;
+  margin: 0;
+  padding: 0 10px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  line-height: 20px;
+  text-transform: uppercase;
+  color: var(--paper);
+  background: var(--ink-2);
+}
+/* HERE NOW: one line per name, its switch at the end. */
+.who-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.who-list > li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--tap);
+  border-bottom: 1px dotted var(--line);
+}
+.who-list > li > :first-child {
+  display: grid;
+  min-width: 0;
+}
+.name-act {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.who-list > li[data-sealed] .name-act {
+  font-weight: 400;
+}
+.here-fight {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+/* WHERE NEXT, docked at the foot of the tablet: the likely ways, then GO TO for every other. */
+.where-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  margin: 0 calc(var(--pad-page) * -1);
+  padding: 8px var(--pad-page) max(8px, env(safe-area-inset-bottom));
+  background: var(--paper-2);
+  border-top: 3px double var(--line);
+}
+.where-next > ul {
+  display: flex;
+  flex: 1 1 320px;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.where-next > ul > li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+@media (min-width: 768px) {
+  .where-next {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+  }
+}
+@media (max-width: 767px) {
+  .where-next > ul {
+    flex-direction: column;
+    flex-basis: 100%;
+  }
+}
+.way {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 4px 12px;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.way[data-written] {
+  border-color: var(--accent);
+}
+.way > :last-child {
+  font-weight: 700;
 }
 /* GO TO: the places on the left, what waits at the chosen one on the right. */
 .go-to {
@@ -5296,14 +5793,61 @@ textarea.mf-json {
   content: none;
 }
 
-/* A pool in the GM header: label and value on one line, wrapping with the band so it never widens the page. */
+/* A pool in the GM header: its value in a round seal, its name beside it. */
 .pool-button {
   display: inline-flex;
-  flex-wrap: wrap;
-  gap: 2px 6px;
-  align-items: baseline;
-  max-width: 100%;
-  overflow-wrap: anywhere;
+  gap: 8px;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--band-ink);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.pool-button > strong {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 6px;
+  font-size: 18px;
+  letter-spacing: 0;
+  color: var(--brass-ink);
+  background: var(--brass);
+  border: 2px solid color-mix(in srgb, var(--brass-ink) 45%, var(--brass));
+  border-radius: var(--radius-lg);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.pool-button[data-secret] > strong {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: color-mix(in srgb, var(--accent-ink) 45%, var(--accent));
+}
+.header-place {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.header-place > a {
+  justify-content: center;
+  min-width: var(--tap);
+  text-decoration: none;
+}
+.header-name {
+  display: grid;
+  line-height: 1.15;
+}
+.header-name > .small {
+  font-size: 12px;
+  letter-spacing: 0.08em;
 }
 .call-band {
   padding: 8px 16px;

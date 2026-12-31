@@ -21,10 +21,10 @@ Given("the hero {string} stands in a fight", async ({ table }, name: string) => 
   await table.send({ type: "actor.spawn", packVersionId, key, count: 1 });
 });
 
-When("{string} picks {string} in the fight", async ({ table }, gm: string, name: string) => {
+When("{string} taps the {string} of {string}", async ({ table }, gm: string, track: string, name: string) => {
   await table
     .page(gm)
-    .getByRole("button", { name: new RegExp(`^${name}`) })
+    .getByRole("button", { name: new RegExp(`^${track} of ${name}`) })
     .click();
 });
 

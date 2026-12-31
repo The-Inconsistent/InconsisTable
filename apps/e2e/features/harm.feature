@@ -6,7 +6,7 @@ Feature: The hit pad
     And a session "The bridge" is running
     And the hero "Squire" stands in a fight
     And "Gwen" opens the table on her tablet
-    When "Gwen" picks "Squire" in the fight
+    When "Gwen" taps the "Wounds" of "Squire"
     And "Gwen" taps +1 "Scars" on "Squire" twice before the table answers
     Then "Gwen" reads 2 "Scars" on the hit pad
     And the server has 2 scars on "Squire"

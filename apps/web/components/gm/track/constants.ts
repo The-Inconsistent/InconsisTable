@@ -6,6 +6,9 @@ export type Run = (a: ActionInput) => Promise<boolean>;
 // How the tracker words itself: a board game (a seated order or phases) is a game, anything else a fight.
 export type TrackMode = "game" | "fight";
 
+/** A column of the fight's table: a number a tap changes (`RowTrack`) or a value of the ruleset's `trackerRow`. */
+export type FightColumn = { key: string; label: string };
+
 // TURN BACK asks a second tap when it would take back more than this many actions (house decision #82).
 export const TURN_BACK_ASKS_OVER = 5;
 

@@ -14,7 +14,9 @@ import type { Ruleset } from "@inconsistable/rules-engine";
 
 import { AreaBar } from "@/components/gm/scene/components/area-bar/area-bar";
 import { AreaPage } from "@/components/gm/scene/components/area-page/area-page";
+import { GoToButton } from "@/components/gm/scene/components/go-to/go-to-button";
 import { NoScene } from "@/components/gm/scene/components/no-scene/no-scene";
+import { WhereNext } from "@/components/gm/scene/components/where-next/where-next";
 import { Track } from "@/components/gm/track/track";
 import type { RequestPage, Send } from "@/hooks/use-table/use-table";
 import { areaLayer, whereabouts } from "@/lib/area/area";
@@ -49,8 +51,8 @@ type SceneProps = {
 };
 
 // AREA: the GM's first tab (house decision #248, SCENE before it). Where the party is, on top; under it one page of the
-// place and the scene being played (#250), or the tracker as the FIGHT layer. With the party nowhere and nothing
-// playing, every scene that can be begun.
+// place and the scene being played (#250), or the tracker as the FIGHT layer, whose switch is drawn only while there is a
+// fight or one is set up. With the party nowhere and nothing playing, every scene that can be begun.
 export function Scene({
   me,
   state,
@@ -69,6 +71,7 @@ export function Scene({
 }: SceneProps) {
   const t = useTranslations("scene");
   const canFight = canInCampaign({ ctx: me, perm: "encounter:run" });
+  const canMove = canInCampaign({ ctx: me, perm: "codex:write" });
   const setLayer = (next: SceneLayer) => onNav({ layer: next, preview: undefined });
   const [error, setError] = useState<string | null>(null);
   const [finished, setFinished] = useState<string | null>(null);
@@ -102,37 +105,45 @@ export function Scene({
   // FINISHED is taken back from the line that says so, until the GM goes on.
   const over = playing ? undefined : entries.find((e) => e.id === finished && e.status === "done");
 
+  const goTo = canMove && (
+    <GoToButton
+      codex={codex}
+      ruleset={ruleset}
+      canReveal={canInCampaign({ ctx: me, perm: "codex:reveal" })}
+      act={act}
+    />
+  );
+
+  // The two layers of the page, while there is a fight or one is set up.
+  const layers = canFight && (layer === "fight" || state.encounter !== null) && (
+    <div className="row" role="group" aria-label={t("layers.label")}>
+      {SCENE_LAYERS.map((l) => (
+        <button key={l} className="btn" aria-pressed={layer === l} onClick={() => setLayer(l)}>
+          {t(`layers.${l}`)}
+        </button>
+      ))}
+    </div>
+  );
+  // START A FIGHT nobody prepared: it starts at once and its page opens, empty; with no session, the page says so.
+  const handleFight = () => {
+    if (state.session && !state.encounter) void act({ type: "encounter.start" });
+    else setLayer("fight");
+  };
+
   return (
     <div className="stack" style={{ gap: 16 }}>
-      {canFight && (
-        <div className="row" role="group" aria-label={t("layers.label")}>
-          {SCENE_LAYERS.map((l) => (
-            <button key={l} className="btn" aria-pressed={layer === l} onClick={() => setLayer(l)}>
-              {t(`layers.${l}`)}
-            </button>
-          ))}
-        </div>
-      )}
+      {layer !== "fight" && layers}
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      {layer !== "fight" && (
-        <AreaBar
-          codex={codex}
-          ruleset={ruleset}
-          canMove={canInCampaign({ ctx: me, perm: "codex:write" })}
-          canReveal={canInCampaign({ ctx: me, perm: "codex:reveal" })}
-          act={act}
-          onOpenEntry={onOpenCodex}
-        />
-      )}
+      {layer !== "fight" && <AreaBar codex={codex} canMove={canMove} act={act} onOpenEntry={onOpenCodex} />}
       {layer !== "fight" && over && (
         <p className="row" role="status">
           {t("finished", { title: over.title })}
           <button
-            className="btn sm"
+            className="act"
             onClick={() => act({ type: "codex.save", id: over.id, kind: "scene", status: "active" })}
           >
             {t("finishedBack")}
@@ -140,7 +151,16 @@ export function Scene({
         </p>
       )}
       {layer === "fight" ? (
-        <Track me={me} state={state} send={send} sheet={sheet} entries={entries} spent={spent} onSpent={onSpent} />
+        <Track
+          me={me}
+          state={state}
+          send={send}
+          sheet={sheet}
+          entries={entries}
+          spent={spent}
+          onSpent={onSpent}
+          lead={layers}
+        />
       ) : main ? (
         <AreaPage
           key={here?.id}
@@ -158,15 +178,22 @@ export function Scene({
           onOpenCodex={onOpenCodex}
           previewId={address.preview ?? null}
           onPreview={(id) => onNav({ preview: id ?? undefined })}
+          onFight={canFight ? handleFight : undefined}
+          goTo={goTo}
         />
       ) : (
-        <NoScene
-          entries={entries}
-          act={act}
-          canFight={canFight}
-          onFight={() => setLayer("fight")}
-          onOpenPrep={onOpenPrep && (() => onOpenPrep())}
-        />
+        <>
+          <NoScene
+            entries={entries}
+            act={act}
+            canFight={canFight}
+            onFight={handleFight}
+            onOpenPrep={onOpenPrep && (() => onOpenPrep())}
+          />
+          <WhereNext senders={[]} world={world} here={null} act={act}>
+            {goTo}
+          </WhereNext>
+        </>
       )}
     </div>
   );

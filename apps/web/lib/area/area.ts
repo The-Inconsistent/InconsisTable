@@ -111,7 +111,7 @@ export function placesAround({ entries, here }: { entries: readonly CodexEntry[]
 export type Around = keyof ReturnType<typeof placesAround>;
 export const AROUND = ["next", "inside", "out", "elsewhere"] as const satisfies readonly Around[];
 
-/** The places one step away that no written shortcut names already: inside here, next to here, then back out. */
+/** The places one step away that no written shortcut leads to already, itself or through the scene it begins there. */
 export function waysOn({
   entries,
   here,
@@ -122,7 +122,13 @@ export function waysOn({
   exits: readonly ExitLine[];
 }): { place: CodexEntry; why: Exclude<Around, "elsewhere"> }[] {
   const { next, inside, out } = placesAround({ entries, here });
-  const written = new Set(exits.map((x) => x.sceneId));
+  const targets = entries.filter((e) => exits.some((x) => x.sceneId === e.id));
+  const written = new Set(
+    targets.flatMap((e) => {
+      const places = e.kind === "scene" ? scenePlaces({ scene: e, entries }) : [e];
+      return places.length === 1 ? places.map((p) => p.id) : [];
+    }),
+  );
   return [
     ...out.slice(0, 1).map((place) => ({ place, why: "out" as const })),
     ...inside.map((place) => ({ place, why: "inside" as const })),

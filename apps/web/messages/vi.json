@@ -1185,7 +1185,8 @@
       "creatures": "{count, plural, =0 {Chưa chuẩn bị [creature] nào} other {Đã chuẩn bị # [creature]}}",
       "prepare": "Chuẩn bị",
       "alsoIn": "Cũng ở {places}",
-      "fromScene": "Và ở đây, cho {title}:"
+      "fromScene": "Và ở đây, cho {title}:",
+      "startFight": "Mở [fight]"
     },
     "whereNext": {
       "title": "Đi tiếp",
@@ -1213,7 +1214,8 @@
       "listedTo": "Dành cho {names}",
       "everyone": "Mọi người thấy được mục này",
       "open": "Mở {title} trong [Codex]"
-    }
+    },
+    "readAloud": "Đọc to"
   },
   "area": {
     "where": "[Party] đang ở đâu",
@@ -1742,7 +1744,6 @@
     "startSessionFirst": "Hãy bắt đầu [session] trước",
     "start": "{mode, select, game {Bắt đầu ván} other {Bắt đầu [fight]}}",
     "undo": "Hoàn tác",
-    "turnBackNone": "Lùi [turn]: [session] này chưa có bước [turn] nào",
     "turnBack": "Lùi [turn]: {kind, select, turnStart {[turn] của {name}} turnEnd {cuối [turn] của {name}} begin {lúc bắt đầu [round] {round}} other {[round] {round}}}{later, plural, =0 {} other { (và # hành động sau)}}",
     "turnBackConfirm": "Lùi lại {count} hành động?",
     "endConfirm": "{mode, select, game {Dừng ván, không lưu kết quả} other {Kết thúc [fight] và xóa [creature] tạm thời}}",
@@ -1751,7 +1752,12 @@
     "endGame": "Kết thúc ván",
     "begin": "Bắt đầu [round] 1",
     "endTurn": "Kết thúc [turn] của {name}",
-    "newRound": "Bắt đầu [round] {round}"
+    "newRound": "Bắt đầu [round] {round}",
+    "startTurn": "Bắt đầu [turn] của {name}",
+    "condition": "+ Trạng thái",
+    "add": "{mode, select, game {Thêm vào ván} other {Thêm vào [fight]}}",
+    "addDone": "Thêm xong",
+    "more": "Khác"
   },
   "reminders": {
     "label": "Nhắc nhở",
@@ -1807,16 +1813,10 @@
     "deathSaves": "Death save: {passed} đạt, {failed} trượt",
     "tableSees": "Cả bàn thấy",
     "keep": "{mode, select, game {Giữ lại khi ván kết thúc} other {Giữ lại khi [fight] kết thúc}}",
-    "conditions": "Trạng thái",
-    "none": "Không có.",
     "removeCondition": "Gỡ {condition} khỏi {name}",
-    "remove": "Gỡ",
-    "conditionToAdd": "Trạng thái cần thêm",
-    "addCondition": "Thêm trạng thái…",
     "lastsLabel": "Kéo dài bao nhiêu [turn] hoặc [round]",
     "lasts": "Kéo dài",
-    "add": "Thêm",
-    "removeFromFight": "{mode, select, game {Gỡ khỏi ván} other {Gỡ khỏi [fight]}}",
+    "removeFromFight": "{mode, select, game {Đưa {name} ra khỏi ván} other {Đưa {name} ra khỏi [fight]}}",
     "turnActions": "Hành động [turn]",
     "side": {
       "start": "Bắt đầu [turn]",
@@ -1833,7 +1833,11 @@
     },
     "allyShown": "[Ally] luôn hiện đầy đủ.",
     "runBy": "Do ai điều khiển",
-    "runByGm": "[GM]"
+    "runByGm": "[GM]",
+    "turnOf": "[Turn] của {name}: {mark}. Chạm để đổi",
+    "conditionsOf": "Trạng thái của {name}",
+    "about": "Thêm về {name}",
+    "sustaining": "Duy trì và hiệu ứng"
   },
   "tests": {
     "open": "Đang mở",
@@ -3238,7 +3242,6 @@
     "reshuffle": "Xáo lại",
     "reshuffleLabel": "Xáo lại {title}: thu hết bài về",
     "reshuffleWarning": "Không ai hoàn tác được một lần chia.",
-    "heading": "Bảng ngẫu nhiên · {count}",
     "orTyped": "hoặc tôi đã gieo",
     "lookupsFor": "Bảng cho {name}",
     "yourCards": "Bài của bạn",
@@ -3270,7 +3273,8 @@
     "add": "Thêm cho {name}",
     "trail": "Chuỗi đến giờ",
     "trailStep": "{title}: {label}",
-    "trailClear": "Làm lại"
+    "trailClear": "Làm lại",
+    "rollOne": "Tung trên một bảng"
   },
   "pools": {
     "title": "Pool chung",
@@ -3861,5 +3865,13 @@
     "follows": "Đi theo {name}",
     "noBlock": "Chưa có bảng chỉ số cho [follower] này.",
     "open": "Bảng chỉ số của {name}"
+  },
+  "fightTable": {
+    "acted": "{done} trên {count} đã đi",
+    "turn": "[Turn]",
+    "name": "Tên",
+    "sees": "[Player] thấy",
+    "seesLabel": "[Player] thấy gì ở {name}",
+    "change": "{label} của {name}: {value} trên {max}. Chạm để đổi"
   }
 }

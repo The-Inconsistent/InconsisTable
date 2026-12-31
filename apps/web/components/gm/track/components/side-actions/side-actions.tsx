@@ -1,11 +1,13 @@
 "use client";
 import { useTranslations } from "next-intl";
+import { useId } from "react";
 
 import type { Combatant, Encounter, PoolState } from "@inconsistable/core-schema";
 import type { SidesInitiative } from "@inconsistable/rules-engine";
 
 import type { Run } from "@/components/gm/track/constants";
-import { actionsOf, costText, inputOf, SIDE_ACTIONS, type SideAction } from "@/lib/sides/sides";
+import { TurnMark } from "@/components/ui/order-view/components/turn-mark/turn-mark";
+import { actionsOf, costText, inputOf, markOf, SIDE_ACTIONS, type SideAction } from "@/lib/sides/sides";
 
 type SideActionsProps = {
   encounter: Encounter;
@@ -15,12 +17,15 @@ type SideActionsProps = {
   run: Run;
 };
 
-// The turn actions of one combatant in a sides fight, offered from the snapshot and the ruleset. The server still decides
-// and its refusal shows above the order. "Just go" is the quiet one: a slip at the table.
+// One combatant's turn in a sides fight: its mark, which opens what its turn can do, offered from the snapshot and the
+// ruleset. The server still decides and its refusal shows above the order. "Just go" is the quiet one: a slip at the table.
 export function SideActions({ encounter, combatant: c, sides, pools, run }: SideActionsProps) {
   const t = useTranslations("combatantPanel");
+  const tMark = useTranslations("orderView");
+  const id = useId();
+  const mark = markOf({ encounter, combatant: c, sides });
   const actions = actionsOf({ encounter, combatant: c, sides });
-  if (actions.length === 0) return null;
+  if (actions.length === 0) return <TurnMark mark={mark} />;
 
   // TURN ACTION: sends the op of the pressed action for this combatant's actor.
   const handleAction = (a: SideAction) => () =>
@@ -32,16 +37,32 @@ export function SideActions({ encounter, combatant: c, sides, pools, run }: Side
     });
 
   return (
-    <div className="row" role="group" aria-label={t("turnActions")}>
-      {actions.map((a) => (
-        <button
-          key={a.key}
-          className={a.key === "start" || a.key === "endTurn" ? "btn primary" : a.key === "justGo" ? "btn sm" : "btn"}
-          onClick={handleAction(a)}
-        >
-          {t(`side.${a.key}`, { cost: a.cost ? costText({ cost: a.cost, pools }) : "" })}
-        </button>
-      ))}
-    </div>
+    <>
+      <button
+        type="button"
+        className="turn-mark"
+        popoverTarget={id}
+        aria-haspopup="dialog"
+        aria-label={t("turnOf", { name: c.name, mark: tMark(`mark.${mark}`) })}
+      >
+        <TurnMark mark={mark} />
+      </button>
+      {/* A native popover: a tap outside and Escape close it, and so does any of its actions. */}
+      <div id={id} popover="auto" className="turn-pop" role="dialog" aria-label={`${c.name}: ${t("turnActions")}`}>
+        <strong>{c.name}</strong>
+        {actions.map((a) => (
+          <button
+            key={a.key}
+            type="button"
+            className={a.key === "start" || a.key === "endTurn" ? "btn primary" : a.key === "justGo" ? "act" : "btn"}
+            popoverTarget={id}
+            popoverTargetAction="hide"
+            onClick={handleAction(a)}
+          >
+            {t(`side.${a.key}`, { cost: a.cost ? costText({ cost: a.cost, pools }) : "" })}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }

@@ -54,13 +54,12 @@ export function CreatureLines({ holder, world, names, act, canEdit }: CreatureLi
           const block = line.label ? names.creature(line.pack, line.key) : undefined;
           const text = t("creatures.line", { name, count: line.count });
           return (
-            <li key={line.id} className="row between">
+            <li key={line.id}>
               {canEdit ? (
                 <button
-                  className="btn"
+                  className="name-act"
                   aria-label={t("creatures.open", { name })}
                   onClick={() => setOpenId(line.id)}
-                  style={{ textAlign: "left", overflowWrap: "anywhere" }}
                 >
                   {text}
                 </button>
@@ -68,7 +67,7 @@ export function CreatureLines({ holder, world, names, act, canEdit }: CreatureLi
                 <span style={{ overflowWrap: "anywhere" }}>{text}</span>
               )}
               <span className="small dim">
-                {[block, tVisibility(line.visibility)].filter((x) => x !== undefined).join(" · ")}
+                {[block !== name && block, tVisibility(line.visibility)].filter(Boolean).join(" · ")}
               </span>
             </li>
           );

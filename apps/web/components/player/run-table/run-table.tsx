@@ -135,7 +135,7 @@ export function RunTable({
           ))}
         </nav>
         {shown === "fight" ? (
-          <Track me={me} state={state} send={send} sheet={sheet} entries={codex?.entries ?? []} {...taken} />
+          <Track me={me} state={state} send={send} sheet={sheet} entries={codex?.entries ?? []} {...taken} reference />
         ) : shown === "tests" ? (
           <Tests state={state} send={send} />
         ) : shown === "codex" ? (

@@ -1185,7 +1185,8 @@
       "creatures": "{count, plural, =0 {No [creature*] prepared} one {# [creature] prepared} other {# [creature*] prepared}}",
       "prepare": "Prepare",
       "alsoIn": "Also in {places}",
-      "fromScene": "Also here, for {title}:"
+      "fromScene": "Also here, for {title}:",
+      "startFight": "Start a [fight]"
     },
     "whereNext": {
       "title": "Where next",
@@ -1213,7 +1214,8 @@
       "listedTo": "Listed to {names}",
       "everyone": "Everyone who sees it",
       "open": "Open {title} in [Codex]"
-    }
+    },
+    "readAloud": "Read aloud"
   },
   "area": {
     "where": "Where the [party] is",
@@ -1742,7 +1744,6 @@
     "startSessionFirst": "Start a [session] first",
     "start": "{mode, select, game {Start game} other {Start [fight]}}",
     "undo": "Undo",
-    "turnBackNone": "[Turn] back: no [turn] step in this [session]",
     "turnBack": "[Turn] back: {kind, select, turnStart {{name}'s [turn]} turnEnd {the end of {name}'s [turn]} begin {the start of [round] {round}} other {[round] {round}}}{later, plural, =0 {} other { (and # more)}}",
     "turnBackConfirm": "Take back {count} actions?",
     "endConfirm": "{mode, select, game {Stop the game without saving results} other {End [fight] and clear temporary [creature*]}}",
@@ -1751,7 +1752,12 @@
     "endGame": "End game",
     "begin": "Begin [round] 1",
     "endTurn": "End {name}'s [turn]",
-    "newRound": "Begin [round] {round}"
+    "newRound": "Begin [round] {round}",
+    "startTurn": "Start {name}'s [turn]",
+    "condition": "+ Condition",
+    "add": "{mode, select, game {Add to the game} other {Add to the [fight]}}",
+    "addDone": "Done adding",
+    "more": "More"
   },
   "reminders": {
     "label": "Reminders",
@@ -1807,16 +1813,10 @@
     "deathSaves": "Death saves: {passed} passed, {failed} failed",
     "tableSees": "The table sees",
     "keep": "{mode, select, game {Keep when the game ends} other {Keep when the [fight] ends}}",
-    "conditions": "Conditions",
-    "none": "None.",
     "removeCondition": "Remove {condition} from {name}",
-    "remove": "Remove",
-    "conditionToAdd": "Condition to add",
-    "addCondition": "Add a condition…",
     "lastsLabel": "[Turn*] or [round*] it lasts",
     "lasts": "Lasts",
-    "add": "Add",
-    "removeFromFight": "{mode, select, game {Remove from game} other {Remove from [fight]}}",
+    "removeFromFight": "{mode, select, game {Take {name} out of the game} other {Take {name} out of the [fight]}}",
     "turnActions": "[Turn] actions",
     "side": {
       "start": "Start [turn]",
@@ -1833,7 +1833,11 @@
     },
     "allyShown": "An [ally] is always shown in full.",
     "runBy": "Run by",
-    "runByGm": "The [gm]"
+    "runByGm": "The [gm]",
+    "turnOf": "[Turn] of {name}: {mark}. Tap to change",
+    "conditionsOf": "Conditions of {name}",
+    "about": "More about {name}",
+    "sustaining": "Sustaining and effects"
   },
   "tests": {
     "open": "Open",
@@ -3238,7 +3242,6 @@
     "reshuffle": "Reshuffle",
     "reshuffleLabel": "Reshuffle {title}: every card comes back",
     "reshuffleWarning": "Nobody can undo a deal.",
-    "heading": "Tables · {count}",
     "orTyped": "or I rolled",
     "lookupsFor": "Tables for {name}",
     "yourCards": "Your cards",
@@ -3270,7 +3273,8 @@
     "add": "Add to {name}",
     "trail": "The chain so far",
     "trailStep": "{title}: {label}",
-    "trailClear": "Start over"
+    "trailClear": "Start over",
+    "rollOne": "Roll on a table"
   },
   "pools": {
     "title": "Pools",
@@ -3861,5 +3865,13 @@
     "follows": "Follows {name}",
     "noBlock": "No stat block for this one yet.",
     "open": "Stat block of {name}"
+  },
+  "fightTable": {
+    "acted": "{done} of {count} acted",
+    "turn": "[Turn]",
+    "name": "Name",
+    "sees": "Players see",
+    "seesLabel": "What the [player*] see of {name}",
+    "change": "{label} of {name}: {value} of {max}. Tap to change"
   }
 }

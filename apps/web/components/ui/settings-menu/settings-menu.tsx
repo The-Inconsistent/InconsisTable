@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { AlertsSwitch } from "@/components/ui/alerts-switch/alerts-switch";
 import { LocaleSwitch } from "@/components/ui/locale-switch/locale-switch";
@@ -8,8 +8,9 @@ import { ThemeSwitch } from "@/components/ui/theme-switch/theme-switch";
 import { TurnSoundSwitch } from "@/components/ui/turn-sound-switch/turn-sound-switch";
 
 // The table's settings, one tap away in the header band and folded away otherwise, so it takes the room of a single
-// button. It holds this device's language, Theme and turn alerts; it closes on Escape or a tap anywhere else.
-export function SettingsMenu() {
+// button. It holds this device's language, Theme and turn alerts, under what the table seldom needs (`children`); it closes
+// on Escape, a tap anywhere else, or once one of those is opened.
+export function SettingsMenu({ children }: { children?: ReactNode }) {
   const t = useTranslations("settingsMenu");
   const menu = useRef<HTMLDetailsElement>(null);
 
@@ -50,6 +51,11 @@ export function SettingsMenu() {
         <span aria-hidden="true">⋯</span>
       </summary>
       <div className="menu-pop card">
+        {children && (
+          <div className="stack" onClick={() => menu.current?.removeAttribute("open")}>
+            {children}
+          </div>
+        )}
         <span className="small dim">{t("language")}</span>
         <LocaleSwitch />
         <ThemeSwitch />

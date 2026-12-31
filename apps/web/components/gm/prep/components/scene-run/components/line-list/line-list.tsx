@@ -24,8 +24,8 @@ type LineListProps = {
   fightInHeading?: boolean;
 };
 
-// A scene's prepared lines by kind, one big button each, large enough to read and tap at arm's length on the GM's
-// tablet. A tap sends the action the line stands for (use-line-sender).
+// A scene's prepared lines by kind, one row each, large enough to read and tap at arm's length on the GM's tablet: the
+// whole row is its button. A tap sends the action the line stands for (use-line-sender).
 export function LineList({ sender, world, names, kinds, readOnly = false, fightInHeading = false }: LineListProps) {
   const t = useTranslations("prep");
   const words = useSummaryWords();
@@ -52,8 +52,8 @@ export function LineList({ sender, world, names, kinds, readOnly = false, fightI
                       }
                     : null;
                 return (
-                  <li key={line.id} className="row between" style={{ flexWrap: "wrap", alignItems: "start" }}>
-                    <span className="stack" style={{ flex: "1 1 220px", minWidth: 0 }}>
+                  <li key={line.id} className="tap-row">
+                    <span className="stack">
                       <LineText kind={kind} line={line} names={names} resolved={resolved} large />
                       {kind === "picks" && "rows" in line && !readOnly && (
                         <PickedRows
@@ -64,11 +64,11 @@ export function LineList({ sender, world, names, kinds, readOnly = false, fightI
                         />
                       )}
                       {"outcomes" in line && line.outcomes.length > 0 && (
-                        <dl className="stack small" style={{ gap: 4, margin: 0 }}>
+                        <dl className="outcomes small">
                           {line.outcomes.map((o, i) => (
                             <div key={i}>
-                              <dt style={{ fontWeight: 700 }}>{o.label}</dt>
-                              <dd style={{ margin: 0 }}>{o.text}</dd>
+                              <dt>{o.label}</dt>
+                              <dd>{o.text}</dd>
                             </div>
                           ))}
                         </dl>
@@ -76,7 +76,7 @@ export function LineList({ sender, world, names, kinds, readOnly = false, fightI
                     </span>
                     {readOnly ? null : resolved.state === "ready" ? (
                       <button
-                        className="btn primary"
+                        className="act tap-go"
                         aria-label={t("sendLine", { what })}
                         aria-busy={busy === line.id}
                         disabled={busy !== null}
@@ -86,7 +86,7 @@ export function LineList({ sender, world, names, kinds, readOnly = false, fightI
                       </button>
                     ) : resolved.state === "pick" ? (
                       <button
-                        className="btn primary"
+                        className="act tap-go"
                         aria-label={t("sendLine", { what })}
                         aria-expanded={asking === line.id}
                         onClick={() => sender.setAsking(asking === line.id ? null : line.id)}
@@ -94,7 +94,7 @@ export function LineList({ sender, world, names, kinds, readOnly = false, fightI
                         {t("who")}
                       </button>
                     ) : resolved.state === "blocked" || resolved.state === "fill" ? (
-                      <button className="btn" aria-label={t("sendLine", { what })} disabled>
+                      <button className="act" aria-label={t("sendLine", { what })} disabled>
                         {"takers" in line && line.takers === "pick" && resolved.state === "fill" ? t("who") : t("send")}
                       </button>
                     ) : null}

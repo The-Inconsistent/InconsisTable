@@ -109,3 +109,38 @@ export const drawnOf = (c: Pick<Combatant, "bar" | "hp" | "states" | "members">)
   states: c.states,
   count: c.members?.value ?? null,
 });
+
+/** One number of a fight's row that a tap changes: a harm ruleset's tracks, or the health track of the others. */
+export type RowTrack = {
+  key: HarmTrack | "health";
+  label: string;
+  value: number | null;
+  max: number | null;
+  /** A mob's members, counted down. */
+  mob: boolean;
+};
+
+/** The numbers a combatant's row shows, in order: its harm pad's tracks, or its place on the ruleset's health track. */
+export function rowTracks({
+  pad,
+  health,
+  actor,
+  combatant: c,
+  maxOf,
+}: {
+  pad: HarmPad | null;
+  health: { label: string } | null;
+  actor: Pick<Actor, "resources"> | undefined;
+  combatant: Pick<Combatant, "hp" | "members">;
+  maxOf: (resource: string) => number | null;
+}): RowTrack[] {
+  if (pad === null)
+    return health ? [{ key: "health", ...health, value: c.hp?.value ?? null, max: c.hp?.max ?? null, mob: false }] : [];
+  const of = (id: string) => ({ value: actor?.resources[id] ?? null, max: maxOf(id), mob: false });
+  const wounds =
+    pad.members && c.members ? { value: c.members.value, max: c.members.max, mob: true } : of(pad.wounds.id);
+  return [
+    { key: "wounds", label: pad.wounds.label, ...wounds },
+    ...(pad.shock?.carried ? [{ key: "shock" as const, label: pad.shock.label, ...of(pad.shock.id) }] : []),
+  ];
+}

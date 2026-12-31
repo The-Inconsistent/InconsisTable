@@ -80,6 +80,7 @@ Feature: The fight
 
   Scenario Outline: A spend request reaches the GM down in the fight
     Given a fight is running between "Mira", "Orrin" and the hidden "Ember Wisp"
+    And a dozen more Ember Wisps are in the fight
     And "Mira" is a finished character
     And "Ana" opens the table on her phone
     And "Gwen" opens the table on her tablet
@@ -113,6 +114,7 @@ Feature: The fight
 
   Scenario: A spend request shows over an open sheet, and on the other tabs
     Given a fight is running between "Mira", "Orrin" and the hidden "Ember Wisp"
+    And a dozen more Ember Wisps are in the fight
     And "Mira" is a finished character
     And "Ana" opens the table on her phone
     And "Gwen" opens the table on her tablet

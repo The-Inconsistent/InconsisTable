@@ -1,16 +1,12 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { Fragment } from "react";
 
 import type { ActionInput, ActionResult, CodexEntry } from "@inconsistable/core-schema";
 
-import { EntryFollow } from "@/components/gm/codex/components/entry-follow/entry-follow";
-import { ItemGive } from "@/components/gm/codex/components/item-give/item-give";
 import { FightButton } from "@/components/gm/prep/components/scene-run/components/fight-button/fight-button";
 import { AddHere } from "@/components/gm/scene/components/add-here/add-here";
 import { CreatureLines } from "@/components/gm/scene/components/creature-lines/creature-lines";
 import { RevealSwitch } from "@/components/ui/reveal-switch/reveal-switch";
-import { ShowButton } from "@/components/gm/codex/components/show-button/show-button";
 import type { LineSender } from "@/hooks/use-line-sender/use-line-sender";
 import { otherPlaces } from "@/lib/area/area";
 import type { LineNames, PrepWorld } from "@/lib/scene-prep/scene-prep";
@@ -31,18 +27,16 @@ type HereNowProps = {
   canAdd: boolean;
   /** The seat holds `codex:reveal`: the SHOW / SEAL switch is drawn only then. */
   canReveal: boolean;
-  /** The seat can give items (`codex:write`) and the ruleset allows it. */
-  canGive: boolean;
-  /** A follower's GIVE and TAKE BACK (`character:edit:any`) and ADD TO FIGHT (`encounter:run`), house decision #231. */
-  canFollow: { give: boolean; field: boolean };
-  /** A name opens the entry in Codex (the peek is the codex layer's, P105). */
+  /** A name opens the entry's peek, which holds everything else to do with it (peek-actions). */
   onOpenEntry: (entryId: string) => void;
   /** Opens the place in PREP, to add who and what is there. */
   onPrepare?: () => void;
+  /** Opens the tracker, where a fight nobody prepared is set up; absent for a seat that can't run one. */
+  onFight?: () => void;
 };
 
-// HERE NOW: who and what is here, what stays apart from what the scene being played brings (house decision #250), by
-// kind, each with a one-tap SHOW / SEAL switch, GIVE on an item, then the prepared fight of both with START THE FIGHT.
+// HERE NOW: who and what is here, what stays apart from what the scene being played brings (house decision #250), one
+// line each with its SHOW / SEAL switch, then the prepared fight of both with START THE FIGHT.
 export function HereNow({
   place,
   playing,
@@ -52,14 +46,14 @@ export function HereNow({
   sender,
   act,
   canReveal,
-  canGive,
-  canFollow,
   onOpenEntry,
   onPrepare,
+  onFight,
   canAdd,
 }: HereNowProps) {
   const t = useTranslations("scene.inScene");
-  const tCodex = useTranslations("codex");
+  const tGive = useTranslations("codex.give");
+  const tReveal = useTranslations("scene.reveal");
   // The place itself comes first: whether the party sees it is changed here.
   const stays = place
     ? [{ kind: "location" as const, entries: [{ entry: place }] }, ...sceneCast({ scene: place, entries })]
@@ -73,12 +67,11 @@ export function HereNow({
     { id: "stays" as const, cast: stays },
     { id: "brings" as const, cast: brings },
   ].filter((g) => g.cast.length > 0);
-  // Under the two groups' headings a kind is one level down; with one group it stands alone.
-  const Kind = groups.length > 1 ? "h4" : "h3";
   // Who is in two places at once is the GM's to settle, so the row names the others (house decision #249).
   const alsoIn = (entry: CodexEntry) =>
     (place && listed.has(entry.id) ? otherPlaces({ entry, place, entries }) : []).map((p) => p.title).join(", ");
   const characters = world.state.actors.filter((a) => a.kind === "pc");
+  const holderOf = (id: string) => characters.find((a) => a.items?.some((x) => x.entryId === id))?.name;
   const creatures = sender.roster.reduce((sum, l) => sum + l.count, 0);
   const title = t(place ? "titleArea" : "title");
   return (
@@ -86,62 +79,69 @@ export function HereNow({
       <div className="row between">
         <h2 className="head">{title}</h2>
         {onPrepare && (
-          <button className="btn sm" onClick={onPrepare}>
+          <button className="act" onClick={onPrepare}>
             {t("prepare")}
           </button>
         )}
       </div>
       {place && canAdd && <AddHere key={place.id} place={place} entries={entries} world={world} act={act} />}
-      {(place?.links.length ?? 0) + brings.length === 0 && <p className="dim">{t(place ? "emptyArea" : "empty")}</p>}
+      {!place && brings.length === 0 && <p className="dim">{t("empty")}</p>}
       {groups.map((group) => (
-        <Fragment key={group.id}>
-          {groups.length > 1 && <h3 className="w-label">{t(group.id)}</h3>}
-          {group.cast.map(({ kind, entries: linked }) => (
-            <section key={kind} className="stack" data-kind={kind}>
-              <Kind className={groups.length > 1 ? "small dim" : "w-label"} style={{ margin: 0 }}>
-                {tCodex(`kind.${kind}`)}
-              </Kind>
-              <ul className="list">
-                {linked.map(({ entry }) => (
-                  <li key={entry.id} className="stack" style={{ gap: 6 }}>
-                    <span className="row between" style={{ flexWrap: "wrap" }}>
+        <section key={group.id}>
+          {groups.length > 1 && <h3 className="act-label">{t(group.id)}</h3>}
+          <ul className="who-list">
+            {group.cast.flatMap(({ kind, entries: linked }) =>
+              linked.map(({ entry }) => {
+                const holder = holderOf(entry.id);
+                const also = alsoIn(entry);
+                return (
+                  <li key={entry.id} data-kind={kind} data-sealed={entry.visibility === "gm" ? "" : undefined}>
+                    <span>
                       <button
-                        className="btn"
+                        className="name-act"
                         aria-label={t("open", { name: entry.title })}
                         onClick={() => onOpenEntry(entry.id)}
-                        style={{ textAlign: "left", overflowWrap: "anywhere" }}
                       >
                         {entry.title}
                       </button>
-                      {canReveal && (
-                        <span className="row" style={{ gap: 8 }}>
-                          <RevealSwitch entry={entry} act={act} />
-                          <ShowButton entry={entry} characters={characters} act={act} />
-                        </span>
-                      )}
+                      {also && <span className="small dim">{t("alsoIn", { places: also })}</span>}
+                      {holder && <span className="small dim">{tGive("with", { name: holder })}</span>}
                     </span>
-                    {alsoIn(entry) && <span className="small dim">{t("alsoIn", { places: alsoIn(entry) })}</span>}
-                    {kind === "item" && canGive && <ItemGive entry={entry} characters={characters} act={act} />}
-                    <EntryFollow entry={entry} ruleset={world.ruleset} state={world.state} act={act} can={canFollow} />
+                    {canReveal && (
+                      <RevealSwitch
+                        entry={entry}
+                        act={act}
+                        words={tReveal(entry.visibility === "gm" ? "sealed" : "shown")}
+                      />
+                    )}
                   </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </Fragment>
+                );
+              }),
+            )}
+          </ul>
+        </section>
       ))}
-      <section className="stack" data-kind="roster">
-        <h3 className="w-label">{t("fight")}</h3>
-        <p>{t("creatures", { count: creatures })}</p>
-        {place && <CreatureLines holder={place} world={world} names={names} act={act} canEdit={canAdd} />}
-        {playing?.prep?.roster.length ? (
-          <>
-            {place && <p className="small dim">{t("fromScene", { title: playing.title })}</p>}
-            <CreatureLines holder={playing} world={world} names={names} act={act} canEdit={false} />
-          </>
-        ) : null}
-        {creatures > 0 && <FightButton sender={sender} world={world} />}
-      </section>
+      {(creatures > 0 || onFight) && (
+        <section className="here-fight" data-kind="roster">
+          {creatures > 0 && <h3 className="act-label">{t("creatures", { count: creatures })}</h3>}
+          {place && <CreatureLines holder={place} world={world} names={names} act={act} canEdit={canAdd} />}
+          {playing?.prep?.roster.length ? (
+            <>
+              {place?.prep?.roster.length ? (
+                <p className="small dim">{t("fromScene", { title: playing.title })}</p>
+              ) : null}
+              <CreatureLines holder={playing} world={world} names={names} act={act} canEdit={false} />
+            </>
+          ) : null}
+          {creatures > 0 ? (
+            <FightButton sender={sender} world={world} />
+          ) : (
+            <button className="act" onClick={onFight}>
+              {t("startFight")}
+            </button>
+          )}
+        </section>
+      )}
     </aside>
   );
 }

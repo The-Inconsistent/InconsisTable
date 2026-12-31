@@ -52,7 +52,7 @@ export function WhisperButton({ campaignId, state, send }: WhisperButtonProps) {
   return (
     <>
       <button
-        className={unseen > 0 ? "btn primary" : "btn"}
+        className={unseen > 0 ? "btn primary" : "act"}
         aria-label={t("openLabel", { count: unseen })}
         aria-expanded={open}
         onClick={open ? handleClose : handleOpen}

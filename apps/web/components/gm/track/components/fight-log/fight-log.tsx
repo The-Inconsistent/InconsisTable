@@ -27,8 +27,8 @@ export function FightLog({ log, actors, named, ruleset, compiled, campaign }: Fi
   const words = useLogWords();
 
   return (
-    <section className="card stack fight-log" aria-label={t("title")}>
-      <strong>{t("title")}</strong>
+    <section className="stack fight-log" aria-label={t("title")}>
+      <h2 className="head">{t("title")}</h2>
       {rounds.length === 0 && <p className="dim">{t("empty")}</p>}
       {rounds.map((r) => (
         <div key={r.round} className="stack fight-log-round">

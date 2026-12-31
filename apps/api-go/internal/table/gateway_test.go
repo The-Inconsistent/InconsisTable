@@ -32,8 +32,14 @@ type rawClient struct {
 
 func dial(t *testing.T, server *httptest.Server, auth map[string]any) *rawClient {
 	t.Helper()
+	return dialAs(t, server, auth, "")
+}
+
+// dialAs is dial by a browser with this Cookie header.
+func dialAs(t *testing.T, server *httptest.Server, auth map[string]any, cookie string) *rawClient {
+	t.Helper()
 	url := "ws" + strings.TrimPrefix(server.URL, "http") + "/socket.io/?EIO=4&transport=websocket"
-	conn, _, err := websocket.DefaultDialer.Dial(url, nil)
+	conn, _, err := websocket.DefaultDialer.Dial(url, http.Header{"Cookie": {cookie}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +91,9 @@ func (c *rawClient) expect(t *testing.T, prefix string) string {
 				return f
 			}
 		case <-c.closed:
-			t.Fatalf("closed while waiting for %q", prefix)
+			if len(c.frames) == 0 { // what came before the close is still read
+				t.Fatalf("closed while waiting for %q", prefix)
+			}
 		case <-deadline:
 			t.Fatalf("no %q within 3 s", prefix)
 		}

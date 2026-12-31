@@ -77,10 +77,15 @@ func Create(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result
 	return cs.Done(id), holdForCreator(ctx, tx, c, id, a.Str("kind"))
 }
 
-// holdForCreator seats a character a player makes with them. Without a GM there is no one to hand it out, so the owner
-// who creates a character plays it (docs/adr/0009-table-modes.md); with a GM the GM invites a seat to it.
+// HeldByCreator says whether a new actor of this kind is its creator's to play. Without a GM there is no one to hand it
+// out, so the owner who creates a character plays it (docs/adr/0009-table-modes.md); with a GM the GM invites a seat to it.
+func HeldByCreator(c cs.Ctx, kind string) bool {
+	return !c.HasGM() && kind == "pc" && c.Seat.Kind == cs.SeatMember && c.UserID != nil
+}
+
+// holdForCreator seats a character a player makes with them (HeldByCreator).
 func holdForCreator(ctx context.Context, tx core.Conn, c cs.Ctx, actorID, kind string) error {
-	if c.HasGM() || kind != "pc" || c.Seat.Kind != cs.SeatMember || c.UserID == nil {
+	if !HeldByCreator(c, kind) {
 		return nil
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO membership_character (membership_id, actor_id)

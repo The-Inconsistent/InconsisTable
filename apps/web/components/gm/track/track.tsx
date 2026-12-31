@@ -128,6 +128,8 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent }: Track
   }, [rules]);
 
   const selectedActor = selected && actors.get(selected.actorId);
+  // `spend.do` needs `request:resolve` (the `session` scope for a co-GM): no button the server would refuse (#521).
+  const maySpend = canInCampaign({ ctx: me, perm: "request:resolve" });
   const hasGm = me.tableMode === "gm";
 
   // Where the tables show (house decision #225): listed, or a lookup that applies to the selected combatant on its panel.
@@ -264,13 +266,14 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent }: Track
                 pools={state.pools}
                 harm={harmPad && { pad: harmPad, maxOf }}
                 spends={
+                  maySpend &&
                   sheet.ruleset &&
-                  actors.get(selected.actorId) && (
+                  selectedActor && (
                     <SpendButtons
                       ruleset={sheet.ruleset}
                       compiled={compiled}
                       state={state}
-                      actor={actors.get(selected.actorId)!}
+                      actor={selectedActor}
                       send={send}
                       onTable={handleOpenTable}
                       spent={spent}

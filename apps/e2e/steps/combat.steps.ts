@@ -598,3 +598,24 @@ When("{string} approves {string}", async ({ table }, name: string, what: string)
     .getByRole("button", { name: `Approve ${what}` })
     .tap();
 });
+
+const fightSpend = (table: Table, gm: string, label: string, name: string) =>
+  table.page(gm).getByRole("button", { name: `${label} for ${name}`, exact: true });
+
+Then("{string} is offered the {string} spend for {string} in the fight", async ({ table }, gm, label, name) => {
+  await expect(fightSpend(table, gm as string, label as string, name as string)).toBeEnabled();
+});
+
+// The panel's "Sheet" button shows the panel is up, so a count of none is not a count taken too early.
+Then("{string} is offered no {string} spend for {string} in the fight", async ({ table }, gm, label, name) => {
+  await expect(table.page(gm as string).getByRole("button", { name: "Sheet" })).toBeVisible();
+  await expect(fightSpend(table, gm as string, label as string, name as string)).toHaveCount(0);
+});
+
+When("{string} taps the {string} spend for {string} in the fight", async ({ table }, gm, label, name) => {
+  await fightSpend(table, gm as string, label as string, name as string).click();
+});
+
+Then("the server has {int} in the {string} pool", async ({ table }, value: number, label: string) => {
+  await expect.poll(async () => (await table.state()).pools.find((p) => p.label === label)?.value).toBe(value);
+});

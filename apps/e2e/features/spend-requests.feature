@@ -33,3 +33,12 @@ Feature: Answering a spend request
     Then "Dana" can approve or deny "Mira: Rally"
     When "Dana" approves "Mira: Rally"
     Then "Dana" has no word of a spend request
+
+  Scenario: Only a seat that may answer is offered a one-tap spend in a fight
+    When "Gwen" picks "Mira" in the fight
+    Then "Gwen" is offered the "Rally" spend for "Mira" in the fight
+    When "Cole" picks "Mira" in the fight
+    Then "Cole" is offered no "Rally" spend for "Mira" in the fight
+    When "Dana" picks "Mira" in the fight
+    And "Dana" taps the "Rally" spend for "Mira" in the fight
+    Then the server has 1 in the "Luck" pool

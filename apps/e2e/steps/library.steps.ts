@@ -3,6 +3,7 @@ import { call } from "../../smoke/scripts/client.ts";
 import { SAMPLE_D20 } from "../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 import { SAMPLE_MODULE } from "../../../packages/rules-engine/src/fixtures/sample-module.ts";
 import { SAMPLE_PACK } from "../../../packages/rules-engine/src/fixtures/sample-pack.ts";
+import { SAMPLE_WORLD } from "../../../packages/rules-engine/src/fixtures/sample-world.ts";
 import { Given, SAMPLES, Then, When } from "./table.ts";
 
 // Steps for the library page (`/library`): importing rulesets, packs and game modules as files.
@@ -37,6 +38,14 @@ Given("{string} keeps the sample d20 ruleset in her/his/their library", async ({
 
 Given("{string} keeps the sample words ruleset in her/his/their library", async ({ table }, name: string) => {
   await call({ method: "POST", path: "/rulesets", body: SAMPLES.words, cookie: (await table.person(name)).cookie });
+});
+
+Given("{string} keeps the sample bestiary pack in her/his/their library", async ({ table }, name: string) => {
+  await call({ method: "POST", path: "/packs", body: SAMPLE_PACK, cookie: (await table.person(name)).cookie });
+});
+
+Given("{string} keeps the sample World in her/his/their library", async ({ table }, name: string) => {
+  await call({ method: "POST", path: "/worlds", body: SAMPLE_WORLD, cookie: (await table.person(name)).cookie });
 });
 
 When("{string} opens her/his/their library on a tablet", async ({ table }, name: string) => {
@@ -189,4 +198,36 @@ Then("{string} can still save the sample d20 ruleset", async ({ table }, name: s
 
 Then("{string} is told nothing about the file", async ({ table }, name: string) => {
   await expect(fileAlert(table.page(name))).toHaveCount(0);
+});
+
+// The page still lists what was deleted elsewhere, so its own delete is refused.
+async function hideFirst(cookie: string, kind: "packs" | "worlds") {
+  const listed = (await call({ method: "GET", path: `/${kind}`, cookie })) as unknown;
+  const [first] = (kind === "packs" ? (listed as { packs: unknown }).packs : listed) as { id: string }[];
+  await call({ method: "POST", path: `/${kind}/${first!.id}/hide`, cookie });
+}
+
+When("the sample bestiary pack of {string} is deleted from another device", async ({ table }, name: string) => {
+  await hideFirst((await table.person(name)).cookie, "packs");
+});
+
+When("the sample World of {string} is deleted from another device", async ({ table }, name: string) => {
+  await hideFirst((await table.person(name)).cookie, "worlds");
+});
+
+async function deleteListed(page: Page, name: string) {
+  await page.getByRole("button", { name: `Delete ${name}`, exact: true }).click();
+  await page.getByRole("button", { name: `Confirm delete ${name}`, exact: true }).click();
+}
+
+When("{string} deletes the sample bestiary pack", async ({ table }, name: string) => {
+  await deleteListed(table.page(name), SAMPLE_PACK.name ?? SAMPLE_PACK.id);
+});
+
+When("{string} deletes the sample World", async ({ table }, name: string) => {
+  await deleteListed(table.page(name), SAMPLE_WORLD.name);
+});
+
+Then("{string} is told why: {string}", async ({ table }, name: string, reason: string) => {
+  await expect(table.page(name).getByRole("alert").filter({ hasText: reason })).toBeVisible();
 });

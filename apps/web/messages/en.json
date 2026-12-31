@@ -473,6 +473,8 @@
       "otherTier": "built at Tier {tier}",
       "otherVersion": "made with version {version}: {detail}",
       "unreadable": "Couldn't read that [character].",
+      "someFailed": "{count, plural, one {# [character] couldn't be loaded, so it isn't listed.} other {# [character*] couldn't be loaded, so they aren't listed.}} Close this and open it again to retry.",
+      "allFailed": "None of your [character*] could be loaded. Close this and open it again to retry.",
       "failed": "Couldn't reach your library. Try again."
     },
     "save": {
@@ -899,6 +901,8 @@
     "lineComplete": "[Round] {round} complete",
     "lineActing": "{name} is acting",
     "lineUnseen": "Someone unseen is acting",
+    "notShown": "{count} more not shown",
+    "lineNobody": "No one has the [turn]",
     "mark": {
       "ready": "ready",
       "acting": "acting",

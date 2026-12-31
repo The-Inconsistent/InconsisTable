@@ -7,6 +7,7 @@ import { call, deviceIp, person, room, table } from "../../smoke/scripts/client.
 import { SAMPLE_D20 } from "../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 import { SAMPLE_HARM } from "../../../packages/rules-engine/src/fixtures/sample-harm.ts";
 import { SAMPLE_POOL } from "../../../packages/rules-engine/src/fixtures/sample-pool.ts";
+import { SAMPLE_SKIRMISH } from "../../../packages/rules-engine/src/fixtures/sample-skirmish.ts";
 import { SAMPLE_WORDS } from "../../../packages/rules-engine/src/fixtures/sample-words.ts";
 
 // The harm sample sits its players around a board; a fight with creatures needs an order that is rolled.
@@ -33,7 +34,14 @@ const SHARED = {
   ...SAMPLE_D20,
   spends: [{ id: "rally", label: "Rally", cite: "Sample p.7", cost: [{ pool: "luck", amount: "1" }] }],
 };
-export const SAMPLES = { d20: SAMPLE_D20, pool: SAMPLE_POOL, harm: HARM_FIGHT, words: WORDS, shared: SHARED };
+export const SAMPLES = {
+  d20: SAMPLE_D20,
+  pool: SAMPLE_POOL,
+  harm: HARM_FIGHT,
+  skirmish: SAMPLE_SKIRMISH,
+  words: WORDS,
+  shared: SHARED,
+};
 export type Sample = keyof typeof SAMPLES;
 
 // The device a person holds at the table: the GM's tablet, a player's phone, the TV that shows the table.

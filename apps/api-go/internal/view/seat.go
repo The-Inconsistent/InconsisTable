@@ -677,12 +677,14 @@ func ShowsPicture(codex cs.Codex, c cs.Ctx, imageID string) bool {
 	})
 }
 
-// ShowsPlacePicture says whether the picture is shown on the place a seat reads the party to be at: the last of the trail
-// it receives. The table screen is served this one of the codex and no other (house decision #253).
-func ShowsPlacePicture(codex cs.Codex, c cs.Ctx, imageID string) bool {
+// ScreenShowsPicture says whether the table screen draws the picture now, so may be served it: on the place the party is
+// at, the last of the trail it receives (house decision #253), or on the entry held up to everyone (#254).
+func ScreenShowsPicture(codex cs.Codex, spotlight *cs.Spotlight, c cs.Ctx, imageID string) bool {
 	seen := seatCodex(codex, c, SightOf(c))
-	return len(seen.Trail) > 0 && slices.ContainsFunc(seen.Entries, func(e cs.CodexEntry) bool {
-		return e.ID == seen.Trail[len(seen.Trail)-1] && e.ImageID != nil && *e.ImageID == imageID
+	up := seatSpotlight(spotlight, seen, c, SightOf(c))
+	return slices.ContainsFunc(seen.Entries, func(e cs.CodexEntry) bool {
+		here := len(seen.Trail) > 0 && e.ID == seen.Trail[len(seen.Trail)-1]
+		return (here || up != nil && e.ID == up.EntryID) && e.ImageID != nil && *e.ImageID == imageID
 	})
 }
 

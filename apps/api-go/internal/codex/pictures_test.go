@@ -190,6 +190,19 @@ func TestTheScreenIsServedOnlyThePictureOfThePlaceThePartyIsAt(t *testing.T) {
 		reveal(cs.Action{"imageRevealed": true})
 		run(t, tx, room, Enter, enter(gate, true))
 		served(false, "the party moved on")
+
+		// SHOW TO TABLE holds the picture up on the screen while it is shown to everyone (house decision #254).
+		wren := room.Actor(t, tx, "pc", "Wren", "")
+		show := func(audience ...any) {
+			t.Helper()
+			run(t, tx, room, ShowSpotlight, cs.Action{"type": "spotlight.show", "entryId": mill, "audience": audience})
+		}
+		show(wren)
+		served(false, "held up to one character")
+		show()
+		served(true, "held up to everyone")
+		run(t, tx, room, ClearSpotlight, cs.Action{"type": "spotlight.clear"})
+		served(false, "taken down")
 	})
 }
 

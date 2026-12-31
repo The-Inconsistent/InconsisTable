@@ -191,7 +191,7 @@ func store(ctx context.Context, conn core.Conn, c cs.Ctx, declared string, data 
 
 // Serve is GET /api/campaigns/:id/images/:imageId. The codex side reads any picture of the room; another seat only one
 // an entry it reads carries and has shown to the table; the table screen only that of the place the party is at (house
-// decision #253). Anyone else, and a picture
+// decision #253) or of the entry held up to everyone (#254). Anyone else, and a picture
 // that isn't there, is the same 404, so an id can't be probed.
 func (s *Pictures) Serve(w http.ResponseWriter, r *http.Request) (any, error) {
 	notFound := core.Refuse(http.StatusNotFound, "pictureNotFound")
@@ -246,14 +246,24 @@ func servable(ctx context.Context, conn core.Conn, c cs.Ctx, picture string) (*i
 	if slices.Contains(onActor, true) {
 		return image.Pictures.Get(ctx, conn, c.CampaignID, picture)
 	}
-	shows, screen := view.ShowsPicture, c.Role() == "screen"
-	if screen {
-		shows = view.ShowsPlacePicture
-	}
-	if sight := view.SightOf(c); screen || !sight.All && !sight.Codex && !sight.Secrets {
+	screen, sight := c.Role() == "screen", view.SightOf(c)
+	if screen || !sight.All && !sight.Codex && !sight.Secrets {
 		codex, err := Load(ctx, conn, c.CampaignID)
-		if err != nil || !shows(codex, c, picture) {
+		if err != nil {
 			return nil, err
+		}
+		shows := false
+		if screen {
+			up, err := LoadSpotlight(ctx, conn, c.CampaignID)
+			if err != nil {
+				return nil, err
+			}
+			shows = view.ScreenShowsPicture(codex, up, c, picture)
+		} else {
+			shows = view.ShowsPicture(codex, c, picture)
+		}
+		if !shows {
+			return nil, nil
 		}
 	}
 	return image.Pictures.Get(ctx, conn, c.CampaignID, picture)

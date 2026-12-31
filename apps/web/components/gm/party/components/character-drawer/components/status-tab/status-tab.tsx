@@ -81,6 +81,7 @@ export function StatusTab({ actor, ruleset, compiled, state, send, act, gm, may,
             combatant={{ actorId: actor.id, name: actor.name, members: null }}
             actor={actor}
             pad={harm}
+            ruleset={ruleset}
             maxOf={(resource) => rangeFor(resource)?.max ?? null}
             run={run}
           />

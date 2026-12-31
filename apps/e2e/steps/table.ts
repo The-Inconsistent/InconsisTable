@@ -14,6 +14,13 @@ import { SAMPLE_WORDS } from "../../../packages/rules-engine/src/fixtures/sample
 const HARM_FIGHT = {
   ...SAMPLE_HARM,
   id: "sample-harm-fight",
+  // A hero's row in the tracker reads its harm and its limit, beside the stepper of its own pool.
+  layout: {
+    hero: {
+      ...SAMPLE_HARM.layout!.hero!,
+      trackerRow: ["res.wounds", "res.strain", "derived.limit", "res.resolve"],
+    },
+  },
   game: { title: "Harm", players: { min: 1, max: 6 }, modes: ["gm", "gmless"], cite: "Sample p.1" },
   initiative: {
     strategy: "ranked",

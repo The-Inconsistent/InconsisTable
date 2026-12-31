@@ -91,7 +91,6 @@ export function OrderList({
               </span>
               <HealthBar combatant={c} conditions={encounter.conditionDefs} sustained={sustainedOf?.(c.actorId)} />
             </button>
-            {shortcutsOf?.(c.actorId)}
             <span className="row" style={{ flexWrap: "nowrap" }}>
               {!seated && (
                 <input
@@ -129,6 +128,7 @@ export function OrderList({
                 ↓
               </button>
             </span>
+            {shortcutsOf?.(c.actorId)}
           </li>
         );
       })}

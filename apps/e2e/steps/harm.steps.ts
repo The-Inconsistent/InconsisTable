@@ -9,7 +9,10 @@ const HEROES = {
   ruleset: { id: SAMPLES.harm.id, range: "^0.1.0" },
   license: "private",
   sources: [{ id: "sample", title: "Sample Harm Rules", license: "private" }],
-  entries: [{ key: "squire", type: "hero", name: "Squire", cite: "Sample p.2", visibility: "gm", body: { grit: 2 } }],
+  entries: [
+    { key: "squire", type: "hero", name: "Squire", cite: "Sample p.2", visibility: "gm", body: { grit: 2 } },
+    { key: "warden", type: "hero", name: "Marshwarden", cite: "Sample p.2", visibility: "gm", body: { grit: 2 } },
+  ],
 };
 
 const restoreOf = ({ page, label, name }: { page: Page; label: string; name: string }) =>
@@ -82,3 +85,36 @@ Then("the server has {int} scars on {string}", async ({ table }, count: number, 
     .poll(async () => (await table.state()).actors.find((a) => a.name.startsWith(name))?.fields.scars)
     .toBe(count);
 });
+
+When("a hit does {int} {string} to {string}", async ({ table }, amount: number, track: string, name: string) => {
+  const actorId = (await table.state()).actors.find((a) => a.name.startsWith(name))!.id;
+  const tracks = track === "Strain" ? { shock: amount } : { wounds: amount };
+  await table.send({ type: "rule.op", primitive: "health.harm", op: "hit", input: { actorId, ...tracks } });
+});
+
+Then(
+  "{string} reads {string} on the hit pad and on the row of {string}",
+  async ({ table }, gm: string, chip: string, name: string) => {
+    const page = table.page(gm);
+    await expect(page.locator(".harm-pad .chip", { hasText: chip })).toHaveText(chip);
+    const row = page.locator("li.combatant", { hasText: name });
+    await expect(row.locator(".row-shortcuts .chip", { hasText: chip })).toHaveText(chip);
+  },
+);
+
+// One line box for the word: a name broken inside it has two.
+Then(
+  "the name {string} stays whole on {string}'s tablet held 1024 wide",
+  async ({ table }, name: string, gm: string) => {
+    const page = table.page(gm);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    const lines = await page.locator("li.combatant .name", { hasText: name }).evaluate((el, word) => {
+      const text = [...el.childNodes].find((n) => n.textContent!.startsWith(word))!;
+      const range = document.createRange();
+      range.setStart(text, 0);
+      range.setEnd(text, word.length);
+      return range.getClientRects().length;
+    }, name);
+    expect(lines).toBe(1);
+  },
+);

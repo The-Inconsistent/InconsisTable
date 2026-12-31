@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { useId, useState, type ChangeEvent, type FormEvent } from "react";
 
 import type { Actor, Combatant } from "@inconsistable/core-schema";
+import type { Ruleset } from "@inconsistable/rules-engine";
 
 import type { Run } from "@/components/gm/track/constants";
 import {
@@ -16,11 +17,13 @@ import {
   type HarmPad as Pad,
   type HarmTrack,
 } from "@/lib/harm/harm";
+import { shownResource } from "@/lib/sheet/sheet";
 
 type HarmPadProps = {
   combatant: Pick<Combatant, "actorId" | "name" | "members">;
   actor: Actor;
   pad: Pad;
+  ruleset: Ruleset;
   /** A resource's max for this actor, when the manifest's formula can be worked out here. */
   maxOf: (resource: string) => number | null;
   run: Run;
@@ -29,7 +32,7 @@ type HarmPadProps = {
 // The hit pad of a `health.harm` ruleset (house decision #66), as Auspex's: which track, deal or heal, the quick amounts
 // or a typed signed number. Positive is harm taken on both tracks. A mob shows its count large and can be mustered to a
 // size; an actor whose profile counts injuries gets a +1 for them.
-export function HarmPad({ combatant: c, actor, pad, maxOf, run }: HarmPadProps) {
+export function HarmPad({ combatant: c, actor, pad, ruleset, maxOf, run }: HarmPadProps) {
   const t = useTranslations("harmPad");
   const id = useId();
   const [track, setTrack] = useState<HarmTrack>("wounds");
@@ -169,11 +172,13 @@ export function HarmPad({ combatant: c, actor, pad, maxOf, run }: HarmPadProps) 
         {refused ? t("typeRefused") : t("typeHint")}
       </span>
       <p className="row" style={{ margin: 0 }}>
-        {/* Each track's `value / max` as the GM's state gives it; a mob's wounds are its count, shown above. */}
+        {/* Each track's `left / max`, as the phone and the party card read it; a mob's wounds are its count, shown above. */}
         {tracks.map((k) => {
           if (k.key === "wounds" && c.members) return null;
-          const value = actor.resources[k.id];
+          const stored = actor.resources[k.id];
           const max = maxOf(k.id);
+          const value =
+            stored === undefined ? undefined : shownResource({ ruleset, resource: k.id, value: stored, max });
           return (
             <span key={k.key} className="chip" data-stat={k.id}>
               {k.label} {value ?? "—"}

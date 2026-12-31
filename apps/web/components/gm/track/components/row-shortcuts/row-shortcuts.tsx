@@ -12,15 +12,18 @@ type RowShortcutsProps = {
   ruleset: Ruleset | null | undefined;
   actor: Actor | undefined;
   run: Run;
+  /** A resource's limit for this actor, for the numbers the row reads out. */
+  maxOf?: (resource: string) => number | null;
 };
 
 // A tracker row's shortcuts (house decision #92): the tag its layout names, its note shown on a tap, and a plain
-// stepper for each resource the layout names. A step is a delta the server clamps, as the sheet's stepper sends.
-export function RowShortcuts({ ruleset, actor, run }: RowShortcutsProps) {
+// stepper for each resource the layout names, and the other numbers it names read out. A step is a delta the server
+// clamps, as the sheet's stepper sends.
+export function RowShortcuts({ ruleset, actor, run, maxOf }: RowShortcutsProps) {
   const t = useTranslations("rowShortcuts");
   const [open, setOpen] = useState<string | null>(null);
-  const { tags, steppers } = rowShortcutsOf({ ruleset, actor });
-  if (!actor || (tags.length === 0 && steppers.length === 0)) return null;
+  const { tags, steppers, numbers } = rowShortcutsOf({ ruleset, actor, maxOf });
+  if (!actor || tags.length + steppers.length + numbers.length === 0) return null;
 
   // ± on a resource of the row.
   const step = (resource: string, delta: number) => () =>
@@ -46,6 +49,12 @@ export function RowShortcuts({ ruleset, actor, run }: RowShortcutsProps) {
           </button>
         ),
       )}
+      {numbers.map((n) => (
+        <span key={n.id} className="chip" data-stat={n.id}>
+          {n.label} {n.value}
+          {n.max !== null && ` / ${n.max}`}
+        </span>
+      ))}
       {steppers.map((s) => (
         <span key={s.resource} className="stepper">
           <button

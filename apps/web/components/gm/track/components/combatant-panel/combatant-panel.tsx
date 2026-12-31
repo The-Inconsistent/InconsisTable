@@ -188,8 +188,8 @@ export function CombatantPanel({
       {spends}
       {sustained}
 
-      {harm && actor ? (
-        <HarmPad combatant={c} actor={actor} pad={harm.pad} maxOf={harm.maxOf} run={run} />
+      {harm && actor && terms ? (
+        <HarmPad combatant={c} actor={actor} pad={harm.pad} ruleset={terms.ruleset} maxOf={harm.maxOf} run={run} />
       ) : (
         health && (
           <div className="stack keypad">

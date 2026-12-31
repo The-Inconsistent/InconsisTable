@@ -1054,6 +1054,8 @@
     "sheetPending": "Tab này sẽ có nội dung khi bàn chọn bộ luật.",
     "tabPending": "Tab này sẽ có nội dung khi bàn chơi tiếp.",
     "leave": "Rời bàn này",
+    "leaveMember": "{count, plural, =0 {Bạn sẽ mất chỗ ngồi. Muốn quay lại phải có lời mời mới.} other {[Character] của bạn sẽ nghỉ và bạn mất chỗ ngồi. Muốn quay lại phải có lời mời mới.}}",
+    "leaveGuest": "{count, plural, other {[Character] của bạn sẽ nghỉ và mọi QR khách của [character] đó ngừng hoạt động, kể cả trên máy khác.}}",
     "tabsLabel": "Tab [player]",
     "tabLive": "{tab}, đang diễn ra",
     "tabNew": "{tab}, {count} mới",

@@ -166,6 +166,15 @@ export class Table {
     }
   }
 
+  async issueToken(actorId: string) {
+    const gm = await table({ campaignId: this.campaignId!, cookie: this.owner!.cookie });
+    try {
+      return (await gm.send({ type: "token.issue", actorId })).token as string;
+    } finally {
+      gm.close();
+    }
+  }
+
   // The TV: no person, a screen token traded for its cookie at /join, like the QR the GM shows it.
   async screen() {
     const gm = await table({ campaignId: this.campaignId!, cookie: this.owner!.cookie });

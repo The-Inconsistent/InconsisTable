@@ -18,8 +18,10 @@ import { Followers } from "@/components/player/followers/followers";
 import { HitSheet } from "@/components/player/hit-sheet/hit-sheet";
 import { PhoneStrip } from "@/components/player/phone-strip/phone-strip";
 import { TurnBanner } from "@/components/player/turn-banner/turn-banner";
+import { swallowStrayTaps } from "@/components/player/whisper-sheet/swallow-stray-taps";
 import { WhisperSheet } from "@/components/player/whisper-sheet/whisper-sheet";
 import { Peek } from "@/components/ui/peek/peek";
+import { ConfirmButton } from "@/components/ui/confirm-button/confirm-button";
 import { SpotlightCard } from "@/components/ui/spotlight-card/spotlight-card";
 import { CreatureDesk } from "@/components/gm/creature-editor/creature-desk";
 import { ShowingBar } from "@/components/gm/codex/components/showing-bar/showing-bar";
@@ -241,6 +243,8 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
     ruleset && character && !needsBuild(character)
       ? layoutRows({ ruleset, entity: character.entity, target: "phoneStrip" })
       : null;
+
+  const owner = me.userId !== null && me.userId === state.campaign.ownerUserId;
 
   // LEAVE: give up this seat; the character stays at the table for the GM.
   const handleLeave = async () => {
@@ -512,9 +516,19 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
                 {error}
               </p>
             )}
-            <button className="btn" onClick={handleLeave} style={{ justifySelf: "start" }}>
-              {t("leave")}
-            </button>
+            {/* The server retires what a seat holds; a member also loses the seat, a guest the QR codes (access.go). */}
+            {/* The server refuses the owner until the room is handed on. */}
+            {!owner && (
+              <div>
+                <ConfirmButton
+                  label={t("leave")}
+                  warning={t(me.seat.kind === "member" ? "leaveMember" : "leaveGuest", { count: held.length })}
+                  onConfirm={handleLeave}
+                  onArm={swallowStrayTaps}
+                  reveal
+                />
+              </div>
+            )}
           </main>
         </CreatureDesk>
         <nav className="tabs tabs-bottom safe-bottom" role="tablist" aria-label={t("tabsLabel")}>

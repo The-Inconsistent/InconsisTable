@@ -1839,13 +1839,16 @@
     "sustaining": "Duy trì và hiệu ứng"
   },
   "tests": {
-    "open": "Đang mở",
-    "noneOpen": "Chưa có Test nào mở. Gọi một Test ở trên.",
-    "closedThisSession": "Đã đóng trong [session] này"
+    "open": "Test đang mở",
+    "closedThisSession": "Đã đóng trong [session] này · {count}"
   },
   "callCard": {
     "acquiring": "Để kiếm {item}",
-    "waiting": "Đang chờ",
+    "notRolled": "Không đổ",
+    "nobodyRolled": "Không ai đổ",
+    "wentLine": "{name}: {result}",
+    "shown": "Đã cho cả bàn xem",
+    "toApply": "{count} chưa áp dụng",
     "total": "tổng {total}",
     "outcome": {
       "success": "Đạt",
@@ -1855,12 +1858,9 @@
       "criticalFailure": "Thất bại lớn"
     },
     "label": "Test {id}",
-    "statusOpen": "Đang mở",
-    "statusShown": "Đã đóng, đã hiện",
-    "statusClosed": "Đã đóng",
     "rolledCount": "{reported}/{called} đã đổ",
-    "hiddenTarget": "(cả bàn không được biết con số)",
-    "poolLine": "{pool} xúc xắc ({modifier}) so với DN {target}",
+    "numberShown": "Cả bàn thấy con số",
+    "poolLine": "{pool} xúc xắc{plain, select, true {} other { ({modifier})}} so với DN {target}",
     "plainLine": "{modifier} so với {target}",
     "aCharacter": "một [character]",
     "changeLabel": "Sửa kết quả đổ của {name}",
@@ -1871,7 +1871,6 @@
     "report": "Báo",
     "close": "Đóng",
     "closeShow": "Đóng và hiện kết quả",
-    "reportedTag": "Báo kết quả",
     "reportedResult": "Kết quả: {label}",
     "offers": "Kết quả của {name} cho phép",
     "offerChange": "{by} {label}",
@@ -1894,6 +1893,9 @@
     "noCharacter": "Chưa có [character] nào được tạo cho bộ luật này.",
     "hideTarget": "Giấu con số cần vượt khỏi cả bàn",
     "showOutcome": "Cho họ biết đạt hay trượt",
+    "toldNothing": "Cả bàn không thấy con số",
+    "toldOutcome": "Cả bàn không thấy con số, người đổ biết đạt hay trượt",
+    "toldNumber": "Con số không bị giấu",
     "callTest": "Gọi Test",
     "reported": "báo kết quả"
   },

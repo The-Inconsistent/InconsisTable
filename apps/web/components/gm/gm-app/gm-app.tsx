@@ -216,7 +216,10 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
               spawnable={spawnable}
               send={send}
             />
-            {canInCampaign({ ctx: me, perm: "test:call" }) && <CallButton state={state} send={send} />}
+            {/* TESTS has the form on its page. */}
+            {tab !== "tests" && canInCampaign({ ctx: me, perm: "test:call" }) && (
+              <CallButton state={state} send={send} />
+            )}
             {me.seat.kind === "admin" && <span className="chip">{t("header.admin")}</span>}
             {/* Whispers need a GM (house decision #93); the side that runs the session sends them. */}
             {state.campaign.tableMode === "gm" &&

@@ -1839,13 +1839,16 @@
     "sustaining": "Sustaining and effects"
   },
   "tests": {
-    "open": "Open",
-    "noneOpen": "No Test is open. Call one above.",
-    "closedThisSession": "Closed this [session]"
+    "open": "Open Tests",
+    "closedThisSession": "Closed this [session] · {count}"
   },
   "callCard": {
     "acquiring": "To acquire {item}",
-    "waiting": "Waiting",
+    "notRolled": "Did not roll",
+    "nobodyRolled": "Nobody rolled",
+    "wentLine": "{name}: {result}",
+    "shown": "Shown to the table",
+    "toApply": "{count} to apply",
     "total": "total {total}",
     "outcome": {
       "success": "Success",
@@ -1855,12 +1858,9 @@
       "criticalFailure": "Critical failure"
     },
     "label": "Test {id}",
-    "statusOpen": "Open",
-    "statusShown": "Closed, shown",
-    "statusClosed": "Closed",
     "rolledCount": "{reported} of {called} rolled",
-    "hiddenTarget": "(the table isn't told the number)",
-    "poolLine": "{pool} dice ({modifier}) vs DN {target}",
+    "numberShown": "The table sees the number",
+    "poolLine": "{pool} dice{plain, select, true {} other { ({modifier})}} vs DN {target}",
     "plainLine": "{modifier} vs {target}",
     "aCharacter": "a [character]",
     "changeLabel": "Change the roll of {name}",
@@ -1871,7 +1871,6 @@
     "report": "Report",
     "close": "Close",
     "closeShow": "Close and show results",
-    "reportedTag": "Reported",
     "reportedResult": "Result: {label}",
     "offers": "What {name}'s result offers",
     "offerChange": "{by} {label}",
@@ -1894,6 +1893,9 @@
     "noCharacter": "No [character] is built for this ruleset yet.",
     "hideTarget": "Hide the number to beat from the table",
     "showOutcome": "Tell them success or failure",
+    "toldNothing": "The number is hidden from the table",
+    "toldOutcome": "The number is hidden, success or failure is told",
+    "toldNumber": "The number is not hidden from the table",
     "callTest": "Call Test",
     "reported": "reported"
   },

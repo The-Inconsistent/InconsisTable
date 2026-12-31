@@ -34,13 +34,13 @@ test("nothing is offered for the newest version, a pack taken down or one with n
   assert.equal(offer({ versions: [] }, []), undefined);
 });
 
-test("an attached pack that is not the caller's is still listed, to detach", () => {
+test("an attached pack that is not the caller's is listed with nothing to do", () => {
   const rows = packRows({ mine: [pack({})], attached: [on("x1", "1.0.0", "relics")] });
   assert.deepEqual(
-    rows.map((r) => [r.label, r.on?.id, r.offer?.id]),
+    rows.map((r) => [r.label, r.version, r.on?.id, r.offer?.id]),
     [
-      ["Beasts", undefined, "v2"],
-      ["relics", "x1", undefined],
+      ["Beasts", "0.2.0", undefined, "v2"],
+      ["relics", "1.0.0", undefined, undefined],
     ],
   );
 });

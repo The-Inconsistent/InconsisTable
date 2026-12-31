@@ -1,16 +1,17 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState, type ChangeEvent } from "react";
+import { useState, type ReactNode } from "react";
 
 import { canInCampaign, type ActionInput, type BookSource, type LiveState, type Me } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
 import { CampaignSettings } from "@/components/gm/rules/campaign-settings/campaign-settings";
+import { PacksFold } from "@/components/gm/rules/packs-fold/packs-fold";
+import { PinFold } from "@/components/gm/rules/pin-fold/pin-fold";
 import { RoomExport } from "@/components/gm/rules/room-export/room-export";
 import type { RequestPage, Send } from "@/hooks/use-table/use-table";
-import { packLabel, type RulesTabData } from "@/lib/library/library";
-import { anchorId } from "@/lib/checklist/checklist";
+import type { RulesTabData } from "@/lib/library/library";
 
 type RulesPanelProps = {
   me: Me;
@@ -21,23 +22,19 @@ type RulesPanelProps = {
   books: readonly BookSource[];
   requestPage: RequestPage;
   pictures: number; // the pictures this seat's codex holds, for EXPORT to count
+  /** The rules to read, first on the tab (house decision #259). */
+  children: ReactNode;
 };
 
-// RULES: the ruleset this room plays, the World it wears and the packs attached to it. The owner pins a ruleset and a
-// World they imported and attaches or detaches their packs; a refusal (characters already use another version, a private pack in the wrong room) shows
-// under the thing that was tapped. Everything imported lives in the library (/library).
-export function RulesPanel({ me, send, data, state, ruleset, books, requestPage, pictures }: RulesPanelProps) {
+// RULES: the rules to read, then this room folded a line each: its settings, the ruleset it plays, the World it wears, its
+// packs and its export (house decision #259). The owner pins a ruleset and a World they imported and attaches or detaches
+// their packs; a refusal (characters already use another version, a private pack in the wrong room) shows under the thing
+// that was tapped. Everything imported lives in the library (/library).
+export function RulesPanel(props: RulesPanelProps) {
+  const { me, send, data, state, ruleset, books, requestPage, pictures, children } = props;
   const t = useTranslations("rulesPanel");
   const router = useRouter();
   const canEdit = canInCampaign({ ctx: me, perm: "campaign:ruleset" });
-  const versions = (data?.rulesets ?? []).flatMap((r) =>
-    r.versions.map((v) => ({ id: v.id, label: `${r.slug} ${v.version}` })),
-  );
-  const [pick, setPick] = useState(data?.pinned?.versionId ?? versions[0]?.id ?? "");
-  const worldVersions = (data?.worlds ?? []).flatMap((w) =>
-    w.versions.map((v) => ({ id: v.id, label: `${v.name} ${v.version}` })),
-  );
-  const [worldPick, setWorldPick] = useState(data?.world?.versionId ?? worldVersions[0]?.id ?? "");
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -50,214 +47,97 @@ export function RulesPanel({ me, send, data, state, ruleset, books, requestPage,
     if (r.ok) router.refresh();
   };
 
-  // RULESET picker: the version to pin.
-  const handlePick = (e: ChangeEvent<HTMLSelectElement>) => setPick(e.target.value);
-  // WORLD picker: the version to wear.
-  const handleWorldPick = (e: ChangeEvent<HTMLSelectElement>) => setWorldPick(e.target.value);
-
-  if (!data) return <p className="error">{t("readFailed")}</p>;
-  const { pinned, attached, world } = data;
-  const mine = pinned ? data.packs.packs.filter((p) => p.rulesetSlug === pinned.slug) : [];
+  const link = (chunks: ReactNode) => <a href="/library">{chunks}</a>;
+  const pinned = data?.pinned;
+  const rulesets = (data?.rulesets ?? []).flatMap((r) =>
+    r.versions.map((v) => ({ id: v.id, label: `${r.title} ${v.version}` })),
+  );
+  const worlds = (data?.worlds ?? []).flatMap((w) =>
+    w.versions.map((v) => ({ id: v.id, label: `${v.name} ${v.version}` })),
+  );
+  // Its first book's title, as the api names a ruleset in the library.
+  const title = ruleset?.sources[0]?.title ?? pinned?.slug;
+  const rulesetFold = data && (
+    <PinFold
+      label={t("ruleset")}
+      value={pinned ? `${title} ${pinned.version}` : t("none")}
+      hint={!pinned && t("noRuleset")}
+      importFirst={rulesets.length === 0 && t.rich("importFirst", { link })}
+      canEdit={canEdit}
+      startOpen={!pinned}
+      pickId="rules-pick"
+      pickLabel={t("myRulesets")}
+      versions={rulesets}
+      current={pinned?.versionId}
+      take={{
+        label: pinned ? t("switchTo") : t("pin"),
+        onTap: (rulesetVersionId) =>
+          void act({ key: "pin", action: { type: "campaign.setRuleset", rulesetVersionId } }),
+      }}
+      leave={
+        pinned
+          ? {
+              label: t("unpin"),
+              onTap: () => void act({ key: "pin", action: { type: "campaign.unpinRuleset" } }),
+            }
+          : undefined
+      }
+      busy={busy === "pin"}
+      error={errors.pin}
+    />
+  );
+  // Without a ruleset there is nothing to read yet: pinning one comes first.
+  const first = data !== null && !pinned;
 
   return (
-    <div className="stack" style={{ gap: 24 }}>
-      <div className="fit-grid">
-        <section className="card">
-          <h2 className="head">{t("ruleset")}</h2>
-          {pinned ? (
-            <p>
-              <strong>{pinned.slug}</strong> <span className="chip">{pinned.version}</span>
-            </p>
-          ) : (
-            <p className="dim">{t("noRuleset")}</p>
-          )}
-          {canEdit &&
-            (versions.length === 0 ? (
-              <p className="dim">{t.rich("importFirst", { link: (chunks) => <a href="/library">{chunks}</a> })}</p>
-            ) : (
-              <div className="row" style={{ alignItems: "end" }}>
-                <label>
-                  {t("myRulesets")}
-                  <select id="rules-pick" value={pick} onChange={handlePick}>
-                    {versions.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button
-                  className="btn primary"
-                  disabled={busy === "pin" || pick === pinned?.versionId}
-                  onClick={() => act({ key: "pin", action: { type: "campaign.setRuleset", rulesetVersionId: pick } })}
-                >
-                  {pinned ? t("switchTo") : t("pin")}
-                </button>
-                {pinned && (
-                  <button
-                    className="btn"
-                    disabled={busy === "pin"}
-                    onClick={() => act({ key: "pin", action: { type: "campaign.unpinRuleset" } })}
-                  >
-                    {t("unpin")}
-                  </button>
-                )}
-              </div>
-            ))}
-          {errors.pin && (
-            <p className="error" role="alert">
-              {errors.pin}
-            </p>
-          )}
-        </section>
-
-        <section className="card" id={anchorId("world")} tabIndex={-1}>
-          <h2 className="head">{t("world")}</h2>
-          {world ? (
-            <p>
-              <strong>{world.name}</strong> {canEdit && <span className="chip">{world.version}</span>}
-            </p>
-          ) : (
-            <p className="dim">{t("noWorld")}</p>
-          )}
-          {canEdit && (
-            <div className="row" style={{ alignItems: "end" }}>
-              {worldVersions.length === 0 ? (
-                <p className="dim">
-                  {t.rich("importWorldFirst", { link: (chunks) => <a href="/library">{chunks}</a> })}
-                </p>
-              ) : (
-                <>
-                  <label>
-                    {t("myWorlds")}
-                    <select id="world-pick" value={worldPick} onChange={handleWorldPick}>
-                      {worldVersions.map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <button
-                    className="btn primary"
-                    disabled={busy === "world" || worldPick === world?.versionId}
-                    onClick={() =>
-                      act({ key: "world", action: { type: "campaign.setWorld", worldVersionId: worldPick } })
+    <div className="stack rules-tab">
+      {!data && <p className="error">{t("readFailed")}</p>}
+      {first ? <div className="fold-list">{rulesetFold}</div> : children}
+      <section>
+        <h2 className="rules-room">{t("thisRoom")}</h2>
+        <div className="fold-list">
+          <CampaignSettings
+            ruleset={ruleset}
+            state={state}
+            send={send}
+            canEdit={canInCampaign({ ctx: me, perm: "campaign:update" })}
+            books={books}
+            requestPage={requestPage}
+          />
+          {!first && rulesetFold}
+          {data && (
+            <PinFold
+              anchor="world"
+              label={t("world")}
+              value={data.world?.name ?? t("none")}
+              hint={!data.world && t("noWorld")}
+              importFirst={worlds.length === 0 && t.rich("importWorldFirst", { link })}
+              canEdit={canEdit}
+              pickId="world-pick"
+              pickLabel={t("myWorlds")}
+              versions={worlds}
+              current={data.world?.versionId}
+              take={{
+                label: t("wearWorld"),
+                onTap: (worldVersionId) =>
+                  void act({ key: "world", action: { type: "campaign.setWorld", worldVersionId } }),
+              }}
+              leave={
+                state.campaign.worldVersionId !== null
+                  ? {
+                      label: t("takeOffWorld"),
+                      onTap: () => void act({ key: "world", action: { type: "campaign.unsetWorld" } }),
                     }
-                  >
-                    {t("wearWorld")}
-                  </button>
-                </>
-              )}
-              {state.campaign.worldVersionId !== null && (
-                <button
-                  className="btn"
-                  disabled={busy === "world"}
-                  onClick={() => act({ key: "world", action: { type: "campaign.unsetWorld" } })}
-                >
-                  {t("takeOffWorld")}
-                </button>
-              )}
-            </div>
+                  : undefined
+              }
+              busy={busy === "world"}
+              error={errors.world}
+            />
           )}
-          {errors.world && (
-            <p className="error" role="alert">
-              {errors.world}
-            </p>
-          )}
-        </section>
-
-        <CampaignSettings
-          ruleset={ruleset}
-          state={state}
-          send={send}
-          canEdit={canInCampaign({ ctx: me, perm: "campaign:update" })}
-          books={books}
-          requestPage={requestPage}
-        />
-      </div>
-
-      <section className="stack" id={anchorId("packs")} tabIndex={-1}>
-        <h2 className="head">{t("packs")}</h2>
-        {!pinned && <p className="dim">{t("pinFirst")}</p>}
-        {pinned && !canEdit && (
-          <ul className="list">
-            {attached.map((p) => (
-              <li key={p.id}>
-                <strong>{packLabel(p)}</strong> <span className="chip">{p.version}</span>
-              </li>
-            ))}
-            {attached.length === 0 && <li className="dim">{t("noneAttached")}</li>}
-          </ul>
-        )}
-        {pinned && canEdit && mine.length === 0 && (
-          <p className="dim">
-            {t.rich("noPackFor", { slug: pinned.slug, link: (chunks) => <a href="/library">{chunks}</a> })}
-          </p>
-        )}
-        {pinned && canEdit && (
-          <ul className="fit-grid library-list">
-            {mine.map((p) => {
-              const latest = p.versions[0];
-              const on = attached.find((a) => a.slug === p.slug);
-              const outdated = on !== undefined && latest !== undefined && on.id !== latest.id;
-              return (
-                <li key={p.id} className="card">
-                  <div className="row between">
-                    <strong>{packLabel(p)}</strong>
-                    <span className="row">
-                      <span className="chip">{p.license}</span>
-                      {on && <span className="chip">{t("attached", { version: on.version })}</span>}
-                    </span>
-                  </div>
-                  {latest && (
-                    <p className="small dim">{t("latest", { version: latest.version, count: latest.entryCount })}</p>
-                  )}
-                  {p.disabled && <p className="error">{t("takenDown")}</p>}
-                  <div className="row">
-                    {latest && (!on || outdated) && (
-                      <button
-                        className="btn primary"
-                        disabled={busy === p.id || p.disabled}
-                        aria-label={
-                          outdated ? t("updateLabel", { slug: packLabel(p) }) : t("attachLabel", { slug: packLabel(p) })
-                        }
-                        onClick={() =>
-                          act({ key: p.id, action: { type: "campaign.attachPack", packVersionId: latest.id } })
-                        }
-                      >
-                        {outdated ? t("updateTo", { version: latest.version }) : t("attach")}
-                      </button>
-                    )}
-                    {on && (
-                      <button
-                        className="btn"
-                        disabled={busy === p.id}
-                        aria-label={t("detachLabel", { slug: packLabel(p) })}
-                        onClick={() =>
-                          act({ key: p.id, action: { type: "campaign.detachPack", packVersionId: on.id } })
-                        }
-                      >
-                        {t("detach")}
-                      </button>
-                    )}
-                  </div>
-                  {errors[p.id] && (
-                    <p className="error" role="alert">
-                      {errors[p.id]}
-                    </p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {canEdit && (
-          <p className="small">{t.rich("libraryNote", { link: (chunks) => <a href="/library">{chunks}</a> })}</p>
-        )}
+          {data && <PacksFold data={data} canEdit={canEdit} busy={busy} errors={errors} act={act} />}
+          <RoomExport me={me} pictures={pictures} />
+        </div>
       </section>
-
-      <RoomExport me={me} pictures={pictures} />
     </div>
   );
 }

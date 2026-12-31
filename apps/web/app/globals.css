@@ -5824,6 +5824,121 @@ textarea.mf-json {
     background: color-mix(in srgb, var(--accent) 7%, transparent);
   }
 }
+/* RULES: the search over short lists, then the room's own setup a line each (house decision #259). */
+.rules-tab {
+  gap: 32px;
+}
+.rules-find > input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.rules-find > select {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.rules-lists:focus:not(:focus-visible) {
+  outline: none;
+}
+.rules-lists > section {
+  margin-block: 12px 24px;
+}
+.rules-lists > .act {
+  margin-inline-start: -4px;
+}
+.rules-tab .fold > p,
+.rules-lists p {
+  margin-block: 0 8px;
+}
+:is(.rules-tab, .rules-lists) .fold > :is(summary, p.act-label) {
+  min-height: var(--tap);
+}
+/* What a line holds, beside its name: a count, a version. */
+.rules-value {
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+}
+.rules-room {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.rules-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* One rule or one pack: its name and what it says, then its page or what to do with it at the end of the dots. */
+.rules-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tap);
+  padding-block: 4px;
+}
+/* no dots where the text needs the room, so every end stands on one edge */
+.rules-row > .codex-end::before {
+  flex-basis: 0;
+}
+/* a page is read in one piece; a long list of them wraps rather than squeeze the rule beside it */
+.rules-cite > * {
+  flex: none;
+  max-width: 38vw;
+  text-align: end;
+}
+.rules-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rules-text > :not(:last-child) {
+  margin-inline-end: 6px;
+}
+.rules-row .term {
+  min-height: var(--tap);
+}
+/* A page that opens is a quiet word here, with a finger's room around it. */
+.rules-row .btn.sm {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0;
+  text-transform: none;
+  letter-spacing: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.rules-detach {
+  color: var(--ink-2);
+}
+.rules-kinds {
+  margin-inline: -8px;
+  display: grid;
+  gap: 0 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+}
+.rules-kinds .codex-open {
+  font-size: var(--fs-body);
+}
+.rules-setting {
+  max-width: 560px;
+}
+@media (max-width: 767px) {
+  .rules-find > input {
+    flex-basis: 100%;
+  }
+  .rules-find > select {
+    flex: 1 1 0;
+  }
+}
 .status-bar > p {
   margin: 0;
 }

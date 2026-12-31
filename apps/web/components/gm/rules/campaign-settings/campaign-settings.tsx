@@ -67,7 +67,7 @@ function FieldRow({ id, field, value, busy, canEdit, onSet, terms }: FieldRowPro
             aria-label={field.label}
             style={{ width: 90 }}
           />
-          <button className="btn sm" type="submit" disabled={!valid}>
+          <button className="act" type="submit" disabled={!valid}>
             {t("save")}
           </button>
         </form>
@@ -108,11 +108,11 @@ export function CampaignSettings({ ruleset, state, send, canEdit, books, request
   };
 
   return (
-    <section className="card" id={anchorId("settings")} tabIndex={-1}>
-      <h2 className="head">{t("settings")}</h2>
+    <details className="fold" id={anchorId("settings")} tabIndex={-1}>
+      <summary className="act-label">{t("settings")}</summary>
       <p className="small dim">{t("settingsHint")}</p>
       {fields.map(([id, field]) => (
-        <div key={id} className="stack" style={{ gap: 4 }}>
+        <div key={id} className="rules-setting">
           <FieldRow
             id={id}
             field={field}
@@ -129,6 +129,6 @@ export function CampaignSettings({ ruleset, state, send, canEdit, books, request
           )}
         </div>
       ))}
-    </section>
+    </details>
   );
 }

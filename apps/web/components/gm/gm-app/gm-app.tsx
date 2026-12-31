@@ -394,30 +394,26 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
             ) : tab === "tests" ? (
               <Tests state={state} send={send} testId={address.test} />
             ) : tab === "rules" ? (
-              <div className="stack" style={{ gap: 32 }}>
-                <RulesPanel
-                  me={me}
-                  send={send}
-                  data={rules}
-                  state={state}
-                  ruleset={view?.ruleset ?? null}
-                  books={books}
-                  requestPage={requestPage}
-                  pictures={pictureCount(codex?.entries ?? [])}
-                />
+              <RulesPanel
+                me={me}
+                send={send}
+                data={rules}
+                state={state}
+                ruleset={view?.ruleset ?? null}
+                books={books}
+                requestPage={requestPage}
+                pictures={pictureCount(codex?.entries ?? [])}
+              >
                 {view && (
-                  <section className="stack">
-                    <h2 className="title">{t("readRules")}</h2>
-                    <RulesReader
-                      campaignId={me.campaignId}
-                      ruleset={view.ruleset}
-                      first={view.first}
-                      books={books}
-                      requestPage={requestPage}
-                    />
-                  </section>
+                  <RulesReader
+                    campaignId={me.campaignId}
+                    ruleset={view.ruleset}
+                    first={view.first}
+                    books={books}
+                    requestPage={requestPage}
+                  />
                 )}
-              </div>
+              </RulesPanel>
             ) : tab === "books" ? (
               <BookShelf server={bookServer} sources={sources} />
             ) : (

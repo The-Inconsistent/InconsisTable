@@ -16,6 +16,7 @@ Given("the room has the characters {string} and {string}", async ({ table }, fir
 When("{string} exports the room from the rules tab", async ({ table }, name: string) => {
   const page = table.page(name);
   await page.getByRole("tab", { name: "Rules" }).click();
+  await page.locator("summary", { hasText: /^Export$/ }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export", exact: true }).click();
   downloads.set(table, await download);

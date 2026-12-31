@@ -3,8 +3,15 @@ import type { ActionInput, CombatSide, CombatVisibility } from "@inconsistable/c
 // Sends one action and says whether it went through; the tracker shows the refusal itself.
 export type Run = (a: ActionInput) => Promise<boolean>;
 
+/** One step up or down the order. */
+export type MoveDirection = Extract<ActionInput, { type: "encounter.move" }>["direction"];
+
 // How the tracker words itself: a board game (a seated order or phases) is a game, anything else a fight.
 export type TrackMode = "game" | "fight";
+
+/** What the fight's bar opens above its buttons, one at a time. */
+export const FIGHT_PANELS = ["conditions", "more"] as const;
+export type FightPanel = (typeof FIGHT_PANELS)[number];
 
 /** A column of the fight's table: a number a tap changes (`RowTrack`) or a value of the ruleset's `trackerRow`. */
 export type FightColumn = { key: string; label: string };

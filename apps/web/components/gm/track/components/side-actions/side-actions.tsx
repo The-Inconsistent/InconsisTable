@@ -6,7 +6,6 @@ import type { Combatant, Encounter, PoolState } from "@inconsistable/core-schema
 import type { SidesInitiative } from "@inconsistable/rules-engine";
 
 import type { Run } from "@/components/gm/track/constants";
-import { TurnMark } from "@/components/ui/order-view/components/turn-mark/turn-mark";
 import { actionsOf, costText, inputOf, markOf, SIDE_ACTIONS, type SideAction } from "@/lib/sides/sides";
 
 type SideActionsProps = {
@@ -25,7 +24,13 @@ export function SideActions({ encounter, combatant: c, sides, pools, run }: Side
   const id = useId();
   const mark = markOf({ encounter, combatant: c, sides });
   const actions = actionsOf({ encounter, combatant: c, sides });
-  if (actions.length === 0) return <TurnMark mark={mark} />;
+  // READY is said here too: it is the face of the button.
+  const word = (
+    <span className="chip" data-turn={mark}>
+      {tMark(`mark.${mark}`)}
+    </span>
+  );
+  if (actions.length === 0) return word;
 
   // TURN ACTION: sends the op of the pressed action for this combatant's actor.
   const handleAction = (a: SideAction) => () =>
@@ -45,7 +50,7 @@ export function SideActions({ encounter, combatant: c, sides, pools, run }: Side
         aria-haspopup="dialog"
         aria-label={t("turnOf", { name: c.name, mark: tMark(`mark.${mark}`) })}
       >
-        <TurnMark mark={mark} />
+        {word}
       </button>
       {/* A native popover: a tap outside and Escape close it, and so does any of its actions. */}
       <div id={id} popover="auto" className="turn-pop" role="dialog" aria-label={`${c.name}: ${t("turnActions")}`}>

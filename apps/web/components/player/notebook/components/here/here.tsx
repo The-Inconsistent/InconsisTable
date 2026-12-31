@@ -3,6 +3,8 @@ import { useTranslations } from "next-intl";
 
 import type { CodexEntry } from "@inconsistable/core-schema";
 
+import { EntryFieldChips } from "@/components/ui/entry-fields/entry-fields";
+
 import { EntryBody } from "../entry-body/entry-body";
 import type { CardScope } from "../entry-card/entry-card";
 
@@ -24,6 +26,7 @@ export function Here({ here, been, scope }: HereProps) {
           <p className="small dim">{t("youAreIn")}</p>
           <h2 className="title">{here.title}</h2>
         </hgroup>
+        <EntryFieldChips ruleset={scope.ruleset} entry={here} />
         <EntryBody key={here.id} entry={here} scope={scope} readNames />
       </section>
       {been.length > 0 && (

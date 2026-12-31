@@ -5,7 +5,8 @@ import { useState, type ReactNode } from "react";
 import type { ActionInput, ActionResult, CodexEntry } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
-import { SceneEditor, type SceneSection } from "@/components/gm/prep/components/scene-editor/scene-editor";
+import { SceneEditor } from "@/components/gm/prep/components/scene-editor/scene-editor";
+import type { SceneSection } from "@/components/gm/prep/constants";
 import { PageHead } from "@/components/gm/prep/components/scene-page/components/page-head/page-head";
 import { PrepGroup } from "@/components/gm/prep/components/scene-page/components/prep-group/prep-group";
 import { EntryFields } from "@/components/ui/entry-fields/entry-fields";

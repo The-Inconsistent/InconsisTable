@@ -490,13 +490,6 @@ span.mention {
 .chip[data-eyes="only"] {
   border-style: dashed;
 }
-.btn.codex-row {
-  flex: 1 1 0;
-  min-width: 0;
-  justify-content: flex-start;
-  text-align: start;
-  padding-block: 6px;
-}
 .codex-row-text {
   display: grid;
   gap: 4px;
@@ -1601,7 +1594,7 @@ label {
 .fight-news:empty {
   display: none;
 }
-.fight-news .card {
+.fight-news .screen-test {
   display: flex;
   gap: 16px;
   padding: 10px 20px;
@@ -4210,6 +4203,7 @@ summary {
 /* A line that opens what is seldom needed. */
 .fold > summary {
   justify-content: flex-start;
+  min-height: var(--tap);
   padding: 0;
   cursor: pointer;
 }
@@ -6121,11 +6115,6 @@ textarea.mf-json {
 .scene-closed[open]:not(.sealed) > summary::before {
   content: "▾" / "";
 }
-.scene-exit {
-  gap: 6px;
-  min-height: calc(var(--tap) + 8px);
-  font-size: var(--fs-name);
-}
 /* A quiet action: its word in the accent, no frame. The rows of a page carry these; a frame is for the page's one or two
    main actions. */
 .act {
@@ -6185,7 +6174,7 @@ textarea.mf-json {
   order: 1;
   content: "›" / "";
 }
-.tap-row :is(input, select, summary, button:not(.tap-go)) {
+.tap-row :is(input, label, select, summary, button:not(.tap-go)) {
   position: relative;
   z-index: 1;
 }
@@ -6219,7 +6208,7 @@ textarea.mf-json {
 .rules-lists p {
   margin-block: 0 8px;
 }
-:is(.rules-tab, .rules-lists) .fold > :is(summary, p.act-label) {
+:is(.rules-tab, .rules-lists) .fold > p.act-label {
   min-height: var(--tap);
 }
 /* What a line holds, beside its name: a count, a version. */
@@ -6881,7 +6870,8 @@ textarea.mf-json {
 .pool-button[data-secret] > strong {
   color: var(--accent-ink);
   background: var(--accent);
-  border-color: color-mix(in srgb, var(--accent-ink) 45%, var(--accent));
+  border-color: var(--accent-ink);
+  border-style: dashed;
 }
 .header-place {
   display: flex;
@@ -7405,9 +7395,6 @@ textarea.mf-json {
 /* A list of folds: a line each, a rule between. */
 .fold-list > .fold {
   border-block-end: 1px dotted var(--line);
-}
-.party .fold > summary {
-  min-height: var(--tap);
 }
 .fold[open] > .stack + :not(summary) {
   margin-block-start: 12px;

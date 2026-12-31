@@ -59,6 +59,7 @@ export function TableScreen({ campaignId, view }: TableScreenProps) {
   // anywhere the entry last shown to everyone. The phones hold the rest, and the GM's SHOW puts any entry up.
   const { here } = whereabouts(codex);
   const shown = here ?? revealed.toSorted((a, b) => (b.revealedAt ?? "").localeCompare(a.revealedAt ?? ""))[0];
+  const uncarded = party.filter((a) => !cards.some((c) => c.actor.id === a.id));
   // One card per actor, its bounds worked out from what the screen received.
   const cardOf = ({ actor, rows }: ScreenCardOf) =>
     ruleset && (
@@ -69,7 +70,7 @@ export function TableScreen({ campaignId, view }: TableScreenProps) {
             ? rangeOf({ compiled, resource, actor, characters: party.length, campaign: state.campaign.fields })
             : null
         }
-        {...{ actor, ruleset, rows, send, requestPage }}
+        {...{ campaignId, actor, ruleset, rows, send, requestPage }}
       />
     );
   return (
@@ -126,10 +127,10 @@ export function TableScreen({ campaignId, view }: TableScreenProps) {
           <RollsView rolls={state.rolls} />
           {cards.length > 0 && <div className="screen-cards">{cards.map(cardOf)}</div>}
           {/* The party, each with its picture once its holder or the GM showed it to the table (house decision #155).
-            A ruleset's own cards name them already. */}
-          {cards.length === 0 && (
+            One a ruleset's own card draws is named there already. */}
+          {uncarded.length > 0 && (
             <ul className="screen-party">
-              {party.map((a) => (
+              {uncarded.map((a) => (
                 <li key={a.id}>
                   <ActorPicture campaignId={campaignId} actor={a} />
                   {a.name}

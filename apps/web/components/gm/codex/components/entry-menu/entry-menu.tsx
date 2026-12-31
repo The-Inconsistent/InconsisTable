@@ -25,6 +25,11 @@ export function EntryMenu({ campaignId, entry, entries, ruleset, canWrite, act, 
   // An adventure with scenes goes with them, once its title is typed (house decision #86), as a room is deleted.
   const withScenes = entry.kind === "adventure" && entries.some((e) => e.kind === "scene" && e.parentId === entry.id);
   const [typedTitle, setTypedTitle] = useState("");
+  // Folded, DELETE is back at its first step.
+  const handleFold = () => {
+    setConfirming(false);
+    setTypedTitle("");
+  };
   if (!canWrite && entry.kind !== "handout" && entry.kind !== "item") return null;
 
   // DELETE, after the confirm step.
@@ -34,7 +39,7 @@ export function EntryMenu({ campaignId, entry, entries, ruleset, canWrite, act, 
   };
 
   return (
-    <Menu label={t("more", { title: entry.title })}>
+    <Menu label={t("more", { title: entry.title })} onFold={handleFold}>
       <PrintEntry campaignId={campaignId} entry={entry} entries={entries} ruleset={ruleset} />
       {canWrite && !confirming && (
         <button className="act" onClick={() => setConfirming(true)}>

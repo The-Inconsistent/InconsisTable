@@ -191,7 +191,7 @@ export function TestPrompt({ state, ruleset, send }: TestPromptProps) {
           <span className="small dim">{t("lastClosed")}</span>
           {lastClosed.targets.map((target) => (
             <p key={target.actorId}>
-              {lastClosed.targets.length > 1 && `${names.get(target.actorId) ?? "?"}: `}
+              {`${names.get(target.actorId) ?? "?"}: `}
               {lastClosed.pool && target.report ? (
                 <PoolOutcome report={target.report} />
               ) : target.report ? (

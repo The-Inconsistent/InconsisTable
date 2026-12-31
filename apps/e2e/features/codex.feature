@@ -50,6 +50,12 @@ Feature: The codex and what the table is shown
     When "Gwen" reveals "Ferryman" from its page
     Then "Gwen" sees "Who sees it: Crew"
 
+  Scenario: Escape puts an entry's menu away, not the entry, and a delete half asked is let go
+    When "Gwen" makes the NPC "Ferryman" in the codex, written up as "Asks no names"
+    And "Gwen" closes the menu of "Ferryman" with Escape
+    Then "Gwen" sees "Asks no names"
+    And the menu of "Ferryman" no longer asks "Gwen" to delete it
+
   Scenario: Closing a whisper marks it read for the GM
     When "Gwen" whispers "The cellar door is unlocked." to "Mira"
     Then "Ana" sees "The cellar door is unlocked."

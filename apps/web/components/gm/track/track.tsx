@@ -123,12 +123,14 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent, lead, r
   const handleCorrect = (resultId: string, score: number) => run({ type: "result.set", resultId, score });
 
   const sheetActor = sheetOf ? actors.get(sheetOf) : undefined;
-  // The selection follows the turn: when it passes, what the GM had picked is let go.
+  // The selection follows the turn: when it passes, what the GM had picked is let go, with the pad and the table open on it.
   const turn = encounter?.currentId ?? null;
   const [turnSeen, setTurnSeen] = useState(turn);
   if (turn !== turnSeen) {
     setTurnSeen(turn);
     setSelectedId(undefined);
+    setPadOn(null);
+    if (opened?.panel) setOpened(null);
   }
   // ADD TO FIGHT is open while the fight is empty; adding someone from it keeps it open until the GM is done, because the
   // foes usually follow the characters. The next fight starts over.
@@ -271,7 +273,7 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent, lead, r
     if (!encounter) return null;
     const actor = actors.get(c.actorId);
     const isSelected = c.id === selected?.id;
-    const word = stateKey({ current: false, healthState: actor?.fields.healthState });
+    const word = stateKey({ current: !sides && c.id === encounter.currentId, healthState: actor?.fields.healthState });
     const ally = actor !== undefined && isAlly({ party, side: c.side, kind: actor.kind });
     const own = numbers.get(c.id);
     return (
@@ -299,7 +301,8 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent, lead, r
         onNumber={handleNumber(c.id)}
         sees={!ally && !(actor && PARTY_KINDS.has(actor.kind))}
         run={run}
-        conditions={encounter.conditionDefs}
+        conditions={rules?.conditions ?? encounter.conditionDefs}
+        terms={rules ? { ruleset: rules, books: sheet.books, requestPage: sheet.requestPage } : undefined}
         sustained={sustainedOf(c.actorId)}
         chips={
           <>
@@ -352,7 +355,7 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent, lead, r
       {encounter && <ReminderLines encounter={encounter} sides={sides ?? undefined} run={run} />}
       {encounter && <EndNotice encounter={encounter} />}
       {encounter && <PhaseBar encounter={encounter} run={run} />}
-      {trackerRefusal && (
+      {noTurnOrder && trackerRefusal && (
         <p className="error" role="alert">
           {trackerRefusal}
         </p>
@@ -570,7 +573,7 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent, lead, r
           opened={opened && !opened.panel ? opened.table : null}
         />
       )}
-      {!encounter && !noTurnOrder && mode === "fight" && <Creatures {...creatures} />}
+      {!encounter && mode === "fight" && <Creatures {...creatures} />}
       {!noTurnOrder && (
         <FightBar
           encounter={encounter}
@@ -592,6 +595,7 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent, lead, r
           }}
           sides={sides ?? undefined}
           selected={selected}
+          refusal={trackerRefusal}
           adding={addOpen}
           onAdd={() => setAdding(!addOpen)}
         >

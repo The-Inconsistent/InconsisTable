@@ -107,6 +107,7 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
   const held = me.seat.kind === "admin" ? [] : me.seat.characterIds;
   const [current, setCurrent] = useState(held[0] ?? "");
   const [error, setError] = useState<string | null>(null);
+  const [folds, setFolds] = useState(0); // times the settings menu was folded: LEAVE starts over, never still armed
 
   const [dismissedNow, setDismissedNow] = useState<string | null>(null);
   // The seat's manifest compiled once (house decision #101), for the strip's limits, the panels and the strike guide.
@@ -281,12 +282,19 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
           </span>
           <span className="row">
             <XCardButton me={me} state={state} note={touched.note} onTouch={touched.touch} />
-            <SettingsMenu>
+            <SettingsMenu onFold={() => setFolds(folds + 1)}>
               {/* The server refuses the owner until the room is handed on; it retires what a seat holds, and a member
                   also loses the seat, a guest the QR codes (access.go). Its two taps leave the menu open. */}
               {!owner && (
                 <div onClick={(e) => e.stopPropagation()}>
+                  {/* The menu lies over the page's own line for a refusal. */}
+                  {error && (
+                    <p className="error" role="alert">
+                      {error}
+                    </p>
+                  )}
                   <ConfirmButton
+                    key={folds}
                     label={t("leave")}
                     warning={t(me.seat.kind === "member" ? "leaveMember" : "leaveGuest", { count: held.length })}
                     onConfirm={handleLeave}

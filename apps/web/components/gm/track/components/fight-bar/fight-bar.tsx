@@ -10,7 +10,7 @@ import { REQUEST_BAR_ID, REQUEST_SETTLE_MS } from "@/components/gm/request-bar/c
 import { RequestCount } from "@/components/gm/request-count/request-count";
 import { ConditionPills } from "@/components/gm/track/components/condition-pills/condition-pills";
 import { SidesControls } from "@/components/gm/track/components/sides-controls/sides-controls";
-import type { Run, TrackMode } from "@/components/gm/track/constants";
+import type { FightPanel, Run, TrackMode } from "@/components/gm/track/constants";
 import { primaryOf } from "@/lib/sides/sides";
 
 type FightBarProps = {
@@ -23,6 +23,8 @@ type FightBarProps = {
   /** The pinned ruleset's sides order, when it has one: the turn buttons follow it. */
   sides?: SidesInitiative;
   selected: Combatant | undefined;
+  /** What the server refused last, said on the bar: it stays on the screen however far the page is scrolled. */
+  refusal: string | null;
   adding: boolean;
   onAdd: () => void;
   /** The ORDER line, beside UNDO. */
@@ -41,19 +43,20 @@ export function FightBar({
   requests,
   sides,
   selected,
+  refusal,
   adding,
   onAdd,
   children,
 }: FightBarProps) {
   const t = useTranslations("fightBar");
   const tPanel = useTranslations("combatantPanel");
-  const [panel, setPanel] = useState<"conditions" | "more" | null>(null);
+  const [panel, setPanel] = useState<FightPanel | null>(null);
   const [ending, setEnding] = useState(false);
   const [endingGame, setEndingGame] = useState(false);
   const [listing, setListing] = useState(false);
   const bar = useRef<HTMLDivElement>(null);
   const paused = encounter?.paused ?? false;
-  const togglePanel = (p: "conditions" | "more") => () => setPanel(panel === p ? null : p);
+  const togglePanel = (p: FightPanel) => () => setPanel(panel === p ? null : p);
 
   // END: the first tap asks, the second ends and clears the temporary creatures nobody marked Keep.
   const handleEnd = async () => {
@@ -109,6 +112,11 @@ export function FightBar({
   return (
     <div className="fightbar" role="toolbar" aria-label={t("label", { mode })} ref={bar}>
       {listing && <div className="request-panel">{requests.list}</div>}
+      {refusal && (
+        <p className="error" role="alert">
+          {refusal}
+        </p>
+      )}
       {encounter && panel === "conditions" && selected && (
         <fieldset className="fight-panel" disabled={paused}>
           <ConditionPills key={selected.id} combatant={selected} defs={encounter.conditionDefs} run={run} />
@@ -182,7 +190,7 @@ export function FightBar({
         )}
       </fieldset>
       <div className="fight-order">
-        {children}
+        {children && <fieldset disabled={paused}>{children}</fieldset>}
         <RequestCount count={requests.count} panel={{ open: listing, onToggle: handleList }} />
         <button className="act" onClick={() => run({ type: "event.undo" })} disabled={!sessionRunning}>
           {t("undo")}

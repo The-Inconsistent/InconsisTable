@@ -54,8 +54,9 @@ export function SideDrawer({
   });
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      // What is open over the drawer (a sheet, the @ picker) took this Escape.
-      if (e.key === "Escape" && !e.defaultPrevented && !pausedRef.current) closeRef.current();
+      // What is open over the drawer (a sheet, a menu, the @ picker, a print dialog) took this Escape.
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog:modal")) return;
+      if (!pausedRef.current) closeRef.current();
     };
     document.addEventListener("keydown", handleKey);
     return () => document.removeEventListener("keydown", handleKey);

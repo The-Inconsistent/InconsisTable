@@ -1,6 +1,7 @@
 "use client";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, type ComponentProps } from "react";
+import { useRef, useState, type ComponentProps } from "react";
+import { flushSync } from "react-dom";
 
 import type { ActionInput, ActionResult, BookSource, CodexEntry } from "@inconsistable/core-schema";
 
@@ -60,7 +61,7 @@ export function EntryDrawer({ editing, onEditing, error, onClose, books, request
   const [fieldsDraft, setFieldsDraft] = useState(fieldsOf);
   const patch = savePatch({ entry, draft, canSecrets: can.secrets });
   const fields = fieldsPatch({ entry, draft: fieldsDraft });
-  const dirty = editing && (Object.keys(patch).length > 0 || fields !== null) && draft.title.trim() !== "";
+  const dirty = editing && (Object.keys(patch).length > 0 || fields !== null);
 
   const canReveal = can.reveal && !state.campaign.archived;
   const listed = entry.visibility !== "gm" && entry.audienceMode === "listed";
@@ -69,11 +70,15 @@ export function EntryDrawer({ editing, onEditing, error, onClose, books, request
     who: listed && names.length > 0 ? new Intl.ListFormat(locale).format(names) : t(`visibility.${entry.visibility}`),
   });
 
-  // EDIT starts from the entry as it stands now.
+  // EDIT starts from the entry as it stands now. Its button goes, so the focus goes to the title, and back after SAVE.
+  const editButton = useRef<HTMLButtonElement>(null);
   const handleEdit = () => {
-    setDraft(draftOf(entry));
-    setFieldsDraft(fieldsOf());
-    onEditing(true);
+    flushSync(() => {
+      setDraft(draftOf(entry));
+      setFieldsDraft(fieldsOf());
+      onEditing(true);
+    });
+    document.getElementById("codex-title")?.focus();
   };
 
   // SAVE sends only the texts and fields that changed, then goes back to the page; a refusal keeps the form.
@@ -85,7 +90,9 @@ export function EntryDrawer({ editing, onEditing, error, onClose, books, request
       ...patch,
       ...(fields ? { fields } : {}),
     });
-    if (r.ok) onEditing(false);
+    if (!r.ok) return;
+    flushSync(() => onEditing(false));
+    editButton.current?.focus({ preventScroll: true });
   };
 
   return (
@@ -98,7 +105,7 @@ export function EntryDrawer({ editing, onEditing, error, onClose, books, request
       paused={dirty}
       actions={
         editing ? (
-          <button className="btn primary" disabled={!dirty} onClick={handleSave}>
+          <button className="btn primary" disabled={!dirty || draft.title.trim() === ""} onClick={handleSave}>
             {t("save")}
           </button>
         ) : (
@@ -124,7 +131,12 @@ export function EntryDrawer({ editing, onEditing, error, onClose, books, request
               <h2 className="head">{entry.title}</h2>
               <span className="entry-tools">
                 {can.write && (
-                  <button className="act" onClick={handleEdit} aria-label={t("editLabel", { title: entry.title })}>
+                  <button
+                    ref={editButton}
+                    className="act"
+                    onClick={handleEdit}
+                    aria-label={t("editLabel", { title: entry.title })}
+                  >
                     {t("edit")}
                   </button>
                 )}

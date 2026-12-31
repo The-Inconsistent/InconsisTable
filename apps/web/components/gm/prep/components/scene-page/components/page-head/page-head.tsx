@@ -5,7 +5,7 @@ import { useState, type ChangeEvent } from "react";
 import { SceneStatus, type ActionInput, type ActionResult, type CodexEntry } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
-import type { SceneSection } from "@/components/gm/prep/components/scene-editor/scene-editor";
+import type { SceneSection } from "@/components/gm/prep/constants";
 import { BeginButtons } from "@/components/gm/scene/components/begin-buttons/begin-buttons";
 import { PrintScene } from "@/components/print/print-scene/print-scene";
 import { EntryPath } from "@/components/ui/entry-path/entry-path";

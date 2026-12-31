@@ -23,7 +23,7 @@ type PeekActionsProps = {
 };
 
 // What can be done with somebody or something while playing, in the peek its name opens: SHOW it full-screen, GIVE an item
-// or a follower (house decision #231), TAKE it OUT of the place. HERE NOW's rows keep only SHOW / SEAL.
+// or a follower (house decision #229), TAKE it OUT of the place. HERE NOW's rows keep only SHOW / SEAL.
 export function PeekActions({ me, entry, here, state, ruleset, send, onDone }: PeekActionsProps) {
   const [error, setError] = useState<string | null>(null);
   const characters = state.actors.filter((a) => a.kind === "pc");

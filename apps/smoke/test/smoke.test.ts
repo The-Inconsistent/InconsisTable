@@ -1428,6 +1428,28 @@ test("pictures: uploaded, attached, shown to the table apart from the entry; a r
   assert.deepEqual(new Uint8Array(await res.arrayBuffer()), jpeg(1));
   assert.equal((await picture(await device("stranger-pics"), first)).status, 404, "no seat, no picture");
 
+  // House decisions #253, #254: the TV gets the picture of the place the party is at and of what is held up, no other.
+  const token = ok(await owner.send({ type: "screen.issue" })).token!;
+  const onTv = async (id: string) => (await picture(`it_token=${token}`, id)).status;
+  const hallPicture = await idOf(await upload(ownerDevice, jpeg(3)));
+  const place = async (title: string, imageId?: string) => {
+    const id = ok(await owner.send({ type: "codex.save", kind: "location", title, imageId })).id!;
+    ok(await owner.send({ type: "codex.reveal", id, visibility: "party", audienceMode: "all", audience: [] }));
+    return id;
+  };
+  const hall = await place("The lamp hall", hallPicture);
+  ok(await owner.send({ type: "codex.reveal", id: hall, imageRevealed: true }));
+  assert.equal(await onTv(hallPicture), 404, "a shown picture of a place the party is not at");
+  assert.equal(await onTv(first), 404, "nor of an entry nobody holds up");
+  ok(await owner.send({ type: "area.enter", locationId: hall }));
+  assert.equal(await onTv(hallPicture), 200, "the party is there");
+  ok(await owner.send({ type: "area.enter", locationId: await place("The quay") }));
+  assert.equal(await onTv(hallPicture), 404, "the party moved on");
+  ok(await owner.send({ type: "spotlight.show", entryId: npc }));
+  assert.equal(await onTv(first), 200, "it is held up to the table");
+  ok(await owner.send({ type: "spotlight.clear" }));
+  assert.equal(await onTv(first), 404, "it was taken down");
+
   const second = await idOf(await upload(ownerDevice, jpeg(2)));
   ok(await owner.send({ type: "codex.save", id: npc, kind: "npc", imageId: second }));
   await eventually(() => seen()?.imageId === null, "a replacement starts hidden from the table");

@@ -689,7 +689,7 @@
     "empty": "Chưa có pack nào. Hãy nhập một pack ở trên, sau khi có bộ luật của nó.",
     "emptyCreatorsOnly": "Chưa có pack nào.",
     "forRuleset": "cho {slug}",
-    "latest": "Phiên bản {version}, {count, plural, other {# mục}}",
+    "latest": "Phiên bản {version}{older, plural, =0 {} other { · # bản cũ}}, {count, plural, other {# mục}}",
     "credit": "Ghi công: {text}",
     "takenDown": "Đã bị admin gỡ. Không campaign nào nhận được pack này.",
     "exportLabel": "Xuất {name}",
@@ -1155,7 +1155,6 @@
       "area": "[Area]",
       "fight": "[Fight]"
     },
-    "label": "{adventure}, {kind}",
     "finished": "{title} đã kết thúc.",
     "finishedBack": "Hoàn tác việc kết thúc",
     "begin": {
@@ -1168,8 +1167,6 @@
     "closed": "Ghi chú [gm] và mục đã đóng",
     "gmNotes": "Ghi chú [gm]",
     "reveal": {
-      "show": "Cho xem",
-      "seal": "Niêm lại",
       "showName": "Cho cả [party] xem {name}",
       "sealName": "Niêm {name} lại, giấu khỏi cả [party]",
       "shown": "Đã cho xem",
@@ -1181,9 +1178,7 @@
       "stays": "Luôn ở đây",
       "brings": "Có mặt trong [scene] này",
       "empty": "Chưa có gì gắn với [scene] này. Gắn người, nơi chốn và [handout] ở Chuẩn bị.",
-      "emptyArea": "Chưa có ai hay gì ở đây.",
       "open": "Mở {name} trong [Codex]",
-      "fight": "[Fight] đã chuẩn bị",
       "creatures": "{count, plural, =0 {Chưa chuẩn bị [creature] nào} other {Đã chuẩn bị # [creature]}}",
       "prepare": "Chuẩn bị",
       "alsoIn": "Cũng ở {places}",
@@ -1192,7 +1187,6 @@
     },
     "whereNext": {
       "title": "Đi tiếp",
-      "none": "Chưa có lối đi tiếp nào ở đây.",
       "way": {
         "next": "Ngay cạnh đây",
         "inside": "Bên trong",
@@ -1206,7 +1200,6 @@
     },
     "none": {
       "title": "Chưa có [scene] nào đang chơi",
-      "intro": "Bắt đầu một [scene] bất kỳ, theo thứ tự nào cũng được, hoặc mở [fight] không cần [scene]. Đi đến một [area] để xem ở đó có gì.",
       "empty": "Không có [scene] nào để bắt đầu. Đi đến một [area], hoặc thêm [scene] ở Chuẩn bị.",
       "fight": "Mở [fight] không cần [scene]",
       "openPrep": "Mở Chuẩn bị"
@@ -1231,7 +1224,6 @@
     "moments": {
       "title": "[Scene]",
       "playing": "Đang chơi",
-      "left": "Đang chờ ở nơi khác",
       "back": "Quay lại",
       "backTo": "Quay lại {title}",
       "follows": "Đi theo cả [party]: {count} có thể xảy ra ở bất cứ đâu",
@@ -2341,7 +2333,6 @@
     "madeFrom": "Tạo từ {key}",
     "kindLabel": "Loại",
     "titleLabel": "Tên",
-    "create": "Tạo",
     "cancel": "Hủy",
     "filter": "Lọc theo loại",
     "empty": "Chưa có mục nào. Hãy bắt đầu với một NPC, một địa điểm hoặc một [handout].",

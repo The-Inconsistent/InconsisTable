@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import type { ChangeEvent } from "react";
+import { useState, type ChangeEvent } from "react";
 
 import type { ActionInput, ActionResult, Actor, CodexEntry, LiveState } from "@inconsistable/core-schema";
 import type { CompiledRuleset, Ruleset } from "@inconsistable/rules-engine";
@@ -38,11 +38,16 @@ export function StatusTab({ actor, ruleset, compiled, state, send, act, gm, may,
   const t = useTranslations("party");
   const tRest = useTranslations("rest");
   const characters = state.actors.filter((a) => a.kind === "pc").length;
-  const { used, idle } = countersOf({
+  const now = countersOf({
     ruleset,
     card: partyCardOf({ ruleset, compiled, actor, characters, campaign: state.campaign.fields }),
     actor,
   });
+  // AT ZERO is settled when the tab opens: a counter stepped to or from 0 keeps its place under the finger.
+  const [folded] = useState(() => new Set(now.idle.map((r) => r.id)));
+  const counters = ruleset.resources.filter((r) => now.used.includes(r) || now.idle.includes(r));
+  const used = counters.filter((r) => !folded.has(r.id));
+  const idle = counters.filter((r) => folded.has(r.id));
   const held = conditionsOf({ ruleset, actor });
   const addable = ruleset.conditions.filter((c) => !actor.conditions.includes(c.id));
   const rests = gm ? restsOf(ruleset) : [];

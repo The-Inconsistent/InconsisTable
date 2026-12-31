@@ -19,7 +19,7 @@ import { NoScene } from "@/components/gm/scene/components/no-scene/no-scene";
 import { WhereNext } from "@/components/gm/scene/components/where-next/where-next";
 import { Track } from "@/components/gm/track/track";
 import type { RequestPage, Send } from "@/hooks/use-table/use-table";
-import { areaLayer, whereabouts } from "@/lib/area/area";
+import { areaLayer, lacksTurnOrder, whereabouts } from "@/lib/area/area";
 import { SCENE_LAYERS, type SceneLayer } from "@/lib/area/constants";
 import type { RulesEntry } from "@/lib/library/library";
 import { playingScene } from "@/lib/scene-play/scene-play";
@@ -114,8 +114,8 @@ export function Scene({
     />
   );
 
-  // The two layers of the page, while there is a fight or one is set up.
-  const layers = canFight && (layer === "fight" || state.encounter !== null) && (
+  // The two layers of the page, while there is a fight, one is set up, or the last game's scores can still be corrected.
+  const layers = canFight && (layer === "fight" || state.encounter !== null || state.games.length > 0) && (
     <div className="row" role="group" aria-label={t("layers.label")}>
       {SCENE_LAYERS.map((l) => (
         <button key={l} className="btn" aria-pressed={layer === l} onClick={() => setLayer(l)}>
@@ -124,9 +124,10 @@ export function Scene({
       ))}
     </div>
   );
-  // START A FIGHT nobody prepared: it starts at once and its page opens, empty; with no session, the page says so.
+  // START A FIGHT nobody prepared: it starts at once and its page opens, empty; with no session, or in a game without a
+  // turn order, the page says so.
   const handleFight = () => {
-    if (state.session && !state.encounter) void act({ type: "encounter.start" });
+    if (state.session && !state.encounter && !lacksTurnOrder(ruleset)) void act({ type: "encounter.start" });
     else setLayer("fight");
   };
 

@@ -4,7 +4,7 @@ import type { FocusEvent, KeyboardEvent } from "react";
 
 import type { Combatant, Encounter } from "@inconsistable/core-schema";
 
-import type { Run } from "@/components/gm/track/constants";
+import type { MoveDirection, Run } from "@/components/gm/track/constants";
 
 // INITIATIVE on a row: what the GM types from the dice (blank clears it).
 export function OrderScore({ combatant: c, run }: { combatant: Combatant; run: Run }) {
@@ -38,7 +38,7 @@ export function OrderScore({ combatant: c, run }: { combatant: Combatant; run: R
 export function OrderSteps({ encounter, combatant: c, run }: { encounter: Encounter; combatant: Combatant; run: Run }) {
   const t = useTranslations("orderList");
   const seated = encounter.firstPlayer !== null;
-  const move = (direction: "up" | "down") => () => run({ type: "encounter.move", combatantId: c.id, direction });
+  const move = (direction: MoveDirection) => () => run({ type: "encounter.move", combatantId: c.id, direction });
   return (
     <>
       {encounter.firstPlayer === "manual" && c.id !== encounter.firstId && (

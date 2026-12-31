@@ -7,6 +7,8 @@ import { call, deviceIp, person, room, table } from "../../smoke/scripts/client.
 import { SAMPLE_D20 } from "../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 import { SAMPLE_HARM } from "../../../packages/rules-engine/src/fixtures/sample-harm.ts";
 import { SAMPLE_POOL } from "../../../packages/rules-engine/src/fixtures/sample-pool.ts";
+import { SAMPLE_HARVEST } from "../../../packages/rules-engine/src/fixtures/sample-harvest.ts";
+import { SAMPLE_NO_ORDER } from "../../../packages/rules-engine/src/fixtures/sample-no-order.ts";
 import { SAMPLE_SKIRMISH } from "../../../packages/rules-engine/src/fixtures/sample-skirmish.ts";
 import { SAMPLE_WORDS } from "../../../packages/rules-engine/src/fixtures/sample-words.ts";
 
@@ -54,6 +56,8 @@ export const SAMPLES = {
   rowed: ROWED,
   skirmish: SAMPLE_SKIRMISH,
   words: WORDS,
+  harvest: SAMPLE_HARVEST,
+  orderless: SAMPLE_NO_ORDER,
   shared: SHARED,
 };
 export type Sample = keyof typeof SAMPLES;

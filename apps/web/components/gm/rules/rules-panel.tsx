@@ -109,7 +109,7 @@ export function RulesPanel(props: RulesPanelProps) {
             <PinFold
               anchor="world"
               label={t("world")}
-              value={data.world?.name ?? t("none")}
+              value={data.world ? `${data.world.name} ${data.world.version}` : t("none")}
               hint={!data.world && t("noWorld")}
               importFirst={worlds.length === 0 && t.rich("importWorldFirst", { link })}
               canEdit={canEdit}

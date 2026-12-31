@@ -44,7 +44,11 @@ export function PackList({ packs, rulesets, canImport, onChanged, onEdit }: Pack
                 {rulesets.some((slug) => slug !== p.rulesetSlug) && (
                   <span>{t("forRuleset", { slug: p.rulesetSlug })}</span>
                 )}
-                {latest && <span>{t("latest", { version: latest.version, count: latest.entryCount })}</span>}
+                {latest && (
+                  <span>
+                    {t("latest", { version: latest.version, older: p.versions.length - 1, count: latest.entryCount })}
+                  </span>
+                )}
               </span>
             </div>
             <LineMenu kind="pack" id={p.id} slug={p.slug} name={name} disabled={p.disabled} onChanged={onChanged}>

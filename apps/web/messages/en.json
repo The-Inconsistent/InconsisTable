@@ -689,7 +689,7 @@
     "empty": "No packs yet. Import one above, after its ruleset.",
     "emptyCreatorsOnly": "No packs.",
     "forRuleset": "for {slug}",
-    "latest": "Version {version}, {count, plural, one {# entry} other {# entries}}",
+    "latest": "Version {version}{older, plural, =0 {} other { · # older}}, {count, plural, one {# entry} other {# entries}}",
     "credit": "Credit: {text}",
     "takenDown": "Taken down by an admin. It is not served to any campaign.",
     "exportLabel": "Export {name}",
@@ -1155,7 +1155,6 @@
       "area": "[Area]",
       "fight": "[Fight]"
     },
-    "label": "{adventure}, {kind}",
     "finished": "{title} is finished.",
     "finishedBack": "Take back finishing it",
     "begin": {
@@ -1168,8 +1167,6 @@
     "closed": "[gm] notes and closed fields",
     "gmNotes": "[gm] notes",
     "reveal": {
-      "show": "Show",
-      "seal": "Seal",
       "showName": "Show {name} to the [party]",
       "sealName": "Seal {name} from the [party]",
       "shown": "Shown",
@@ -1181,9 +1178,7 @@
       "stays": "Stays here",
       "brings": "Here for this [scene]",
       "empty": "Nothing is linked to this [scene]. Link people, places and [handout*] in Prep.",
-      "emptyArea": "Nobody and nothing is here yet.",
       "open": "Open {name} in [Codex]",
-      "fight": "Prepared [fight]",
       "creatures": "{count, plural, =0 {No [creature*] prepared} one {# [creature] prepared} other {# [creature*] prepared}}",
       "prepare": "Prepare",
       "alsoIn": "Also in {places}",
@@ -1192,7 +1187,6 @@
     },
     "whereNext": {
       "title": "Where next",
-      "none": "No way on is written here.",
       "way": {
         "next": "Next to here",
         "inside": "Inside here",
@@ -1206,7 +1200,6 @@
     },
     "none": {
       "title": "No [scene] is being played",
-      "intro": "Begin any [scene], in any order, or start a [fight] without one. Go to an [area] to see what is there.",
       "empty": "No [scene] can be begun. Go to an [area], or add [scene*] in Prep.",
       "fight": "Start a [fight] without a [scene]",
       "openPrep": "Open Prep"
@@ -1231,7 +1224,6 @@
     "moments": {
       "title": "[Scene*]",
       "playing": "Playing now",
-      "left": "Left waiting elsewhere",
       "back": "Go back",
       "backTo": "Go back to {title}",
       "follows": "Follows the [party]: {count} can happen anywhere",
@@ -2341,7 +2333,6 @@
     "madeFrom": "Made from {key}",
     "kindLabel": "Kind",
     "titleLabel": "Title",
-    "create": "Create",
     "cancel": "Cancel",
     "filter": "Filter by kind",
     "empty": "No entries yet. Start with an NPC, a place or a [handout].",

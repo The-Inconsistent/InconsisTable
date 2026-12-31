@@ -17,6 +17,7 @@ import {
   type FieldsDraft,
 } from "@/components/gm/codex/components/entry-fields-form/entry-fields-form";
 import { PrepLines } from "@/components/gm/prep/components/prep-lines/prep-lines";
+import type { SceneSection } from "@/components/gm/prep/constants";
 import { BudgetLines } from "@/components/ui/budget-lines/budget-lines";
 import { MentionText } from "@/components/ui/mention-text/mention-text";
 import { MentionTextarea } from "@/components/ui/mention-textarea/mention-textarea";
@@ -34,9 +35,6 @@ import { savePatch } from "@/lib/codex/codex";
 import { EMPTY_PREP, type LineNames, type PrepWorld } from "@/lib/scene-prep/scene-prep";
 import { rosterPicks, spawnRoom } from "@/lib/spawn/spawn";
 import { testWords } from "@/lib/test-inputs/test-inputs";
-
-/** The parts of a scene or a place: the declared fields, the texts, the links, the lines, the Tests. */
-export type SceneSection = "fields" | "text" | "links" | "lines" | "tests";
 
 type SceneEditorProps = {
   /** The part to edit; the page around it names it. */

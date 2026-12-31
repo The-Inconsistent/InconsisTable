@@ -9,9 +9,11 @@ import { screenCardsOf, shortName, TURN_NAME, turnOf } from "./table-screen.ts";
 
 const actor = (id: string, kind: Actor["kind"], entity: string) =>
   ({ id, kind, entity, name: id, fields: {}, resources: {}, derived: {}, conditions: [] }) as unknown as Actor;
-const actors = [actor("ash", "pc", "character"), actor("wolf", "creature", "creature")];
+const ash = { ...actor("ash", "pc", "character"), resources: { hp: 6 } };
+// "new" has nothing of what the layout names yet: the screen lists its name instead.
+const actors = [ash, actor("new", "pc", "character"), actor("wolf", "creature", "creature")];
 
-test("the screen draws a card per party character from the screen layout, and none for a creature", () => {
+test("the screen draws a card per party character from the screen layout, and none for a creature or an empty one", () => {
   // The sample lays out no creature row, so this one adds a shared row, which every actor takes.
   const layout = SAMPLE_D20.layout ?? {};
   const ruleset = Ruleset.parse({

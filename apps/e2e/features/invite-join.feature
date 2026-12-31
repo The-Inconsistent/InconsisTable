@@ -55,6 +55,16 @@ Feature: Invite and join
     And "Ana" is still at the table
     And the server seats "Ana" holding "Mira"
 
+  # Nothing scrolls here, so the second tap lands where the first did: only the tap guard holds it.
+  Scenario: On a page that does not scroll, a double tap does not leave
+    Given "Gwen" runs a room "Ashfall"
+    And "Ana" plays "Mira"
+    And "Ana" opens the table on her phone
+    When "Ana" double taps "Leave this table"
+    Then "Ana" sees "Coming back takes a new invite"
+    And "Ana" is still at the table
+    And the server seats "Ana" holding "Mira"
+
   Scenario: The owner of a room without a GM is not offered a way out the server refuses
     Given "Olga" runs a room "Hearth" without a GM
     And "Ana" plays "Lyra"

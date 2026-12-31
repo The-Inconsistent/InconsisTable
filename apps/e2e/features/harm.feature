@@ -35,3 +35,18 @@ Feature: The hit pad
     Then "Gwen" reads "Wounds 3 / 5" on the hit pad and on the row of "Marshwarden"
     And "Gwen" reads "Strain 2 / 2" on the hit pad and on the row of "Marshwarden"
     And the name "Marshwarden" stays whole on "Gwen"'s tablet held 1024 wide
+
+  Scenario: A creature's row leaves out the harm it cannot count down
+    Given "Gwen" runs a room "Cinderford" with the sample rowed rules
+    And a session "The bridge" is running
+    And the brute "Ogre" stands in a fight
+    When a hit does 3 "Wounds" to "Ogre"
+    And "Gwen" opens the table on her tablet
+    Then "Gwen" reads "Wounds 1 / 4" on the row of "Ogre"
+    And "Gwen" reads no "strain" on the row of "Ogre"
+    When the GM ends the running session
+    And the room goes on without a GM
+    And "Gwen" opens the table on her phone
+    And a session "After dark" is running
+    And "Gwen" opens the fight she runs
+    Then "Gwen" reads no "wounds" on the row of "Ogre"

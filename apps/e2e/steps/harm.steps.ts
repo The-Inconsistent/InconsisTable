@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { call } from "../../smoke/scripts/client.ts";
-import { Given, SAMPLES, Then, When } from "./table.ts";
+import { Given, SAMPLES, Then, When, type Table } from "./table.ts";
 
 // A hero of the harm sample as a pack entry, so a fight can hold one without a character being built.
 const HEROES = {
@@ -12,20 +12,25 @@ const HEROES = {
   entries: [
     { key: "squire", type: "hero", name: "Squire", cite: "Sample p.2", visibility: "gm", body: { grit: 2 } },
     { key: "warden", type: "hero", name: "Marshwarden", cite: "Sample p.2", visibility: "gm", body: { grit: 2 } },
+    { key: "ogre", type: "brute", name: "Ogre", cite: "Sample p.5", visibility: "gm", body: { hide: 4 } },
   ],
 };
 
 const restoreOf = ({ page, label, name }: { page: Page; label: string; name: string }) =>
   page.getByRole("button", { name: new RegExp(`^Restore ${name}.*: no longer ${label}`) });
 
-Given("the hero {string} stands in a fight", async ({ table }, name: string) => {
+const stand = async (table: Table, name: string) => {
   const pack = await call({ method: "POST", path: "/packs", body: HEROES, cookie: table.owner!.cookie });
   const packVersionId = pack.versionId as string;
   const { key } = HEROES.entries.find((e) => e.name === name)!;
   await table.send({ type: "campaign.attachPack", packVersionId });
   await table.send({ type: "encounter.start" });
   await table.send({ type: "actor.spawn", packVersionId, key, count: 1 });
-});
+};
+
+Given("the hero {string} stands in a fight", async ({ table }, name: string) => stand(table, name));
+
+Given("the brute {string} stands in a fight", async ({ table }, name: string) => stand(table, name));
 
 When("{string} picks {string} in the fight", async ({ table }, gm: string, name: string) => {
   await table
@@ -118,3 +123,26 @@ Then(
     expect(lines).toBe(1);
   },
 );
+
+When("the GM ends the running session", async ({ table }) => {
+  await table.send({ type: "session.end" });
+});
+
+// The players' app opens its Run the table tab on the fight.
+When("{string} opens the fight she runs", async ({ table }, name: string) => {
+  await table.page(name).getByRole("tab", { name: "Run the table" }).click();
+});
+
+Then("{string} reads {string} on the row of {string}", async ({ table }, gm: string, chip: string, name: string) => {
+  const row = table.page(gm).locator("li.combatant", { hasText: name });
+  await expect(row.locator(".row-shortcuts .chip", { hasText: chip })).toHaveText(chip);
+});
+
+Then("{string} reads no {string} on the row of {string}", async ({ table }, gm: string, id: string, name: string) => {
+  const page = table.page(gm);
+  const row = page.locator("li.combatant", { hasText: name });
+  await expect(row).toBeVisible();
+  await expect(row.locator(`[data-stat="${id}"]`)).toHaveCount(0);
+  // Nor does the pad of the combatant picked beside it read stored wounds as what is left (its 0 / 0 track may stay).
+  if (id === "wounds") await expect(page.locator(`.harm-pad [data-stat="${id}"]`)).toHaveCount(0);
+});

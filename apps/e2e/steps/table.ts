@@ -31,6 +31,12 @@ const HARM_FIGHT = {
     cite: "Sample p.7",
   },
 };
+// The same with a creature's row too, its limit the GM's alone and its strain limit 0. A sample of its own: a layout
+// takes the whole sheet over, and other scenarios read a creature's.
+const ROWED = {
+  ...HARM_FIGHT,
+  layout: { ...HARM_FIGHT.layout, brute: { sections: [], trackerRow: ["res.wounds", "res.strain", "hide"] } },
+};
 // The d20 sample in two languages, playable without a GM as well.
 const WORDS = {
   ...SAMPLE_WORDS,
@@ -45,6 +51,7 @@ export const SAMPLES = {
   d20: SAMPLE_D20,
   pool: SAMPLE_POOL,
   harm: HARM_FIGHT,
+  rowed: ROWED,
   skirmish: SAMPLE_SKIRMISH,
   words: WORDS,
   shared: SHARED,

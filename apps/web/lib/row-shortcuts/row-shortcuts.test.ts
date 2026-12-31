@@ -79,3 +79,23 @@ test("a mob's row leaves its wounds to the count", () => {
     numbers: [{ id: "members", label: "Members", value: 6, max: 8 }],
   });
 });
+
+test("harm with no limit known, or a limit of 0, is left off the row", () => {
+  const ruleset = rowed(["res.wounds", "res.strain", "grit"]);
+  const actor = held("hero", { wounds: 3, strain: 0 });
+  const grit = { id: "grit", label: "Grit", value: 2, max: null };
+  // A seat that is not sent a creature's limit (a room without a GM): the stored number would read as what is left.
+  assert.deepEqual(rowShortcutsOf({ ruleset, actor, maxOf: () => null }).numbers, [grit]);
+  // An actor with no strain track has a strain limit of 0.
+  assert.deepEqual(rowShortcutsOf({ ruleset, actor, maxOf: (id) => (id === "strain" ? 0 : 4) }).numbers, [
+    { id: "wounds", label: "Wounds", value: 1, max: 4 },
+    grit,
+  ]);
+});
+
+test("a number a row and a widget both name is read out once", () => {
+  const ruleset = rowed(["grit", { widget: "frames", bind: { values: ["grit"] } }]);
+  assert.deepEqual(rowShortcutsOf({ ruleset, actor: held("hero", {}) }).numbers, [
+    { id: "grit", label: "Grit", value: 2, max: null },
+  ]);
+});

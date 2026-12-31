@@ -177,6 +177,8 @@ export function HarmPad({ combatant: c, actor, pad, ruleset, maxOf, run }: HarmP
           if (k.key === "wounds" && c.members) return null;
           const stored = actor.resources[k.id];
           const max = maxOf(k.id);
+          // Without its limit (a creature's, in a room without a GM) stored harm would read as what is left.
+          if (stored !== undefined && max === null) return null;
           const value =
             stored === undefined ? undefined : shownResource({ ruleset, resource: k.id, value: stored, max });
           return (

@@ -81,7 +81,10 @@ export function rowShortcutsOf({
     // A stepper already shows its value, and a mob's wounds are its count.
     if (resource && (stepped.has(id) || (mob && id === harm.wounds))) continue;
     const limit = cell.max ? valueOf(cell.max) : undefined;
+    const isHarm = resource && hitOnly.has(id) && id !== harm?.mob?.members;
     const max = resource && hitOnly.has(id) ? (maxOf?.(id) ?? null) : typeof limit === "number" ? limit : null;
+    // Without its limit, stored harm would read as what is left; a limit of 0 is a track the actor does not have.
+    if (isHarm && !max) continue;
     out.numbers.push({
       id,
       label,

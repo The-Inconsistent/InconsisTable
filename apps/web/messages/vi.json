@@ -3200,6 +3200,7 @@
     }
   },
   "strike": {
+    "with": "Ra đòn bằng {name}",
     "open": "RA ĐÒN",
     "close": "ĐÓNG",
     "heading": "{strike} · {name}",

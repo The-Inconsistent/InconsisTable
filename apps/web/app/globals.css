@@ -1295,7 +1295,7 @@ label {
   column-gap: 64px;
   align-items: start;
 }
-.screen .order-view > .title:first-child:last-child,
+.screen .order-view > .title:not(:has(~ .side-line)),
 .screen .order-view > .end-notice {
   grid-column: 1 / -1;
 }
@@ -1796,6 +1796,13 @@ label {
 }
 .spend-name {
   gap: 0;
+}
+.strike-row > .row {
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+.flat .sheet-card:empty {
+  display: none;
 }
 .spend-offer > .tap-go {
   margin-inline-start: auto;
@@ -3864,7 +3871,7 @@ summary {
 }
 .turn-line {
   margin: 0;
-  padding: 0 16px 8px;
+  padding: 12px 16px 8px;
   font-size: var(--fs-small);
 }
 .phone-band {
@@ -6049,7 +6056,7 @@ textarea.mf-json {
 .pool-open::after {
   content: "";
   position: absolute;
-  inset: -6px -8px;
+  inset: -14px -10px;
 }
 
 /* The shared pools, side by side: the value in a seal, its name beside it, − and + where the seat may change it. */

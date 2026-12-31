@@ -18,6 +18,7 @@ import { SpotlightCard } from "@/components/ui/spotlight-card/spotlight-card";
 import { XCardOverlay } from "@/components/ui/xcard/xcard-overlay";
 import { useTable } from "@/hooks/use-table/use-table";
 import { useWorldRefresh } from "@/hooks/use-world-refresh/use-world-refresh";
+import { localizeTests } from "@/lib/test-inputs/localize-state";
 import { whereabouts } from "@/lib/area/area";
 import { sustainedChips } from "@/lib/sustained/sustained";
 import type { RulesView } from "@/lib/rules-reader/rules-reader";
@@ -36,7 +37,11 @@ export function TableScreen({ campaignId, view }: TableScreenProps) {
   const tTable = useTranslations("table");
   const tStatus = useTranslations("status");
   const tSpot = useTranslations("spotlight");
-  const { state, codex, online, xcard, send, requestPage } = useTable(campaignId);
+  const { state: served, codex, online, xcard, send, requestPage } = useTable(campaignId);
+  const state = useMemo(
+    () => localizeTests({ state: served, ruleset: view?.ruleset ?? null }),
+    [served, view?.ruleset],
+  );
   // The X-card's touch count when it last went by: until then the spotlight yields to it.
   const [xcardClosed, setXcardClosed] = useState(0);
   useWorldRefresh({ rendered: view?.first.world?.versionId ?? null, live: state?.campaign.worldVersionId });

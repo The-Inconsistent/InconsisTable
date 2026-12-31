@@ -131,8 +131,8 @@ export function OrderView({
         {encounter.paused && <span className="chip">{t("paused")}</span>}
       </h2>
       <EndNotice encounter={encounter} />
-      {/* Whose turn it is, in a line. A phone (with `cards`) says it on its plate already. */}
-      {sided && cards === undefined && <SideLine encounter={encounter} sides={sides} />}
+      {/* Where the turns are, in a line: a phone (with `cards`) says it on its plate, and who acts is marked on its row. */}
+      {sided && cards === undefined && encounter.currentId === null && <SideLine encounter={encounter} sides={sides} />}
       {/* A ranked or seated order has no side line: say here that a hidden combatant holds the turn (#68). */}
       {!sided && encounter.unseen && cards === undefined && (
         <p className="side-line" role="status">

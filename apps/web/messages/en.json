@@ -3200,6 +3200,7 @@
     }
   },
   "strike": {
+    "with": "Strike with {name}",
     "open": "STRIKE",
     "close": "CLOSE",
     "heading": "{strike} · {name}",

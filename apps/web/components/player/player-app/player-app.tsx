@@ -286,7 +286,7 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
             {error}
           </p>
         )}
-        <TurnBanner encounter={state.encounter} held={held} />
+        <TurnBanner encounter={state.encounter} held={held} onFight={tab === "fight"} />
         {state.campaign.archived && <ArchivedBanner />}
         {ruleset && character && strip && (
           <PhoneStrip

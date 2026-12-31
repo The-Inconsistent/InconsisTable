@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import type { ActionInput, Actor, BookSource, Encounter, TableMode } from "@inconsistable/core-schema";
 import type { CompiledRuleset, Ruleset, StrikeFigureRead } from "@inconsistable/rules-engine";
 
+import { MeansRow } from "@/components/ui/strike-guide/components/means-row/means-row";
 import { BreakdownLines } from "@/components/ui/breakdown-lines/breakdown-lines";
 import { Cite } from "@/components/ui/cite/cite";
 import { useRefusal } from "@/hooks/use-refusal/use-refusal";
@@ -95,7 +96,10 @@ export function StrikeGuide(props: StrikeGuideProps) {
   const chosen = means.find((m) => `${m.source}:${m.ref}` === pick) ?? means[0];
   const texts = meansTexts({ strike, means: chosen });
   const targets = targetsOf({ ruleset, strike, attackerId: attacker.id, fighting });
-  const target = targets.find((a) => a.id === targetId) ?? targets[0];
+  // Until one is picked, the first of another side: a strike is seldom meant for a friend.
+  const sideOf = (id: string) => (phone?.encounter.combatants ?? combatants)?.find((c) => c.actorId === id)?.side;
+  const target =
+    targets.find((a) => a.id === targetId) ?? targets.find((a) => sideOf(a.id) !== sideOf(attacker.id)) ?? targets[0];
   const total = typedOf(typed);
   const plan = previewStrike({
     compiled,
@@ -114,8 +118,9 @@ export function StrikeGuide(props: StrikeGuideProps) {
   // On a phone: why it may not send this itself, or null when it may (the server decides again).
   const hold = phone ? strikeHold({ strike, ...phone, attackerId: attacker.id, targetId: target?.id }) : null;
 
-  // STRIKE: opens the guide, reading the attached packs' entries its means come from.
-  const handleOpen = async () => {
+  // STRIKE: opens the guide, on the means tapped where one was, reading the attached packs' entries its means come from.
+  const handleOpen = async (on: string | null = null) => {
+    setPick(on);
     setOpen(true);
     try {
       const paths = entryTypesOf({ ruleset, strike }).flatMap((type) =>
@@ -161,28 +166,57 @@ export function StrikeGuide(props: StrikeGuideProps) {
     if (ok) setTyped("");
   };
 
-  if (!open)
+  if (!open && only === undefined)
     return (
-      // A line for one kind names it, so two on a phone are told apart; the whole line opens it.
-      <div className={only === undefined ? undefined : "row tap-row"}>
-        {only !== undefined && <strong>{strike.label}</strong>}
-        <button
-          type="button"
-          className={only === undefined ? "btn strike-open" : "act tap-go strike-open"}
-          onClick={handleOpen}
-        >
-          {t("open")}
-        </button>
-      </div>
+      <button type="button" className="btn strike-open" onClick={() => handleOpen()}>
+        {t("open")}
+      </button>
     );
+  if (!open) {
+    // The saved sheet's weapons or powers are here already, a line each; a carried item's card is read once it opens, so
+    // a line for the kind stands for those. A kind read from the sheet alone that finds nothing there offers nothing.
+    const unread = strike.means === undefined || entryTypesOf({ ruleset, strike }).length > 0;
+    const carried =
+      means.length === 0 ||
+      (attacker.items ?? []).some((x) => strike.means?.some((m) => "kind" in m && m.kind === x.kind));
+    return (
+      <>
+        {means.map((m) => {
+          const read = previewStrike({
+            compiled,
+            strike,
+            attacker,
+            target,
+            means: m,
+            inputs: {},
+            total: null,
+            characters,
+            campaign,
+          });
+          return (
+            <MeansRow
+              key={`${m.source}:${m.ref}`}
+              name={m.name}
+              texts={meansTexts({ strike, means: m })}
+              dice={isPlan(read) ? { label: strike.pool.label, total: read.pool.total } : null}
+              onOpen={() => handleOpen(`${m.source}:${m.ref}`)}
+            />
+          );
+        })}
+        {unread && carried && <MeansRow name={strike.label} texts={[]} dice={null} onOpen={() => handleOpen()} />}
+      </>
+    );
+  }
 
-  // One number the guide shows, with its lines.
+  // One number the guide shows, with its lines; a single line of the same name is the number, said once.
   const figure = (f: StrikeFigureRead, name: string, key = name) => (
     <div key={key} className="stack strike-figure">
-      <span className="row strike-figure-head">
-        <span className="small">{name}</span>
-        <strong className="strike-num">{f.total}</strong>
-      </span>
+      {(f.lines.length !== 1 || f.lines[0]?.source !== name) && (
+        <span className="row strike-figure-head">
+          <span className="small">{name}</span>
+          <strong className="strike-num">{f.total}</strong>
+        </span>
+      )}
       <BreakdownLines lines={f.lines} label={t("linesOf", { name })} {...{ ruleset, books, requestPage }} />
     </div>
   );

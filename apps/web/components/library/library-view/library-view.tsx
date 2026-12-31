@@ -148,11 +148,12 @@ export function LibraryView({ rulesets, packs, worlds, modules, canImport }: Lib
                     type="button"
                     className="codex-open"
                     onClick={() => handleEdit("ruleset", r.id)}
-                    aria-label={t("editRulesetLabel", { slug: r.slug })}
+                    aria-label={t("editRulesetLabel", { name: r.title })}
                   >
-                    {r.slug}
+                    {r.title}
                   </button>
                   <span className="library-end">
+                    {r.title !== r.slug && <span>{r.slug}</span>}
                     {r.versions[0] && (
                       <span>{t("version", { version: r.versions[0].version, older: r.versions.length - 1 })}</span>
                     )}

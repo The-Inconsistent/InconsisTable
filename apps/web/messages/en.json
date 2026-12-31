@@ -594,7 +594,7 @@
     "newRuleset": "New ruleset",
     "newPack": "New pack",
     "editFailed": "Couldn't open that for editing.",
-    "editRulesetLabel": "Edit ruleset {slug}",
+    "editRulesetLabel": "Edit ruleset {name}",
     "version": "Version {version}{older, plural, =0 {} other { · # older}}",
     "more": "More for {name}",
     "worlds": "Worlds",

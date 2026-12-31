@@ -594,7 +594,7 @@
     "newRuleset": "Bộ luật mới",
     "newPack": "Pack mới",
     "editFailed": "Không mở được để sửa.",
-    "editRulesetLabel": "Sửa ruleset {slug}",
+    "editRulesetLabel": "Sửa ruleset {name}",
     "version": "Phiên bản {version}{older, plural, =0 {} other { · # bản cũ}}",
     "more": "Thêm cho {name}",
     "worlds": "World",

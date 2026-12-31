@@ -2,7 +2,7 @@ import type { Actor } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
 import { linesOf } from "../creature-lines/creature-lines.ts";
-import { boxKinds, fittedToLine, itemLines, withFitted, type ItemLine } from "../items/items.ts";
+import { boxKinds, countOf, fittedToLine, itemLines, withFitted, type ItemLine } from "../items/items.ts";
 import { sheetLinesOf, type LedgerSheetLines } from "../ledger/table.ts";
 import { printValue, sectionsOf, type SheetRow } from "../sheet/sheet.ts";
 import {
@@ -84,11 +84,14 @@ function rowBlocks(env: Env, rows: readonly SheetRow[]): PrintBlock[] {
 const itemList = (label: string | null, lines: readonly ItemLine[]): PrintBlock[] =>
   list(
     label,
-    lines.map(({ item, fitted }) => ({
-      name: item.quantity === null ? item.name : `${item.name} ×${item.quantity}`,
-      detail: fitted.length > 0 ? fitted.map((f) => f.name).join(", ") : null,
-      cite: item.cite,
-    })),
+    lines.map(({ item, kind, fitted }) => {
+      const count = countOf({ item, kind });
+      return {
+        name: count === null ? item.name : `${item.name} ×${count}`,
+        detail: fitted.length > 0 ? fitted.map((f) => f.name).join(", ") : null,
+        cite: item.cite,
+      };
+    }),
   );
 
 /** A saved build's lines of one card variant, as the `cards` widget reads them, with what is fitted to each. */

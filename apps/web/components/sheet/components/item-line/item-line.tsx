@@ -7,7 +7,7 @@ import type { ActionInput, ActorItem } from "@inconsistable/core-schema";
 import type { WidgetEnv } from "@/components/sheet/widgets/types";
 import { CardNumbers } from "@/components/sheet/components/card-numbers/card-numbers";
 import { Cite } from "@/components/ui/cite/cite";
-import { hostsOf, lineHostsOf, withFitted, type ItemLine as Line } from "@/lib/items/items";
+import { countOf, hostsOf, lineHostsOf, withFitted, type ItemLine as Line } from "@/lib/items/items";
 
 type ItemLineProps = { line: Line; env: WidgetEnv };
 
@@ -24,7 +24,8 @@ export function ItemLine({ line, env }: ItemLineProps) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(item.name);
   const [note, setNote] = useState(item.note);
-  const counted = item.quantity !== null;
+  const count = countOf(line);
+  const counted = count !== null;
   const spends = env.gm || kind?.spend === true;
 
   const run = async (action: ActionInput) => {
@@ -72,7 +73,7 @@ export function ItemLine({ line, env }: ItemLineProps) {
   return (
     <li className="w-kit item-line" data-item={item.kind}>
       <span className="stack" style={{ gap: 2 }}>
-        <b>{counted ? t("count", { name: item.name, count: item.quantity ?? 0 }) : item.name}</b>
+        <b>{counted ? t("count", { name: item.name, count }) : item.name}</b>
         {fitted.map((x) => (
           <span key={x.id} className="row small item-fitted">
             <span>{t("fitted", { name: x.name })}</span>

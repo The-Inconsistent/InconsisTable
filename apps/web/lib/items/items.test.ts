@@ -9,6 +9,7 @@ import {
   boxKinds,
   buildLines,
   cardKinds,
+  countOf,
   hostsOf,
   itemEntries,
   itemLines,
@@ -49,6 +50,18 @@ const ITEMS = [
 test("a cards variant draws its kinds, and the box lists the rest", () => {
   assert.deepEqual([...cardKinds({ ruleset, variant: "weapons" })], ["arms"]);
   assert.deepEqual([...boxKinds({ ruleset, drawn: new Set(["weapons"]) })], ["fittings", "stores", "kit"]);
+});
+
+test("a row of a counted kind with no quantity counts as one, as the server reads it", () => {
+  const counted = ruleset.items!.kinds.find((k) => k.stacks)!;
+  const uncounted = ruleset.items!.kinds.find((k) => !k.stacks)!;
+  // A row written before a ruleset version made its kind counted keeps no quantity (issue #522).
+  const row = item("flare", counted.id);
+  assert.equal(countOf({ item: row, kind: counted }), 1);
+  assert.equal(countOf({ item: { ...row, quantity: 3 }, kind: counted }), 3);
+  assert.equal(countOf({ item: row, kind: uncounted }), null);
+  assert.equal(countOf({ item: row, kind: undefined }), null);
+  assert.equal(countOf({ item: { ...row, quantity: 3 }, kind: uncounted }), 3); // as drawn before
 });
 
 test("a line is a loose item with what is fitted to it", () => {

@@ -590,11 +590,13 @@
     "noRulesetsCreatorsOnly": "No rulesets. Only creators can import rulesets and packs.",
     "packs": "Packs",
     "usage": "{packs, plural, one {# of {maxPacks} pack} other {# of {maxPacks} packs}}, {bytes} of {maxBytes} stored.",
+    "import": "Import",
     "newRuleset": "New ruleset",
     "newPack": "New pack",
     "editFailed": "Couldn't open that for editing.",
-    "edit": "Edit",
     "editRulesetLabel": "Edit ruleset {slug}",
+    "version": "Version {version}{older, plural, =0 {} other { · # older}}",
+    "more": "More for {name}",
     "worlds": "Worlds",
     "worldsHint": "A World is a room's look: its colours, typefaces and shapes. Import one as JSON, then wear it from a room's Rules tab.",
     "modules": "Game modules",
@@ -654,7 +656,7 @@
   "worldList": {
     "exportFailed": "Couldn't export that World.",
     "deleteFailed": "Couldn't delete that World.",
-    "empty": "No Worlds yet. Import one above.",
+    "empty": "No Worlds yet.",
     "emptyCreatorsOnly": "No Worlds.",
     "takenDown": "Taken down by an admin. No room wears it.",
     "export": "Export",
@@ -668,12 +670,12 @@
   "moduleList": {
     "exportFailed": "Couldn't export that game module.",
     "deleteFailed": "Couldn't delete that game module.",
-    "empty": "No game modules yet. Make one here, or import one above.",
+    "empty": "No game modules yet.",
     "emptyCreatorsOnly": "No game modules.",
     "parts": "{ruleset} · {packs, plural, one {# pack} other {# packs}}{world, select, none {} other { · World {world}}}",
     "export": "Export",
     "exportLabel": "Export {name}",
-    "keepParts": "Its ruleset, packs, World and rooms stay.",
+    "keepCopy": "Its ruleset, packs, World and rooms stay.",
     "delete": "Delete",
     "keep": "Keep",
     "deleteLabel": "Delete {name}",
@@ -685,18 +687,17 @@
     "empty": "No packs yet. Import one above, after its ruleset.",
     "emptyCreatorsOnly": "No packs.",
     "forRuleset": "for {slug}",
-    "latest": "Version {version}, {count, plural, one {# entry} other {# entries}}, {size}",
+    "latest": "Version {version}, {count, plural, one {# entry} other {# entries}}",
     "credit": "Credit: {text}",
     "takenDown": "Taken down by an admin. It is not served to any campaign.",
-    "exportLabel": "Export {slug}",
+    "exportLabel": "Export {name}",
     "export": "Export",
     "keepCopy": "Campaigns using it keep their copy.",
-    "confirmDeleteLabel": "Confirm delete {slug}",
+    "confirmDeleteLabel": "Confirm delete {name}",
     "delete": "Delete",
     "keep": "Keep",
-    "deleteLabel": "Delete {slug}",
-    "edit": "Edit",
-    "editLabel": "Edit {slug}"
+    "deleteLabel": "Delete {name}",
+    "editLabel": "Edit {name}"
   },
   "invite": {
     "title": "Join {name}",
@@ -2293,7 +2294,7 @@
     "lede": {
       "rooms": "The tables you run and the ones you sit at.",
       "characters": "Everyone you play, at every table.",
-      "library": "Your imported rulesets, the packs written for them, and the Worlds your rooms can wear. Only your rooms use them."
+      "library": "Only your rooms can use what you import here."
     },
     "noCharacters": "No [character*] yet. Accept an invite to a table, or start one in a room you run.",
     "kind": {

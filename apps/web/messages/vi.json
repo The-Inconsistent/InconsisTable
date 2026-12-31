@@ -590,11 +590,13 @@
     "noRulesetsCreatorsOnly": "Chưa có bộ luật. Chỉ người tạo mới nhập được bộ luật và pack.",
     "packs": "Pack",
     "usage": "{packs, plural, other {# / {maxPacks} pack}}, đã dùng {bytes} / {maxBytes}.",
+    "import": "Nhập",
     "newRuleset": "Bộ luật mới",
     "newPack": "Pack mới",
     "editFailed": "Không mở được để sửa.",
-    "edit": "Sửa",
     "editRulesetLabel": "Sửa ruleset {slug}",
+    "version": "Phiên bản {version}{older, plural, =0 {} other { · # bản cũ}}",
+    "more": "Thêm cho {name}",
     "worlds": "World",
     "worldsHint": "World là diện mạo của một phòng: màu, kiểu chữ và hình dáng. Nhập dưới dạng JSON, rồi khoác nó từ thẻ Luật của phòng.",
     "modules": "Game module",
@@ -654,7 +656,7 @@
   "worldList": {
     "exportFailed": "Không xuất được World này.",
     "deleteFailed": "Không xóa được World này.",
-    "empty": "Chưa có World nào. Hãy nhập một World ở trên.",
+    "empty": "Chưa có World nào.",
     "emptyCreatorsOnly": "Chưa có World nào.",
     "takenDown": "Đã bị admin gỡ. Không phòng nào khoác World này.",
     "export": "Xuất",
@@ -668,12 +670,12 @@
   "moduleList": {
     "exportFailed": "Không xuất được game module này.",
     "deleteFailed": "Không xóa được game module này.",
-    "empty": "Chưa có game module nào. Tạo một cái tại đây, hoặc nhập ở trên.",
+    "empty": "Chưa có game module nào.",
     "emptyCreatorsOnly": "Chưa có game module nào.",
     "parts": "{ruleset} · {packs, plural, other {# pack}}{world, select, none {} other { · World {world}}}",
     "export": "Xuất",
     "exportLabel": "Xuất {name}",
-    "keepParts": "Bộ luật, các pack, World và các phòng của nó vẫn giữ nguyên.",
+    "keepCopy": "Bộ luật, các pack, World và các phòng của nó vẫn giữ nguyên.",
     "delete": "Xóa",
     "keep": "Giữ",
     "deleteLabel": "Xóa {name}",
@@ -685,18 +687,17 @@
     "empty": "Chưa có pack nào. Hãy nhập một pack ở trên, sau khi có bộ luật của nó.",
     "emptyCreatorsOnly": "Chưa có pack nào.",
     "forRuleset": "cho {slug}",
-    "latest": "Phiên bản {version}, {count, plural, other {# mục}}, {size}",
+    "latest": "Phiên bản {version}, {count, plural, other {# mục}}",
     "credit": "Ghi công: {text}",
     "takenDown": "Đã bị admin gỡ. Không campaign nào nhận được pack này.",
-    "exportLabel": "Xuất {slug}",
+    "exportLabel": "Xuất {name}",
     "export": "Xuất",
     "keepCopy": "Campaign đang dùng vẫn giữ bản của mình.",
-    "confirmDeleteLabel": "Xác nhận xóa {slug}",
+    "confirmDeleteLabel": "Xác nhận xóa {name}",
     "delete": "Xóa",
     "keep": "Giữ",
-    "deleteLabel": "Xóa {slug}",
-    "edit": "Sửa",
-    "editLabel": "Sửa {slug}"
+    "deleteLabel": "Xóa {name}",
+    "editLabel": "Sửa {name}"
   },
   "invite": {
     "title": "Vào {name}",
@@ -2293,7 +2294,7 @@
     "lede": {
       "rooms": "Những bàn bạn dẫn và những bàn bạn ngồi chơi.",
       "characters": "Mọi [character] bạn đang chơi, ở mọi bàn.",
-      "library": "Bộ luật bạn đã nhập, các pack viết cho chúng và những World mà phòng của bạn khoác được. Chỉ phòng của bạn dùng được."
+      "library": "Chỉ phòng của bạn dùng được những gì nhập ở đây."
     },
     "noCharacters": "Chưa có [character]. Hãy nhận lời mời vào một bàn, hoặc tạo [character] trong phòng bạn dẫn.",
     "kind": {

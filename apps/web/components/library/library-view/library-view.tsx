@@ -23,6 +23,10 @@ import { ModuleList } from "./components/module-list/module-list";
 import { PackList } from "./components/pack-list/pack-list";
 import { WorldList } from "./components/world-list/world-list";
 
+// The form opens over the lists, and so does what the server refuses: a line tapped far down the page brings the page up
+// to it. One function, so it runs when a form opens and not at every render.
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView();
+
 type OpenForm = { kind: FormKind; doc: Doc; editing: boolean; n: number };
 
 // canImport: the caller is a creator (the lobby's canCreate). With sign-in on, an anonymous device is not one, and
@@ -35,8 +39,9 @@ type LibraryViewProps = {
   canImport: boolean;
 };
 
-// MY RULESETS, PACKS, WORLDS & GAME MODULES: everything the device's user imported. Nothing here is shared; a room can
-// use what its owner imported, and a private pack or a World only in rooms its owner runs.
+// MY RULESETS, PACKS, WORLDS & GAME MODULES: everything the device's user imported, a line each (house
+// decision #260). Nothing here is shared; a room can use what its owner imported, and a private pack or a World only in
+// rooms its owner runs.
 export function LibraryView({ rulesets, packs, worlds, modules, canImport }: LibraryViewProps) {
   const t = useTranslations("library");
   const tWs = useTranslations("workspace");
@@ -90,38 +95,40 @@ export function LibraryView({ rulesets, packs, worlds, modules, canImport }: Lib
       <PageHead title={t("title")} lede={tWs("lede.library")}>
         {canImport && (
           <div className="row">
-            <button type="button" className="btn primary" onClick={handleNewRuleset}>
-              {t("newRuleset")}
-            </button>
-            <button type="button" className="btn primary" onClick={handleNewPack} disabled={rulesets.length === 0}>
-              {t("newPack")}
-            </button>
             <button
               type="button"
               className="btn"
+              aria-label={tWs("importToggle")}
               aria-expanded={importing}
               aria-controls="import-panel"
               onClick={handleToggle}
             >
-              {tWs("importToggle")}
+              {t("import")}
+            </button>
+            <button type="button" className="act" onClick={handleNewRuleset}>
+              {t("newRuleset")}
+            </button>
+            <button type="button" className="act" onClick={handleNewPack} disabled={rulesets.length === 0}>
+              {t("newPack")}
             </button>
           </div>
         )}
       </PageHead>
       {form && (
-        <ManifestForm
-          key={form.n}
-          kind={form.kind}
-          initial={form.doc}
-          editing={form.editing}
-          rulesets={ownRulesets}
-          onClose={() => setForm(null)}
-          onSaved={handleChanged}
-        />
+        <div key={form.n} ref={intoView}>
+          <ManifestForm
+            kind={form.kind}
+            initial={form.doc}
+            editing={form.editing}
+            rulesets={ownRulesets}
+            onClose={() => setForm(null)}
+            onSaved={handleChanged}
+          />
+        </div>
       )}
       {canImport && importing && <ImportPanel onSaved={handleChanged} autoFocus={toggled} onOpenForm={handleOpenDoc} />}
       {error && (
-        <p className="error" role="alert">
+        <p className="error" role="alert" ref={intoView}>
           {error}
         </p>
       )}
@@ -133,26 +140,23 @@ export function LibraryView({ rulesets, packs, worlds, modules, canImport }: Lib
         {rulesets.length === 0 ? (
           <p className="dim">{t(canImport ? "noRulesets" : "noRulesetsCreatorsOnly")}</p>
         ) : (
-          <ul className="grid library-list rise-list">
+          <ul className="library-list rise-list">
             {rulesets.map((r, i) => (
-              <li key={r.id} className="card" style={{ "--i": i } as CSSProperties}>
-                <strong className="card-name">{r.slug}</strong>
-                <p className="row small">
-                  {r.versions.map((v) => (
-                    <span key={v.id} className="chip">
-                      {v.version}
-                    </span>
-                  ))}
-                </p>
-                <div className="row">
+              <li key={r.id} className="library-line" style={{ "--i": i } as CSSProperties}>
+                <div className="library-text">
                   <button
                     type="button"
-                    className="btn sm"
+                    className="codex-open"
                     onClick={() => handleEdit("ruleset", r.id)}
                     aria-label={t("editRulesetLabel", { slug: r.slug })}
                   >
-                    {t("edit")}
+                    {r.slug}
                   </button>
+                  <span className="library-end">
+                    {r.versions[0] && (
+                      <span>{t("version", { version: r.versions[0].version, older: r.versions.length - 1 })}</span>
+                    )}
+                  </span>
                 </div>
               </li>
             ))}
@@ -164,42 +168,44 @@ export function LibraryView({ rulesets, packs, worlds, modules, canImport }: Lib
         <h2 className="head">
           {t("packs")} <span className="ws-tally">{packs.packs.length}</span>
         </h2>
-        <p className="small dim">
-          {t("usage", {
-            packs: usage.packs,
-            maxPacks: usage.maxPacks,
-            bytes: formatBytes(usage.bytes, locale),
-            maxBytes: formatBytes(usage.maxBytes, locale),
-          })}
-        </p>
         <PackList
           packs={packs.packs}
+          rulesets={rulesetIds}
           canImport={canImport}
           onChanged={handleChanged}
           onEdit={(id) => handleEdit("pack", id)}
         />
+        {usage.packs > 0 && (
+          <p className="small dim">
+            {t("usage", {
+              packs: usage.packs,
+              maxPacks: usage.maxPacks,
+              bytes: formatBytes(usage.bytes, locale),
+              maxBytes: formatBytes(usage.maxBytes, locale),
+            })}
+          </p>
+        )}
       </section>
 
       <section className="stack">
         <h2 className="head">
           {t("worlds")} <span className="ws-tally">{worlds.length}</span>
         </h2>
-        <p className="small dim">{t("worldsHint")}</p>
         <WorldList worlds={worlds} canImport={canImport} onChanged={handleChanged} />
+        {worlds.length === 0 && <p className="small dim">{t("worldsHint")}</p>}
       </section>
 
       <section className="stack">
-        <h2 className="head">
-          {t("modules")} <span className="ws-tally">{modules.length}</span>
-        </h2>
-        <p className="small dim">{t("modulesHint")}</p>
-        {canImport && rulesets.length > 0 && !making && (
-          <div className="row">
-            <button type="button" className="btn primary" onClick={() => setMaking(true)}>
+        <div className="library-head">
+          <h2 className="head">
+            {t("modules")} <span className="ws-tally">{modules.length}</span>
+          </h2>
+          {canImport && rulesets.length > 0 && !making && (
+            <button type="button" className="act" onClick={() => setMaking(true)}>
               {t("makeGame")}
             </button>
-          </div>
-        )}
+          )}
+        </div>
         {making && (
           <MakeGame
             rulesets={rulesets}
@@ -211,6 +217,7 @@ export function LibraryView({ rulesets, packs, worlds, modules, canImport }: Lib
           />
         )}
         <ModuleList modules={modules} canImport={canImport} onChanged={handleChanged} />
+        {modules.length === 0 && <p className="small dim">{t("modulesHint")}</p>}
       </section>
     </main>
   );

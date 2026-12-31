@@ -2033,6 +2033,119 @@ label {
   margin: 0;
   padding: 0;
 }
+/* A line of the library: the name, what is quiet at its end, and the "⋯". The whole of a ruleset's or a pack's opens it;
+   a credit or "taken down" stands under it. On a phone what is quiet stands under the name. */
+.library-line {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 8px;
+  align-items: center;
+  padding: 4px 8px;
+  border-block-end: 1px dotted var(--line);
+}
+.library-text {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-height: var(--tap);
+}
+.library :is(.library-line, .stack) > p,
+.library-line .menu-pop > p {
+  margin: 0;
+}
+.library-line > .error {
+  grid-column: 1 / -1;
+}
+/* the name is read whole here: it stands nowhere else on the page */
+.library-text > .codex-open {
+  -webkit-line-clamp: none;
+  line-clamp: none;
+}
+.library-text > .codex-open:disabled {
+  cursor: default;
+}
+.library-name {
+  min-width: 0;
+  font-size: var(--fs-name);
+  overflow-wrap: anywhere;
+}
+.library-end > span {
+  white-space: nowrap;
+}
+.library-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+}
+@media (min-width: 768px) {
+  .library-line {
+    border: 0;
+  }
+  .library-text {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    align-items: center;
+  }
+  .library-end {
+    flex: 1 0 auto;
+    max-width: 100%;
+    align-items: center;
+  }
+  .library-end::before {
+    content: "";
+    flex: 1 1 16px;
+    border-block-end: 1px dotted var(--line);
+  }
+  .library .ws-head > .row {
+    justify-content: flex-end;
+  }
+}
+@media (hover: hover) {
+  .library-line:has(.codex-open:not(:disabled)):hover {
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+}
+/* One "⋯" a line, so it has no frame of its own. */
+.library-line .menu > summary {
+  color: var(--accent);
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+/* as heavy as Felt's stitched ring round a button, which it takes off */
+.library .library-list .library-line .menu > .btn::after {
+  content: none;
+}
+.library-line .menu-pop {
+  width: 248px;
+}
+/* clear of the phone's bar at the foot of the screen */
+.library-line :is(.menu-pop, .menu-pop > .act) {
+  scroll-margin-block-end: 100px;
+}
+.library-line .menu-pop span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+/* A section's heading with its one quiet word on the same line. */
+.library-head {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  border-bottom: 1px solid var(--line);
+}
+.library-head > .head {
+  flex: 1;
+  border: 0;
+}
+/* its touch height reaches over the rule, so the heading stands as the others do */
+.library-head > .act {
+  margin-block: -14px;
+}
 .reminder {
   margin: 0;
   padding-left: 10px;
@@ -4713,11 +4826,15 @@ fieldset:disabled select {
   background: color-mix(in srgb, var(--halo-light) 45%, transparent);
 }
 .ws-foot {
+  grid-template-columns: minmax(0, 1fr); /* a long language never pushes past the rail */
   display: grid;
   gap: 14px;
   padding: 18px 16px;
   padding-bottom: max(18px, env(safe-area-inset-bottom));
   border-top: 3px solid var(--brass);
+}
+.ws-foot .seg {
+  flex-wrap: wrap;
 }
 .ws-admin {
   color: var(--band-ink);

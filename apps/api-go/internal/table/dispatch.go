@@ -92,7 +92,8 @@ type Kick struct {
 }
 
 // KicksOf is the sockets to disconnect after this action: a removed or re-appointed member, the guests of a revoked or
-// deleted character, every screen, everyone at a deleted game, or every socket of a seat that left.
+// deleted character, every screen, everyone at a deleted game, every socket of a seat that left, or those of a player
+// whose new character is theirs at once.
 //
 // ponytail: ops declare no kicks yet (PrimitiveOp has none); a rule.op, field.set and the rest kick nobody.
 func KicksOf(c cs.Ctx, a cs.Action) []Kick {
@@ -108,6 +109,10 @@ func KicksOf(c cs.Ctx, a cs.Action) []Kick {
 	case "campaign.delete", "campaign.transferAccept", "campaign.setTableMode":
 		// A new owner: every seat resolves again, so the old owner loses the owner's powers and the new one gains them.
 		return []Kick{{All: true}}
+	case "actor.create":
+		if actor.HeldByCreator(c, a.Str("kind")) {
+			return []Kick{{UserID: *c.UserID}}
+		}
 	case "seat.leave":
 		if c.Seat.Kind == cs.SeatMember && c.UserID != nil {
 			return []Kick{{UserID: *c.UserID}}
@@ -126,7 +131,8 @@ func KicksOf(c cs.Ctx, a cs.Action) []Kick {
 // KicksSender says whether the action's kicks reach the sender, who then waits a moment so the ack gets there first.
 func KicksSender(a cs.Action) bool {
 	t := a.Type()
-	return t == "campaign.delete" || t == "campaign.transferAccept" || t == "campaign.setTableMode" || t == "seat.leave"
+	return t == "campaign.delete" || t == "campaign.transferAccept" || t == "campaign.setTableMode" || t == "seat.leave" ||
+		t == "actor.create"
 }
 
 // Hits says whether a kick reaches a socket of this seat.

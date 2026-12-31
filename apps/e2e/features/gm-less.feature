@@ -20,3 +20,15 @@ Feature: A room without a GM
     Then the server has "Dread" at 1 and "Dawn" at 0
     When "Ana" presses Undo
     Then the server has "Dread" at 0 and "Dawn" at 0
+
+  Scenario: The owner makes a character and builds it at once
+    Given "Olga" runs a room "Hearth" with the sample words rules
+    And the sample words pack is attached to the room
+    And the room goes on without a GM
+    When "Olga" opens the table on her phone
+    And "Olga" opens the Party tab of the running table
+    And "Olga" adds the character "Wren"
+    And "Olga" opens the builder from the sheet of "Wren"
+    And "Olga" builds a "Reedfolk" "Wayfinder" with Might 12, Grace 9, Grit 15, named "Lyra" at level 3
+    Then "Olga" is back at the table on the sheet of "Lyra"
+    And the server holds "Olga" as "Lyra" with 16 Health at most

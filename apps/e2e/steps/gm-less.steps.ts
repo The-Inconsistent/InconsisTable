@@ -52,3 +52,18 @@ Then(
       .toEqual({ [a]: x, [b]: y });
   },
 );
+
+// The new character is the owner's at once: the page takes it up by itself, with no reload by hand.
+When("{string} adds the character {string}", async ({ table }, name: string, character: string) => {
+  const page = table.page(name);
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("textbox", { name: "New character" }).fill(character);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+});
+
+When("{string} opens the builder from the sheet of {string}", async ({ table }, name: string, character: string) => {
+  const page = table.page(name);
+  await page.getByRole("tab", { name: "Sheet" }).click();
+  await expect(page.getByRole("heading", { name: character, level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: "Build character" }).click();
+});

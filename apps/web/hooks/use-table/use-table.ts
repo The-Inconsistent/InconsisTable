@@ -71,7 +71,9 @@ const SENT_MS = 600;
 // The GM's tablet renders the page, then the api relays it; the api gives up after 15 s.
 const PAGE_TIMEOUT_MS = 20_000;
 
-export type Send = (a: ActionInput) => Promise<ActionResult>;
+export type Send = (a: ActionInput) => Promise<SendResult>;
+/** `unsure`: the action left this device and no readable answer came back, so it may have been applied. */
+export type SendResult = Extract<ActionResult, { ok: true }> | (Refused & { unsure?: true });
 export type DraftRecap = () => Promise<{ ok: true; text: string } | Refused>;
 export type RequestPage = (p: BookPage) => Promise<BookReply>;
 export type RenderPage = (p: BookPage) => Promise<BookReply>;
@@ -318,13 +320,13 @@ async function emit({
   socket: Socket | null;
   action: ActionInput;
   words: EmitWords;
-}): Promise<ActionResult> {
+}): Promise<SendResult> {
   if (!s?.connected) return { ok: false, error: words.noSignal };
   try {
     const reply = ActionReply.safeParse(await s.timeout(ACK_TIMEOUT_MS).emitWithAck("action", action));
-    return reply.success ? reply.data : { ok: false, error: words.unreadable };
+    return reply.success ? reply.data : { ok: false, error: words.unreadable, unsure: true };
   } catch {
     // It may still have applied: counters are deltas, so check the screen before tapping again.
-    return { ok: false, error: words.noReply };
+    return { ok: false, error: words.noReply, unsure: true };
   }
 }

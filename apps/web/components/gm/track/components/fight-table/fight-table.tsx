@@ -21,7 +21,7 @@ type FightTableProps = {
 export function FightTable({ label, acted, party, columns, children }: FightTableProps) {
   const t = useTranslations("fightTable");
   // The same widths for every side, so their columns stand under each other.
-  const tracks = `minmax(96px, auto) minmax(120px, 1fr) repeat(${Math.max(1, columns.length)}, minmax(76px, auto)) minmax(100px, auto)`;
+  const tracks = `auto minmax(auto, 1fr) repeat(${Math.max(1, columns.length)}, auto) auto`;
   return (
     <section className="fight-table" data-party={party} style={{ gridTemplateColumns: tracks }}>
       {acted && (

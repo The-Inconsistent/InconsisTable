@@ -17,6 +17,7 @@ import (
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/campaign"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core"
 	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/pack"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/schema"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/view"
 )
@@ -128,6 +129,33 @@ func Slug(name string) string {
 
 var nonSlug = regexp.MustCompile(`[^a-z0-9]+`)
 
+// refusedBody is a refused document as the route answers it.
+func refusedBody(p *Problem) map[string]any {
+	refusal := cs.RefusalBody(p.Code, p.Params)
+	out := map[string]any{"code": refusal.Code, "message": refusal.Message, "path": p.Path}
+	if refusal.Params != nil {
+		out["params"] = refusal.Params
+	}
+	return out
+}
+
+// loneSurrogate refuses text holding one, which decoding would replace with another character, as pack import does.
+func loneSurrogate(text []byte, path ...any) *Problem {
+	if _, found := pack.LoneSurrogate(text); !found {
+		return nil
+	}
+	return problem("badRequest", cs.Params{"detail": pack.LoneSurrogateMessage}, path...)
+}
+
+// wholeFile is loneSurrogate over the file as it came, before it is decoded.
+func wholeFile(raw []byte) error {
+	if p := loneSurrogate(raw); p != nil {
+		p.Path = "(root)"
+		return &core.HTTPError{Status: http.StatusUnprocessableEntity, Body: refusedBody(p)}
+	}
+	return nil
+}
+
 // Import is POST /api/campaigns/import: a room document as the body, for a user who may create a room (the gate of POST
 // /api/campaigns). `?dryRun=1` applies it and rolls it back; `?tableMode=` is how the new room sits. A refused document
 // is 422 with the refusal, its path, and what was read of the document.
@@ -153,7 +181,7 @@ func (s *Service) Import(w http.ResponseWriter, r *http.Request) (any, error) {
 	if _, issues := schema.Parse(schema.UUID(), module); module != "" && len(issues) > 0 {
 		return nil, core.Refuse(http.StatusBadRequest, "badRequest", cs.Params{"detail": "module is a module version id"})
 	}
-	body, err := core.ReadBody(w, r, cs.RoomMaxBytes)
+	body, err := core.ReadBody(w, r, cs.RoomMaxBytes, wholeFile)
 	if err != nil {
 		return nil, err
 	}
@@ -162,11 +190,7 @@ func (s *Service) Import(w http.ResponseWriter, r *http.Request) (any, error) {
 		Options{DryRun: dryRun, TableMode: mode, Fresh: query.Get("fresh") == "1", Module: module})
 	var p *Problem
 	if errors.As(err, &p) {
-		refusal := cs.RefusalBody(p.Code, p.Params)
-		out := map[string]any{"code": refusal.Code, "message": refusal.Message, "path": p.Path}
-		if refusal.Params != nil {
-			out["params"] = refusal.Params
-		}
+		out := refusedBody(p)
 		if answer.Name != "" {
 			out["name"] = answer.Name
 		}

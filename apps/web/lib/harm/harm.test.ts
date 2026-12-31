@@ -95,9 +95,18 @@ test("a fight row's numbers: the pad's tracks, a mob's members counted down, or 
   const none = { hp: null, members: null };
   const pad = harmPadOf({ ruleset: harm, actor: hero, combatant: none });
   assert.deepEqual(rowTracks({ pad, health: null, actor: hero, combatant: none, maxOf }), [
-    { key: "wounds", label: "Wounds", value: 2, max: 9, mob: false },
-    { key: "shock", label: "Strain", value: 1, max: 9, mob: false },
+    { key: "wounds", label: "Wounds", value: 7, max: 9, mob: false },
+    { key: "shock", label: "Strain", value: 8, max: 9, mob: false },
   ]);
+  // A creature's limit is not sent in a room without a GM: stored harm would read as what is left.
+  assert.deepEqual(
+    rowTracks({ pad, health: null, actor: hero, combatant: none, maxOf: () => null }).map((x) => x.value),
+    [null, null],
+  );
+  // A limit of 0 is a track the actor does not have.
+  const noStrain = (id: string) => (id === "strain" ? 0 : 9);
+  const keys = rowTracks({ pad, health: null, actor: hero, combatant: none, maxOf: noStrain }).map((x) => x.key);
+  assert.deepEqual(keys, ["wounds"]);
   const swarm = { entity: "swarm", resources: { wounds: 0, members: 4 } };
   const mob = { hp: null, members: { value: 4, max: 6 } };
   const swarmPad = harmPadOf({ ruleset: harm, actor: swarm, combatant: mob });

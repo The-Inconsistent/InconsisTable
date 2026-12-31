@@ -1,10 +1,9 @@
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import type { Combatant, Encounter } from "@inconsistable/core-schema";
 import type { SidesInitiative } from "@inconsistable/rules-engine";
 
-import { SideLine } from "@/components/ui/order-view/components/side-line/side-line";
 import { TurnMark } from "@/components/ui/order-view/components/turn-mark/turn-mark";
 import { EndNotice } from "@/components/ui/end-notice/end-notice";
 import { HealthBar } from "@/components/ui/health-bar/health-bar";
@@ -43,7 +42,10 @@ type OrderViewProps = {
   };
   /** A phone's conditions open what they mean on a tap (house decision #126); the TV takes no input and has none. */
   terms?: TermEnv;
-  /** The TV: the players' characters (actor ids), so each row's side can say ally or foe (house decision #207). */
+  /**
+   * The TV: the players' characters (actor ids), so each row's side can say ally or foe (house decision #207). With it
+   * only the rows are drawn: the round, the notices and whose turn it is stand in the TV's own header.
+   */
   party?: readonly string[];
 };
 
@@ -63,6 +65,8 @@ export function OrderView({
   const t = useTranslations("orderView");
   const tState = useTranslations("combatState");
   const phase = phaseOf(encounter);
+  // The TV's rows are fitted to the screen, so they never take a Theme's strip that scrolls sideways (`seat-strip`).
+  const tv = party !== undefined;
   const sided = encounter.begun !== undefined;
   const lineOf = (c: Combatant) => cards?.line?.(c) ?? null;
   // A phone's row: its own, a foe's, one with a card, or a plain one (lib/runs).
@@ -121,29 +125,30 @@ export function OrderView({
 
   return (
     <section className="stack order-view" aria-label={t("label")}>
-      <h2 className="title">
-        {/* A sides fight that has not begun is still being set up: there is no round yet. */}
-        {encounter.begun === false
-          ? t("lineSetup")
-          : phase
-            ? t("roundPhase", { round: encounter.round, phase: phase.label })
-            : t("round", { round: encounter.round })}{" "}
-        {encounter.paused && <span className="chip">{t("paused")}</span>}
-      </h2>
-      <EndNotice encounter={encounter} />
-      {/* Where the turns are, in a line: a phone (with `cards`) says it on its plate, and who acts is marked on its row. */}
-      {sided && cards === undefined && encounter.currentId === null && <SideLine encounter={encounter} sides={sides} />}
-      {/* A ranked or seated order has no side line: say here that a hidden combatant holds the turn (#68). */}
-      {!sided && encounter.unseen && cards === undefined && (
-        <p className="side-line" role="status">
-          {t("lineUnseen")}
-        </p>
+      {!tv && (
+        <>
+          <h2 className="title">
+            {/* A sides fight that has not begun is still being set up: there is no round yet. */}
+            {encounter.begun === false
+              ? t("lineSetup")
+              : phase
+                ? t("roundPhase", { round: encounter.round, phase: phase.label })
+                : t("round", { round: encounter.round })}{" "}
+            {encounter.paused && <span className="chip">{t("paused")}</span>}
+          </h2>
+          <EndNotice encounter={encounter} />
+        </>
       )}
       {sided ? (
         groupBySide({ combatants: encounter.combatants, sides }).map((g) => (
-          <section key={g.id} className="stack" aria-label={g.label}>
+          <section
+            key={g.id}
+            className="stack"
+            aria-label={g.label}
+            style={tv ? ({ "--side": Math.sqrt(g.combatants.length) } as CSSProperties) : undefined}
+          >
             <h3 className="head">{g.label}</h3>
-            <ol className="order seat-strip">
+            <ol className={tv ? "order" : "order seat-strip"}>
               {g.combatants.flatMap((c) => [
                 <li
                   key={c.id}
@@ -169,7 +174,7 @@ export function OrderView({
           </section>
         ))
       ) : (
-        <ol className="order seat-strip">
+        <ol className={tv ? "order" : "order seat-strip"}>
           {encounter.combatants.flatMap((c) => {
             const acting = c.id === encounter.currentId;
             const first = c.id === encounter.firstId;

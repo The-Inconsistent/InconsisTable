@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { useId, useState, type ChangeEvent, type FormEvent } from "react";
 
 import type { Actor, Combatant } from "@inconsistable/core-schema";
+import type { Ruleset } from "@inconsistable/rules-engine";
 
 import type { Run } from "@/components/gm/track/constants";
 import {
@@ -16,11 +17,13 @@ import {
   type HarmPad as Pad,
   type HarmTrack,
 } from "@/lib/harm/harm";
+import { shownResource } from "@/lib/sheet/sheet";
 
 type HarmPadProps = {
   combatant: Pick<Combatant, "actorId" | "name" | "members">;
   actor: Actor;
   pad: Pad;
+  ruleset: Ruleset;
   /** A resource's max for this actor, to show where each track stands; absent where the row above says it. */
   maxOf?: (resource: string) => number | null;
   /** The track it hits, when the number tapped on the row already said which. */
@@ -31,7 +34,7 @@ type HarmPadProps = {
 // The hit pad of a `health.harm` ruleset (house decision #66), as Auspex's: which track, deal or heal, the quick amounts
 // or a typed signed number. Positive is harm taken on both tracks. A mob shows its count large and can be mustered to a
 // size; an actor whose profile counts injuries gets a +1 for them.
-export function HarmPad({ combatant: c, actor, pad, maxOf, start, run }: HarmPadProps) {
+export function HarmPad({ combatant: c, actor, pad, ruleset, maxOf, start, run }: HarmPadProps) {
   const t = useTranslations("harmPad");
   const id = useId();
   const [track, setTrack] = useState<HarmTrack>(start ?? "wounds");
@@ -76,8 +79,10 @@ export function HarmPad({ combatant: c, actor, pad, maxOf, start, run }: HarmPad
   const handleInjury = () =>
     run({ type: "rule.op", primitive: "health.harm", op: "injure", input: { actorId: c.actorId } });
 
-  // RESTORE: takes back the hit that destroyed the actor outright (a mistyped one); its tracks stay as they stand.
-  const handleRestore = (field: string) => () => run({ type: "field.set", actorId: c.actorId, field, value: false });
+  // RESTORE: takes back the hit that destroyed the actor outright (a mistyped one); its tracks stay as they stand. An op
+  // of its own, not a field.set, so a co-GM who runs only the fight may send it (issue #481).
+  const handleRestore = () =>
+    run({ type: "rule.op", primitive: "health.harm", op: "restore", input: { actorId: c.actorId } });
   const tracks = [
     { key: "wounds" as const, ...pad.wounds, carried: true },
     ...(pad.shock ? [{ key: "shock" as const, ...pad.shock }] : []),
@@ -92,7 +97,7 @@ export function HarmPad({ combatant: c, actor, pad, maxOf, start, run }: HarmPad
             type="button"
             className="btn"
             aria-label={t("restoreLabel", { label: pad.destroyed.label, name: c.name })}
-            onClick={handleRestore(pad.destroyed.id)}
+            onClick={handleRestore}
           >
             {t("restore")}
           </button>
@@ -170,11 +175,16 @@ export function HarmPad({ combatant: c, actor, pad, maxOf, start, run }: HarmPad
       </span>
       {maxOf && (
         <p className="row" style={{ margin: 0 }}>
-          {/* Each track's `value / max` as the GM's state gives it; a mob's wounds are its count, shown above. */}
+          {/* Each track's `left / max`, as the row, the phone and the party card read it; a mob's wounds are its count,
+              shown above. */}
           {tracks.map((k) => {
             if (k.key === "wounds" && c.members) return null;
-            const value = actor.resources[k.id];
+            const stored = actor.resources[k.id];
             const max = maxOf(k.id);
+            // Without its limit (a creature's, in a room without a GM) stored harm would read as what is left.
+            if (stored !== undefined && max === null) return null;
+            const value =
+              stored === undefined ? undefined : shownResource({ ruleset, resource: k.id, value: stored, max });
             return (
               <span key={k.key} className="chip" data-stat={k.id}>
                 {k.label} {value ?? "—"}

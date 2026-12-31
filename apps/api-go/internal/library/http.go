@@ -10,6 +10,7 @@ import (
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/auth"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core"
 	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/pack"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/schema"
 )
 
@@ -71,9 +72,17 @@ var (
 	fromRoomBody = schema.Object(schema.Req("campaignId", schema.UUID()), schema.Req("actorId", schema.UUID())).Strict()
 )
 
+// wholeText refuses a lone surrogate, which decoding would replace with another character, as pack import does.
+func wholeText(raw []byte) error {
+	if _, found := pack.LoneSurrogate(raw); found {
+		return core.Refuse(http.StatusBadRequest, "badRequest", cs.Params{"detail": pack.LoneSurrogateMessage})
+	}
+	return nil
+}
+
 // body reads a JSON body against its schema; a problem is 400 badRequest.
 func body(w http.ResponseWriter, r *http.Request, s schema.Schema) (map[string]any, error) {
-	raw, err := core.ReadBody(w, r, 2*cs.MaxBuildBytes)
+	raw, err := core.ReadBody(w, r, 2*cs.MaxBuildBytes, wholeText)
 	if err != nil {
 		return nil, err
 	}
@@ -174,6 +183,10 @@ func (s *Service) Patch(w http.ResponseWriter, r *http.Request) (any, error) {
 		p.Name = &name
 	}
 	if build, has := b["build"].(string); has {
+		// The build is JSON text of its own: its escapes are text to the body's check.
+		if err := wholeText([]byte(build)); err != nil {
+			return nil, err
+		}
 		p.Build = &build
 	}
 	card, err := Save(r.Context(), s.DB, user.UserID, id, p)

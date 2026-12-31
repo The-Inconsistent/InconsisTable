@@ -1054,6 +1054,15 @@ fieldset {
     translate: 0 -6px;
   }
 }
+/* A phone on its side: the header's menu is wide and scrolls inside itself, clear of the tabs at the foot. */
+@media (max-height: 560px) {
+  .menu-pop {
+    width: min(420px, 100vw - 16px);
+    max-height: calc(100dvh - 164px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
 
 /* Fields are wells cut into the material: recessed, with a brass underline that grows from the middle on focus. */
 input:not([type="checkbox"], [type="radio"]),
@@ -1524,6 +1533,160 @@ label {
 .screen-cards > .screen-card {
   min-width: 0;
 }
+/* While a fight runs the TV is the fight's alone, whole on one screen: nobody can scroll it. Its sizes follow the
+   screen's width, in 1920ths of it (--u), since a TV's browser may count fewer or more pixels than the panel has. The
+   rows are sized by --fit, which useFit sets to the largest at which every one is inside; text stops shrinking at the
+   smallest that still reads. */
+.screen-fight {
+  --fit: 1;
+  --u: calc(100vw / 1920);
+  height: 100dvh;
+  padding: calc(32 * var(--u)) calc(48 * var(--u));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.fight-head {
+  --fs-body: max(20px, 32 * var(--u));
+  --fs-small: max(16px, 24 * var(--u));
+  --fs-num: max(36px, 64 * var(--u));
+  --fs-banner: max(32px, 56 * var(--u));
+  font-size: var(--fs-body);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 48px;
+}
+.fight-turn {
+  flex: 1;
+  min-width: 0;
+  font-size: max(48px, 96 * var(--u));
+  overflow-wrap: anywhere;
+}
+/* The longest name a character may have still leaves the rows their room. */
+.fight-turn > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.fight-facts,
+.fight-facts .pools-view > ul,
+.fight-news {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+.fight-facts {
+  justify-content: flex-end;
+  max-width: 50%;
+}
+.fight-facts .title {
+  font-size: var(--fs-banner);
+}
+/* A pool in the header is its name and number; the bar would only repeat them. */
+.fight-facts .pools-view .card {
+  padding: 8px 20px;
+}
+.fight-facts .pools-view .sheet-row {
+  gap: 16px;
+  padding: 0;
+  border: 0;
+}
+.fight-facts .pools-view .bar {
+  display: none;
+}
+.fight-news:empty {
+  display: none;
+}
+.fight-news .card {
+  display: flex;
+  gap: 16px;
+  padding: 10px 20px;
+}
+.fight-news .table-face {
+  font-size: var(--fs-name);
+}
+/* The sides next to each other, whatever their number. */
+.screen-fight .order-view {
+  --fs-name: max(16px, 40 * var(--u) * var(--fit));
+  --fs-small: max(12px, 24 * var(--u) * var(--fit));
+  --fs-body: max(12px, 28 * var(--u) * var(--fit));
+  display: flex;
+  align-items: start;
+  gap: calc(40 * var(--u));
+  font-size: var(--fs-body);
+}
+/* A larger side takes more of the width (--side, set from how many it holds), so a lopsided fight wastes none. */
+.screen-fight .order-view > .stack {
+  --side: 1;
+  flex: var(--side) 1 0;
+  gap: 14px;
+}
+.screen-fight .order-view > .order {
+  flex: 1;
+}
+.screen-fight .order-view .head {
+  font-size: max(22px, 32 * var(--u));
+}
+.screen-fight .order {
+  gap: calc(12 * var(--u) * var(--fit));
+}
+.screen-fight .order .combatant {
+  padding: calc(10 * var(--u) * var(--fit)) calc(20 * var(--u)) calc(10 * var(--u) * var(--fit)) calc(24 * var(--u));
+  column-gap: calc(12 * var(--u));
+}
+/* A row is two lines: the name with its chips beside it, then the health bar. */
+.screen-fight .combatant .who {
+  min-height: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(6 * var(--u) * var(--fit)) calc(20 * var(--u));
+}
+.screen-fight .combatant .row {
+  gap: calc(8 * var(--u));
+}
+.screen-fight .combatant .chip {
+  padding: 0 calc(11 * var(--u));
+}
+.screen-fight .combatant .who > .row:has(> .bar) {
+  order: 1;
+  flex: 1 0 100%;
+}
+.screen-fight .bar {
+  height: calc(20 * var(--u) * var(--fit));
+}
+/* One order for everyone reads down the first column, then the second; a side of many does the same. */
+/* A side that still does not fit takes two or three columns itself (useFit's data-cols). */
+.screen-fight[data-cols] .order:has(> :nth-child(5)),
+.screen-fight .order-view > .order,
+.screen-fight .order:has(> :nth-child(9)) {
+  display: block;
+  columns: 2;
+  column-gap: calc(40 * var(--u));
+}
+.screen-fight[data-cols="3"] .order:has(> :nth-child(9)) {
+  columns: 3;
+}
+.screen-fight[data-cols] .order:has(> :nth-child(5)) > .combatant,
+.screen-fight .order-view > .order > .combatant,
+.screen-fight .order:has(> :nth-child(9)) > .combatant {
+  break-inside: avoid;
+  margin-bottom: calc(12 * var(--u) * var(--fit));
+}
+/* How many rows even the smallest size leaves out (useFit). */
+.fight-more {
+  margin: 0;
+  font-size: max(20px, 32 * var(--u));
+  font-weight: 700;
+  text-align: center;
+}
+.screen-fight .combatant[hidden] {
+  display: none;
+}
 
 /* ---------- Clocks: a brass-rimmed disc of wedges, the filled ones lit like a candle ----------
    A lit wedge lies over a dark one: filling swells it in from a little smaller and unlit, emptying fades it out. Only
@@ -1883,7 +2046,7 @@ label {
   overflow-wrap: anywhere;
 }
 
-/* ---------- Spend requests: a slip pinned under the tabs while a player waits on the GM ----------
+/* ---------- Spend requests: a slip pinned under the tabs, or in a fight a panel, while a player waits on the GM ----------
    The GM's bar and the phone's notices are strips with a candle-lit edge; the bar rises in when the first slip arrives
    and the notice when an answer lands. Layout never moves under a finger: they sit above the page, not inside it. */
 .request-bar,
@@ -1930,8 +2093,17 @@ label {
   display: none;
 }
 /* The sheet covers the fight bar: the count above the sheet stands in for the bar's. */
-.gm-shell:has(.bottom-sheet) .fightbar .request-count {
+.gm-shell:has(.bottom-sheet) .fightbar:not(:has(> .request-panel)) .request-count {
   visibility: hidden;
+}
+/* Beside a drawer the count takes the end of the bar that is not under it. */
+.gm-shell:has(.side-drawer) .fightbar .request-count {
+  order: -1;
+  margin-inline-start: 0;
+}
+/* Until the list is open: the bar then lies over the sheet, with its own count. */
+.gm-shell:has(.fightbar > .request-panel) > .request-count {
+  display: none;
 }
 /* In the fight bar: a slot kept free at all times, so a request moves no button of the fight. Two short lines. */
 .fightbar .request-count {
@@ -1946,6 +2118,50 @@ label {
   line-height: 1.2;
   text-wrap: balance;
   white-space: normal;
+}
+/* In a fight the requests open here, on a tap, and not under the tabs, where they moved the fight's controls (#491). It
+   stands on the bar and takes no room of its own; a long list scrolls inside it. */
+.request-panel {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  inset-inline: 12px;
+  max-width: 34rem;
+  max-height: 60dvh;
+  overflow-y: auto;
+  border: 1px solid var(--brass);
+  border-radius: var(--radius-md);
+  box-shadow: var(--lift-3);
+}
+.request-panel > .request-bar {
+  border-bottom: 0;
+}
+/* The list fills the panel, which clips what overflows: its focus ring is drawn inside it, as a tab's is. */
+.request-panel > .request-bar:focus-visible {
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 6px var(--focus-halo);
+}
+/* Opened by a tap, so it lies over a sheet that was open before it (.bottom-sheet, 10 and 11). Only then: the whole bar
+   is raised with it, and would otherwise cover the head of a drawer (.side-drawer, 9). */
+.gm-shell:has(.bottom-sheet):not(:has(.side-drawer)) .fightbar:has(> .request-panel) {
+  z-index: 12;
+}
+/* Beside a drawer the panel keeps to the room left of it, so its buttons are not under the drawer. */
+.gm-shell:has(.side-drawer) .request-panel {
+  max-width: max(16rem, min(34rem, 100vw - 560px - 24px));
+}
+/* Just moved: a tap now may have been meant for the row that was there. */
+.request-bar[data-moved="true"] :is(.btn, input, select) {
+  pointer-events: none;
+}
+/* Answered or withdrawn: it keeps its room, so no other request moves under a finger. */
+.request-item[inert] {
+  opacity: 0.55;
+}
+.request-item[inert] .request-text {
+  text-decoration: line-through;
+}
+.request-item[inert] :is(.btn, form) {
+  visibility: hidden;
 }
 .request-line {
   justify-content: space-between;
@@ -3837,7 +4053,7 @@ summary {
 .track {
   display: grid;
   gap: 28px;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 28vw, 340px);
   align-items: start;
 }
 .track > * {
@@ -3909,12 +4125,19 @@ summary {
   background: color-mix(in srgb, var(--accent) 15%, transparent);
   box-shadow: inset 4px 0 0 var(--accent);
 }
+/* Least widths stand on the cells, not on the tracks, so a track is never narrower than what is in it. */
+.fight-mark {
+  min-width: 84px;
+}
 .fight-name {
   display: grid;
 }
+/* A word of a name stays whole (issue #403), up to a length no real one has. */
 .fight-name .name-act {
   gap: 8px;
+  max-width: 14em;
   font-size: var(--fs-name);
+  overflow-wrap: break-word;
 }
 .fight-row[data-done="true"] .name-act {
   font-weight: 400;
@@ -3928,6 +4151,7 @@ summary {
   display: none;
 }
 .fight-cell {
+  min-width: 56px;
   font-weight: 700;
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -5524,6 +5748,25 @@ button.chip {
   min-height: 44px;
   font-weight: 800;
 }
+/* Why a touch did not go through: right under the button, as wide as the header band (or the card held up) it sits in, and
+   out of the flow, so the button stays under the finger for the next try. */
+.xcard-spot {
+  display: block;
+}
+.xcard-refused {
+  display: block; /* on a line of its own, so its resting place is under the button, not beside it */
+  position: absolute;
+  z-index: 1;
+  inset-inline: 16px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 2px solid var(--accent-ink);
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  text-align: center;
+}
 
 /* GUIDED FORM for a ruleset or a pack: a ledger over the JSON. A rail of sections on a desk or tablet (a scrolling strip
    when narrow), rows ruled in the margin, and what the validator says printed right under the row it is about. */
@@ -5819,6 +6062,8 @@ textarea.mf-json {
 /* A tracker row's shortcuts (house decision #92): its tag and its steppers, beside the row's own button. */
 .row-shortcuts {
   min-width: 0;
+  /* a line of its own: beside the name it left a ten-letter name too narrow to stay whole (issue #403) */
+  grid-column: 1 / -1;
 }
 .budget-lines [data-over="true"] {
   font-weight: 700;

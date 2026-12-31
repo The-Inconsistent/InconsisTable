@@ -989,3 +989,162 @@ func TestTheRouteIsForCreators(t *testing.T) {
 		t.Errorf("import: %d %s", made.Code, made.Body)
 	}
 }
+
+// A room kept to the official sources, or not, comes back with its characters as the room lets them be (house decision
+// #246): each build is saved under the room's own value, and one made while the room had it the other way still comes in.
+func TestARoomsHomebrewValueHoldsWhileItsCharactersComeIn(t *testing.T) {
+	db := dbtest.Open(t)
+	// The lamplighter, an official record, keeps a homebrew rule that asks for a choice; Ashen is a homebrew guild.
+	const rule, answered = "Borrowed Wick", `,"choices":{"archetype/lamplighter/borrowedwick/0":[0]}}`
+	setUp := func(t *testing.T, byDefault bool) (vectors, campaign.Owner) {
+		v := load(t)
+		edit := func(name string, change func(d map[string]any)) {
+			d := v.fixture(t, name).(map[string]any)
+			change(d)
+			raw, err := json.Marshal(d)
+			if err != nil {
+				t.Fatal(err)
+			}
+			v.Fixtures[name] = raw
+		}
+		edit("ledgerRuleset", func(d map[string]any) {
+			at(d, map[string]any{"type": "bool", "label": "Homebrew", "default": byDefault, "cite": "Base p.2"}, "campaignFields", "homebrew")
+			at(d, "homebrew", "build", "homebrew")
+		})
+		edit("ledgerPack", func(d map[string]any) {
+			for _, e := range doc(d).list("entries") {
+				if record, _ := e["record"].(map[string]any); e["key"] == "archetypes.lamplighter" {
+					record["abilities"] = append(record["abilities"].([]any), map[string]any{"name": rule, "source": "extra", "page": 9.0,
+						"grants": []any{map[string]any{"choose": 1.0, "from": []any{
+							map[string]any{"mods": map[string]any{"grit": 1.0}}, map[string]any{"mods": map[string]any{"guard": 1.0}}}}}})
+					return
+				}
+			}
+			t.Fatal("no lamplighter in the ledger pack")
+		})
+		return v, library(t, db, v)
+	}
+	official := func(build string) string { return build }
+	open := func(build string) string {
+		return strings.TrimSuffix(strings.Replace(build, `"ironhand"`, `"ashen"`, 1), "}") + answered
+	}
+	cases := []struct {
+		name            string
+		byDefault, room bool
+		build           func(string) string
+		ruled           bool // the homebrew rule is on the sheet
+	}{
+		{"official only, by default on: an official build", true, false, official, false},
+		{"official only, by default off: an official build", false, false, official, false},
+		{"let in, by default off: a homebrew build", false, true, open, true},
+		{"official only: a homebrew build made before", true, false, open, true},
+		{"let in: a build made while it was not", true, true, official, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			v, owner := setUp(t, c.byDefault)
+			d := v.document(t, "ledger")
+			at(d, c.room, "campaignFields", "homebrew")
+			at(d, c.build(doc(d).list("actors")[0]["build"].(string)), "actors", 0, "build")
+			answer, err := Import(context.Background(), db, owner, d, Options{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var sheet string
+			var value int
+			if err := db.QueryRow(context.Background(), `SELECT actor_build.sheet::text, coalesce((SELECT int_value FROM campaign_field
+				WHERE campaign_id = $1 AND field_id = 'homebrew'), $2::int) FROM actor_build JOIN actor ON actor.id = actor_id
+				WHERE actor.campaign_id = $1`, *answer.CampaignID, boolInt(c.byDefault)).Scan(&sheet, &value); err != nil {
+				t.Fatal(err)
+			}
+			if got := strings.Contains(sheet, rule); got != c.ruled {
+				t.Errorf("the homebrew rule on the sheet: %v, want %v", got, c.ruled)
+			}
+			if (value != 0) != c.room {
+				t.Errorf("the room's value is %d, want %v", value, c.room)
+			}
+		})
+	}
+	t.Run("a build neither value lets in is refused", func(t *testing.T) {
+		v, owner := setUp(t, true)
+		d := v.document(t, "ledger")
+		at(d, false, "campaignFields", "homebrew")
+		at(d, strings.Replace(doc(d).list("actors")[0]["build"].(string), `"ironhand"`, `"nobody"`, 1), "actors", 0, "build")
+		_, err := Import(context.Background(), db, owner, d, Options{})
+		var refusal *Problem
+		if !errors.As(err, &refusal) || refusal.Code != "buildNotReady" || refusal.Path != "actors[0].build" {
+			t.Fatalf("got %v", err)
+		}
+		if rows := rowsOf(t, db, owner.UserID); !empty(rows) {
+			t.Errorf("a refused import left rows: %v", rows)
+		}
+	})
+}
+
+// A string holding half a surrogate pair is refused, as pack import refuses it, rather than stored as another character:
+// in the file itself, and in a character's build, which is JSON text of its own (#427).
+func TestALoneSurrogateIsRefused(t *testing.T) {
+	db := dbtest.Open(t)
+	v := load(t)
+	s := &Service{DB: db, Auth: &auth.Service{DB: db}}
+	device := auth.DeviceCookie + "=" + auth.NewSecret()
+	user, err := s.Auth.EnsureDeviceUser(context.Background(), device)
+	if err != nil || user == nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		for _, sql := range []string{`DELETE FROM campaign WHERE owner_user_id = $1`, `DELETE FROM pack WHERE owner_user_id = $1`,
+			`DELETE FROM ruleset WHERE owner_user_id = $1`, `DELETE FROM app_user WHERE id = $1`} {
+			_, _ = db.Exec(context.Background(), sql, user.UserID)
+		}
+	})
+	post := func(raw, query string) (int, map[string]any) {
+		r := httptest.NewRequest(http.MethodPost, "/api/campaigns/import"+query, strings.NewReader(raw))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Cookie", device)
+		w := httptest.NewRecorder()
+		core.Serve(s.Import)(w, r)
+		var body map[string]any
+		_ = json.Unmarshal(w.Body.Bytes(), &body)
+		return w.Code, body
+	}
+	// named is the bare document with its room's name written as this JSON text.
+	named := func(name string) string {
+		d := v.document(t, "bare")
+		d["room"].(map[string]any)["name"] = "NAME"
+		raw, _ := json.Marshal(d)
+		return strings.Replace(string(raw), "NAME", name, 1)
+	}
+	for _, query := range []string{"?dryRun=1", ""} {
+		code, body := post(named(`Harbour \ud800`), query)
+		if code != http.StatusUnprocessableEntity || body["code"] != "badRequest" || body["message"] != pack.LoneSurrogateMessage ||
+			body["path"] != "(root)" {
+			t.Errorf("the file %q: %d %v", query, code, body)
+		}
+	}
+
+	if _, err := ruleset.Import(context.Background(), db, user.UserID, v.fixture(t, "ledgerRuleset")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pack.Import(context.Background(), db, user.UserID, v.fixture(t, "ledgerPack")); err != nil {
+		t.Fatal(err)
+	}
+	d := v.document(t, "ledger")
+	actor := d["actors"].([]any)[0].(map[string]any)
+	actor["build"] = strings.Replace(actor["build"].(string), "{", `{"note":"\udc00",`, 1)
+	raw, _ := json.Marshal(d)
+	code, body := post(string(raw), "?dryRun=1")
+	if code != http.StatusUnprocessableEntity || body["code"] != "badRequest" || body["message"] != pack.LoneSurrogateMessage ||
+		body["path"] != "actors[0].build" || body["name"] == nil {
+		t.Errorf("a build: %d %v", code, body)
+	}
+
+	var rooms int
+	if err := db.QueryRow(context.Background(), `SELECT count(*) FROM campaign WHERE owner_user_id = $1`, user.UserID).Scan(&rooms); err != nil || rooms != 0 {
+		t.Errorf("a refused file makes no room: %d %v", rooms, err)
+	}
+	// A whole pair is the character itself, and comes in.
+	if code, body := post(named(`Harbour \ud83d\ude00`), "?dryRun=1"); code != http.StatusOK || body["name"] != "Harbour \U0001F600" {
+		t.Errorf("a whole pair: %d %v", code, body)
+	}
+}

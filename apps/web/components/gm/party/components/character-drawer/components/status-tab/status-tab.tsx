@@ -11,7 +11,7 @@ import { CallForm } from "@/components/gm/tests/components/call-form/call-form";
 import { ResourceRow } from "@/components/ui/resource-row/resource-row";
 import type { Send } from "@/hooks/use-table/use-table";
 import { harmPadOf } from "@/lib/harm/harm";
-import { countersOf, partyCardOf } from "@/lib/party-card/party-card";
+import { conditionsOf, countersOf, partyCardOf } from "@/lib/party-card/party-card";
 import { rangeOf, restsOf, shownResource, stepAction, stepsOf } from "@/lib/sheet/sheet";
 
 import { Objectives } from "../objectives/objectives";
@@ -43,7 +43,7 @@ export function StatusTab({ actor, ruleset, compiled, state, send, act, gm, may,
     card: partyCardOf({ ruleset, compiled, actor, characters, campaign: state.campaign.fields }),
     actor,
   });
-  const held = actor.conditions.flatMap((id) => ruleset.conditions.find((c) => c.id === id) ?? []);
+  const held = conditionsOf({ ruleset, actor });
   const addable = ruleset.conditions.filter((c) => !actor.conditions.includes(c.id));
   const rests = gm ? restsOf(ruleset) : [];
   const rangeFor = (resource: string) =>
@@ -120,6 +120,7 @@ export function StatusTab({ actor, ruleset, compiled, state, send, act, gm, may,
               combatant={{ actorId: actor.id, name: actor.name, members: null }}
               actor={actor}
               pad={harm}
+              ruleset={ruleset}
               maxOf={(resource) => rangeFor(resource)?.max ?? null}
               run={run}
             />

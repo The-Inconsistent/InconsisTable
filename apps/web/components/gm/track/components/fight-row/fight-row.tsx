@@ -8,7 +8,7 @@ import type { FightColumn, Run } from "@/components/gm/track/constants";
 import { ActorPicture } from "@/components/ui/actor-picture/actor-picture";
 import { HealthChips, type HealthChipsProps } from "@/components/ui/health-bar/components/health-chips/health-chips";
 import type { RowTrack } from "@/lib/harm/harm";
-import type { RowValue } from "@/lib/row-shortcuts/row-shortcuts";
+import type { RowNumber } from "@/lib/row-shortcuts/row-shortcuts";
 import { barPercent } from "@/lib/track/track";
 
 export type FightRowProps = Pick<HealthChipsProps, "conditions" | "sustained" | "terms"> & {
@@ -17,7 +17,7 @@ export type FightRowProps = Pick<HealthChipsProps, "conditions" | "sustained" | 
   campaignId: string;
   columns: readonly FightColumn[];
   tracks: readonly RowTrack[];
-  values: readonly RowValue[];
+  values: readonly RowNumber[];
   /** Its turn: a mark that opens the turn's actions, or the initiative typed from the dice. */
   mark: ReactNode;
   acting: boolean;
@@ -98,6 +98,7 @@ export function FightRow({
       <>
         <span className="sr-only">{value.label} </span>
         {value.value}
+        {value.max !== null && ` / ${value.max}`}
       </>
     ) : (
       <span className="dim">–</span>

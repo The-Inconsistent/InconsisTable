@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
+import { useEffect, useMemo, useState, type ReactNode, type SyntheticEvent } from "react";
 
 import {
   canActOnMember,
@@ -50,6 +50,11 @@ type PartyProps = {
 
 // A link the phones open, shown as a QR and as text to copy.
 type Shown = { title: string; url: string; qr: string };
+
+// The rooms whose arrival QR was already asked for. Outside the component: a tab change throws PARTY away.
+// ponytail: lives as long as the page, so a reload with `quick=1` asks again; drop `quick` from the address in the
+// apps that host PARTY if that matters.
+const arrived = new Set<string>();
 
 // PARTY (docs/design.md §3.6, §3.7; house decisions #222 and #257): the session's line, the seated characters as cards,
 // those in reserve folded below; a card opens the character's drawer, beside the cards where there is room, so the next
@@ -111,11 +116,11 @@ export function Party({ me, state, send, draftRecap, sheet, entries, autoQr = fa
       await show({ title: t("campaignInviteTitle", { role: tRoles("player") }), path: `/invite/${r.token}` });
   };
 
-  // QUICK GAME: syncs with the api, which issues the invite; asked once however often the effect runs (dev strict mode).
-  const asked = useRef(false);
+  // QUICK GAME: syncs with the api, which issues the invite; asked once per arrival, however often PARTY is drawn.
   useEffect(() => {
-    if (!autoQr || asked.current || !can("member:invite")) return;
-    asked.current = true;
+    if (!autoQr || arrived.has(state.campaign.id) || !can("member:invite")) return;
+    arrived.add(state.campaign.id);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- handleRoomQr sets state only after the api answers
     void handleRoomQr();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
   }, []);
@@ -132,7 +137,7 @@ export function Party({ me, state, send, draftRecap, sheet, entries, autoQr = fa
   const cardOf = (a: Actor) => {
     const card = ruleset
       ? partyCardOf({ ruleset, compiled, actor: a, characters: pcs.length, campaign: state.campaign.fields })
-      : { line: null, bars: [], numbers: [], states: [] };
+      : { line: null, bars: [], numbers: [], states: [], conditions: [] };
     const mine = entries ? objectivesOf({ entries, actorId: a.id }) : [];
     const objectives = { total: mine.length, done: mine.filter((e) => e.status === "done").length };
     return (

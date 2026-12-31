@@ -771,7 +771,9 @@ type (
 		Tier string `json:"tier"`
 		// Budget is the campaign field read as a custom starting XP budget (house decision #244); nil when none.
 		Budget *string `json:"budget"`
-		XP     *string `json:"xp"`
+		// Homebrew is the yes/no campaign field that lets unofficial sources in (house decision #246); nil: always in.
+		Homebrew *string `json:"homebrew"`
+		XP       *string `json:"xp"`
 		// Ascension, Gone and Award are play after creation (house decision #64): nil, empty and nil when absent.
 		Ascension *struct {
 			XP float64 `json:"xp"`

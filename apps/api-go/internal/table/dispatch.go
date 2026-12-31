@@ -61,9 +61,13 @@ func TouchesOf(a cs.Action) Touches {
 		return Touches{State: true, Codex: true} // it clears the codex item's `give.clears` fields (issue #228)
 	case t == "codex.follow" || t == "codex.unfollow":
 		return Touches{State: true, Codex: true} // a logged step, as a GIVE: the fight's log in the state lists it
+	case t == "scene.begin" || t == "scene.undoBegin":
+		return Touches{State: true, Codex: true} // what a seat reads changes, so clock links do; the card can come down
+	case t == "campaign.setRuleset" || t == "campaign.unpinRuleset":
+		return Touches{State: true, Codex: true} // codex fields are cut by the ruleset
 	case t == "spotlight.clear":
 		return Touches{State: true}
-	case strings.HasPrefix(t, "codex.") || strings.HasPrefix(t, "scene."):
+	case strings.HasPrefix(t, "codex."):
 		return Touches{Codex: true}
 	case t == "session.end" || t == "session.edit" || t == "session.abandon" || t == "session.delete":
 		return Touches{State: true, Codex: true} // the recaps ride the codex snapshot
@@ -88,7 +92,8 @@ type Kick struct {
 }
 
 // KicksOf is the sockets to disconnect after this action: a removed or re-appointed member, the guests of a revoked or
-// deleted character, every screen, everyone at a deleted game, or every socket of a seat that left.
+// deleted character, every screen, everyone at a deleted game, every socket of a seat that left, or those of a player
+// whose new character is theirs at once.
 //
 // ponytail: ops declare no kicks yet (PrimitiveOp has none); a rule.op, field.set and the rest kick nobody.
 func KicksOf(c cs.Ctx, a cs.Action) []Kick {
@@ -104,6 +109,10 @@ func KicksOf(c cs.Ctx, a cs.Action) []Kick {
 	case "campaign.delete", "campaign.transferAccept", "campaign.setTableMode":
 		// A new owner: every seat resolves again, so the old owner loses the owner's powers and the new one gains them.
 		return []Kick{{All: true}}
+	case "actor.create":
+		if actor.HeldByCreator(c, a.Str("kind")) {
+			return []Kick{{UserID: *c.UserID}}
+		}
 	case "seat.leave":
 		if c.Seat.Kind == cs.SeatMember && c.UserID != nil {
 			return []Kick{{UserID: *c.UserID}}
@@ -122,7 +131,8 @@ func KicksOf(c cs.Ctx, a cs.Action) []Kick {
 // KicksSender says whether the action's kicks reach the sender, who then waits a moment so the ack gets there first.
 func KicksSender(a cs.Action) bool {
 	t := a.Type()
-	return t == "campaign.delete" || t == "campaign.transferAccept" || t == "campaign.setTableMode" || t == "seat.leave"
+	return t == "campaign.delete" || t == "campaign.transferAccept" || t == "campaign.setTableMode" || t == "seat.leave" ||
+		t == "actor.create"
 }
 
 // Hits says whether a kick reaches a socket of this seat.
@@ -234,6 +244,14 @@ func saveBuild(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (Result
 	return actor.SaveBuild(ctx, tx, c, a, pack.LedgerCatalogue)
 }
 
+// actor.delete: the actor leaves the running fight first, as encounter.remove takes it out, so the turn passes on.
+func deleteActor(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (Result, error) {
+	if err := encounter.RemoveActor(ctx, tx, c, a.Str("id"), false); err != nil {
+		return Result{}, err
+	}
+	return actor.Delete(ctx, tx, c, a)
+}
+
 // handlers is each ported action's handler, by type.
 var handlers = map[string]handler{
 	// campaign/campaign.actions.ts
@@ -266,7 +284,7 @@ var handlers = map[string]handler{
 	"actor.create":         actor.Create,
 	"actor.rename":         actor.Rename,
 	"actor.picture":        actor.Picture,
-	"actor.delete":         actor.Delete,
+	"actor.delete":         deleteActor,
 	"actor.build":          buildActor,
 	"build.save":           saveBuild,
 	"build.ascend":         campaign.Ascend,

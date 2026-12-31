@@ -473,6 +473,8 @@
       "otherTier": "dựng ở Bậc {tier}",
       "otherVersion": "làm với phiên bản {version}: {detail}",
       "unreadable": "Không đọc được [character] đó.",
+      "someFailed": "{count, plural, other {Không tải được # [character] nên danh sách còn thiếu.}} Đóng rồi mở lại để thử.",
+      "allFailed": "Không tải được [character] nào của bạn. Đóng rồi mở lại để thử.",
       "failed": "Không kết nối được thư viện của bạn. Hãy thử lại."
     },
     "save": {
@@ -780,6 +782,8 @@
     "unread": "Chưa đọc",
     "gone": "(không còn)",
     "sheetTitle": "[gm] thì thầm với bạn",
+    "closeUnsure": "Máy chủ chưa trả lời rõ, nên [gm] có thể vẫn thấy lời thì thầm này là chưa đọc. Bạn cứ bấm Đóng thêm lần nữa.",
+    "closeAnyway": "Vẫn đóng",
     "fromGm": "Từ [gm]",
     "forName": "Gửi {name}",
     "more": "{count, plural, other {Còn # lời sau lời này}}",
@@ -898,6 +902,8 @@
     "lineComplete": "Hết [round] {round}",
     "lineActing": "{name} đang hành động",
     "lineUnseen": "Có kẻ chưa lộ diện đang hành động",
+    "notShown": "Còn {count} chưa hiện",
+    "lineNobody": "Chưa ai có [turn]",
     "mark": {
       "ready": "sẵn sàng",
       "acting": "đang đi",
@@ -1048,6 +1054,8 @@
     "rulesFailed": "Không đọc được luật. Kiểm tra kết nối rồi tải lại.",
     "sheetPending": "Tab này sẽ có nội dung khi bàn chọn bộ luật.",
     "leave": "Rời bàn này",
+    "leaveMember": "{count, plural, =0 {Bạn sẽ mất chỗ ngồi. Muốn quay lại phải có lời mời mới.} other {[Character] của bạn sẽ nghỉ và bạn mất chỗ ngồi. Muốn quay lại phải có lời mời mới.}}",
+    "leaveGuest": "{count, plural, other {[Character] của bạn sẽ nghỉ và mọi QR khách của [character] đó ngừng hoạt động, kể cả trên máy khác.}}",
     "tabsLabel": "Tab [player]",
     "tabLive": "{tab}, đang diễn ra",
     "tabNew": "{tab}, {count} mới",
@@ -1432,6 +1440,7 @@
       "title": "[gm] ghi đè",
       "value": "Đặt {label} thành",
       "hint": "Để trống: con số tính được quay lại.",
+      "whole": "Nhập số nguyên, hoặc để trống ô này.",
       "set": "Đặt",
       "clear": "Xoá"
     },
@@ -2657,7 +2666,10 @@
       "text": "Bỏ qua hoặc đổi những gì vừa xảy ra. Không cần giải thích.",
       "dismiss": "Quay lại ván chơi",
       "touchLabel": "Chạm X-Card. Không ai biết ai đã chạm.",
-      "sent": "Cả bàn đã được báo."
+      "sent": "Cả bàn đã được báo.",
+      "already": "Cả bàn đã được báo rồi. Chờ một chút là chạm lại được.",
+      "earlier": "Máy chủ đã nhận lần chạm trước, nên có thể cả bàn đã được báo rồi. Hãy lên tiếng nếu được, hoặc chờ một chút rồi chạm lại.",
+      "unsure": "Máy chủ chưa trả lời rõ: có thể cả bàn đã được báo rồi. Hãy lên tiếng nếu được, hoặc chờ một chút rồi chạm lại."
     },
     "panel": {
       "title": "Ranh giới và màn che",
@@ -2820,6 +2832,7 @@
     "deniedWhy": "Bị từ chối: {amount} {label} của {name}. {reason}",
     "barTitle": "Yêu cầu tiêu",
     "show": "Xem {count, plural, other {# yêu cầu tiêu}}",
+    "hide": "Ẩn {count, plural, other {# yêu cầu tiêu}}",
     "asks": "{name} xin tiêu {amount} {label}.",
     "change": "Đổi",
     "changeAria": "Đổi giá trị {item} của {name} cho phép thử này",
@@ -3342,6 +3355,8 @@
     },
     "issues": {
       "label": "Bước này còn cần",
+      "elsewhere": "Chưa lưu được [character] này cho đến khi [gm] xử lý những điều sau:",
+      "elsewhereLabel": "Những điều [gm] phải xử lý",
       "todo": "Cần làm",
       "fix": "Sửa",
       "gm": "[gm]",

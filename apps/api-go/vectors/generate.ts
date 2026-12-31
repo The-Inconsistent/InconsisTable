@@ -920,6 +920,12 @@ function opVectors() {
     const input = hrnd(20) === 0 ? hpick([{ actorId: "" }, {}, { actorId: 1 }, null]) : valid;
     run({ primitive: "health.harm", op: "injure", p: hpick(HARM_PARAMS), state: harmState(), input });
   }
+  // `restore` (issue #481): profiles that destroy and that do not.
+  for (let i = 0; i < 400; i++) {
+    const valid = { actorId: hrnd(20) === 0 ? "nobody" : "h" };
+    const input = hrnd(20) === 0 ? hpick([{ actorId: "" }, {}, { actorId: 1 }, null]) : valid;
+    run({ primitive: "health.harm", op: "restore", p: hpick(HARM_PARAMS), state: harmState(), input });
+  }
   // Sides: the paths a random state seldom lines up for (a paid seize, an automatic wrap, a lifted bar).
   const sideTurn = (over: Partial<TurnState>, gold = 3, tin = 3): number =>
     STATES.push({
@@ -1455,6 +1461,14 @@ const opKeyVectors = () =>
   Object.fromEntries(
     Object.entries(PRIMITIVES).flatMap(([p, prim]) =>
       Object.keys(prim.ops).map((op) => [`${p}.${op}`, opInputKeys(p, op)]),
+    ),
+  );
+
+// The other GM-side permission an op takes (issue #481), for the ops that name one.
+const opGmPermVectors = () =>
+  Object.fromEntries(
+    Object.entries(PRIMITIVES).flatMap(([p, prim]) =>
+      Object.entries(prim.ops).flatMap(([op, def]) => (def.gmPerm === undefined ? [] : [[`${p}.${op}`, def.gmPerm]])),
     ),
   );
 
@@ -4781,6 +4795,13 @@ const LEDGER_CHANGES: ((m: Mutable) => void)[] = [
     m.campaignFields.budget = { type: "int", label: "Starting XP", min: -1, max: 500, default: 0, cite: "Base p.2" };
     m.build.budget = "budget";
   },
+  // House decision #246: the field that lets unofficial sources in is a yes/no one.
+  (m) => {
+    m.campaignFields.homebrew = { type: "bool", label: "Homebrew", default: true, cite: "Base p.2" };
+    m.build.homebrew = "homebrew";
+  },
+  (m) => (m.build.homebrew = "nope"),
+  (m) => (m.build.homebrew = "tier"),
   (m) => (m.campaignFields.tier = { type: "bool", label: "Tier", default: false, cite: "Base p.2" }),
   (m) => (m.campaignFields.tier.max = 5),
   (m) => (m.campaignFields.tier.min = 0),
@@ -5923,6 +5944,7 @@ const vectors = {
   kept: keptVectors(),
   spawns: spawnVectors(),
   opInputKeys: opKeyVectors(),
+  opGmPerms: opGmPermVectors(),
   deltaChecks: deltaCheckVectors(),
   typeScope,
   checks: checkVectors(exprSources),

@@ -120,7 +120,10 @@ export type RowTrack = {
   mob: boolean;
 };
 
-/** The numbers a combatant's row shows, in order: its harm pad's tracks, or its place on the ruleset's health track. */
+/**
+ * The numbers a combatant's row shows, in order: its harm pad's tracks, or its place on the ruleset's health track. Harm
+ * reads as what is left (issue #403); without its limit (a creature's, in a room without a GM) it is not said.
+ */
 export function rowTracks({
   pad,
   health,
@@ -136,11 +139,16 @@ export function rowTracks({
 }): RowTrack[] {
   if (pad === null)
     return health ? [{ key: "health", ...health, value: c.hp?.value ?? null, max: c.hp?.max ?? null, mob: false }] : [];
-  const of = (id: string) => ({ value: actor?.resources[id] ?? null, max: maxOf(id), mob: false });
+  const of = (id: string) => {
+    const taken = actor?.resources[id];
+    const max = maxOf(id);
+    return { value: taken === undefined || max === null ? null : Math.max(0, max - taken), max, mob: false };
+  };
   const wounds =
     pad.members && c.members ? { value: c.members.value, max: c.members.max, mob: true } : of(pad.wounds.id);
+  const shock = pad.shock?.carried ? { key: "shock" as const, label: pad.shock.label, ...of(pad.shock.id) } : null;
   return [
     { key: "wounds", label: pad.wounds.label, ...wounds },
-    ...(pad.shock?.carried ? [{ key: "shock" as const, label: pad.shock.label, ...of(pad.shock.id) }] : []),
+    ...(shock && shock.max !== 0 ? [shock] : []), // a limit of 0 is a track the actor does not have
   ];
 }

@@ -46,6 +46,10 @@ export type ConvertInput = z.infer<typeof ConvertInput>;
 export const InjureInput = z.object({ actorId: z.string().min(1) });
 export type InjureInput = z.infer<typeof InjureInput>;
 
+/** The hit that destroyed the actor taken back (issue #481). */
+export const RestoreInput = z.object({ actorId: z.string().min(1) });
+export type RestoreInput = z.infer<typeof RestoreInput>;
+
 type P = HealthHarmParams;
 
 /** One expression of the block read on the actor. The manifest's text is parsed here: the validator checked it. */
@@ -189,6 +193,18 @@ function injure({ params, state, input }: { params: P; state: RuleState; input: 
   const field = found.profile.felled?.injuries;
   if (field === undefined) return refuse("wrongState", "this ruleset counts no injuries here");
   return [injured({ actor: found.actor, field })];
+}
+
+/**
+ * `restore`: the profile's destroyed field cleared by hand, on an unreadable sheet too; the tracks stay. An actor that is
+ * not destroyed gets the same delta, never a refusal: the answer must not say what a hidden field holds.
+ */
+function restore({ params, state, input }: { params: P; state: RuleState; input: RestoreInput }): Delta[] | Refusal {
+  const found = profileOf({ params, state, actorId: input.actorId });
+  if (isRefusal(found)) return found;
+  const field = found.profile.destroyed?.field;
+  if (field === undefined) return refuse("wrongState", "this ruleset destroys nobody here");
+  return [{ target: { actorId: found.actor.id, field }, kind: "set", value: false }];
 }
 
 /** What one hit does, in the order of house decision #66; every expression is read on the actor before it. */
@@ -360,8 +376,9 @@ export const healthHarm: Primitive<HealthHarmParams> = {
     }),
     injure: defineOp<P, InjureInput>({
       input: InjureInput,
-      // What writing the field by hand asks, then its `editableBy`: this op replaced that write on the hit pad.
+      // What writing the field by hand asks, or running the fight (issue #481); then the field's `editableBy`.
       perm: "character:edit:own",
+      gmPerm: "encounter:run",
       touches: "state",
       targets,
       validate: ({ ctx: { params, state }, input }) => {
@@ -370,6 +387,22 @@ export const healthHarm: Primitive<HealthHarmParams> = {
       },
       apply: ({ ctx: { params, state }, input }) => {
         const r = injure({ params, state, input });
+        return isRefusal(r) ? [] : r;
+      },
+    }),
+    // Asks what `injure` asks.
+    restore: defineOp<P, RestoreInput>({
+      input: RestoreInput,
+      perm: "character:edit:own",
+      gmPerm: "encounter:run",
+      touches: "state",
+      targets,
+      validate: ({ ctx: { params, state }, input }) => {
+        const r = restore({ params, state, input });
+        return isRefusal(r) ? r : null;
+      },
+      apply: ({ ctx: { params, state }, input }) => {
+        const r = restore({ params, state, input });
         return isRefusal(r) ? [] : r;
       },
     }),

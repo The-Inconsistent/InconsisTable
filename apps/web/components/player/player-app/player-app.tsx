@@ -18,8 +18,10 @@ import { Followers } from "@/components/player/followers/followers";
 import { HitSheet } from "@/components/player/hit-sheet/hit-sheet";
 import { PhoneStrip } from "@/components/player/phone-strip/phone-strip";
 import { TurnBanner } from "@/components/player/turn-banner/turn-banner";
+import { swallowStrayTaps } from "@/components/player/whisper-sheet/swallow-stray-taps";
 import { WhisperSheet } from "@/components/player/whisper-sheet/whisper-sheet";
 import { Peek } from "@/components/ui/peek/peek";
+import { ConfirmButton } from "@/components/ui/confirm-button/confirm-button";
 import { SpotlightCard } from "@/components/ui/spotlight-card/spotlight-card";
 import { CreatureDesk } from "@/components/gm/creature-editor/creature-desk";
 import { ShowingBar } from "@/components/gm/codex/components/showing-bar/showing-bar";
@@ -48,6 +50,7 @@ import { useOwnCreatures } from "@/hooks/use-own-creatures/use-own-creatures";
 import { useTable } from "@/hooks/use-table/use-table";
 import { useSeen } from "@/hooks/use-seen/use-seen";
 import { useWorldRefresh } from "@/hooks/use-world-refresh/use-world-refresh";
+import { useXCard } from "@/hooks/use-xcard/use-xcard";
 import { needsBuild } from "@/lib/builder/builder";
 import { playerEntryOf, usesLedger, xpToSpendOf } from "@/lib/ledger/table";
 import { layoutRows } from "@/lib/panels/panels";
@@ -148,6 +151,8 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
   const [dismissedAt, setDismissedAt] = useState<string | null>(null);
   // The X-card's touch count when it last came down: until then a card held or shown yields to it.
   const [xcardClosed, setXcardClosed] = useState(0);
+  // This phone's own touches: one line for the header's button and a card's, so a card opened over it hides nothing.
+  const touched = useXCard(send);
 
   // Syncs with the browser history: a tab the seat may not open is replaced in the address once the room is read.
   useEffect(() => {
@@ -243,6 +248,8 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
   // Which of a pool's − and + this seat may press.
   const steps = (pool: PoolState) => poolSteps({ pool, ...poolSidesOf(me) });
 
+  const owner = me.userId !== null && me.userId === state.campaign.ownerUserId;
+
   // LEAVE: give up this seat; the character stays at the table for the GM.
   const handleLeave = async () => {
     const r = await send({ type: "seat.leave" });
@@ -273,11 +280,21 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
             </span>
           </span>
           <span className="row">
-            <XCardButton me={me} state={state} send={send} />
+            <XCardButton me={me} state={state} note={touched.note} onTouch={touched.touch} />
             <SettingsMenu>
-              <button className="btn" onClick={handleLeave}>
-                {t("leave")}
-              </button>
+              {/* The server refuses the owner until the room is handed on; it retires what a seat holds, and a member
+                  also loses the seat, a guest the QR codes (access.go). Its two taps leave the menu open. */}
+              {!owner && (
+                <div onClick={(e) => e.stopPropagation()}>
+                  <ConfirmButton
+                    label={t("leave")}
+                    warning={t(me.seat.kind === "member" ? "leaveMember" : "leaveGuest", { count: held.length })}
+                    onConfirm={handleLeave}
+                    onArm={swallowStrayTaps}
+                    reveal
+                  />
+                </div>
+              )}
             </SettingsMenu>
           </span>
         </header>
@@ -333,7 +350,7 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
             campaign={state.campaign.fields}
             kicker={tSpot("holding")}
             onClose={handleLetDown}
-            xcard={<XCardButton me={me} state={state} send={send} />}
+            xcard={<XCardButton me={me} state={state} note={touched.note} onTouch={touched.touch} />}
           />
         ) : (
           spotEntry &&
@@ -348,7 +365,7 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
               campaign={state.campaign.fields}
               kicker={tSpot("fromGm")}
               onClose={handleDismissSpot}
-              xcard={<XCardButton me={me} state={state} send={send} />}
+              xcard={<XCardButton me={me} state={state} note={touched.note} onTouch={touched.touch} />}
             />
           )
         )}

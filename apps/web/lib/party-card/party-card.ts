@@ -1,4 +1,4 @@
-import type { CodexEntry, LiveState } from "@inconsistable/core-schema";
+import type { Actor, CodexEntry, LiveState } from "@inconsistable/core-schema";
 import { actorScope, healthStatesOf, withLists, type CompiledRuleset, type Ruleset } from "@inconsistable/rules-engine";
 
 import { layoutRows } from "@/lib/panels/panels";
@@ -11,6 +11,8 @@ import { rangeOf, type SheetActor } from "@/lib/sheet/sheet";
 export type CardBar = { id: string; label: string; left: number; max: number };
 /** One number of the card's compact line. */
 export type CardNumber = { id: string; label: string; value: number };
+/** A Condition a character carries, by its label in the page's ruleset. */
+export type CardCondition = { id: string; label: string };
 export type PartyCard = {
   /** The archetype-like line: the library card's line (`build.libraryLine`), else the first text field that holds one. */
   line: string | null;
@@ -18,6 +20,8 @@ export type PartyCard = {
   numbers: CardNumber[];
   /** The labels of the health states that hold. */
   states: string[];
+  /** The Conditions it carries, as the seat was sent them. */
+  conditions: CardCondition[];
 };
 
 /** The card of one character. `compiled` null (a ruleset that does not compile here) leaves out bars and states. */
@@ -30,7 +34,7 @@ export function partyCardOf({
 }: {
   ruleset: Ruleset;
   compiled: CompiledRuleset | null;
-  actor: SheetActor;
+  actor: SheetActor & Pick<Actor, "conditions">;
   characters: number;
   campaign?: Readonly<Record<string, number | string | boolean>>;
 }): PartyCard {
@@ -87,7 +91,24 @@ export function partyCardOf({
     }
   }
 
-  return { line: lineOf({ ruleset, actor }), bars, numbers, states };
+  return { line: lineOf({ ruleset, actor }), bars, numbers, states, conditions: conditionsOf({ ruleset, actor }) };
+}
+
+/**
+ * The Conditions a character carries, for its card and its drawer alike: the ones this seat was sent and its ruleset
+ * defines, so neither shows what the other does not.
+ */
+export function conditionsOf({
+  ruleset,
+  actor,
+}: {
+  ruleset: Ruleset;
+  actor: Pick<Actor, "conditions">;
+}): CardCondition[] {
+  return actor.conditions.flatMap((id) => {
+    const def = ruleset.conditions.find((c) => c.id === id);
+    return def ? [{ id, label: def.label }] : [];
+  });
 }
 
 /** The archetype-like line: `build.libraryLine`'s chosen name, else the first text field of the entity with a value. */

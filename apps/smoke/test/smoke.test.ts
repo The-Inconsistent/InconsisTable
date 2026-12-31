@@ -1112,11 +1112,12 @@ test("spend requests: a player asks, the GM approves or denies, nobody else sees
   refused(await ana2.send({ type: "request.send", actorId: wren, resourceId: "tempHp", amount: 1 }), "requestLimit");
   refused(await ana2.send({ type: "request.send", actorId: hero, resourceId: "tempHp", amount: 1 }), "requestLimit");
   ana2.socket.close();
-  // Abandoning cancels none of them; the next session's start does, so none is approved or counted in it (issue #412).
+  // Abandoning cancels them all, so none is approved between sessions (issue #493) or counted in the next (issue #412).
   ok(await owner.send({ type: "session.abandon" }));
-  ok(await owner.send({ type: "session.start" }));
-  await owner.until((s) => s.requests.length === 0);
+  await owner.until((s) => s.session === null && s.requests.length === 0);
+  await ana.until((s) => s.session === null && s.requests.length === 0);
   refused(await owner.send({ type: "request.approve", id: first }), "requestAnswered");
+  ok(await owner.send({ type: "session.start" }));
   const fresh = ok(await ana.send({ type: "request.send", actorId: hero, resourceId: "tempHp", amount: 1 })).id!;
   ok(await owner.send({ type: "request.approve", id: fresh }));
   await ana.until((s) => spare(s, hero) === 4 && s.requests.length === 0);
@@ -5609,6 +5610,59 @@ test("build.save: a custom starting XP budget is the room's or the GM's, never t
   for (const c of [owner, ana.c, ben.c]) c.socket.close();
 });
 
+// House decision #246: a room kept to the official sources, and one switched off later still comes back whole.
+test("build.save: a room keeps the builder to the official sources (house decision #246)", async () => {
+  const ownerDevice = await device("owner-LedgerOfficial");
+  const me = caller(ownerDevice);
+  const ruleset = structuredClone(SAMPLE_LEDGER_RULESET);
+  ruleset.campaignFields = {
+    ...ruleset.campaignFields,
+    homebrew: { type: "bool", label: "Homebrew", default: true, cite: "Base p.2" },
+  };
+  ruleset.build = { ...ruleset.build!, homebrew: "homebrew" };
+  const rs = await me.post<RulesetReply>("/rulesets", ruleset);
+  const pk = await me.post<PackReply>("/packs", SAMPLE_LEDGER_PACK);
+  assert.deepEqual([rs.status, pk.status], [201, 201]);
+  const { campaignId } = (
+    await me.post<{ campaignId: string }>("/campaigns", { name: "LedgerOfficial", rulesetVersionId: rs.body.versionId })
+  ).body;
+  const owner = connect({ auth: { campaignId, cookie: ownerDevice } });
+  await owner.until(() => true);
+  ok(await owner.send({ type: "campaign.attachPack", packVersionId: pk.body.versionId }));
+  const cookie = await seatPlayer(owner, "ana-ledger-official");
+  const held = (s: LiveState) => s.access.members.find((m) => m.userId === uid("ana-ledger-official"))?.characterIds[0];
+  const hero = held(await owner.until((x) => held(x) !== undefined))!;
+  const ana = connect({ auth: { campaignId, cookie } });
+  await ana.until((x) => x.actors.some((a) => a.id === hero));
+  // Ready but for its guild, Ashen, which comes from an unofficial source.
+  const save = {
+    type: "build.save",
+    actorId: hero,
+    build: JSON.stringify({ ...(JSON.parse(LEDGER_BUILD) as object), fills: { "[GUILD]": { id: "ashen" } } }),
+    draft: false,
+  } as const;
+  const setRoom = async (value: boolean) =>
+    ok(await owner.send({ type: "campaign.setField", fieldId: "homebrew", value }));
+
+  await setRoom(false);
+  const refusedSave = await ana.send(save);
+  assert.match(refusedSave.ok ? "" : refusedSave.error, /Ashen is homebrew/);
+  await setRoom(true);
+  ok(await ana.send(save));
+
+  // Switched off with the character made: its room still exports, and imports with the build and the switch.
+  await setRoom(false);
+  const headers = { ...cookieOf(ownerDevice), "cf-connecting-ip": nextSocketIp() };
+  const doc = await get(`/campaigns/${campaignId}/export`, headers);
+  assert.equal(doc.status, 200);
+  const back = await me.post<RoomImportReply>("/campaigns/import", await doc.json());
+  assert.equal(back.status, 201, JSON.stringify(back.body));
+  const copy = connect({ auth: { campaignId: back.body.campaignId!, cookie: ownerDevice } });
+  const s = await copy.until((x) => x.actors.some((a) => a.ledger?.build != null));
+  assert.equal(s.campaign.fields["homebrew"], false);
+  for (const c of [owner, ana, copy]) c.socket.close();
+});
+
 test("XP to one character: its reason reaches its holder and the GM only; Undo and take back (house decision #233)", async () => {
   const ownerDevice = await device("owner-XpAward");
   const me = caller(ownerDevice);
@@ -6143,6 +6197,28 @@ test("encounter: only the combat side runs it, undo moves past a combatant who l
   );
   assert.deepEqual(undoEvent?.payload.skipped, [{ turn: "currentId", reason: "gone" }]);
   for (const c of [owner, ana.c, ben.c, tv, other.owner, other.ana.c, other.ben.c]) c.socket.close();
+});
+
+test("encounter: deleting the last of a ranked order on their turn starts the next round", async () => {
+  const { owner, ana, ben } = await buildRoom("DeleteOnTurn");
+  for (const p of [ana, ben]) ok(await p.c.send({ type: "actor.build", actorId: p.held, answers: GOOD_ANSWERS }));
+  ok(await owner.send({ type: "session.start" }));
+  ok(await owner.send({ type: "encounter.start" }));
+  ok(await owner.send({ type: "encounter.add", actorIds: [ana.held, ben.held], side: "party", visibility: "full" }));
+  const added = await owner.until((s) => s.encounter?.combatants.length === 2);
+  const [a, b] = [ana.held, ben.held].map((id) => added.encounter!.combatants.find((c) => c.actorId === id)!);
+  ok(await owner.send({ type: "encounter.setInitiative", combatantId: a!.id, score: 20 }));
+  ok(await owner.send({ type: "encounter.setInitiative", combatantId: b!.id, score: 10 }));
+  ok(await owner.send({ type: "turn.next" }));
+  ok(await owner.send({ type: "turn.next" }));
+  await owner.until((s) => s.encounter?.currentId === b!.id);
+
+  refused(await ana.c.send({ type: "actor.delete", id: ben.held }), "noPermission");
+  ok(await owner.send({ type: "actor.delete", id: ben.held }));
+  const after = await owner.until((s) => s.encounter?.combatants.length === 1);
+  assert.equal(after.encounter?.round, 2);
+  assert.equal(after.encounter?.currentId, a!.id);
+  for (const c of [owner, ana.c, ben.c]) c.socket.close();
 });
 
 test("encounter: a full combatant's health stays home where the viewer view hides it", async () => {
@@ -7065,7 +7141,7 @@ const HARM_PACK = {
   ],
 };
 
-const harm = (op: "hit" | "muster" | "injure", input: Record<string, unknown>) =>
+const harm = (op: "hit" | "muster" | "injure" | "restore", input: Record<string, unknown>) =>
   ({ type: "rule.op", primitive: "health.harm", op, input }) as ActionInput;
 
 test("health.harm: hit down, scarred, healed, destroyed, a mob thinned and mustered, Undo, and what each seat receives", async () => {
@@ -7145,6 +7221,30 @@ test("health.harm: hit down, scarred, healed, destroyed, a mob thinned and muste
   ok(await owner.send(harm("hit", { actorId: ogre, wounds: 7 })));
   s = await owner.until((x) => actorIn(x, ogre)?.fields.gone === true);
   assert.equal(actorIn(s, ogre)?.resources.wounds, wounded);
+
+  // A co-GM who runs only the fight adds an injury and takes back a destroying hit, on a character and on a creature
+  // (issue #481), and still writes no field by hand; one without that scope does neither, nor does the hero's player.
+  const combat = await coGm({ owner, campaignId, name: "co-combat-Harm", scopes: ["combat"] });
+  const codex = await coGm({ owner, campaignId, name: "co-codex-Harm", scopes: ["codex"] });
+  ok(await combat.send(harm("injure", { actorId: hero })));
+  await combat.until((x) => actorIn(x, hero)?.fields.scars === 4);
+  ok(await combat.send(harm("hit", { actorId: hero, wounds: -5 })));
+  ok(await combat.send(harm("hit", { actorId: hero, wounds: 20 })));
+  await combat.until((x) => actorIn(x, hero)?.fields.gone === true);
+  for (const actorId of [hero, ogre]) {
+    refused(await ana.send(harm("restore", { actorId })), actorId === hero ? "gmOnly" : "notYourCharacter");
+    refused(await codex.send(harm("restore", { actorId })), "notYourCharacter");
+    refused(await combat.send({ type: "field.set", actorId, field: "gone", value: false }), "notYourCharacter");
+    ok(await combat.send(harm("restore", { actorId })));
+    await combat.until((x) => actorIn(x, actorId)?.fields.gone === false);
+  }
+  refused(await codex.send(harm("injure", { actorId: hero })), "notYourCharacter");
+  refused(await combat.send({ type: "field.set", actorId: hero, field: "scars", value: 0 }), "notYourCharacter");
+  // Undo takes back the fight as it stood before the co-GM, for what follows.
+  for (let i = 0; i < 5; i++) ok(await combat.send({ type: "event.undo" }));
+  s = await owner.until((x) => actorIn(x, hero)?.fields.scars === 3 && actorIn(x, ogre)?.fields.gone === true);
+  assert.equal(actorIn(s, hero)?.resources.wounds, 5);
+  for (const c of [combat, codex]) c.socket.close();
 
   // The swarm loses members, is mustered past its start, and Undo takes the last hit back.
   ok(await owner.send(harm("hit", { actorId: rats, wounds: 2 })));

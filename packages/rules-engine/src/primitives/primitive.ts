@@ -140,6 +140,11 @@ export interface PrimitiveOp<P, I> {
   input: z.ZodType<I>;
   /** Permission id checked by `can()` before anything runs. */
   perm: string;
+  /**
+   * Another GM-side permission that will do as well as `perm` (house decision #66), checked like the fallback of an
+   * `:own` one: never for a player, also in a room without a GM. The api's Go twin is `engine.OpGMPerm`.
+   */
+  gmPerm?: string;
   /** Depends on params: a health op writes the resources the manifest named, nothing else. */
   targets(args: { params: P }): TargetPattern[];
   /** Rules that are not permissions (the actor must be dying to roll a death save). */

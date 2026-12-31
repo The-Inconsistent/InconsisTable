@@ -300,7 +300,8 @@ func (p harmParams) convert(state *RuleState, in convertInput) ([]Delta, *Refusa
 	return []Delta{addResource(id, p.wounds, -moved), addResource(id, *p.shock, moved)}, nil
 }
 
-func parseInjureInput(raw any) (string, *Refusal) {
+// parseActorInput is the input of injure and restore: the actor alone.
+func parseActorInput(raw any) (string, *Refusal) {
 	r, ok := readObject(raw)
 	if !ok {
 		return "", refuse("badInput", "not an object")
@@ -324,6 +325,19 @@ func (p harmParams) injure(state *RuleState, actorID string) ([]Delta, *Refusal)
 		return nil, refuse("wrongState", "this ruleset counts no injuries here")
 	}
 	return []Delta{injured(actor, *profile.injuries)}, nil
+}
+
+// restore is health-harm.ts restore: the destroyed field cleared by hand, the same delta whether it was on or not, so
+// the answer never says what a hidden field holds (issue #481).
+func (p harmParams) restore(state *RuleState, actorID string) ([]Delta, *Refusal) {
+	actor, profile, _, refusal := p.profileOf(state, actorID)
+	if refusal != nil {
+		return nil, refusal
+	}
+	if !profile.destroyed {
+		return nil, refuse("wrongState", "this ruleset destroys nobody here")
+	}
+	return []Delta{setField(actor.ID, profile.destroyedField, false)}, nil
 }
 
 // hit is what one hit does, in the order of house decision #66; every expression is read on the actor before it.
@@ -509,8 +523,8 @@ var healthHarm = definePrimitive(parseHarmParams, map[string]primitiveOp{
 			}
 			return deltas
 		}),
-	// What writing the field by hand asks, then its editableBy: this op replaced that write on the hit pad.
-	"injure": defineOp("character:edit:own", parseInjureInput, harmParams.targets,
+	// What writing the field by hand asks, or running the fight (issue #481); then the field's editableBy.
+	"injure": defineOp("character:edit:own", parseActorInput, harmParams.targets,
 		func(p harmParams, state *RuleState, actorID string) *Refusal {
 			_, refusal := p.injure(state, actorID)
 			return refusal
@@ -518,7 +532,17 @@ var healthHarm = definePrimitive(parseHarmParams, map[string]primitiveOp{
 		func(p harmParams, state *RuleState, actorID string) []Delta {
 			deltas, _ := p.injure(state, actorID)
 			return deltas
-		}),
+		}).orGM("encounter:run"),
+	// Asks what injure asks.
+	"restore": defineOp("character:edit:own", parseActorInput, harmParams.targets,
+		func(p harmParams, state *RuleState, actorID string) *Refusal {
+			_, refusal := p.restore(state, actorID)
+			return refusal
+		},
+		func(p harmParams, state *RuleState, actorID string) []Delta {
+			deltas, _ := p.restore(state, actorID)
+			return deltas
+		}).orGM("encounter:run"),
 	"convert": defineOp("encounter:run", parseConvertInput, harmParams.targets,
 		func(p harmParams, state *RuleState, in convertInput) *Refusal {
 			_, refusal := p.convert(state, in)

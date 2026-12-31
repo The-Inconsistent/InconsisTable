@@ -74,8 +74,7 @@ export function LineMenu({ kind, id, slug, name, disabled = false, onChanged, ch
     setBusy(false);
   };
 
-  // DELETE, after its second step: hides the item; the server removes it for good once no room uses it. Only a game
-  // module's refusal is worth reading as it comes.
+  // DELETE, after its second step: hides the item; the server removes it for good once no room uses it.
   const handleDelete = async (e: SyntheticEvent<HTMLElement>) => {
     fold(e);
     setBusy(true);
@@ -85,7 +84,7 @@ export function LineMenu({ kind, id, slug, name, disabled = false, onChanged, ch
       const reply: unknown = await readJson(res);
       const refusal = ApiMessage.safeParse(reply);
       if (res.ok && HideReply.safeParse(reply).success) onChanged();
-      else setError(kind === "module" && !res.ok && refusal.success ? tr(refusal.data) : t(`${kind}List.deleteFailed`));
+      else setError(!res.ok && refusal.success ? tr(refusal.data) : t(`${kind}List.deleteFailed`));
     } catch {
       setError(t("status.nosignal"));
     }

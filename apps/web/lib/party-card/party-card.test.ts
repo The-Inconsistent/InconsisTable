@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { CodexEntry, LiveState } from "@inconsistable/core-schema";
-import { compileRuleset } from "@inconsistable/rules-engine";
+import { compileRuleset, localRuleset } from "@inconsistable/rules-engine";
 
 import { SAMPLE_HARM } from "../../../../packages/rules-engine/src/fixtures/sample-harm.ts";
 import { SAMPLE_LEDGER_RULESET } from "../../../../packages/rules-engine/src/fixtures/sample-ledger-ruleset.ts";
+import { SAMPLE_WORDS } from "../../../../packages/rules-engine/src/fixtures/sample-words.ts";
 import { countersOf, isSeated, lineOf, objectivesOf, partyCardOf } from "./party-card.ts";
 
 test("a card draws harm as what is left of its limit, the strip's other numbers, and the states that hold (#222)", () => {
@@ -17,6 +18,7 @@ test("a card draws harm as what is left of its limit, the strip's other numbers,
     fields: { grit: 3, scars: 0 },
     resources: { wounds: 2, strain: 0, resolve: 1 },
     derived: { limit: 6, strainCap: 3 },
+    conditions: ["winded", "down"],
   };
   const card = partyCardOf({ ruleset, compiled: c.compiled, actor: hero, characters: 1 });
   assert.deepEqual(
@@ -35,6 +37,11 @@ test("a card draws harm as what is left of its limit, the strip's other numbers,
     ],
   );
   assert.deepEqual(card.states, ["Hurt"]);
+  // Its Conditions stand beside the states, never among them.
+  assert.deepEqual(card.conditions, [
+    { id: "winded", label: "Winded" },
+    { id: "down", label: "Down" },
+  ]);
 
   // Past its limit, nothing is left (never below 0), and only what the seat was sent is drawn.
   const fallen = partyCardOf({
@@ -49,9 +56,28 @@ test("a card draws harm as what is left of its limit, the strip's other numbers,
   );
   assert.deepEqual(fallen.states, ["Fallen"]);
 
-  // Without the compiled ruleset there are no limits to draw against and no states.
+  // Without the compiled ruleset there are no limits to draw against and no states; its Conditions need none.
   const bare = partyCardOf({ ruleset, compiled: null, actor: hero, characters: 1 });
   assert.deepEqual([bare.bars, bare.states], [[], []]);
+  assert.deepEqual(
+    bare.conditions.map((c) => c.id),
+    ["winded", "down"],
+  );
+});
+
+test("a card names Conditions in the language the ruleset is read in, and only those that ruleset defines (#222)", () => {
+  const labels = ({ lang, conditions }: { lang: "en" | "vi"; conditions: string[] }) => {
+    const ruleset = localRuleset(SAMPLE_WORDS, lang);
+    assert.ok(ruleset);
+    const actor = { entity: "character", fields: {}, resources: {}, derived: {}, conditions };
+    return partyCardOf({ ruleset, compiled: null, actor, characters: 1 }).conditions.map((c) => c.label);
+  };
+  // "marked" has a Vietnamese word, "dazed" has English alone and falls back to it.
+  assert.deepEqual(labels({ lang: "vi", conditions: ["marked", "dazed"] }), ["Bị đánh dấu", "Dazed"]);
+  assert.deepEqual(labels({ lang: "en", conditions: ["dazed"] }), ["Dazed"]);
+  // A seat's ruleset leaves out what the seat may not see: an id it does not define never shows, not even as an id.
+  assert.deepEqual(labels({ lang: "en", conditions: ["unheard-of", "dazed"] }), ["Dazed"]);
+  assert.deepEqual(labels({ lang: "en", conditions: [] }), []);
 });
 
 test("the card's line is the library line's choice, else the first text field with a value (#222)", () => {

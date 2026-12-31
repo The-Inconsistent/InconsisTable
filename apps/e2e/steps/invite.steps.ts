@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { Given, Then, When } from "./table.ts";
 
 Given("the room has a character {string}", async ({ table }, name: string) => {
@@ -47,4 +47,76 @@ Then("the server seats {string} holding {string}", async ({ table }, player: str
   const member = state.access.members.find((m) => m.name === player);
   expect(member?.role).toBe("player");
   expect(member?.characterIds).toEqual([actor!.id]);
+});
+
+// The guest QR for one character, as the GM's party tab shows it.
+Given("{string} joins as a guest for {string}", async ({ table }, player: string, character: string) => {
+  const { id } = (await table.state()).actors.find((a) => a.name === character)!;
+  const token = await table.issueToken(id);
+  const page = await table.open(player, "phone");
+  await page.goto(`/join/${token}`);
+  await expect(page.getByRole("tablist", { name: "Player tabs" })).toBeVisible();
+});
+
+// Not by the address: the kick that follows the ack can reload the table page before /leave lands.
+Then("{string} is away from the table", async ({ table }, player: string) => {
+  await expect(table.page(player).getByRole("tablist", { name: "Player tabs" })).toHaveCount(0);
+});
+
+Then("the server has no seat for {string}", async ({ table }, player: string) => {
+  await expect.poll(async () => (await table.state()).access.members.some((m) => m.name === player)).toBe(false);
+});
+
+// The question takes no taps for a moment, so that a double tap cannot answer it.
+const answerLeaving = async (page: Page, button: string) => {
+  await expect(page.getByRole("button", { name: "Leave this table: tap again" })).toBeVisible();
+  await page.waitForTimeout(700);
+  await page.getByRole("button", { name: button, exact: true }).click();
+};
+
+When("{string} confirms leaving", async ({ table }, player: string) => {
+  await answerLeaving(table.page(player), "Leave this table: tap again");
+});
+
+When("{string} cancels leaving", async ({ table }, player: string) => {
+  await answerLeaving(table.page(player), "Cancel");
+});
+
+// The "⋯" menu, which holds what is seldom needed.
+When("{string} opens her/his/their settings", async ({ table }, player: string) => {
+  await table.page(player).getByLabel("Settings", { exact: true }).click();
+});
+
+// Two taps on the same spot of the glass, as a finger does it.
+When("{string} double taps {string}", async ({ table }, player: string, name: string) => {
+  const page = table.page(player);
+  const button = page.getByRole("button", { name, exact: true });
+  await button.scrollIntoViewIfNeeded();
+  const box = (await button.boundingBox())!;
+  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await page.touchscreen.tap(at.x, at.y);
+  await page.waitForTimeout(120);
+  await page.touchscreen.tap(at.x, at.y);
+});
+
+Then(
+  "{string} can read all of {string} and {string} above the tabs",
+  async ({ table }, player: string, text: string, button: string) => {
+    const page = table.page(player);
+    const tabs = page.getByRole("tablist", { name: "Player tabs" });
+    for (const target of [page.getByText(text), page.getByRole("button", { name: button })]) {
+      await expect(target).toBeInViewport({ ratio: 1 });
+      const box = (await target.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual((await tabs.boundingBox())!.y);
+    }
+  },
+);
+
+Then("the server has {string} active", async ({ table }, character: string) => {
+  const state = await table.state();
+  expect(state.actors.find((a) => a.name === character)?.status).toBe("active");
+});
+
+Then("{string} finds {string} retired", async ({ table }, _gm: string, character: string) => {
+  await expect.poll(async () => (await table.state()).actors.find((a) => a.name === character)?.status).toBe("retired");
 });

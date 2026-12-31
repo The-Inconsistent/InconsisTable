@@ -14,6 +14,13 @@ import {
 /** One item as a line draws it: the item, its kind, and the items fitted to it. */
 export type ItemLine = { item: ActorItem; kind: ItemKind | undefined; fitted: ActorItem[] };
 
+/**
+ * How many a line is, or null for one that is not counted. A row of a counted kind with no quantity is one, as the
+ * server reads it: it was written before a ruleset version made the kind counted (issue #522).
+ */
+export const countOf = ({ item, kind }: Pick<ItemLine, "item" | "kind">): number | null =>
+  item.quantity ?? (kind?.stacks ? 1 : null);
+
 /** The loose items (none fitted to another) of the given kinds, in the actor's order, each with what is fitted to it. */
 export function itemLines({
   ruleset,

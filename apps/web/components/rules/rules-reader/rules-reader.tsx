@@ -69,7 +69,8 @@ export function RulesReader({ campaignId, ruleset, first, books, requestPage }: 
   const t = useTranslations("rulesReader");
   const tDuration = useTranslations("duration");
   const [q, setQ] = useState(START.q);
-  // What the lists answer: the search as it was sent, not as it is being typed.
+  const [type, setType] = useState(START.type);
+  // What the lists answer: the search on screen, not the one being typed, still on its way or failed.
   const [ask, setAsk] = useState(START);
   const [found, setFound] = useState<{ entries: RulesEntry[]; total: number } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -89,6 +90,7 @@ export function RulesReader({ campaignId, ruleset, first, books, requestPage }: 
       const page = RulesReply.safeParse(res.ok ? await res.json() : null);
       if (!page.success) throw new Error("bad reply");
       if (turn.current !== n) return;
+      setAsk(next);
       setFound({ entries: appendPage({ shown, next: page.data.entries }), total: page.data.total });
     } catch {
       if (turn.current === n) setError(t("failed"));
@@ -98,22 +100,23 @@ export function RulesReader({ campaignId, ruleset, first, books, requestPage }: 
   };
   // Shows the matches of a search and a kind, or the lists again when neither is left.
   const show = (next: Ask) => {
-    setAsk(next);
-    setFound(null);
+    setType(next.type);
     if (next.q.trim() !== "" || next.type !== "") return void read({ next, shown: [] });
     turn.current++;
+    setAsk(next);
+    setFound(null);
     setBusy(false);
     setError(null);
   };
   // SEARCH: looks the name up among the conditions, the decisions and the pack entries.
   const handleSearch = (e: FormEvent) => {
     e.preventDefault();
-    show({ q, type: ask.type });
+    show({ q, type });
   };
   // The search box; emptied, it lets go of the search it held.
   const handleQuery = (e: ChangeEvent<HTMLInputElement>) => {
     setQ(e.target.value);
-    if (e.target.value === "" && ask.q !== "") show({ ...ask, q: "" });
+    if (e.target.value === "" && ask.q !== "") show({ q: "", type });
   };
   // A tap that takes its own button away (a kind, the way back): the focus goes to the lists that take its place.
   const swap = (next: Ask) => {
@@ -185,7 +188,7 @@ export function RulesReader({ campaignId, ruleset, first, books, requestPage }: 
           <select
             id="rules-type"
             aria-label={t("typeLabel")}
-            value={ask.type}
+            value={type}
             onChange={(e) => show({ q, type: e.target.value })}
           >
             <option value="">{t("allTypes")}</option>
@@ -260,15 +263,16 @@ export function RulesReader({ campaignId, ruleset, first, books, requestPage }: 
                 {t("showMore", { left: found.total - entries.length })}
               </button>
             )}
-            <p className="dim" role="status">
-              {busy && !found ? t("reading") : nothing ? t(ask.q.trim() === "" ? "noneOfKind" : "noMatch") : null}
-            </p>
-            {error && (
-              <p className="error" role="alert">
-                {error}
-              </p>
-            )}
           </>
+        )}
+        {/* Under what is on screen, which a search that failed leaves as it was. */}
+        <p className="dim" role="status">
+          {busy ? t("reading") : nothing ? t(ask.q.trim() === "" ? "noneOfKind" : "noMatch") : null}
+        </p>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
         )}
       </div>
     </div>

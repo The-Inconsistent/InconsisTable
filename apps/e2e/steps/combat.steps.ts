@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import type { LiveState } from "@inconsistable/core-schema";
-import { call } from "../../smoke/scripts/client.ts";
+import { call, table as seatAt } from "../../smoke/scripts/client.ts";
 import { LOCALE_COOKIE } from "../../web/lib/locale/locale.ts";
 import { SAMPLE_PACK } from "../../../packages/rules-engine/src/fixtures/sample-pack.ts";
 import { Given, Then, When, type Table } from "./table.ts";
@@ -281,7 +281,7 @@ Then("{string} is at the spend requests", async ({ table }, gm: string) => {
 });
 
 When("{string} denies every spend request", async ({ table }, gm: string) => {
-  const items = table.page(gm).locator(".request-item");
+  const items = table.page(gm).locator(".request-item:not([inert])"); // a gone one keeps its row
   for (let left = await items.count(); left > 0; left--) {
     const item = items.first();
     await item.getByRole("button", { name: /^(Deny|Từ chối) / }).click();
@@ -294,4 +294,343 @@ Then("{string} has no word of a spend request", async ({ table }, gm: string) =>
   const page = table.page(gm);
   await expect(page.locator(".request-bar")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /spend request|yêu cầu tiêu/ })).toHaveCount(0);
+});
+
+When("{string} takes the next turn", async ({ table }, gm: string) => {
+  const page = table.page(gm);
+  const acting = page.locator('.fight-row[data-acting="true"] .name-act');
+  const was = await acting.allTextContents();
+  await page.getByRole("button", { name: /^Next/ }).click();
+  await expect
+    .poll(async () => (await acting.count()) === 1 && (await acting.allTextContents())[0] !== was[0])
+    .toBe(true);
+  // the row whose turn it is slides in
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+        .map((a) => a.finished),
+    ),
+  );
+});
+
+// Where every button of the fight's page stands on the screen, by its text, the count of requests left out.
+const pageButtons = (page: Page) =>
+  page.locator("main.page button:not(.request-count > *)").evaluateAll((all) =>
+    all.map((b) => {
+      const { x, y } = b.getBoundingClientRect();
+      return `${b.textContent} at ${Math.round(x)}, ${Math.round(y)}`;
+    }),
+  );
+// Pixels between two scroll positions tried: less than the request bar's height, so none of its edges is stepped over,
+// and few enough that a seat keeps under its 120 actions a minute.
+const SCROLL_STEP = 60;
+
+Then(
+  "two spend requests of {string} for {string} come and go at every scroll and move no control of {string}",
+  async ({ table }, player: string, character: string, gm: string) => {
+    const page = table.page(gm);
+    const { cookie } = await table.person(player);
+    const seat = await seatAt({ campaignId: table.campaignId!, cookie });
+    const mira = actorId(await table.state(), character);
+    const count = page.getByRole("button", { name: /^See \d spend request/ });
+    const moved: string[] = [];
+    try {
+      const end = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+      for (let y = 0; y < end + SCROLL_STEP; y += SCROLL_STEP) {
+        await page.evaluate((to) => window.scrollTo(0, to), y);
+        let before = await pageButtons(page);
+        const check = async (when: string) => {
+          // two frames: the browser's own scroll anchoring has run
+          await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+          const now = await pageButtons(page);
+          const first = now.findIndex((b, i) => b !== before[i]);
+          if (first >= 0) moved.push(`scroll ${y}, ${when}: ${before[first]} -> ${now[first]}`);
+          before = now;
+        };
+        const ask = () => seat.send({ type: "request.send", actorId: mira, resourceId: "tempHp", amount: 1 });
+        const one = (await ask()).id!;
+        await expect(count).toHaveText("See 1 spend request");
+        await check("the first arrives");
+        const two = (await ask()).id!;
+        await expect(count).toHaveText("See 2 spend requests");
+        await check("the second arrives");
+        await seat.send({ type: "request.cancel", id: one });
+        await expect(count).toHaveText("See 1 spend request");
+        await check("one goes");
+        await seat.send({ type: "request.cancel", id: two });
+        await expect(count).toHaveCount(0);
+        await check("the last goes");
+      }
+    } finally {
+      seat.close();
+    }
+    expect(moved).toEqual([]);
+  },
+);
+
+When("{string} taps {string} and nothing moves under her finger", async ({ table }, gm: string, button: string) => {
+  const page = table.page(gm);
+  const before = await fightButtons(page);
+  const tapped = page.getByRole("button", { name: button, exact: true });
+  // By place: `tap` scrolls a sticky button's page first, which a finger does not.
+  const { x, y, width, height } = (await tapped.boundingBox())!;
+  await page.touchscreen.tap(x + width / 2, y + height / 2);
+  await expect(tapped).toHaveCount(0);
+  expect(await fightButtons(page)).toEqual(before);
+});
+
+Then("the spend requests of {string} are closed", async ({ table }, gm: string) => {
+  await expect(table.page(gm).locator(".request-bar")).toHaveCount(0);
+});
+
+Then(
+  "the spend requests of {string} are closed and {string} has the focus",
+  async ({ table }, gm: string, button: string) => {
+    await expect(table.page(gm).locator(".request-bar")).toHaveCount(0);
+    await expect(table.page(gm).getByRole("button", { name: button, exact: true })).toBeFocused();
+  },
+);
+
+When("{string} asks from afar to spend a Spare Vigour of {string}", async ({ table }, player: string, name: string) => {
+  await asPlayer(table, player, (send, id) =>
+    send({ type: "request.send", actorId: id(name), resourceId: "tempHp", amount: 1 }),
+  );
+});
+
+When("{string} withdraws the spend request of {string}", async ({ table }, player: string, name: string) => {
+  const state = await table.state();
+  const request = state.requests.find((q) => q.actorId === actorId(state, name))!;
+  await asPlayer(table, player, (send) => send({ type: "request.cancel", id: request.id }));
+});
+
+type Send = Awaited<ReturnType<typeof seatAt>>["send"];
+// One action from a player's own seat, without a phone open.
+async function asPlayer(table: Table, player: string, act: (send: Send, id: (name: string) => string) => unknown) {
+  const { cookie } = await table.person(player);
+  const seat = await seatAt({ campaignId: table.campaignId!, cookie });
+  const state = await table.state();
+  try {
+    await act(seat.send, (name) => actorId(state, name));
+  } finally {
+    seat.close();
+  }
+}
+
+// The middle of a button as it stood when the GM aimed at it.
+const aimed = new WeakMap<Page, { x: number; y: number }>();
+When("{string} aims at {string}", async ({ table }, gm: string, button: string) => {
+  const page = table.page(gm);
+  const { x, y, width, height } = (await page.getByRole("button", { name: button, exact: true }).boundingBox())!;
+  aimed.set(page, { x: x + width / 2, y: y + height / 2 });
+});
+When("{string} taps where they aimed", async ({ table }, gm: string) => {
+  const page = table.page(gm);
+  const { x, y } = aimed.get(page)!;
+  await page.touchscreen.tap(x, y);
+});
+When("{string} taps {string} by place", async ({ table }, gm: string, button: string) => {
+  const page = table.page(gm);
+  const { x, y, width, height } = (await page.getByRole("button", { name: button, exact: true }).boundingBox())!;
+  await page.touchscreen.tap(x + width / 2, y + height / 2);
+});
+
+Then("{string} sees {string} spend request(s) waiting", async ({ table }, gm: string, count: string) => {
+  await expect(table.page(gm).locator(".request-item:not([inert])")).toHaveCount(Number(count));
+});
+
+Then("the server still has the spend request of {string}", async ({ table }, name: string) => {
+  // a tap that did answer it would have reached the server by the time this second round trip is back
+  await table.state();
+  const state = await table.state();
+  expect(state.requests.map((q) => q.actorId)).toEqual([actorId(state, name)]);
+});
+
+When("{string} opens the sheet of {string} at the top of the page", async ({ table }, gm: string, name: string) => {
+  const page = table.page(gm);
+  await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  await page.locator(".combatant-panel").getByRole("button", { name: "Sheet", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  // it has risen: a trial click waits until its button stands still
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Close/ })
+    .click({ trial: true });
+});
+
+When(
+  "{string} sends and withdraws {int} spend requests for {string}",
+  async ({ table }, player: string, times: number, name: string) => {
+    await asPlayer(table, player, async (send, id) => {
+      for (let i = 0; i < times; i++) {
+        const q = await send({ type: "request.send", actorId: id(name), resourceId: "tempHp", amount: 1 });
+        await send({ type: "request.cancel", id: q.id! });
+      }
+    });
+  },
+);
+
+When("{string} opens the {string} tab at the top of the page", async ({ table }, gm: string, tab: string) => {
+  const page = table.page(gm);
+  await page.getByRole("tab", { name: tab, exact: true }).click();
+  await expect(page.locator(".fightbar")).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+});
+
+Then("{string} has every spend request and the page's start on the screen", async ({ table }, gm: string) => {
+  const page = table.page(gm);
+  for (const item of await page.locator(".request-item:not([inert])").all())
+    await expect(item).toBeInViewport({ ratio: 1 });
+  const { top, height } = await page
+    .locator("main.page")
+    .evaluate((m) => ({ top: m.getBoundingClientRect().top, height: window.innerHeight }));
+  expect(top).toBeLessThan(height * 0.6);
+});
+
+// The finger lands right after the request it was meant for has gone.
+When(
+  "{string} withdraws the spend request of {string} just before {string} taps",
+  async ({ table }, player: string, name: string, gm: string) => {
+    const page = table.page(gm);
+    const { x, y } = aimed.get(page)!;
+    const state = await table.state();
+    const request = state.requests.find((q) => q.actorId === actorId(state, name))!;
+    const waiting = page.locator(".request-item:not([inert])");
+    const left = (await waiting.count()) - 1;
+    await asPlayer(table, player, async (send) => {
+      await send({ type: "request.cancel", id: request.id });
+      await expect(waiting).toHaveCount(left);
+      await page.touchscreen.tap(x, y);
+    });
+  },
+);
+
+Then("{string} has another request's Approve where they aimed", async ({ table }, gm: string) => {
+  const page = table.page(gm);
+  const under = await page.evaluate(({ x, y }) => {
+    const at = [...document.querySelectorAll(".request-item:not([inert]) .btn.primary")];
+    return at.some((b) => {
+      const r = b.getBoundingClientRect();
+      return x > r.left && x < r.right && y > r.top && y < r.bottom;
+    });
+  }, aimed.get(page)!);
+  expect(under).toBe(true);
+});
+
+When(
+  "{string} taps twice where they aimed, and both taps land on the spend requests",
+  async ({ table }, gm: string) => {
+    const page = table.page(gm);
+    const { x, y } = aimed.get(page)!;
+    await page.touchscreen.tap(x, y);
+    await expect(page.locator(".request-item:not([inert])")).toHaveCount(0);
+    const under = await page.evaluate(
+      (at) => document.elementFromPoint(at.x, at.y)?.closest(".request-panel") !== null,
+      { x, y },
+    );
+    expect(under).toBe(true);
+    await page.touchscreen.tap(x, y);
+  },
+);
+
+// The list fills its panel and the panel clips what overflows, so a ring drawn outside the list is cut off.
+Then("the focus ring of the spend requests of {string} is drawn inside them", async ({ table }, gm: string) => {
+  const bar = table.page(gm).locator(".request-bar");
+  await expect(bar).toBeFocused();
+  // polled: a focus ring settles into place
+  await expect
+    .poll(() =>
+      bar.evaluate((b) => {
+        const s = getComputedStyle(b);
+        return parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth);
+      }),
+    )
+    .toBeLessThanOrEqual(0);
+});
+
+When("{string} opens the {string} table from the fight", async ({ table }, gm: string, title: string) => {
+  const page = table.page(gm);
+  await page.getByLabel("Settings", { exact: true }).click();
+  await page.getByRole("button", { name: "Tables", exact: true }).click();
+  await page.getByRole("button", { name: new RegExp(`^${title}`) }).click();
+  await page
+    .getByRole("dialog", { name: title })
+    .getByRole("button", { name: /^Close/ })
+    .click({ trial: true });
+});
+
+Then("the head of the {string} drawer of {string} is not covered", async ({ table }, title: string, gm: string) => {
+  const drawer = table.page(gm).getByRole("dialog", { name: title });
+  await drawer.getByRole("heading", { name: title }).click({ trial: true });
+});
+
+When("{string} opens the spend requests with the keyboard", async ({ table }, gm: string) => {
+  await table.page(gm).keyboard.press("Enter");
+});
+
+Given("{string} is a co-GM who runs the fights and the session", async ({ table }, name: string) => {
+  await table.coGm(name, ["combat", "session"]);
+});
+
+Given("the {string} pool gains {int}", async ({ table }, label: string, delta: number) => {
+  const pool = (await table.state()).pools.find((p) => p.label === label)!;
+  await table.send({
+    type: "rule.op",
+    primitive: "resource.capped",
+    op: "adjustPool",
+    input: { resource: pool.id, delta },
+  });
+});
+
+// A spend-ask from the player's own seat (house decision #84).
+When(
+  "{string} asks for the {string} spend for {string}",
+  async ({ table }, player: string, label: string, name: string) => {
+    await asPlayer(table, player, (send, id) =>
+      send({ type: "request.send", actorId: id(name), spendId: label.toLowerCase() }),
+    );
+  },
+);
+
+Then("{string} reads {string} with nothing to answer it", async ({ table }, name: string, asks: string) => {
+  const bar = table.page(name).locator(".request-bar");
+  await expect(bar.getByText(asks)).toBeVisible();
+  await expect(bar.getByRole("button")).toHaveCount(0);
+});
+
+Then("{string} can approve or deny {string}", async ({ table }, name: string, what: string) => {
+  const bar = table.page(name).locator(".request-bar");
+  await expect(bar.getByRole("button", { name: `Approve ${what}` })).toBeEnabled();
+  await expect(bar.getByRole("button", { name: `Deny ${what}` })).toBeEnabled();
+});
+
+When("{string} approves {string}", async ({ table }, name: string, what: string) => {
+  await table
+    .page(name)
+    .locator(".request-bar")
+    .getByRole("button", { name: `Approve ${what}` })
+    .tap();
+});
+
+const fightSpend = (table: Table, gm: string, label: string, name: string) =>
+  table.page(gm).getByRole("button", { name: `${label} for ${name}`, exact: true });
+
+Then("{string} is offered the {string} spend for {string} in the fight", async ({ table }, gm, label, name) => {
+  await expect(fightSpend(table, gm as string, label as string, name as string)).toBeEnabled();
+});
+
+// The panel's "Sheet" button shows the panel is up, so a count of none is not a count taken too early.
+Then("{string} is offered no {string} spend for {string} in the fight", async ({ table }, gm, label, name) => {
+  await expect(table.page(gm as string).getByRole("button", { name: "Sheet" })).toBeVisible();
+  await expect(fightSpend(table, gm as string, label as string, name as string)).toHaveCount(0);
+});
+
+When("{string} taps the {string} spend for {string} in the fight", async ({ table }, gm, label, name) => {
+  await fightSpend(table, gm as string, label as string, name as string).click();
+});
+
+Then("the server has {int} in the {string} pool", async ({ table }, value: number, label: string) => {
+  await expect.poll(async () => (await table.state()).pools.find((p) => p.label === label)?.value).toBe(value);
 });

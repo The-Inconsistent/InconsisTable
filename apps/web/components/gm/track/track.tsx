@@ -17,6 +17,7 @@ import {
 
 import { compileRuleset, partySide, type Ruleset } from "@inconsistable/rules-engine";
 
+import { RequestBar } from "@/components/gm/request-bar/request-bar";
 import { SpendButtons } from "@/components/gm/spend-buttons/spend-buttons";
 import { SustainedListEditor } from "@/components/ui/sustained-list/sustained-list";
 import { StrikeGuide } from "@/components/ui/strike-guide/strike-guide";
@@ -55,9 +56,11 @@ import { gmSideOf } from "@/lib/ledger/table";
 import type { Spent, SpentInputs } from "@/lib/spends/spends";
 import { sustainedChips } from "@/lib/sustained/sustained";
 import { rangeOf } from "@/lib/sheet/sheet";
+import { lacksTurnOrder } from "@/lib/area/area";
 import { rowShortcutsOf } from "@/lib/row-shortcuts/row-shortcuts";
 import { groupBySide, markOf } from "@/lib/sides/sides";
 import { currentOf, stateKey } from "@/lib/track/track";
+import { resourceLabels } from "@/lib/spend-request/spend-request";
 import { lookupFor, trackTables } from "@/lib/track-tables/track-tables";
 import type { FightColumn, OpenedTable, TrackMode } from "@/components/gm/track/constants";
 
@@ -104,7 +107,7 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent, lead, r
   // The party side (house decision #228): a creature on it is an ally, chipped on its row and run from its panel.
   const party = partySide(rules?.initiative);
 
-  const noTurnOrder = rules != null && rules.initiative === undefined; // a game without a turn order has no fight to run
+  const noTurnOrder = lacksTurnOrder(rules);
 
   // RUN: sends one action, keeps the api's refusal with where it came from (a combatant's panel, or null for the
   // tracker), and says whether it went through.
@@ -169,6 +172,8 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent, lead, r
   }, [rules]);
 
   const selectedActor = selected && actors.get(selected.actorId);
+  // `spend.do` needs `request:resolve` (the `session` scope for a co-GM): no button the server would refuse (#521).
+  const maySpend = canInCampaign({ ctx: me, perm: "request:resolve" });
   const hasGm = me.tableMode === "gm";
 
   // Where the tables show (house decision #225): listed, or a lookup that applies to the selected combatant on its panel.
@@ -188,6 +193,7 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent, lead, r
     if (on) handleSelect(on.id);
     setOpened({ table: { ...open, n: (opened?.table.n ?? 0) + 1 }, panel: on !== undefined });
   };
+  // A resource's limit for a combatant, to say what is left of it.
   const maxFor = (actorId: string) => (resource: string) => {
     const actor = actors.get(actorId);
     return compiled && actor
@@ -221,7 +227,11 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent, lead, r
       const actor = actors.get(c.actorId);
       const pad = harmPadOf({ ruleset: rules, actor, combatant: c });
       const tracks = rowTracks({ pad, health, actor, combatant: c, maxOf: maxFor(c.actorId) });
-      return [c.id, { pad, tracks, values: rowShortcutsOf({ ruleset: rules, actor }).values }] as const;
+      // The other numbers its layout names (house decision #92), less the ones a track of the row says already.
+      const harm = rules?.health.harm;
+      const said = [harm?.wounds, harm?.shock, harm?.mob?.members, encounter.health?.resource];
+      const { numbers } = rowShortcutsOf({ ruleset: rules, actor, maxOf: maxFor(c.actorId) });
+      return [c.id, { pad, tracks, values: numbers.filter((n) => !said.includes(n.id)) }] as const;
     }),
   );
   const columnsOf = (list: readonly Combatant[]): FightColumn[] => {
@@ -240,8 +250,18 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent, lead, r
     const actor = actors.get(c.actorId);
     const pad = numbers.get(c.id)?.pad;
     if (padOn?.id !== c.id || !encounter) return null;
-    if (pad && actor && padOn.key !== "health")
-      return <HarmPad key={padOn.key} combatant={c} actor={actor} pad={pad} start={padOn.key} run={runFrom(c.id)} />;
+    if (rules && pad && actor && padOn.key !== "health")
+      return (
+        <HarmPad
+          key={padOn.key}
+          combatant={c}
+          actor={actor}
+          pad={pad}
+          ruleset={rules}
+          start={padOn.key}
+          run={runFrom(c.id)}
+        />
+      );
     return encounter.health && <HitPad combatant={c} health={encounter.health} run={runFrom(c.id)} />;
   };
 
@@ -396,13 +416,14 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent, lead, r
                   characters={partyActors(state.actors)}
                   shortcuts={<RowShortcuts ruleset={rules} actor={selectedActor} run={run} />}
                   spends={
+                    maySpend &&
                     sheet.ruleset &&
-                    actors.get(selected.actorId) && (
+                    selectedActor && (
                       <SpendButtons
                         ruleset={sheet.ruleset}
                         compiled={compiled}
                         state={state}
-                        actor={actors.get(selected.actorId)!}
+                        actor={selectedActor}
                         send={send}
                         onTable={handleOpenTable}
                         spent={spent}
@@ -556,7 +577,19 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent, lead, r
           sessionRunning={state.session !== null}
           run={run}
           mode={mode}
-          requests={state.requests.length}
+          requests={{
+            count: state.requests.length,
+            list: (
+              <RequestBar
+                me={me}
+                state={state}
+                labels={resourceLabels(rules)}
+                ruleset={rules}
+                send={send}
+                onSpent={onSpent}
+              />
+            ),
+          }}
           sides={sides ?? undefined}
           selected={selected}
           adding={addOpen}

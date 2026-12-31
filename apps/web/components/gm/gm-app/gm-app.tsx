@@ -44,7 +44,7 @@ import { useOwnCreatures } from "@/hooks/use-own-creatures/use-own-creatures";
 import { useSpent } from "@/hooks/use-spent/use-spent";
 import { useTable } from "@/hooks/use-table/use-table";
 import { useWorldRefresh } from "@/hooks/use-world-refresh/use-world-refresh";
-import { whereabouts } from "@/lib/area/area";
+import { showsFightBar, whereabouts } from "@/lib/area/area";
 import { checklistRoom, revealAnchor } from "@/lib/checklist/checklist";
 import { headerItems } from "@/lib/header/header";
 import { gmAddress, parseGmAddress, type GmAddress } from "@/lib/gm-address/gm-address";
@@ -178,6 +178,14 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
   };
 
   if (!state) return <StatusScreen text={tStatus("syncing")} />;
+  const inFight =
+    tab === "area" &&
+    showsFightBar({
+      asked: address.layer,
+      fighting: state.encounter !== null,
+      canFight: canInCampaign({ ctx: me, perm: "encounter:run" }),
+      ruleset: view?.ruleset ?? null,
+    });
   return (
     <CiteProvider ruleset={view?.ruleset ?? null} books={books} requestPage={requestPage}>
       <div className="surface-table gm-shell">
@@ -265,13 +273,16 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
             </button>
           ))}
         </nav>
-        <RequestBar
-          state={state}
-          labels={resourceLabels(view?.ruleset ?? null)}
-          ruleset={view?.ruleset ?? null}
-          send={send}
-          onSpent={onSpent}
-        />
+        {!inFight && (
+          <RequestBar
+            me={me}
+            state={state}
+            labels={resourceLabels(view?.ruleset ?? null)}
+            ruleset={view?.ruleset ?? null}
+            send={send}
+            onSpent={onSpent}
+          />
+        )}
         {tab !== "tests" && canInCampaign({ ctx: me, perm: "test:call" }) && (
           <CallBand state={state} send={send} onMore={() => openTab("tests")} />
         )}

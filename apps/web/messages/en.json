@@ -473,6 +473,8 @@
       "otherTier": "built at Tier {tier}",
       "otherVersion": "made with version {version}: {detail}",
       "unreadable": "Couldn't read that [character].",
+      "someFailed": "{count, plural, one {# [character] couldn't be loaded, so it isn't listed.} other {# [character*] couldn't be loaded, so they aren't listed.}} Close this and open it again to retry.",
+      "allFailed": "None of your [character*] could be loaded. Close this and open it again to retry.",
       "failed": "Couldn't reach your library. Try again."
     },
     "save": {
@@ -780,6 +782,8 @@
     "unread": "Not read",
     "gone": "(gone)",
     "sheetTitle": "A whisper from the [gm]",
+    "closeUnsure": "No clear answer from the server, so the [gm] may still see this whisper as unread. It is safe to close it again.",
+    "closeAnyway": "Close anyway",
     "fromGm": "From the [gm]",
     "forName": "To {name}",
     "more": "{count, plural, one {# more after this} other {# more after this}}",
@@ -898,6 +902,8 @@
     "lineComplete": "[Round] {round} complete",
     "lineActing": "{name} is acting",
     "lineUnseen": "Someone unseen is acting",
+    "notShown": "{count} more not shown",
+    "lineNobody": "No one has the [turn]",
     "mark": {
       "ready": "ready",
       "acting": "acting",
@@ -1048,6 +1054,8 @@
     "rulesFailed": "Couldn't read the rules. Check the connection and reload.",
     "sheetPending": "This tab fills in when the table picks a ruleset.",
     "leave": "Leave this table",
+    "leaveMember": "{count, plural, =0 {You lose your seat. Coming back takes a new invite.} one {Your [character] is retired and you lose your seat. Coming back takes a new invite.} other {Your [character*] are retired and you lose your seat. Coming back takes a new invite.}}",
+    "leaveGuest": "{count, plural, one {Your [character] is retired and every guest QR code for it stops working, on other phones too.} other {Your [character*] are retired and every guest QR code for them stops working, on other phones too.}}",
     "tabsLabel": "[Player] tabs",
     "tabLive": "{tab}, running",
     "tabNew": "{tab}, {count} new",
@@ -1432,6 +1440,7 @@
       "title": "The [gm]'s override",
       "value": "{label} set to",
       "hint": "Blank: the worked-out number returns.",
+      "whole": "Type a whole number, or leave the box blank.",
       "set": "Set",
       "clear": "Clear"
     },
@@ -2657,7 +2666,10 @@
       "text": "Skip or change what just happened. No questions asked.",
       "dismiss": "Back to the game",
       "touchLabel": "Touch the X-Card. Nobody is told who touched it.",
-      "sent": "The table has been told."
+      "sent": "The table has been told.",
+      "already": "The table has already been told. You can touch it again in a moment.",
+      "earlier": "An earlier touch reached the server, so the table may already have been told. Speak up if you can, or wait a moment and touch again.",
+      "unsure": "No clear answer from the server: the table may already have been told. Speak up if you can, or wait a moment and touch again."
     },
     "panel": {
       "title": "Lines and veils",
@@ -2820,6 +2832,7 @@
     "deniedWhy": "Denied: {amount} {label} for {name}. {reason}",
     "barTitle": "Spend requests",
     "show": "See {count, plural, one {# spend request} other {# spend requests}}",
+    "hide": "Hide {count, plural, one {# spend request} other {# spend requests}}",
     "asks": "{name} asks to spend {amount} {label}.",
     "change": "Change",
     "changeAria": "Change what {name}'s {item} reads for this Test",
@@ -3342,6 +3355,8 @@
     },
     "issues": {
       "label": "What this step still needs",
+      "elsewhere": "This [character] can't be saved until the [gm] settles these:",
+      "elsewhereLabel": "What the [gm] has to settle",
       "todo": "To do",
       "fix": "Fix",
       "gm": "[gm]",

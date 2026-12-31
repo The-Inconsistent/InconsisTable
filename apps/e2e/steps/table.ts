@@ -7,11 +7,20 @@ import { call, deviceIp, person, room, table } from "../../smoke/scripts/client.
 import { SAMPLE_D20 } from "../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 import { SAMPLE_HARM } from "../../../packages/rules-engine/src/fixtures/sample-harm.ts";
 import { SAMPLE_POOL } from "../../../packages/rules-engine/src/fixtures/sample-pool.ts";
+import { SAMPLE_SKIRMISH } from "../../../packages/rules-engine/src/fixtures/sample-skirmish.ts";
+import { SAMPLE_WORDS } from "../../../packages/rules-engine/src/fixtures/sample-words.ts";
 
 // The harm sample sits its players around a board; a fight with creatures needs an order that is rolled.
 const HARM_FIGHT = {
   ...SAMPLE_HARM,
   id: "sample-harm-fight",
+  // A hero's row in the tracker reads its harm and its limit, beside the stepper of its own pool.
+  layout: {
+    hero: {
+      ...SAMPLE_HARM.layout!.hero!,
+      trackerRow: ["res.wounds", "res.strain", "derived.limit", "res.resolve"],
+    },
+  },
   game: { title: "Harm", players: { min: 1, max: 6 }, modes: ["gm", "gmless"], cite: "Sample p.1" },
   initiative: {
     strategy: "ranked",
@@ -22,7 +31,31 @@ const HARM_FIGHT = {
     cite: "Sample p.7",
   },
 };
-export const SAMPLES = { d20: SAMPLE_D20, pool: SAMPLE_POOL, harm: HARM_FIGHT };
+// The same with a creature's row too, its limit the GM's alone and its strain limit 0. A sample of its own: a layout
+// takes the whole sheet over, and other scenarios read a creature's.
+const ROWED = {
+  ...HARM_FIGHT,
+  layout: { ...HARM_FIGHT.layout, brute: { sections: [], trackerRow: ["res.wounds", "res.strain", "hide"] } },
+};
+// The d20 sample in two languages, playable without a GM as well.
+const WORDS = {
+  ...SAMPLE_WORDS,
+  game: { title: "Words", players: { min: 1, max: 6 }, modes: ["gm", "gmless"], cite: "Sample p.1" },
+};
+// The d20 sample with a spend a shared pool pays for: asking for it reaches every seat that sees the pool.
+const SHARED = {
+  ...SAMPLE_D20,
+  spends: [{ id: "rally", label: "Rally", cite: "Sample p.7", cost: [{ pool: "luck", amount: "1" }] }],
+};
+export const SAMPLES = {
+  d20: SAMPLE_D20,
+  pool: SAMPLE_POOL,
+  harm: HARM_FIGHT,
+  rowed: ROWED,
+  skirmish: SAMPLE_SKIRMISH,
+  words: WORDS,
+  shared: SHARED,
+};
 export type Sample = keyof typeof SAMPLES;
 
 // The device a person holds at the table: the GM's tablet, a player's phone, the TV that shows the table.
@@ -36,18 +69,27 @@ const DEVICES: Record<Device, BrowserContextOptions> = {
 // What the pages did, for scripts/coverage.ts: the paths they loaded and the action types they sent over the socket.
 const COVERAGE = new URL("../test-results/coverage/", import.meta.url);
 const seen = { routes: new Set<string>(), actions: new Set<string>() };
+// The action types each page sent, in order, for a step that counts them.
+export const sentBy = new WeakMap<Page, string[]>();
 function record(page: Page) {
+  const sent: string[] = [];
+  sentBy.set(page, sent);
   page.on("framenavigated", (f) => {
     if (f === page.mainFrame()) seen.routes.add(new URL(f.url()).pathname);
   });
-  page.on("websocket", (ws) =>
-    ws.on("framesent", ({ payload }) => {
-      const m = /^42\d*(\[.*)$/s.exec(String(payload));
-      if (!m) return;
-      const [event, body] = JSON.parse(m[1]!) as [unknown, { type?: unknown }?];
-      if (event === "action" && typeof body?.type === "string") seen.actions.add(body.type);
-    }),
-  );
+  // Socket.IO starts on HTTP long-polling and upgrades to a WebSocket: an action goes by either.
+  const read = (packet: string) => {
+    const m = /^42\d*(\[.*)$/s.exec(packet);
+    if (!m) return;
+    const [event, body] = JSON.parse(m[1]!) as [unknown, { type?: unknown }?];
+    if (event !== "action" || typeof body?.type !== "string") return;
+    seen.actions.add(body.type);
+    sent.push(body.type);
+  };
+  page.on("websocket", (ws) => ws.on("framesent", ({ payload }) => read(String(payload))));
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().includes("/socket.io/")) r.postData()?.split("\x1e").forEach(read);
+  });
 }
 
 type Person = { name: string; secret: string; cookie: string; page?: Page };
@@ -105,6 +147,20 @@ export class Table {
     }
   }
 
+  // A co-GM the owner appoints with these scopes, seated through a co-GM invite.
+  async coGm(name: string, scopes: ("combat" | "party" | "session" | "codex")[]) {
+    const p = await this.person(name);
+    const gm = await table({ campaignId: this.campaignId!, cookie: this.owner!.cookie });
+    try {
+      const { token } = await gm.send({ type: "invite.create", mode: "room", role: "cogm", allowGuests: false });
+      await call({ method: "POST", path: `/invites/${token}/accept`, body: {}, cookie: p.cookie });
+    } finally {
+      gm.close();
+    }
+    const { userId } = (await this.state()).access.members.find((m) => m.name === name)!;
+    await this.send({ type: "member.appoint", userId, role: "cogm", scopes });
+  }
+
   // As the owner over the socket: the GM's own snapshot, the server's answer to what a screen shows.
   async state() {
     const gm = await table({ campaignId: this.campaignId!, cookie: this.owner!.cookie });
@@ -119,6 +175,15 @@ export class Table {
     const gm = await table({ campaignId: this.campaignId!, cookie: this.owner!.cookie });
     try {
       for (const a of actions) await gm.send(a);
+    } finally {
+      gm.close();
+    }
+  }
+
+  async issueToken(actorId: string) {
+    const gm = await table({ campaignId: this.campaignId!, cookie: this.owner!.cookie });
+    try {
+      return (await gm.send({ type: "token.issue", actorId })).token as string;
     } finally {
       gm.close();
     }

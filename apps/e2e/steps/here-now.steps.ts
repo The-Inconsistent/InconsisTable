@@ -3,8 +3,16 @@ import { call } from "../../smoke/scripts/client.ts";
 import { asGm, idOf } from "./areas.steps.ts";
 import { Given, Then, When, type Table } from "./table.ts";
 
-const panel = (table: Table, gm: string) => table.page(gm).getByRole("complementary", { name: "Here now" });
-const field = (table: Table, gm: string) => panel(table, gm).getByRole("region", { name: "Add to this area" });
+const drawer = (table: Table, gm: string) => table.page(gm).getByRole("dialog", { name: "Here now" });
+const opener = (table: Table, gm: string) => table.page(gm).getByRole("button", { name: /^Here now/ });
+// HERE NOW, opened when it is not.
+const panel = async (table: Table, gm: string) => {
+  if ((await opener(table, gm).getAttribute("aria-expanded")) === "false") await opener(table, gm).click();
+  await expect(drawer(table, gm)).toBeVisible();
+  return drawer(table, gm);
+};
+const field = async (table: Table, gm: string) =>
+  (await panel(table, gm)).getByRole("region", { name: "Add to this area" });
 
 const isAt = (table: Table, title: string, place: string) => () =>
   asGm(table, async (gm) => {
@@ -18,15 +26,22 @@ Given("the NPC {string} is always at {string}", async ({ table }, title: string,
   await asGm(table, (gm) => gm.send({ type: "codex.save", kind: "npc", title, linkFrom }));
 });
 
+Given("a dozen people are always at {string}", async ({ table }, place: string) => {
+  const linkFrom = await idOf(table, place);
+  await asGm(table, async (gm) => {
+    for (let i = 1; i <= 12; i++) await gm.send({ type: "codex.save", kind: "npc", title: `Digger ${i}`, linkFrom });
+  });
+});
+
 When("{string} adds {string} here by typing {string}", async ({ table }, gm: string, title: string, typed: string) => {
-  const add = field(table, gm);
+  const add = await field(table, gm);
   await add.getByRole("searchbox").fill(typed);
   await add.getByRole("button", { name: new RegExp(`^${title}`) }).click();
   await expect(add.getByRole("status")).toHaveText(`Added: ${title}`);
 });
 
 When("{string} makes the {string} {string} here", async ({ table }, gm: string, kind: string, title: string) => {
-  const add = field(table, gm);
+  const add = await field(table, gm);
   await add.getByRole("searchbox").fill(title);
   await add.getByRole("button", { name: `+ ${kind}` }).click();
   await expect(add.getByRole("status")).toHaveText(`Added: ${title}`);
@@ -35,7 +50,7 @@ When("{string} makes the {string} {string} here", async ({ table }, gm: string, 
 When(
   "{string} makes the creature {string} here with the stat block {string}",
   async ({ table }, gm: string, title: string, block: string) => {
-    const add = field(table, gm);
+    const add = await field(table, gm);
     await add.getByRole("searchbox").fill(title);
     await add.getByRole("button", { name: "+ Creature" }).click();
     await expect(add.getByText(`Which stat block does ${title} use?`)).toBeVisible();
@@ -46,9 +61,7 @@ When(
 );
 
 When("{string} takes {string} out of {string}", async ({ table }, gm: string, title: string, place: string) => {
-  await panel(table, gm)
-    .getByRole("button", { name: `Open ${title} in Codex` })
-    .click();
+  await (await panel(table, gm)).getByRole("button", { name: `Open ${title} in Codex` }).click();
   const peek = table.page(gm).getByRole("dialog", { name: title });
   await peek.getByRole("button", { name: `Take out of ${place}` }).click();
   await expect(peek).toBeHidden();
@@ -57,7 +70,8 @@ When("{string} takes {string} out of {string}", async ({ table }, gm: string, ti
 When(
   "{string} takes the creature {string} out of {string}",
   async ({ table }, gm: string, name: string, place: string) => {
-    await panel(table, gm)
+    await table
+      .page(gm)
       .getByRole("button", { name: `Change ${name}` })
       .click();
     const line = table.page(gm).getByRole("dialog", { name });
@@ -67,9 +81,7 @@ When(
 );
 
 When("{string} shows {string}", async ({ table }, gm: string, title: string) => {
-  await panel(table, gm)
-    .getByRole("button", { name: `Show ${title} to the Crew` })
-    .click();
+  await (await panel(table, gm)).getByRole("button", { name: `Show ${title} to the Crew` }).click();
 });
 
 Then("{string} is at {string}", async ({ table }, title: string, place: string) => {
@@ -81,11 +93,11 @@ Then("{string} is not at {string}", async ({ table }, title: string, place: stri
 });
 
 Then("{string} sees {string} here", async ({ table }, gm: string, title: string) => {
-  await expect(panel(table, gm).getByRole("button", { name: `Open ${title} in Codex` })).toBeVisible();
+  await expect((await panel(table, gm)).getByRole("button", { name: `Open ${title} in Codex` })).toBeVisible();
 });
 
 Then("{string} sees the creature {string} here", async ({ table }, gm: string, text: string) => {
-  await expect(panel(table, gm).getByText(text, { exact: true })).toBeVisible();
+  await expect(table.page(gm).getByText(text, { exact: true })).toBeVisible();
 });
 
 Given("{string} is a co-GM who only runs the fights", async ({ table }, name: string) => {
@@ -100,8 +112,32 @@ Given("{string} is a co-GM who only runs the fights", async ({ table }, name: st
 });
 
 Then("{string} is offered nothing to add here", async ({ table }, gm: string) => {
-  await expect(field(table, gm)).toHaveCount(0);
-  await expect(panel(table, gm).getByRole("searchbox")).toHaveCount(0);
+  const here = await panel(table, gm);
+  await expect(here.getByRole("region", { name: "Add to this area" })).toHaveCount(0);
+  await expect(here.getByRole("searchbox")).toHaveCount(0);
+});
+
+When("{string} opens HERE NOW", async ({ table }, gm: string) => {
+  await panel(table, gm);
+});
+
+Then("{string} finds HERE NOW closed, with {int} here", async ({ table }, gm: string, count: number) => {
+  await expect(opener(table, gm)).toHaveText(`Here now · ${count}`);
+  await expect(drawer(table, gm)).toHaveCount(0);
+});
+
+Then("{string} finds HERE NOW beside the page, over nothing of it", async ({ table }, gm: string) => {
+  const next = (await table.page(gm).getByLabel("Where next").boundingBox())!;
+  const close = (await drawer(table, gm).getByRole("button", { name: "Close Here now" }).boundingBox())!;
+  const go = (await table.page(gm).getByRole("button", { name: "Go to…" }).boundingBox())!;
+  expect(close.y + close.height, "CLOSE is clear of WHERE NEXT").toBeLessThanOrEqual(next.y);
+  expect(go.y, "GO TO is on the screen").toBeLessThan(table.page(gm).viewportSize()!.height);
+  await expect(opener(table, gm)).toBeInViewport();
+});
+
+When("{string} closes HERE NOW with Escape", async ({ table }, gm: string) => {
+  await table.page(gm).keyboard.press("Escape");
+  await expect(drawer(table, gm)).toHaveCount(0);
 });
 
 When("{string} writes {string} as what they see", async ({ table }, gm: string, text: string) => {

@@ -12,7 +12,7 @@ test("every tab's address reads back as written", () => {
     { tab: "codex" },
     { tab: "prep", scene: "s-1" },
     { tab: "area", layer: "fight", preview: "s2" },
-    { tab: "tests", test: "t_1" },
+    { tab: "tests" },
     { tab: "party" },
     { tab: "rules" },
   ];

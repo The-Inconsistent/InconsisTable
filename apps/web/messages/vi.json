@@ -1174,6 +1174,7 @@
       "sealed": "Đã niêm"
     },
     "inScene": {
+      "button": "{title}{count, plural, =0 {} other { · #}}",
       "title": "Trong [scene] này",
       "titleArea": "Đang ở đây",
       "stays": "Luôn ở đây",
@@ -1841,6 +1842,7 @@
     "sustaining": "Duy trì và hiệu ứng"
   },
   "tests": {
+    "none": "Chưa gọi Test nào trong [session] này.",
     "open": "Test đang mở",
     "closedThisSession": "Đã đóng trong [session] này · {count}"
   },

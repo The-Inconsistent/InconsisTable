@@ -22,7 +22,7 @@ import type { RequestPage, Send } from "@/hooks/use-table/use-table";
 import { areaLayer, lacksTurnOrder, whereabouts } from "@/lib/area/area";
 import { SCENE_LAYERS, type SceneLayer } from "@/lib/area/constants";
 import type { RulesEntry } from "@/lib/library/library";
-import { playingScene } from "@/lib/scene-play/scene-play";
+import { hereCast, playingScene } from "@/lib/scene-play/scene-play";
 import { lineNames, prepWorld, type Spawnable } from "@/lib/scene-prep/scene-prep";
 import type { Spent, SpentInputs } from "@/lib/spends/spends";
 
@@ -70,17 +70,22 @@ export function Scene({
   onOpenPrep,
 }: SceneProps) {
   const t = useTranslations("scene");
+  const tHere = useTranslations("scene.inScene");
   const canFight = canInCampaign({ ctx: me, perm: "encounter:run" });
   const canMove = canInCampaign({ ctx: me, perm: "codex:write" });
   const setLayer = (next: SceneLayer) => onNav({ layer: next, preview: undefined });
   const [error, setError] = useState<string | null>(null);
   const [finished, setFinished] = useState<string | null>(null);
+  // HERE NOW stays as the GM left it while the party moves on.
+  const [hereOpen, setHereOpen] = useState(false);
   const entries = useMemo(() => codex?.entries ?? [], [codex]);
   const playing = useMemo(() => playingScene(entries), [entries]);
   const world = useMemo(() => prepWorld({ state, entries, spawnable, ruleset }), [state, entries, spawnable, ruleset]);
   const names = useMemo(() => lineNames(world), [world]);
   const { here } = whereabouts(codex);
   const main = playing ?? here;
+  const previewed = entries.find((e) => e.id === address.preview && e.kind === "scene" && e.id !== playing?.id) ?? null;
+  const { others } = hereCast({ place: here, playing, entries });
   const layer = areaLayer({
     asked: address.layer,
     fighting: state.encounter !== null,
@@ -139,7 +144,20 @@ export function Scene({
           {error}
         </p>
       )}
-      {layer !== "fight" && <AreaBar codex={codex} canMove={canMove} act={act} onOpenEntry={onOpenCodex} />}
+      {layer !== "fight" && (
+        <AreaBar codex={codex} canMove={canMove} act={act} onOpenEntry={onOpenCodex}>
+          {main && !previewed && canFight && !state.encounter && (
+            <button className="act" onClick={handleFight}>
+              {tHere("startFight")}
+            </button>
+          )}
+          {main && !previewed && (
+            <button className="act" aria-expanded={hereOpen} onClick={() => setHereOpen(!hereOpen)}>
+              {tHere("button", { title: tHere(here ? "titleArea" : "title"), count: others })}
+            </button>
+          )}
+        </AreaBar>
+      )}
       {layer !== "fight" && over && (
         <p className="row" role="status">
           {t("finished", { title: over.title })}
@@ -177,9 +195,10 @@ export function Scene({
           latestBegin={codex?.latestBegin ?? null}
           onPrepare={onOpenPrep && here ? () => onOpenPrep(here.id) : undefined}
           onOpenCodex={onOpenCodex}
-          previewId={address.preview ?? null}
+          previewed={previewed}
           onPreview={(id) => onNav({ preview: id ?? undefined })}
-          onFight={canFight ? handleFight : undefined}
+          hereOpen={hereOpen}
+          onHereClose={() => setHereOpen(false)}
           goTo={goTo}
         />
       ) : (

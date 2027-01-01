@@ -39,7 +39,8 @@ type PrepProps = {
   /** The attached packs' creatures; null when the page could not read them (no roster line is called broken). */
   spawnable: Spawnable | null;
   /** CALL on a planned Test: switches to TESTS with that Test selected. */
-  onCall: (testId: string) => void;
+  /** Calls a planned Test; absent for a seat that may not. */
+  onCall?: (testId: string) => void;
   /** "Open in CODEX" on a linked entry. */
   onOpenCodex: (entryId: string) => void;
   /** Pack entries this seat already read, to name a picked ref in a scene's fields. */

@@ -82,8 +82,8 @@ type TrackProps = {
 };
 
 // TRACK: the fight from the GM's tablet, on one page. A table of who fights (each row its turn, its numbers, what the
-// players see), beside it only what is about the one selected, then the log, and one bar at the foot. The selection
-// follows the turn. Initiative is typed from the dice (the app never rolls).
+// players see), beside it only what is about the one selected, and one bar at the foot; the log is a drawer (house
+// decision #261). The selection follows the turn. Initiative is typed from the dice (the app never rolls).
 export function Track({ me, state, send, sheet, entries, spent, onSpent, lead, reference = false }: TrackProps) {
   const t = useTranslations("track");
   const tOrder = useTranslations("orderList");
@@ -346,7 +346,23 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent, lead, r
 
   return (
     <>
-      <FightTop encounter={encounter} mode={mode} sides={sides ?? undefined} run={run} lead={lead} />
+      <FightTop encounter={encounter} mode={mode} sides={sides ?? undefined} run={run} lead={lead}>
+        {encounter && (
+          <FightLog
+            log={encounter.log ?? []}
+            actors={actors}
+            named={
+              new Map([
+                ...entries.map((e) => [e.id, e.title] as const),
+                ...encounter.combatants.map((c) => [c.id, c.name] as const),
+              ])
+            }
+            ruleset={rules ?? null}
+            compiled={compiled}
+            campaign={state.campaign.fields}
+          />
+        )}
+      </FightTop>
       {noTurnOrder && (
         <p className="dim" role="status">
           {t("noTurnOrder")}
@@ -403,8 +419,8 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent, lead, r
                 />
               )}
             </div>
-            <div className="stack fight-aside">
-              {selected && (
+            {selected && (
+              <div className="stack fight-aside">
                 <CombatantPanel
                   key={selected.id}
                   encounter={encounter}
@@ -489,21 +505,8 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent, lead, r
                     )
                   }
                 />
-              )}
-              <FightLog
-                log={encounter.log ?? []}
-                actors={actors}
-                named={
-                  new Map([
-                    ...entries.map((e) => [e.id, e.title] as const),
-                    ...encounter.combatants.map((c) => [c.id, c.name] as const),
-                  ])
-                }
-                ruleset={rules ?? null}
-                compiled={compiled}
-                campaign={state.campaign.fields}
-              />
-            </div>
+              </div>
+            )}
           </div>
         </fieldset>
       ) : (

@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import type { ActionInput, ActionResult, Codex } from "@inconsistable/core-schema";
 
@@ -13,11 +13,13 @@ type AreaBarProps = {
   canMove: boolean;
   act: (a: ActionInput) => Promise<ActionResult>;
   onOpenEntry: (entryId: string) => void;
+  /** What ends the line: START A FIGHT and HERE NOW. */
+  children?: ReactNode;
 };
 
 // Where the party is, in one line: the places around the current one, which the header names, the ones it came through,
 // and TAKE BACK of the latest arrival (house decision #248).
-export function AreaBar({ codex, canMove, act, onOpenEntry }: AreaBarProps) {
+export function AreaBar({ codex, canMove, act, onOpenEntry, children }: AreaBarProps) {
   const t = useTranslations("area");
   const [busy, setBusy] = useState(false);
   const entries = codex?.entries ?? [];
@@ -62,6 +64,7 @@ export function AreaBar({ codex, canMove, act, onOpenEntry }: AreaBarProps) {
         {canMove && shown.length > 0 && (
           <span className="small dim">{t("sealsAgain", { titles: shown.join(", ") })}</span>
         )}
+        {children}
       </span>
     </section>
   );

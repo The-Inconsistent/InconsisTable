@@ -35,7 +35,8 @@ type ScenePageProps = {
   /** Where the party is; null when nowhere yet. */
   here: CodexEntry | null;
   act: (a: ActionInput) => Promise<ActionResult>;
-  onCall: (testId: string) => void;
+  /** Calls a planned Test; absent for a seat that may not. */
+  onCall?: (testId: string) => void;
   onOpenCodex: (entryId: string) => void;
   /** Flips to another scene of the adventure, or to a scene or place this one names. */
   onFlip: (sceneId: string) => void;

@@ -12,6 +12,19 @@ Feature: What is in the place being played
     And "Gwen" opens the table on her tablet
     And "Ana" opens the table on her phone
 
+  Scenario: Who is here waits behind one tap, and stays open while the party moves on
+    Given a dozen people are always at "Mill"
+    When "Gwen" goes to the place "Gate"
+    Then "Gwen" finds HERE NOW closed, with 1 here
+    When "Gwen" opens HERE NOW
+    Then "Gwen" sees "Gruzbag" here
+    And "Gwen" finds HERE NOW beside the page, over nothing of it
+    When "Gwen" goes to the place "Mill"
+    Then "Gwen" finds HERE NOW beside the page, over nothing of it
+    When "Gwen" goes to the place "Gate"
+    And "Gwen" closes HERE NOW with Escape
+    Then "Gwen" finds HERE NOW closed, with 1 here
+
   Scenario: Someone from another place turns up, and leaves
     When "Gwen" adds "Gruzbag" here by typing "gruz"
     Then "Gwen" sees "Also in Gate"

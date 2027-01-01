@@ -133,8 +133,9 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
   const go = (patch: Omit<GmAddress, "tab">) => navigate({ ...address, ...patch });
   const checklist = view?.ruleset?.checklist ?? [];
 
-  // PREP's CALL: opens TESTS with that Test selected.
-  const handleCall = (testId: string) => openTab("tests", { test: testId });
+  // PREP's CALL: opens the header's CALL A TEST on that Test, over the page being read.
+  const [callId, setCallId] = useState<string | null>(null);
+  const canCall = canInCampaign({ ctx: me, perm: "test:call" });
 
   // An entry a scene, a mention or a search names: its peek over the current tab (#218); GO TO leaves for CODEX.
   const [peekId, setPeekId] = useState<string | null>(null);
@@ -224,10 +225,7 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
               spawnable={spawnable}
               send={send}
             />
-            {/* TESTS has the form on its page. */}
-            {tab !== "tests" && canInCampaign({ ctx: me, perm: "test:call" }) && (
-              <CallButton state={state} send={send} />
-            )}
+            {canCall && <CallButton state={state} send={send} testId={callId} onClose={() => setCallId(null)} />}
             {me.seat.kind === "admin" && <span className="chip">{t("header.admin")}</span>}
             {/* Whispers need a GM (house decision #93); the side that runs the session sends them. */}
             {state.campaign.tableMode === "gm" &&
@@ -283,9 +281,7 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
             onSpent={onSpent}
           />
         )}
-        {tab !== "tests" && canInCampaign({ ctx: me, perm: "test:call" }) && (
-          <CallBand state={state} send={send} onMore={() => openTab("tests")} />
-        )}
+        {tab !== "tests" && canCall && <CallBand state={state} send={send} onMore={() => openTab("tests")} />}
         <ActionNotices notices={notices} onDismiss={dismissNotices} />
         {canInCampaign({ ctx: me, perm: "codex:reveal" }) && (
           <ShowingBar spotlight={state.spotlight} entries={codex?.entries ?? []} actors={state.actors} send={send} />
@@ -383,7 +379,7 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
                 send={send}
                 ruleset={view?.ruleset ?? null}
                 spawnable={spawnable}
-                onCall={handleCall}
+                onCall={canCall ? setCallId : undefined}
                 onOpenCodex={handleOpenCodex}
                 known={view?.first.entries ?? []}
                 onPlay={() => openTab("area", { layer: "area" })}
@@ -406,7 +402,7 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
                 spawnable={spawnable}
               />
             ) : tab === "tests" ? (
-              <Tests state={state} send={send} testId={address.test} />
+              <Tests state={state} send={send} />
             ) : tab === "rules" ? (
               <RulesPanel
                 me={me}

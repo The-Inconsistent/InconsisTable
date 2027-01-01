@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 
 import type { AcceptInvite, InvitePreview } from "@inconsistable/core-schema";
 
+import { LimitedInput } from "@/components/ui/limited-input/limited-input";
 import { LocaleSwitch } from "@/components/ui/locale-switch/locale-switch";
 import { ThemeSwitch } from "@/components/ui/theme-switch/theme-switch";
 import { useRefusal } from "@/hooks/use-refusal/use-refusal";
@@ -97,13 +98,13 @@ export function InviteAccept({ code, preview: p }: InviteAcceptProps) {
               ))}
             </ul>
             <form className="row" onSubmit={handleNew}>
-              <input
+              <LimitedInput
                 id="new-character-name"
                 aria-label={t("newName")}
                 value={newName}
-                onChange={(e) => setNewName(e.target.value)}
+                onValue={setNewName}
                 placeholder={t("newName")}
-                maxLength={100}
+                max={100}
                 style={{ flex: 1 }}
               />
               <button className="btn" disabled={busy}>

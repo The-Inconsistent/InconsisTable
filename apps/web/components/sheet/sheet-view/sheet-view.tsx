@@ -55,6 +55,9 @@ import {
 
 import { SHEET_PAGES, type SheetPage, type SheetViewPart } from "./constants";
 
+const modelsOf = (sections: readonly SheetSection[]) =>
+  sections.flatMap((s) => s.parts.flatMap((p) => (p.kind === "widget" ? [p.model] : [])));
+
 type SheetViewProps = {
   actor: Actor;
   ruleset: Ruleset;
@@ -254,9 +257,7 @@ export function SheetView({
     readOnly,
   };
   // Every widget the layout draws, on whichever tab: what one of them lists is never listed again under it.
-  const models = (glance ? glances : all).flatMap((s) =>
-    s.parts.flatMap((p) => (p.kind === "widget" ? [p.model] : [])),
-  );
+  const models = modelsOf(glance ? glances : all);
   const anchor = (id: string) => `sheet-${actor.id}-${id}`;
   const jump = !glance && showJump(sections);
   const openedDef = open
@@ -294,12 +295,16 @@ export function SheetView({
   // Its picture (house decision #155): the GM side, or the phone holding it (a phone opens only its own sheet), runs it.
   const room = campaignId ?? table?.campaign.id ?? null;
   const whole = part === "all";
+  // GEAR draws only the carried cards (house decision #257), so its box lists what they leave out (issue #527).
+  const gear = part === "gear";
+  const laid = ledgerLaidOut(gear ? modelsOf(gearSections(all)) : models);
   const itemsBox = !readOnly && actor.items !== undefined && (
     <ItemsBox
       env={env}
-      kinds={boxKinds({ ruleset, drawn: ledgerLaidOut(models) })}
+      kinds={boxKinds({ ruleset, drawn: laid })}
+      linesDrawn={gear ? laid : undefined}
       campaignId={campaignId}
-      after={part === "gear" && gearSections(all).length > 0}
+      after={gear && gearSections(all).length > 0}
     />
   );
   const sectionView = (s: SheetSection) => (
@@ -333,7 +338,7 @@ export function SheetView({
       )}
     </>
   );
-  if (part === "gear")
+  if (gear)
     return (
       <div className="stack sheet">
         {error && (

@@ -155,3 +155,12 @@ test("every item fitted to a build line is found, whatever it changes", () => {
     ["sight"],
   );
 });
+
+test("an item fitted to a line of the build is a line of its own only where asked (issue #527)", () => {
+  const items = [{ ...item("charm", "fittings"), fittedLine: "weapons/Staff" }, item("rope", "kit")];
+  const listed = (linesDrawn?: ReadonlySet<string>) =>
+    itemLines({ ruleset, items, kinds: new Set(["fittings", "kit"]), linesDrawn }).map((l) => l.item.id);
+  assert.deepEqual(listed(), ["rope"]);
+  assert.deepEqual(listed(new Set(["armour"])), ["charm", "rope"]);
+  assert.deepEqual(listed(new Set(["weapons"])), ["rope"]); // its card names it
+});

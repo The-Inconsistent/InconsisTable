@@ -12,20 +12,22 @@ import type { RulesEntry } from "@/lib/library/library";
 
 type ItemsBoxProps = {
   env: WidgetEnv;
-  /** The kinds this box lists: every kind no `cards` widget of the layout draws. */
+  /** The kinds this box lists. */
   kinds: ReadonlySet<string>;
+  /** Given, also list what is fitted to a line of the saved build whose card is not among these, drawn beside it. */
+  linesDrawn?: ReadonlySet<string> | undefined;
   /** The room, for the GM's ADD BY HAND to search its packs; without it the GM writes a name only. */
   campaignId: string | null;
   /** Drawn after what the saved build carries: an empty box says nothing then, as something is carried. */
   after?: boolean;
 };
 
-// What a character carries (house decision #95), kind by kind: the items no `cards` widget draws, each a line with what
-// is fitted to it. The GM side adds an item by hand, from the room's packs or by a name of its own.
-export function ItemsBox({ env, kinds, campaignId, after = false }: ItemsBoxProps) {
+// What a character carries (house decision #95), kind by kind, each item a line with what is fitted to it. The GM side
+// adds an item by hand, from the room's packs or by a name of its own.
+export function ItemsBox({ env, kinds, linesDrawn, campaignId, after = false }: ItemsBoxProps) {
   const t = useTranslations("sheet.items");
   const items = env.actor.items ?? [];
-  const lines = itemLines({ ruleset: env.ruleset, items, kinds });
+  const lines = itemLines({ ruleset: env.ruleset, items, kinds, linesDrawn });
   const declared = (env.ruleset.items?.kinds ?? []).filter(
     (k) => kinds.has(k.id) && k.entities.includes(env.actor.entity),
   );

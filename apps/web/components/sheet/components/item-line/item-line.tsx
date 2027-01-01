@@ -63,6 +63,8 @@ export function ItemLine({ line, env }: ItemLineProps) {
   };
 
   const loose = item.fittedTo === null && item.fittedLine === undefined;
+  // The build line it is fitted to, by name: a ref is `<card>/<name>`.
+  const onLine = item.fittedLine?.slice(item.fittedLine.indexOf("/") + 1);
   const hosts = loose ? hostsOf({ ruleset: env.ruleset, items, item, gm: env.gm }) : [];
   const lines = loose ? lineHostsOf({ ruleset: env.ruleset, actor: env.actor, item, gm: env.gm }) : [];
   // A weapon or an armour shows its entry's numbers, with what is fitted to it (house decision #102).
@@ -86,6 +88,18 @@ export function ItemLine({ line, env }: ItemLineProps) {
             </button>
           </span>
         ))}
+        {onLine !== undefined && (
+          <span className="row small item-fitted">
+            <span>{t("buildLine", { name: onLine })}</span>
+            <button
+              className="btn sm"
+              onClick={() => handleFit(item, null)}
+              aria-label={t("takeOffLabel", { name: item.name, host: onLine })}
+            >
+              {t("takeOff")}
+            </button>
+          </span>
+        )}
         {card && <CardNumbers card={card} />}
         {item.note && <span className="small dim">{item.note}</span>}
         {item.cite && <Cite cite={item.cite} ruleset={env.ruleset} books={env.books} requestPage={env.requestPage} />}

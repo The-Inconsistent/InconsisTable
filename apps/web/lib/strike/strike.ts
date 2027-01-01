@@ -227,6 +227,16 @@ export function previewPool({
   return isPlan(plan) ? plan.pool : plan;
 }
 
+/** How many dice the strike rolls, for its line before the guide opens; null when that cannot be said yet. */
+export function diceOf({ phone, ...side }: Omit<Parameters<typeof previewStrike>[0], "total"> & { phone: boolean }) {
+  if (phone && side.target === undefined) {
+    const pool = previewPool(side);
+    return pool !== null && "total" in pool ? pool.total : null;
+  }
+  const plan = previewStrike({ ...side, total: null });
+  return isPlan(plan) ? plan.pool.total : null;
+}
+
 /** Why a phone may not send a strike itself (house decision #113), or null when it may: the server's own refusals. */
 export type StrikeHold =
   "strikeNotByOwner" | "strikeNotYourTurn" | "sessionPaused" | "strikeTargetHidden" | "usedThisRound";

@@ -15,6 +15,7 @@ import { typedOf } from "@/lib/lookup/lookup";
 import { meansUrls } from "@/lib/runs/runs";
 import { nextTable } from "@/lib/spends/spends";
 import {
+  diceOf,
   entryTypesOf,
   isPlan,
   meansOf,
@@ -176,23 +177,14 @@ export function StrikeGuide(props: StrikeGuideProps) {
     return (
       <>
         {means.map((m) => {
-          const read = previewStrike({
-            compiled,
-            strike,
-            attacker,
-            target,
-            means: m,
-            inputs: {},
-            total: null,
-            characters,
-            campaign,
-          });
+          const row = { compiled, strike, attacker, target, means: m, inputs: {}, characters, campaign };
+          const total = diceOf({ ...row, phone: phone !== undefined });
           return (
             <MeansRow
               key={`${m.source}:${m.ref}`}
               name={m.name}
               texts={meansTexts({ strike, means: m })}
-              dice={isPlan(read) ? { label: strike.pool.label, total: read.pool.total } : null}
+              dice={total === null ? null : { label: strike.pool.label, total }}
               onOpen={() => handleOpen(`${m.source}:${m.ref}`)}
             />
           );

@@ -124,7 +124,8 @@ and asks InconsisID to end its own.
   revoked there (`bun run admin revoke <sub> creator` on the InconsisID host) can do neither from its next sign-in.
 - **Anonymous devices** never start rooms or import while sign-in is on. They join rooms through invites and QR, and
   they keep reading, exporting and hiding what they imported before. Signing in on a device leaves that device's
-  anonymous user and its rooms untouched; signing out returns the device to it.
+  anonymous user and its rooms untouched; signing out returns the device to it. A room is handed only to a member with
+  an account: an offer waiting for an anonymous one is dropped when the api starts.
 
 **Locally:** run InconsisID (`bun run dev:db`, `bun run keys:dev`, `bun run dev` in its checkout; it registers the
 `inconsistable-dev` client in development) and set in `apps/api-go/.env`: `IDP_SIGN_IN=1`, `IDP_DEV_HTTP=1`,

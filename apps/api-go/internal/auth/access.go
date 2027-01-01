@@ -309,8 +309,37 @@ func ScreenRevoke(ctx context.Context, tx core.Conn, c cs.Ctx, _ cs.Action) (cs.
 	return cs.Done(""), err
 }
 
-// Transfer is campaign.transfer: an offer to a signed-in member of this room only, since they must already know the
-// table.
+// HasAccount says whether the user signed in through InconsisID at least once. Signing in makes a user of its own
+// (LinkIdentity), so a device's anonymous user never becomes one.
+func HasAccount(ctx context.Context, conn core.Conn, userID string) (bool, error) {
+	var has bool
+	err := conn.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM identity_link WHERE user_id = $1)`, userID).Scan(&has)
+	return has, err
+}
+
+// DropAnonymousOffers takes back the room offers their recipient may not accept with sign-in on: made before sign-in
+// was turned on, or before an owner needed an account. Run at boot, the only moment either changes.
+func DropAnonymousOffers(ctx context.Context, conn core.Conn) error {
+	_, err := conn.Exec(ctx, `DELETE FROM ownership_transfer
+		WHERE NOT EXISTS (SELECT 1 FROM identity_link WHERE user_id = to_user_id)`)
+	return err
+}
+
+// mayOwn refuses, with code, a user without an account as a room's owner where the deployment signs in (house decision
+// #33).
+func mayOwn(ctx context.Context, conn core.Conn, c cs.Ctx, userID, code string) error {
+	if !c.OwnerNeedsAccount {
+		return nil
+	}
+	has, err := HasAccount(ctx, conn, userID)
+	if err == nil && !has {
+		err = cs.Fail(code)
+	}
+	return err
+}
+
+// Transfer is campaign.transfer: an offer to a member of this room only, since they must already know the table; with
+// sign-in on, to one with an account.
 func Transfer(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Result, error) {
 	to := a.Str("toUserId")
 	if to == owner(c) {
@@ -322,6 +351,9 @@ func Transfer(ctx context.Context, tx core.Conn, c cs.Ctx, a cs.Action) (cs.Resu
 	}
 	if m == nil {
 		return cs.Result{}, cs.Fail("onlyMemberTakesOver")
+	}
+	if err := mayOwn(ctx, tx, c, to, "ownerNeedsAccount"); err != nil {
+		return cs.Result{}, err
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO ownership_transfer (campaign_id, to_user_id, expires_at) VALUES ($1, $2, $3)
 		ON CONFLICT (campaign_id) DO UPDATE SET to_user_id = EXCLUDED.to_user_id, expires_at = EXCLUDED.expires_at`,
@@ -357,6 +389,9 @@ func TransferAccept(ctx context.Context, tx core.Conn, c cs.Ctx, _ cs.Action) (c
 	}
 	if m == nil {
 		return cs.Result{}, cs.Fail("onlyMemberTakesOver")
+	}
+	if err := mayOwn(ctx, tx, c, userID, "signInToTakeOver"); err != nil {
+		return cs.Result{}, err
 	}
 	// The new owner sits as the GM, unless the room has none.
 	seat := "gm"

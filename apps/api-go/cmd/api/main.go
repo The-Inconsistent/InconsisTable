@@ -62,6 +62,11 @@ func run() error {
 	}
 
 	authService := &auth.Service{DB: db, SignIn: signInConfig != nil}
+	if authService.SignIn {
+		if err := auth.DropAnonymousOffers(ctx, db); err != nil {
+			return err
+		}
+	}
 	rooms := &campaign.Service{DB: db, Auth: authService}
 
 	gin.SetMode(gin.ReleaseMode)

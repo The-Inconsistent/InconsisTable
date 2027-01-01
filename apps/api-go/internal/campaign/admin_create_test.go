@@ -2,6 +2,7 @@ package campaign
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -10,8 +11,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/auth"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core/dbtest"
+	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
 )
 
 // These need a Postgres 18 (TEST_DATABASE_URL) and skip without one. The route commits in its own transaction, so each
@@ -96,5 +99,51 @@ func TestAdminKeyRoomNeedsItsLogLine(t *testing.T) {
 	}
 	if rooms != 0 {
 		t.Fatalf("want no room without its log line, got %d", rooms)
+	}
+}
+
+// A room made with the key names its owner: with sign-in on, one with an account (house decision #33).
+func TestAdminKeyRoomOwnerNeedsAnAccountWithSignIn(t *testing.T) {
+	db := dbtest.Open(t)
+	ctx := context.Background()
+	t.Setenv("ADMIN_KEY", testAdminKey)
+	account, anonymous := "account-"+core.NewUUID(), "anonymous-"+core.NewUUID()
+	t.Cleanup(func() { _, _ = db.Exec(ctx, `DELETE FROM app_user WHERE id = ANY($1)`, []string{account, anonymous}) })
+	for _, id := range []string{account, anonymous} {
+		if _, err := db.Exec(ctx, `INSERT INTO app_user (id, name) VALUES ($1, 'Ana')`, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO identity_link (iss, sub, user_id) VALUES ('https://id.test', $1, $1)`, account); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		name, owner string
+		signIn      bool
+		want        string
+	}{
+		{"sign-in on, an account", account, true, ""},
+		{"sign-in on, no account", anonymous, true, "ownerNeedsAccount"},
+		{"sign-in on, a user never seen", "never-" + core.NewUUID(), true, "ownerNeedsAccount"},
+		{"sign-in off, no account", anonymous, false, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			name := roomName(t, db)
+			r := httptest.NewRequest(http.MethodPost, "/api/campaigns", strings.NewReader(`{"name":"`+name+`","ownerUserId":"`+c.owner+`"}`))
+			r.Header.Set("Content-Type", "application/json")
+			r.Header.Set("X-Admin-Key", testAdminKey)
+			_, err := (&Service{DB: db, Auth: &auth.Service{DB: db, SignIn: c.signIn}}).Create(httptest.NewRecorder(), r)
+			var refusal *cs.Error
+			if got := errors.As(err, &refusal); got != (c.want != "") || (got && refusal.Code != c.want) || (!got && err != nil) {
+				t.Fatalf("want refusal %q, got %v", c.want, err)
+			}
+			var rooms int
+			if err := db.QueryRow(ctx, `SELECT count(*) FROM campaign WHERE name = $1`, name).Scan(&rooms); err != nil {
+				t.Fatal(err)
+			}
+			if (rooms == 1) != (c.want == "") {
+				t.Fatalf("%d rooms made", rooms)
+			}
+		})
 	}
 }

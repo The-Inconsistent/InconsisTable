@@ -63,6 +63,7 @@ export function MorePanel({ me, state, send, act, onError, ruleset, onShow, chil
   const [deleteName, setDeleteName] = useState("");
   const [ascending, setAscending] = useState(false);
   const [ascendRefusal, setAscendRefusal] = useState<string | null>(null);
+  const [offerRefusal, setOfferRefusal] = useState<{ userId: string; error: string } | null>(null);
   const isOwner = me.userId !== null && me.userId === state.campaign.ownerUserId;
   const can = (perm: Parameters<typeof canInCampaign>[0]["perm"]) => canInCampaign({ ctx: me, perm });
   const actorNames = new Map(state.actors.map((a) => [a.id, a.name]));
@@ -120,6 +121,12 @@ export function MorePanel({ me, state, send, act, onError, ruleset, onShow, chil
     const r = await send({ type: "build.ascend", kind, waivePackage });
     setAscending(false);
     setAscendRefusal(r.ok ? null : r.error);
+  };
+  // OFFER: a refusal (the member has no account) is said in their own row: the tab's error line is far off a phone's
+  // screen from here.
+  const handleOffer = async (userId: string) => {
+    const r = await send({ type: "campaign.transfer", toUserId: userId });
+    setOfferRefusal(r.ok ? null : { userId, error: r.error });
   };
   // DELETE FOR GOOD: only an archived room, after typing its name; then back to the lobby.
   const handleDelete = async () => {
@@ -268,7 +275,7 @@ export function MorePanel({ me, state, send, act, onError, ruleset, onShow, chil
                       className="btn sm"
                       aria-label={t("offerLabel", { name: m.name })}
                       disabled={transferTo?.toUserId === m.userId}
-                      onClick={() => act({ type: "campaign.transfer", toUserId: m.userId })}
+                      onClick={() => handleOffer(m.userId)}
                     >
                       {t("offer")}
                     </button>
@@ -283,6 +290,11 @@ export function MorePanel({ me, state, send, act, onError, ruleset, onShow, chil
                     </button>
                   )}
                 </span>
+                {offerRefusal?.userId === m.userId && (
+                  <p className="error" role="alert" style={{ width: "100%" }}>
+                    {offerRefusal.error}
+                  </p>
+                )}
                 {isOwner && m.role === "cogm" && (
                   <div
                     className="row"

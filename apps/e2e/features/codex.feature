@@ -50,6 +50,11 @@ Feature: The codex and what the table is shown
     When "Gwen" reveals "Ferryman" from its page
     Then "Gwen" sees "Who sees it: Crew"
 
+  Scenario: A double tap on SAVE shows nobody the new entry
+    When "Gwen" makes the NPC "Ferryman" in the codex on an upright tablet and taps SAVE twice
+    Then "Gwen" sees "Asks no names"
+    And nobody but the GM can read "Ferryman"
+
   Scenario: Escape puts an entry's menu away, not the entry, and a delete half asked is let go
     When "Gwen" makes the NPC "Ferryman" in the codex, written up as "Asks no names"
     And "Gwen" closes the menu of "Ferryman" with Escape

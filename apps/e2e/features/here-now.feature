@@ -82,3 +82,10 @@ Feature: What is in the place being played
     When "Gwen" starts the fight of the scene
     Then "Gwen" sees the layer "Fight"
     And 2 creatures are in the fight, one of them "Old Ash"
+
+  Scenario: A fight with somebody else starts where creatures are prepared
+    Given a session "One" is running
+    When "Gwen" makes the creature "Old Ash" here with the stat block "Ember Wisp"
+    And "Gwen" starts a fight with nobody from here
+    Then "Gwen" sees the layer "Fight"
+    And the fight is empty

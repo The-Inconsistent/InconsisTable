@@ -86,8 +86,6 @@ export function Scene({
   const main = playing ?? here;
   const previewed = entries.find((e) => e.id === address.preview && e.kind === "scene" && e.id !== playing?.id) ?? null;
   const { others } = hereCast({ place: here, playing, entries });
-  // A fight waiting here has its own START THE FIGHT on the page.
-  const prepared = [here, playing].some((e) => (e?.prep?.roster.length ?? 0) > 0);
   const layer = areaLayer({
     asked: address.layer,
     fighting: state.encounter !== null,
@@ -148,7 +146,7 @@ export function Scene({
       )}
       {layer !== "fight" && (
         <AreaBar codex={codex} canMove={canMove} act={act} onOpenEntry={onOpenCodex}>
-          {main && !previewed && canFight && !state.encounter && !prepared && (
+          {main && !previewed && canFight && !state.encounter && (
             <button className="act" onClick={handleFight}>
               {tHere("startFight")}
             </button>

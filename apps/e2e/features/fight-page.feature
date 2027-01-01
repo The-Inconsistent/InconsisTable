@@ -49,3 +49,12 @@ Feature: The GM's fight page
     And "Gwen" opens the table on her tablet
     When "Gwen" starts a fight without a scene
     Then "Gwen" can search the creatures
+
+  Scenario: The GM puts a second stack of a condition on
+    Given "Gwen" runs a room "Ashfall" with the sample harm rules
+    And a session "The bridge" is running
+    And the hero "Squire" stands in a fight
+    And "Squire" is "dazed"
+    And "Gwen" opens the table on her tablet
+    When "Gwen" puts one more "Dazed" on "Squire"
+    Then "Squire" has 2 stacks of "dazed"

@@ -109,8 +109,8 @@ export function TableScreen({ campaignId, view }: TableScreenProps) {
             <PoolsView pools={state.pools} />
           </header>
           <OpenTests calls={state.tests} ruleset={ruleset} />
-          {/* "Last time...": while a session runs and the party is nowhere yet. */}
-          {state.session && !here && codex?.recaps[0] && <RecapCard recap={codex.recaps[0]} entries={codex.entries} />}
+          {/* "Last time...": while a session runs (house decision #127). */}
+          {state.session && codex?.recaps[0] && <RecapCard recap={codex.recaps[0]} entries={codex.entries} />}
           {/* The newest ended game stays up until the next one starts. */}
           {state.games[0] && <GameResult game={state.games[0]} />}
           {shown && (

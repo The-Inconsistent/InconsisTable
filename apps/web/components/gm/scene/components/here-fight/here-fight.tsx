@@ -23,7 +23,7 @@ type HereFightProps = {
 };
 
 // The fight waiting here, on the page itself so it starts in one tap: the creatures of the place and of the scene being
-// played with START THE FIGHT. Nobody prepared one: START A FIGHT is on the line over the page.
+// played with START THE FIGHT. A fight with anybody else: START A FIGHT, on the line over the page.
 export function HereFight({ place, playing, world, names, sender, act, canEdit }: HereFightProps) {
   const t = useTranslations("scene.inScene");
   const creatures = sender.roster.reduce((sum, l) => sum + l.count, 0);

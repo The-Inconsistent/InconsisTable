@@ -2238,7 +2238,9 @@ label {
   padding-block: 4px 10px;
 }
 .spend-name {
+  flex: 1 1 220px;
   gap: 0;
+  min-width: 0;
 }
 .strike-row > .row {
   flex-wrap: nowrap;
@@ -2246,9 +2248,6 @@ label {
 }
 .flat .sheet-card:empty {
   display: none;
-}
-.spend-offer > .tap-go {
-  margin-inline-start: auto;
 }
 .spend-head,
 .spend-buttons > .row,

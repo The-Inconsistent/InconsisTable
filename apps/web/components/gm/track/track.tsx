@@ -598,6 +598,7 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent, lead, r
           }}
           sides={sides ?? undefined}
           selected={selected}
+          again={new Set(rules?.conditions.filter((d) => d.stacking !== "none").map((d) => d.id))}
           refusal={trackerRefusal}
           adding={addOpen}
           onAdd={() => setAdding(!addOpen)}

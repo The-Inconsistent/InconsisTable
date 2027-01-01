@@ -23,6 +23,8 @@ type FightBarProps = {
   /** The pinned ruleset's sides order, when it has one: the turn buttons follow it. */
   sides?: SidesInitiative;
   selected: Combatant | undefined;
+  /** The conditions that can be put on someone who has them already. */
+  again: ReadonlySet<string>;
   /** What the server refused last, said on the bar: it stays on the screen however far the page is scrolled. */
   refusal: string | null;
   adding: boolean;
@@ -43,6 +45,7 @@ export function FightBar({
   requests,
   sides,
   selected,
+  again,
   refusal,
   adding,
   onAdd,
@@ -119,7 +122,13 @@ export function FightBar({
       )}
       {encounter && panel === "conditions" && selected && (
         <fieldset className="fight-panel" disabled={paused}>
-          <ConditionPills key={selected.id} combatant={selected} defs={encounter.conditionDefs} run={run} />
+          <ConditionPills
+            key={selected.id}
+            combatant={selected}
+            defs={encounter.conditionDefs}
+            again={again}
+            run={run}
+          />
         </fieldset>
       )}
       {encounter && panel === "more" && (

@@ -42,3 +42,10 @@ Feature: Answering a spend request
     When "Dana" picks "Mira" in the fight
     And "Dana" taps the "Rally" spend for "Mira" in the fight
     Then the server has 1 in the "Luck" pool
+
+  Scenario: A tap on a spend to read it asks for nothing
+    Given "Ana" opens the table on her phone
+    When "Ana" taps the name and the cost of "Rally"
+    Then no spend was asked for
+    When "Ana" taps "Ask the GM: Rally"
+    Then "Gwen" hears "See 1 spend request" without scrolling

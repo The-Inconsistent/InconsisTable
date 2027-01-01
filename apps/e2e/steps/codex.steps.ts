@@ -54,6 +54,8 @@ When(
     await page.getByRole("button", { name: "Create" }).click();
     await page.getByRole("textbox", { name: "Text the table sees once revealed" }).fill(body);
     await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("button", { name: "Save" })).toBeHidden();
+    await page.waitForTimeout(600); // just after SAVE a tap does nothing (lib/stray-taps)
   },
 );
 
@@ -292,4 +294,43 @@ When("{string} opens her/his/their notebook a moment later", async ({ table }, p
   const page = table.page(player);
   await page.waitForTimeout(600);
   await page.getByRole("tab", { name: "Notebook" }).click();
+});
+
+// The second tap lands on the glass where SAVE was, as soon as the page to read has taken the form's place.
+When(
+  "{string} makes the NPC {string} in the codex on an upright tablet and taps SAVE twice",
+  async ({ table }, gm, title) => {
+    const page = table.page(gm);
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.getByRole("tab", { name: "Codex" }).click();
+    await page.getByRole("button", { name: "New NPC" }).click();
+    await page.getByRole("textbox", { name: "Title" }).fill(title);
+    await page.getByRole("button", { name: "Create" }).click();
+    await page.getByRole("textbox", { name: "Text the table sees once revealed" }).fill("Asks no names");
+    const save = page.getByRole("button", { name: "Save" });
+    await save.click({ trial: true }); // the drawer has stopped moving
+    const box = (await save.boundingBox())!;
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    // In the page, in the moment REVEAL is drawn: a tap sent from here could come after the guard.
+    await page.evaluate(({ x, y }) => {
+      const second = new MutationObserver(() => {
+        if (!document.querySelector(".side-drawer .codex-reach")) return;
+        second.disconnect();
+        (document.elementFromPoint(x, y) as HTMLElement).click();
+        document.body.dataset.tapped = document.elementFromPoint(x, y)!.className;
+      });
+      second.observe(document.body, { childList: true, subtree: true });
+    }, at);
+    await page.mouse.click(at.x, at.y);
+    await expect(page.locator("body"), "REVEAL stood where SAVE was").toHaveAttribute("data-tapped", /codex-reach/);
+  },
+);
+
+Then("nobody but the GM can read {string}", async ({ table }, title: string) => {
+  const gm = await connect({ campaignId: table.campaignId!, cookie: table.owner!.cookie });
+  try {
+    expect((await gm.codex()).entries.find((e) => e.title === title)?.visibility).toBe("gm");
+  } finally {
+    gm.close();
+  }
 });

@@ -170,3 +170,11 @@ Then("{int} creatures are in the fight, one of them {string}", async ({ table },
   await expect.poll(async () => (await names()).length).toBe(count);
   expect(await names()).toContain(name);
 });
+
+When("{string} starts a fight with nobody from here", async ({ table }, gm: string) => {
+  await table.page(gm).getByRole("button", { name: "Start a fight", exact: true }).click();
+});
+
+Then("the fight is empty", async ({ table }) => {
+  await expect.poll(async () => (await table.state()).encounter?.combatants.length).toBe(0);
+});

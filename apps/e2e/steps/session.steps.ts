@@ -43,3 +43,7 @@ Then("the server has ended session {int} with the recap {string}", async ({ tabl
   const ended = (await table.state()).journal.find((s) => s.number === number);
   expect(ended).toMatchObject({ recap, abandoned: false });
 });
+
+Given("the session ends with the recap {string}", async ({ table }, recap: string) => {
+  await table.send({ type: "session.end", recap });
+});

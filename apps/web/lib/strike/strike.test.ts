@@ -16,6 +16,7 @@ import {
   meansOf,
   meansTexts,
   previewPool,
+  poolUnsent,
   previewStrike,
   sayAloud,
   strikeHold,
@@ -321,4 +322,71 @@ test("a weapon's line on a phone says its dice without a foe shown, and only whe
   assert.equal(diceOf({ ...side, target: undefined, phone: false }), null);
   const mobbing = { ...blow, pool: { ...blow.pool, expr: "derived.might + ctx.targetMob" } };
   assert.equal(diceOf({ ...side, strike: mobbing, target: undefined, phone: true }), null);
+});
+
+// sample-harm with what a swarm strikes by kept from the table: its members and its own list of tricks.
+const kept = compileRuleset({
+  ...SAMPLE_HARM,
+  entities: SAMPLE_HARM.entities.map((e) =>
+    e.id === "swarm"
+      ? { ...e, fields: { ...e.fields, tricks: { type: "list", label: "Tricks", maxItems: 4, visibility: "gm" } } }
+      : e,
+  ) as typeof SAMPLE_HARM.entities,
+  resources: SAMPLE_HARM.resources!.map((r) => (r.id === "members" ? { ...r, visibility: "owner" as const } : r)),
+});
+if (!kept.ok) throw new Error(JSON.stringify(kept.problems));
+
+const keptBlow = kept.compiled.ruleset.strikes![0]!;
+const readsMembers = keptBlow; // the sample's blow adds half a swarm's members
+const readsTricks = {
+  ...keptBlow,
+  pool: { label: "Might", expr: "derived.might + count(tricks)", cite: "Sample p.16" },
+};
+const readsNeither = { ...keptBlow, pool: { label: "Might", expr: "derived.might", cite: "Sample p.16" } };
+// As the server sends a swarm to a seat that does not hold it: without what is kept from it.
+const bare = { ...rats, resources: { wounds: 0, strain: 0 } as typeof rats.resources };
+const whole = { ...rats, fields: { size: 6, tricks: ["bite", "swirl"] } as never };
+
+test("a pool that reads a value the phone was not sent is not counted: a mob's members, a list (#537)", () => {
+  const unsent = (strike: typeof keptBlow, attacker: typeof bare, holds: boolean) =>
+    poolUnsent({ compiled: kept.compiled, strike, attacker, holds });
+  assert.equal(unsent(readsMembers, bare, false), true);
+  assert.equal(unsent(readsTricks, bare, false), true);
+  assert.equal(unsent(readsNeither, bare, false), false); // a pool that reads neither is counted as before
+  // The seat that holds it is sent the members, so a list it was not sent is the GM's alone.
+  assert.equal(unsent(readsMembers, whole, true), false);
+  assert.equal(unsent(readsTricks, bare, true), true);
+  // Sent, whoever holds it: counted (house decision #245 sends an ally's runner more than its visibility says).
+  assert.equal(unsent(readsMembers, whole, false), false);
+  assert.equal(unsent(readsTricks, whole, false), false);
+  // An attacker with no such value of its type lacks it, it was not kept from the phone.
+  assert.equal(unsent(readsMembers, hal, false), false);
+});
+
+test("a weapon's line on a phone says no dice when they read a value it was not sent, foe shown or not (#537)", () => {
+  const [claw] = meansOf({ ruleset, strike: blow, actor: ogre, entries });
+  const side = { compiled: kept.compiled, strike: readsMembers, means: claw, inputs: {}, characters: 2, campaign: {} };
+  for (const target of [hal, undefined]) {
+    assert.equal(diceOf({ ...side, attacker: bare, target, phone: true, holds: false }), null);
+    assert.equal(typeof diceOf({ ...side, attacker: rats, target, phone: true, holds: true }), "number");
+  }
+  // The side that runs the fight is sent everything.
+  assert.equal(typeof diceOf({ ...side, attacker: bare, target: hal, phone: false }), "number");
+});
+
+test("however an expression names a value kept from the phone, the pool is not counted (#537)", () => {
+  const pool = (over: Partial<typeof keptBlow.pool>) =>
+    poolUnsent({
+      compiled: kept.compiled,
+      strike: { ...keptBlow, pool: { label: "Might", expr: "1", cite: "Sample p.16", ...over } },
+      attacker: bare,
+      holds: false,
+    });
+  assert.equal(pool({ expr: "res.members" }), true);
+  assert.equal(pool({ expr: 'res["members"]' }), true);
+  assert.equal(pool({ expr: 'ctx["attackerMob"]' }), true);
+  assert.equal(pool({ expr: "has(tricks) ? 1 : 2" }), true);
+  assert.equal(pool({ adds: [{ label: "Big", when: "ctx.attackerMob > 3", by: "1" }] }), true);
+  assert.equal(pool({ adds: [{ label: "Big", by: "count(tricks)" }] }), true);
+  assert.equal(pool({ expr: "res.wounds + derived.might + size + ctx.targetMob + count(ctx.target.tricks)" }), false);
 });

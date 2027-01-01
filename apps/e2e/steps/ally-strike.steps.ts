@@ -146,3 +146,32 @@ Then(
     await expect(guideOf(page).getByText("No target's numbers")).toHaveCount(0);
   },
 );
+
+Then(
+  "{string} reads no {string} to roll, and that the phone cannot count {string}'s dice",
+  async ({ table }, name: string, label: string, ally: string) => {
+    const guide = guideOf(table.page(name));
+    await expect(
+      guide.getByText(new RegExp(`^This phone is not sent everything ${ally}( ×\\d+)?.s dice come from`)),
+    ).toBeVisible();
+    await expect(figureOf(table.page(name), label)).toHaveCount(0);
+    await expect(guide.getByText("Roll these dice")).toHaveCount(0);
+  },
+);
+
+Then("{string} still reads the {string} of {string}", async ({ table }, name: string, beat: string, foe: string) => {
+  const page = table.page(name);
+  await expect(figureOf(page, beat).locator(".strike-num, .sheet-num").first()).toHaveText("1");
+  await expect(guideOf(page).getByRole("combobox")).toContainText(foe);
+  await expect(guideOf(page).getByRole("textbox")).toBeVisible();
+});
+
+Then(
+  "{string} opens the guide of {string} with {int} {string}",
+  async ({ table }, gm: string, name: string, dice: number, label: string) => {
+    const page = table.page(gm);
+    await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+    await page.getByRole("button", { name: "STRIKE", exact: true }).click();
+    await expect(figureOf(page, label).locator(".strike-num")).toHaveText(String(dice));
+  },
+);

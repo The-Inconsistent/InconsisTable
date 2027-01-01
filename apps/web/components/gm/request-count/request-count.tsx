@@ -11,6 +11,8 @@ type RequestCountProps = {
 
 // REQUEST BAR: puts it on screen and in focus. At once, not a glide: a fight's page is long and a player is waiting.
 const handleShow = () => {
+  // In a fight under an open sheet there is no strip: the button hidden under the sheet opens the fight bar's list.
+  document.querySelector<HTMLButtonElement>(".fightbar .request-count > button")?.click();
   const bar = document.getElementById(REQUEST_BAR_ID);
   bar?.scrollIntoView({ block: "start" });
   bar?.focus({ preventScroll: true });

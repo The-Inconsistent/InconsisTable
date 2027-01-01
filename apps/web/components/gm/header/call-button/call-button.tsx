@@ -10,7 +10,7 @@ import type { Send } from "@/hooks/use-table/use-table";
 
 type CallButtonProps = { state: LiveState; send: Send };
 
-// CALL A TEST in the GM's header, from any tab: the call form in a sheet that closes once the Test is called.
+// CALL A TEST in the GM's header, from any tab but TESTS, whose page has the form: the call form in a sheet that closes once the Test is called.
 export function CallButton({ state, send }: CallButtonProps) {
   const t = useTranslations("gmApp.header");
   const [open, setOpen] = useState(false);

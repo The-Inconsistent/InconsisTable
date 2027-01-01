@@ -5,7 +5,16 @@ import type { TestDef } from "@inconsistable/core-schema";
 import { compileRuleset, Ruleset } from "@inconsistable/rules-engine";
 import { SAMPLE_D20 } from "../../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 
-import { calledWords, draftOf, missingInputs, startDraft, testWords, toInputs } from "./test-inputs.ts";
+import {
+  callWords,
+  calledWords,
+  draftOf,
+  missingInputs,
+  offersLeft,
+  startDraft,
+  testWords,
+  toInputs,
+} from "./test-inputs.ts";
 
 // The invented d20 fixture's `check` as the GM's state carries it: a choice of ability and a whole-number target.
 const rules = Ruleset.parse(SAMPLE_D20);
@@ -151,4 +160,38 @@ test("a phone names a called Test by its word, what it is of and the marks set o
   const { label: _, ...bare } = worded;
   assert.deepEqual(calledWords({ test: bare, inputs: { ability: "dex" } }), { title: null, marks: [] });
   assert.deepEqual(calledWords({ test: undefined, inputs: {} }), { title: null, marks: [] });
+});
+
+test("a called Test names what it is of, and says no number twice (house decision #258)", () => {
+  const def: TestDef = {
+    ...withSwitch,
+    label: "Ability check",
+    inputs: [...withSwitch.inputs, { id: "bonus", type: "int" }, { id: "why", type: "text" }],
+    inputLabels: { dc: "DC", bonus: "Bonus", why: "For", pushed: "Pushed" },
+    inputOptionLabels: { ability: { str: "Strength" } },
+    inputDefaults: { bonus: 0 },
+    marks: [{ id: "hurt", label: "Hurt" }],
+  };
+  const inputs = { ability: "str", dc: 14, bonus: 0, why: "the door", pushed: false, hurt: true };
+  // The hidden number is on each taker's line; a bonus at its start and a switch that is off are the usual.
+  assert.deepEqual(callWords({ call: { testId: "check", inputs, secretInputs: ["dc"] }, def }), {
+    title: "Ability check: Strength",
+    details: ["For the door", "Hurt"],
+  });
+  assert.deepEqual(
+    callWords({ call: { testId: "check", inputs: { dc: 14, bonus: 2, pushed: true }, secretInputs: [] }, def }),
+    { title: "Ability check", details: ["DC 14", "Bonus 2", "Pushed"] },
+  );
+  // A Test the room no longer has keeps its id.
+  assert.deepEqual(callWords({ call: { testId: "gone", inputs: { dc: 3 }, secretInputs: [] }, def: undefined }), {
+    title: "gone",
+    details: ["dc 3"],
+  });
+});
+
+test("what is left to apply counts the offers of every taker that nobody applied", () => {
+  const offer = (applied: boolean) => ({ id: "menace", label: "Menace", changes: [], applied });
+  const call = { targets: [{ offers: [offer(true), offer(false)] }, {}, { offers: [offer(false)] }] };
+  assert.equal(offersLeft([call, { targets: [{ offers: [offer(true)] }] }]), 2);
+  assert.equal(offersLeft([]), 0);
 });

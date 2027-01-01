@@ -44,6 +44,7 @@ export function PrintEntry({ campaignId, entry, entries, ruleset }: PrintEntryPr
   if (entry.kind === "handout")
     return (
       <PrintDialog
+        quiet
         label={t("handouts.one")}
         ariaLabel={t("handouts.oneLabel", { title: entry.title })}
         title={t("handouts.title")}
@@ -57,6 +58,7 @@ export function PrintEntry({ campaignId, entry, entries, ruleset }: PrintEntryPr
   if (entry.kind === "item")
     return (
       <PrintDialog
+        quiet
         label={t("cards.one")}
         ariaLabel={t("cards.oneLabel", { name: entry.title })}
         title={t("cards.title")}

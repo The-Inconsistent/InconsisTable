@@ -6,6 +6,7 @@ import { TableMode, canInCampaign, type LiveState, type Me } from "@inconsistabl
 import { modesOf, type Ruleset } from "@inconsistable/rules-engine";
 
 import type { Send } from "@/hooks/use-table/use-table";
+import { anchorId } from "@/lib/checklist/checklist";
 
 type TableModePickerProps = { me: Me; state: LiveState; ruleset: Ruleset | null; send: Send };
 
@@ -25,22 +26,31 @@ export function TableModePicker({ me, state, ruleset, send }: TableModePickerPro
   };
 
   return (
-    <fieldset className="stack" style={{ border: 0, margin: 0, padding: 0 }} disabled={state.session !== null}>
-      <legend className="head">{t("title")}</legend>
-      <div className="row">
-        {modes.map((m) => (
-          <button key={m} className="btn" aria-pressed={state.campaign.tableMode === m} onClick={() => handlePick(m)}>
-            {tModes(m)}
-          </button>
-        ))}
-      </div>
-      {state.session !== null && <p className="small dim">{t("betweenSessions")}</p>}
-      {state.campaign.tableMode === "gm" && <p className="small dim">{t("becomesVisible")}</p>}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-    </fieldset>
+    <details className="fold" id={anchorId("tableMode")} tabIndex={-1}>
+      <summary className="act-label">
+        {t("title")} · {tModes(state.campaign.tableMode)}
+      </summary>
+      <fieldset
+        className="stack"
+        style={{ border: 0, margin: 0, padding: 0 }}
+        disabled={state.session !== null}
+        aria-label={t("title")}
+      >
+        <div className="row">
+          {modes.map((m) => (
+            <button key={m} className="btn" aria-pressed={state.campaign.tableMode === m} onClick={() => handlePick(m)}>
+              {tModes(m)}
+            </button>
+          ))}
+        </div>
+        {state.session !== null && <p className="small dim">{t("betweenSessions")}</p>}
+        {state.campaign.tableMode === "gm" && <p className="small dim">{t("becomesVisible")}</p>}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+      </fieldset>
+    </details>
   );
 }

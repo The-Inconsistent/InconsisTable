@@ -37,7 +37,6 @@ export function SeatTab({ actor, member, guest, act, onShow, onWhisper, may }: S
 
   return (
     <div className="stack">
-      <p>{member ? t("playedBy", { name: member.name }) : guest ? t("playedByGuest") : t("openSeat")}</p>
       <div className="row">
         {may.invite && (
           <button className="btn" aria-label={t("inviteCharacterLabel", { name })} onClick={handleInvite}>

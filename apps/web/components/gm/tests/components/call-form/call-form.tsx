@@ -2,7 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useId, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 
-import type { LiveState } from "@inconsistable/core-schema";
+import type { LiveState, TestDef } from "@inconsistable/core-schema";
 
 import { MarkSwitches } from "@/components/gm/tests/components/mark-switches/mark-switches";
 import { TestInputField } from "@/components/gm/tests/components/test-input/test-input";
@@ -23,7 +23,7 @@ type CallFormProps = {
 };
 
 // CALL A TEST: pick one of the ruleset's Tests, who rolls it and the number to beat. The target is hidden from the
-// table unless the GM unticks that (docs/house-decisions.md #21). The title and the card are the caller's: a sheet has its own.
+// table unless the GM unticks that (docs/house-decisions.md #21); the fold says how it stands. The title is the caller's.
 export function CallForm({ state, send, initialTargets = [], initialTestId, onCalled }: CallFormProps) {
   const t = useTranslations("callForm");
   const [testId, setTestId] = useState(initialTestId ?? state.testDefs[0]?.id ?? "");
@@ -86,19 +86,24 @@ export function CallForm({ state, send, initialTargets = [], initialTestId, onCa
     return <p className="dim">{state.campaign.archived ? "" : t("pinRuleset")}</p>;
   }
   const words = testWords(def);
+  const named = (d: TestDef) => `${testWords(d).test} (${d.outcomes ? t("reported") : d.dice})`;
   return (
     <form className="stack" onSubmit={handleCall}>
       <div className="row" style={{ alignItems: "end" }}>
-        <label>
-          {t("test")}
-          <select id={`${uid}-test`} value={def.id} onChange={handleTest}>
-            {state.testDefs.map((d) => (
-              <option key={d.id} value={d.id}>
-                {testWords(d).test} ({d.outcomes ? t("reported") : d.dice})
-              </option>
-            ))}
-          </select>
-        </label>
+        {state.testDefs.length === 1 ? (
+          <strong className="call-only">{named(def)}</strong>
+        ) : (
+          <label>
+            {t("test")}
+            <select id={`${uid}-test`} value={def.id} onChange={handleTest}>
+              {state.testDefs.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {named(d)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {def.inputs.map((input) => (
           <TestInputField
             key={input.id}
@@ -118,12 +123,12 @@ export function CallForm({ state, send, initialTargets = [], initialTestId, onCa
       />
       <div className="stack">
         <span className="small">{t("whoRolls")}</span>
-        <div className="row" role="group" aria-label={t("whoRolls")}>
+        <div className="row call-who" role="group" aria-label={t("whoRolls")}>
           {roster.map((a) => (
             <button
               key={a.id}
               type="button"
-              className="btn"
+              className="chip"
               aria-pressed={targets.includes(a.id)}
               onClick={() => handleTarget(a.id)}
             >
@@ -138,7 +143,10 @@ export function CallForm({ state, send, initialTargets = [], initialTestId, onCa
         </div>
       </div>
       {!def.outcomes && (
-        <div className="row">
+        <details className="fold call-told">
+          <summary className="small">
+            {t(hideTarget ? (showOutcome ? "toldOutcome" : "toldNothing") : "toldNumber")}
+          </summary>
           <label className="row" style={{ minHeight: 44 }}>
             <input
               type="checkbox"
@@ -159,7 +167,7 @@ export function CallForm({ state, send, initialTargets = [], initialTestId, onCa
               {t("showOutcome")}
             </label>
           )}
-        </div>
+        </details>
       )}
       {error && (
         <p className="error" role="alert">

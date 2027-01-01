@@ -42,6 +42,25 @@ Feature: The codex and what the table is shown
     And "Ben" never sees "The cellar door is unlocked."
     And "the TV" never sees "The cellar door is unlocked."
 
+  Scenario: The GM writes up someone new, then reads the page
+    When "Gwen" makes the NPC "Ferryman" in the codex, written up as "Asks no names"
+    Then "Gwen" sees "Asks no names"
+    And "Gwen" sees "Who sees it: GM only"
+    And "Ana" never sees "Asks no names"
+    When "Gwen" reveals "Ferryman" from its page
+    Then "Gwen" sees "Who sees it: Crew"
+
+  Scenario: A double tap on SAVE shows nobody the new entry
+    When "Gwen" makes the NPC "Ferryman" in the codex on an upright tablet and taps SAVE twice
+    Then "Gwen" sees "Asks no names"
+    And nobody but the GM can read "Ferryman"
+
+  Scenario: Escape puts an entry's menu away, not the entry, and a delete half asked is let go
+    When "Gwen" makes the NPC "Ferryman" in the codex, written up as "Asks no names"
+    And "Gwen" closes the menu of "Ferryman" with Escape
+    Then "Gwen" sees "Asks no names"
+    And the menu of "Ferryman" no longer asks "Gwen" to delete it
+
   Scenario: Closing a whisper marks it read for the GM
     When "Gwen" whispers "The cellar door is unlocked." to "Mira"
     Then "Ana" sees "The cellar door is unlocked."
@@ -125,8 +144,9 @@ Feature: The codex and what the table is shown
     And "Ana" closes the whisper
     Then "Ana" reads "No clear answer from the server, so the GM may still see this whisper as unread. It is safe to close it again." on the whisper
     When "Ana"'s phone is back on the network
-    And "Ana" taps twice, <gap> ms apart, where "Close anyway" covers "Leave this table"
+    And "Ana" taps "Close anyway" twice, <gap> ms apart
     Then the whisper is gone from "Ana"'s screen
+    And no tap of "Ana" reached the page under the whisper
     And "Ana" is still at the table
 
     Examples:

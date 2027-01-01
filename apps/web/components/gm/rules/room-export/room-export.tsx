@@ -46,16 +46,16 @@ export function RoomExport({ me, pictures }: RoomExportProps) {
   };
 
   return (
-    <section className="stack">
-      <h2 className="head">{t("title")}</h2>
+    <details className="fold">
+      <summary className="act-label">{t("title")}</summary>
       <p className="small dim">{t("lede")}</p>
-      <div className="row" style={{ flexWrap: "wrap" }}>
+      <div className="row">
         <button type="button" className="btn" disabled={busy} onClick={() => void handleExport(true)}>
           {t("export")}
         </button>
         {counted && pictures > 0 && <span className="small dim">{t("includes", { count: pictures })}</span>}
         {(!counted || pictures > 0) && (
-          <button type="button" className="btn" disabled={busy} onClick={() => void handleExport(false)}>
+          <button type="button" className="act" disabled={busy} onClick={() => void handleExport(false)}>
             {t("withoutPictures")}
           </button>
         )}
@@ -66,6 +66,6 @@ export function RoomExport({ me, pictures }: RoomExportProps) {
           {error}
         </p>
       )}
-    </section>
+    </details>
   );
 }

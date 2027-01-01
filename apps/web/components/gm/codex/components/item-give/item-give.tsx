@@ -27,7 +27,7 @@ export function ItemGive({ entry, characters, act }: ItemGiveProps) {
 
   return (
     <section className="stack item-give" aria-label={t("title")}>
-      <h3 className="w-label">{t("title")}</h3>
+      <h3 className="act-label">{t("title")}</h3>
       {holder ? (
         <div className="row">
           <span>{t("with", { name: holder.name })}</span>

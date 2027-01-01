@@ -3,9 +3,10 @@ import { LOCALE_COOKIE } from "../../web/lib/locale/locale.ts";
 import { table as socket } from "../../smoke/scripts/client.ts";
 import { Given, Then, When, type Table } from "./table.ts";
 
-// The seats and their offer buttons sit under the Party tab's More.
+// The seats and their offer buttons sit under the Party tab's More, in the line that says how many there are.
 const seats = async (page: Page) => {
   await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.locator("summary", { hasText: /^Seats/ }).click();
 };
 const offer = (page: Page, member: string) => page.getByRole("button", { name: `Offer the campaign to ${member}` });
 
@@ -53,6 +54,8 @@ const handOn = async ({ table, from, to }: { table: Table; from: string; to: str
     await taker.send({ type: "campaign.transferAccept" });
     // The room is read as its owner, and a former owner may since have left.
     table.owner = b;
+    // The api disconnects the whole room 200 ms after the accept; a page opened before that would reload mid-tap.
+    await new Promise((resolve) => setTimeout(resolve, 600));
   } finally {
     giver.close();
     taker.close();

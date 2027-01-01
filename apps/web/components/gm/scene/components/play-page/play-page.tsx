@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 import type { CodexEntry } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
-import { LineList } from "@/components/gm/prep/components/scene-run/components/line-list/line-list";
-import { StatusBar } from "@/components/gm/prep/components/scene-run/components/status-bar/status-bar";
+import { LineList } from "@/components/gm/scene/components/line-list/line-list";
+import { StatusBar } from "@/components/gm/scene/components/status-bar/status-bar";
 import { FieldBlocks } from "@/components/gm/scene/components/play-page/components/field-blocks/field-blocks";
 import { Missions } from "@/components/gm/scene/components/play-page/components/missions/missions";
 import { PAGE_LINE_KINDS } from "@/components/gm/scene/constants";
@@ -18,7 +18,7 @@ import type { LineNames, PrepWorld } from "@/lib/scene-prep/scene-prep";
 
 type PlayPageProps = {
   scene: CodexEntry;
-  /** Over the title; without it, the kind, and a scene's adventure. */
+  /** The page's heading; without it the page is what the header or the strip of scenes names already. */
   label?: string;
   ruleset: Ruleset | null;
   entries: readonly CodexEntry[];
@@ -36,11 +36,9 @@ type PlayPageProps = {
   onOpenEntry: (entryId: string) => void;
 };
 
-/** Playing it, a scene is only finished: beginning another leaves it waiting (house decision #250). */
-const FINISH = ["done"] as const;
-
-// The scene being played as a page, or the place the party is at (issue #216, house decision #248): its label, the fields
-// it reads aloud, the closed notes, the body, then the lines to send. Exits and the roster are the side panel's and the footer's.
+// The scene being played as a page, or the place the party is at (issue #216, house decision #248): the open fields, the
+// text read aloud, the closed notes, then the lines to send, on the page itself with no card around them. Exits and the
+// roster are the footer's and the side panel's.
 export function PlayPage({
   scene,
   label,
@@ -57,10 +55,8 @@ export function PlayPage({
   onOpenEntry,
 }: PlayPageProps) {
   const t = useTranslations("scene");
-  const tCodex = useTranslations("codex");
+  const tSee = useTranslations("area.see");
   const { open, closed } = pageFields({ ruleset, entry: scene });
-  const kind = tCodex(`kind.${scene.kind}`);
-  const adventure = entries.find((e) => e.id === scene.parentId && e.kind === "adventure");
   const fieldProps = {
     ruleset,
     entry: scene,
@@ -71,12 +67,9 @@ export function PlayPage({
     campaign: world.state.campaign.fields,
   };
   return (
-    <article className="card stack scene-page" aria-label={scene.title} style={{ minWidth: 0 }}>
-      <p className="small dim">{label ?? (adventure ? t("label", { adventure: adventure.title, kind }) : kind)}</p>
-      <h2 className="title" style={{ overflowWrap: "anywhere" }}>
-        {scene.title}
-      </h2>
-      {!readOnly && scene.kind === "scene" && <StatusBar scene={scene} sender={sender} statuses={FINISH} />}
+    <article className="stack scene-page" aria-label={scene.title}>
+      <h2 className={label ? "head" : "sr-only"}>{label ?? scene.title}</h2>
+      {!readOnly && scene.kind === "scene" && <StatusBar sender={sender} />}
       {scene.kind !== "scene" && sender.sent && (
         <p className="small" role="status">
           {sender.sent}
@@ -85,9 +78,12 @@ export function PlayPage({
       <FieldBlocks {...fieldProps} fields={open} reminders />
       {children}
       {scene.body && (
-        <p className="scene-body">
-          <MentionText body={scene.body} entries={entries} onOpen={onOpenEntry} />
-        </p>
+        <section className={label ? undefined : "read-aloud"}>
+          {!label && <h3>{scene.kind === "scene" ? t("readAloud") : tSee("title")}</h3>}
+          <p className="scene-body">
+            <MentionText body={scene.body} entries={entries} onOpen={onOpenEntry} />
+          </p>
+        </section>
       )}
       {secrets && (closed.length > 0 || scene.gmNotes) && (
         <details className="scene-closed sealed">

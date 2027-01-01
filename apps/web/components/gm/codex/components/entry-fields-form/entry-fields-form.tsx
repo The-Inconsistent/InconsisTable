@@ -41,7 +41,7 @@ type EntryFieldsFormProps = {
   entryId: string;
   /** Every entry this seat reads: what a link field offers (house decision #76). */
   entries: readonly CodexEntry[];
-  onOpenEntry: (entryId: string) => void;
+  onOpenEntry?: (entryId: string) => void;
   /** Sends an action: a text field the ruleset rolls on its tables offers ROLL and I ROLLED (house decision #97). */
   act?: (a: ActionInput) => Promise<ActionResult>;
   /** The ruleset with the page relay: a field that says what it means gets its ⓘ (house decision #126). */

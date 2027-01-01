@@ -13,8 +13,8 @@ export function OpenTests({ calls, ruleset }: OpenTestsProps) {
   return calls
     .filter((c) => c.status === "open")
     .map((c) => (
-      <section key={c.id} className="card" role="status">
-        <strong>{t("testInProgress")}</strong>
+      <p key={c.id} className="screen-test" role="status">
+        <strong>{t("testInProgress")}</strong>{" "}
         <span>
           {t("rolledCount", {
             // The Test's label from the ruleset this screen already reads (house decision #77), else its id.
@@ -23,6 +23,6 @@ export function OpenTests({ calls, ruleset }: OpenTestsProps) {
             called: c.called,
           })}
         </span>
-      </section>
+      </p>
     ));
 }

@@ -10,6 +10,7 @@ import {
   SAMPLE_HARM_FIXINGS,
 } from "../../../../packages/rules-engine/src/fixtures/sample-harm.ts";
 import {
+  diceOf,
   entryTypesOf,
   isPlan,
   meansOf,
@@ -309,4 +310,15 @@ test("a pool the attacker's values cannot answer is refused without a target as 
   });
   assert.ok(read !== null && "code" in read);
   assert.deepEqual(read, planned);
+});
+
+test("a weapon's line on a phone says its dice without a foe shown, and only when no foe is in them (#515)", () => {
+  const [maul] = meansOf({ ruleset, strike: blow, actor: hal, entries });
+  const side = { compiled, strike: blow, attacker: hal, means: maul, inputs: {}, characters: 2, campaign: {} };
+  const shown = diceOf({ ...side, target: ogre, phone: true });
+  assert.ok(shown !== null);
+  assert.equal(diceOf({ ...side, target: undefined, phone: true }), shown);
+  assert.equal(diceOf({ ...side, target: undefined, phone: false }), null);
+  const mobbing = { ...blow, pool: { ...blow.pool, expr: "derived.might + ctx.targetMob" } };
+  assert.equal(diceOf({ ...side, strike: mobbing, target: undefined, phone: true }), null);
 });

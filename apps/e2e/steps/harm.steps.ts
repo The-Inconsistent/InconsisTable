@@ -16,6 +16,12 @@ const HEROES = {
   ],
 };
 
+// A number of a fight's row, as a screen reader hears it: "Wounds 3 / 5" is "Wounds of Ogre: 3 of 5".
+const numberOf = ({ page, chip, name }: { page: Page; chip: string; name: string }) => {
+  const [, label, value, max] = /^(.+) (\d+) \/ (\d+)$/.exec(chip)!;
+  return page.getByRole("button", { name: new RegExp(`^${label} of ${name}[^:]*: ${value} of ${max}\\.`) });
+};
+
 const restoreOf = ({ page, label, name }: { page: Page; label: string; name: string }) =>
   page.getByRole("button", { name: new RegExp(`^Restore ${name}.*: no longer ${label}`) });
 
@@ -33,9 +39,13 @@ Given("the hero {string} stands in a fight", async ({ table }, name: string) => 
 Given("the brute {string} stands in a fight", async ({ table }, name: string) => stand(table, name));
 
 When("{string} picks {string} in the fight", async ({ table }, gm: string, name: string) => {
+  await table.page(gm).locator(".fight-row .name-act", { hasText: name }).click();
+});
+
+When("{string} taps the {string} of {string}", async ({ table }, gm: string, track: string, name: string) => {
   await table
     .page(gm)
-    .getByRole("button", { name: new RegExp(`^${name}`) })
+    .getByRole("button", { name: new RegExp(`^${track} of ${name}`) })
     .click();
 });
 
@@ -98,12 +108,9 @@ When("a hit does {int} {string} to {string}", async ({ table }, amount: number, 
 });
 
 Then(
-  "{string} reads {string} on the hit pad and on the row of {string}",
+  "{string} reads {string} once in the fight, on the row of {string}",
   async ({ table }, gm: string, chip: string, name: string) => {
-    const page = table.page(gm);
-    await expect(page.locator(".harm-pad .chip", { hasText: chip })).toHaveText(chip);
-    const row = page.locator("li.combatant", { hasText: name });
-    await expect(row.locator(".row-shortcuts .chip", { hasText: chip })).toHaveText(chip);
+    await expect(numberOf({ page: table.page(gm), chip, name })).toBeVisible();
   },
 );
 
@@ -113,7 +120,7 @@ Then(
   async ({ table }, name: string, gm: string) => {
     const page = table.page(gm);
     await page.setViewportSize({ width: 1024, height: 768 });
-    const lines = await page.locator("li.combatant .name", { hasText: name }).evaluate((el, word) => {
+    const lines = await page.locator(".fight-row .name-act", { hasText: name }).evaluate((el, word) => {
       const text = [...el.childNodes].find((n) => n.textContent!.startsWith(word))!;
       const range = document.createRange();
       range.setStart(text, 0);
@@ -134,15 +141,13 @@ When("{string} opens the fight she runs", async ({ table }, name: string) => {
 });
 
 Then("{string} reads {string} on the row of {string}", async ({ table }, gm: string, chip: string, name: string) => {
-  const row = table.page(gm).locator("li.combatant", { hasText: name });
-  await expect(row.locator(".row-shortcuts .chip", { hasText: chip })).toHaveText(chip);
+  await expect(numberOf({ page: table.page(gm), chip, name })).toBeVisible();
 });
 
 Then("{string} reads no {string} on the row of {string}", async ({ table }, gm: string, id: string, name: string) => {
   const page = table.page(gm);
-  const row = page.locator("li.combatant", { hasText: name });
-  await expect(row).toBeVisible();
-  await expect(row.locator(`[data-stat="${id}"]`)).toHaveCount(0);
-  // Nor does the pad of the combatant picked beside it read stored wounds as what is left (its 0 / 0 track may stay).
-  if (id === "wounds") await expect(page.locator(`.harm-pad [data-stat="${id}"]`)).toHaveCount(0);
+  await expect(page.locator(".fight-row", { hasText: name })).toBeVisible();
+  // Its place may stay, to tap for the pad, but with no number that would read as what is left.
+  await expect(page.getByRole("button", { name: new RegExp(`^${id} of ${name}[^:]*: \\d`, "i") })).toHaveCount(0);
+  await expect(page.locator(`[data-stat="${id}"]`)).toHaveCount(0);
 });

@@ -17,18 +17,21 @@ type PartyCardProps = {
   xp: number | null;
   /** Opens its drawer; null while the ruleset has not arrived, which leaves the card disabled. */
   onOpen: ((actorId: string) => void) | null;
+  /** Its drawer is the one open. */
+  open: boolean;
 };
 
 // One character on PARTY (house decision #222): its picture, name, line and player, its health as bars, its other
 // numbers in one line, the states that hold, its Conditions and its objectives. The whole card is one button: it opens
 // the drawer.
-export function PartyCard({ campaignId, actor, card, seat, objectives, xp, onOpen }: PartyCardProps) {
+export function PartyCard({ campaignId, actor, card, seat, objectives, xp, onOpen, open }: PartyCardProps) {
   const t = useTranslations("party");
   return (
     // Its name is its text (name, player, each bar's numbers), read in full; the drawer it opens is a dialog.
     <button
       className="card party-card"
       aria-haspopup="dialog"
+      data-open={open || undefined}
       disabled={onOpen === null}
       onClick={() => onOpen?.(actor.id)}
     >
@@ -73,7 +76,7 @@ export function PartyCard({ campaignId, actor, card, seat, objectives, xp, onOpe
         </span>
       )}
       {(card.states.length > 0 || card.conditions.length > 0 || objectives.total > 0) && (
-        <span className="row small" style={{ gap: 6 }}>
+        <span className="row small" style={{ gap: "2px 10px" }}>
           {card.states.map((s) => (
             <span key={s} className="chip" data-state="health">
               {s}
@@ -85,7 +88,7 @@ export function PartyCard({ campaignId, actor, card, seat, objectives, xp, onOpe
             </span>
           ))}
           {objectives.total > 0 && (
-            <span className="chip" data-objectives="true">
+            <span className="dim" data-objectives="true">
               {t("objectivesLine", objectives)}
             </span>
           )}

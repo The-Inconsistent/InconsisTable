@@ -5,7 +5,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import type { CodexEntry, HistoryLine, LiveState } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
-import { BottomSheet } from "@/components/ui/bottom-sheet/bottom-sheet";
+import { FloatingSheet } from "@/components/ui/bottom-sheet/bottom-sheet";
 import { useLogWords } from "@/hooks/use-log-words/use-log-words";
 import type { Send } from "@/hooks/use-table/use-table";
 import { historyLines, type HistoryEntry } from "@/lib/fight-log/fight-log";
@@ -66,11 +66,11 @@ export function HistoryButton({ state, ruleset, send, history, watch, entries }:
 
   return (
     <>
-      <button className="btn" aria-expanded={open} onClick={open ? handleClose : handleOpen}>
+      <button className="act" aria-expanded={open} onClick={open ? handleClose : handleOpen}>
         {tHeader("history")}
       </button>
       {open && (
-        <BottomSheet title={t("title")} onClose={handleClose}>
+        <FloatingSheet title={t("title")} onClose={handleClose}>
           {refusal && (
             <p className="error" role="alert">
               {refusal.text}
@@ -122,7 +122,7 @@ export function HistoryButton({ state, ruleset, send, history, watch, entries }:
               })}
             </ol>
           )}
-        </BottomSheet>
+        </FloatingSheet>
       )}
     </>
   );

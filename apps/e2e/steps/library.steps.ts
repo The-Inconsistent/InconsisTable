@@ -216,6 +216,7 @@ When("the sample World of {string} is deleted from another device", async ({ tab
 });
 
 async function deleteListed(page: Page, name: string) {
+  await page.getByLabel(`More for ${name}`).click();
   await page.getByRole("button", { name: `Delete ${name}`, exact: true }).click();
   await page.getByRole("button", { name: `Confirm delete ${name}`, exact: true }).click();
 }

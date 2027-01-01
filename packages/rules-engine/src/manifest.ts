@@ -1400,7 +1400,17 @@ const LayoutRows = z.array(LayoutRow).max(100);
  * each a list of rows. A target left out keeps the platform's fixed screen. Never HTML.
  */
 export const Layout = z.object({
-  sections: z.array(z.object({ id: Id, label: Text(80), show: LayoutRows })).max(50),
+  sections: z
+    .array(
+      z.object({
+        id: Id,
+        label: Text(80),
+        show: LayoutRows,
+        /** Its place on the phone's sheet AT A GLANCE; with none, the phone opens the whole sheet (house decision #252). */
+        glance: z.int().min(1).max(50).optional(),
+      }),
+    )
+    .max(50),
   /** The phone on the seat's turn. */
   phoneTurn: LayoutRows.optional(),
   /** A combatant's row on the GM's tracker. */

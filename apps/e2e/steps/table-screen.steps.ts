@@ -21,6 +21,7 @@ When("{string} revokes the table screens on her tablet", async ({ table }, gm: s
   await page.goto(`/c/${table.campaignId}`);
   await page.getByRole("tab", { name: "Crew" }).click();
   await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.locator("summary", { hasText: /^Invite$/ }).click();
   await page.getByRole("button", { name: /^Revoke screens/ }).click();
 });
 
@@ -252,6 +253,24 @@ Then(
   },
 );
 
+// A word drawn in two boxes was broken over two lines.
+Then("every word of a name on the TV is whole", async ({ table }) => {
+  const broken = await rowOf(table.page("the TV"))
+    .locator(".name")
+    .evaluateAll((names) =>
+      names.flatMap((el) => {
+        const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode()!;
+        return [...text.textContent!.matchAll(/\p{L}+/gu)].flatMap((word) => {
+          const range = document.createRange();
+          range.setStart(text, word.index);
+          range.setEnd(text, word.index + word[0].length);
+          return range.getClientRects().length > 1 ? [word[0]] : [];
+        });
+      }),
+    );
+  expect(broken).toEqual([]);
+});
+
 Then("the TV's turn line is at most two lines", async ({ table }) => {
   const lines = await table
     .page("the TV")
@@ -361,4 +380,14 @@ Then("the TV shows as many rows as it does after a reload", async ({ table }) =>
 Then("no row of the {string} side is left out", async ({ table }, side: string) => {
   const region = table.page("the TV").getByRole("main").getByRole("region", { name: side, exact: true });
   await expect(region.locator(".combatant[hidden]")).toHaveCount(0);
+});
+
+Given("everyone may read about {string}", async ({ table }, title: string) => {
+  const gm = await seat({ campaignId: table.campaignId!, cookie: table.owner!.cookie });
+  try {
+    const entry = (await gm.codex()).entries.find((e) => e.title === title)!;
+    await gm.send({ type: "codex.reveal", id: entry.id, visibility: "party" });
+  } finally {
+    gm.close();
+  }
 });

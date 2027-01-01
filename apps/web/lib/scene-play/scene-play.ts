@@ -33,8 +33,8 @@ export function beginTakenBack({ begin, entries }: { begin: LatestBegin | null; 
   return begin && scene ? { begin, scene } : null;
 }
 
-/** The longest tagline a board card shows. */
-export const TAGLINE_MAX = 90;
+/** The longest tagline the board carries; its line cuts it to the width. */
+export const TAGLINE_MAX = 200;
 
 /**
  * A scene's one line on the board: the first open (not `gm`) text field it holds, else the first line of its body with
@@ -90,23 +90,6 @@ export function sceneFixes({
     targets.has(l.sceneId) ? [] : [{ kind: "exit", lineId: l.id, label: l.label }],
   );
   return [...fields, ...exits];
-}
-
-/** What a scene holds, counted for the board's glance; `shownOnEntry` are the entries its reveal lines name. */
-export function sceneGlance({ scene, entries }: { scene: CodexEntry; entries: readonly CodexEntry[] }) {
-  const prep = scene.prep ?? EMPTY_PREP;
-  const byKind = groupLinks({ entry: scene, entries }).map((g) => ({ kind: g.kind, count: g.entries.length }));
-  const count = (kind: CodexKind) => byKind.find((g) => g.kind === kind)?.count ?? 0;
-  const byId = new Map(entries.map((e) => [e.id, e]));
-  return {
-    byKind,
-    handouts: count("handout"),
-    items: count("item"),
-    tests: prep.tests.length,
-    combatants: prep.roster.reduce((sum, l) => sum + l.count, 0),
-    exits: prep.exits.length,
-    shownOnEntry: prep.reveals.flatMap((l) => byId.get(l.entryId) ?? []),
-  };
 }
 
 /**

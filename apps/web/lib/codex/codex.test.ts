@@ -94,15 +94,30 @@ test("tabOf: the open entry's kind, else the first tab holding an entry, else th
   assert.equal(tabOf({ entries: [], openId: null }), "npc");
 });
 
-test("reachWords: a listed reach says how many, a sealed entry never does", () => {
+test("reachWords: a listed reach names its one reader or says how many, a sealed entry never does", () => {
   const t = (key: string, values?: { count: number }) => (values ? `${key} ${values.count}` : key);
   const listed = { audienceMode: "listed", audience: ["p1", "p2"] } as const;
-  assert.equal(reachWords({ entry: entry({ visibility: "party" }), t }), "visibility.party");
+  assert.equal(reachWords({ entry: entry({ visibility: "party" }), names: [], t }), "visibility.party");
   assert.equal(
-    reachWords({ entry: entry({ visibility: "party", ...listed, audience: [...listed.audience] }), t }),
-    "visibility.party · listed 2",
+    reachWords({
+      entry: entry({ visibility: "party", ...listed, audience: [...listed.audience] }),
+      names: ["Mira", "Orrin"],
+      t,
+    }),
+    "listed 2",
   );
-  assert.equal(reachWords({ entry: entry({ ...listed, audience: [...listed.audience] }), t }), "visibility.gm");
+  assert.equal(
+    reachWords({ entry: entry({ visibility: "party", ...listed, audience: ["p1"] }), names: ["Mira"], t }),
+    "Mira",
+  );
+  assert.equal(
+    reachWords({ entry: entry({ visibility: "public", ...listed, audience: ["p1"] }), names: ["Mira"], t }),
+    "visibility.public · Mira",
+  );
+  assert.equal(
+    reachWords({ entry: entry({ ...listed, audience: [...listed.audience] }), names: ["Mira"], t }),
+    "visibility.gm",
+  );
 });
 
 describe("byKind", () => {

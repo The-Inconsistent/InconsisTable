@@ -57,6 +57,7 @@ Then(
 When("{string} adds the character {string}", async ({ table }, name: string, character: string) => {
   const page = table.page(name);
   await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.locator("summary", { hasText: /^Characters$/ }).click();
   await page.getByRole("textbox", { name: "New character" }).fill(character);
   await page.getByRole("button", { name: "Add", exact: true }).click();
 });

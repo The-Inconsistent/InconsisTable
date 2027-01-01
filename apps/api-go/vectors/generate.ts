@@ -4477,6 +4477,9 @@ function panelCrafted(): object[] {
       ],
       layout: { hero: { sections: [], phoneStrip: ["pools.momentum", "pools.wounds", "pools.nope", "pools."] } },
     },
+    // House decision #252: a section on the sheet at a glance, and a refusal.
+    { ...SAMPLE_HARM, layout: { hero: { sections: [{ id: "a", label: "A", show: ["grit"], glance: 1 }] } } },
+    { ...SAMPLE_HARM, layout: { hero: { sections: [{ id: "a", label: "A", show: ["grit"], glance: 0 }] } } },
   ];
 }
 

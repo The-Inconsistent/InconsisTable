@@ -12,7 +12,7 @@ import {
   sceneTargets,
   sceneMap,
   drawnPlaces,
-  type PlaceNode,
+  type PlaceGroup,
   stepIndex,
 } from "./prep.ts";
 
@@ -158,7 +158,7 @@ describe("sceneTargets", () => {
   });
 });
 
-test("sceneMap: places inside places, each with its scenes; a place without any is left out", () => {
+test("sceneMap: places with scenes by what they are in, each path once; the rest follow the party", () => {
   const place = (id: string, parentId: string | null = null) => entry({ id, kind: "location", parentId });
   const at = (id: string, ...links: string[]) => entry({ id, kind: "scene", links });
   const places = [
@@ -166,19 +166,23 @@ test("sceneMap: places inside places, each with its scenes; a place without any 
     place("camp", "coast"),
     place("cellar", "camp"),
     place("barge", "coast"),
+    place("quay", "coast"),
     place("isle"),
   ];
-  const scenes = [at("both", "camp", "isle"), at("deep", "cellar"), at("call", "npc")];
-  const draw = (nodes: PlaceNode[]): unknown[] =>
-    nodes.map((n) => [n.place.id, n.scenes.map((s) => s.id), draw(n.inside)]);
-  const map = sceneMap({ scenes, entries: [...places, ...scenes] });
-  assert.deepEqual(draw(map.places), [
-    ["coast", [], [["camp", ["both"], [["cellar", ["deep"], []]]]]],
-    ["isle", ["both"], []],
+  const dock = at("dock", "quay");
+  const scenes = [at("both", "camp", "isle"), at("deep", "cellar"), dock, at("call", "npc")];
+  const entries = [...places, ...scenes];
+  const draw = (groups: PlaceGroup[]) => groups.map((g) => [g.path.map((p) => p.id), g.places.map((p) => p.id)]);
+  const map = sceneMap({ scenes, entries });
+  assert.deepEqual(draw(map.groups), [
+    [[], ["isle"]],
+    [["coast"], ["camp", "quay"]],
+    [["coast", "camp"], ["cellar"]],
   ]);
   assert.deepEqual(
     map.follows.map((s) => s.id),
     ["call"],
   );
-  assert.deepEqual([...drawnPlaces([...places, ...scenes])].sort(), ["camp", "cellar", "coast", "isle"]);
+  assert.deepEqual([...drawnPlaces({ scenes, entries })].sort(), ["camp", "cellar", "coast", "isle", "quay"]);
+  assert.deepEqual([...drawnPlaces({ scenes: [dock], entries })].sort(), ["coast", "quay"]);
 });

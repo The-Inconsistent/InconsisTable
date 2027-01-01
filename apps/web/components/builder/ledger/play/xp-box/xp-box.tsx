@@ -14,10 +14,10 @@ export function XpBox({ earned, spent, rank, built, href }: XpBoxProps) {
   const left = toSpend({ earned, spent });
   const levelUp = built && left > 0;
   return (
-    <section className="card stack lb-play" aria-labelledby={id}>
-      <h3 id={id} className="lb-sub">
+    <section className="stack sheet-card lb-play" aria-labelledby={id}>
+      <h2 id={id} className="head">
         {t("title")}
-      </h3>
+      </h2>
       <dl className="lb-play-figures">
         <div>
           <dt>{t("earned")}</dt>

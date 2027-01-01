@@ -4,7 +4,7 @@ import { useLayoutEffect, useState } from "react";
 
 import type { Me } from "@inconsistable/core-schema";
 
-import { swallowStrayTaps } from "@/components/player/whisper-sheet/swallow-stray-taps";
+import { swallowStrayTaps } from "@/lib/stray-taps/stray-taps";
 import { ConfirmButton } from "@/components/ui/confirm-button/confirm-button";
 import { TransferOffer } from "@/components/ui/transfer-offer/transfer-offer";
 import { useTable } from "@/hooks/use-table/use-table";

@@ -13,8 +13,8 @@ export function SheetGuide({ guide, env }: SheetGuideProps) {
   const tSheet = useTranslations("sheet");
   if (guide.length === 0) return null;
   return (
-    <details className="sheet-guide sheet-card">
-      <summary className="head">{t("guide")}</summary>
+    <details className="sheet-guide fold">
+      <summary className="act-label">{t("guide")}</summary>
       <dl className="stack">
         {guide.map((s) => (
           <div key={s.id} className="stack" style={{ gap: 2 }}>

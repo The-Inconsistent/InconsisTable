@@ -187,19 +187,21 @@ export function TestPrompt({ state, ruleset, send }: TestPromptProps) {
         }),
       )}
       {lastClosed && open.length === 0 && (
-        <div className="card">
-          <p className="dim small">{t("lastClosed")}</p>
+        <div className="row test-closed">
+          <span className="small dim">{t("lastClosed")}</span>
           {lastClosed.targets.map((target) => (
-            <p key={target.actorId} className="roll-result">
-              {names.get(target.actorId) ?? "?"}:{" "}
+            <p key={target.actorId}>
+              {`${names.get(target.actorId) ?? "?"}: `}
               {lastClosed.pool && target.report ? (
                 <PoolOutcome report={target.report} />
-              ) : (
+              ) : target.report ? (
                 resultText({ call: lastClosed, target })
+              ) : (
+                titleText({ call: lastClosed, target })
               )}
             </p>
           ))}
-          <button className="btn" onClick={() => setDismissed(lastClosed.id)}>
+          <button className="act" onClick={() => setDismissed(lastClosed.id)}>
             {t("gotIt")}
           </button>
         </div>

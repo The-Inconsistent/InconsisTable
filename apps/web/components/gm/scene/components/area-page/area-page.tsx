@@ -1,5 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import {
   canInCampaign,
@@ -40,6 +41,10 @@ type AreaPageProps = {
   /** The address: the scene previewed (null: none), and a move of it, one step of the browser's history. */
   previewId: string | null;
   onPreview: (id: string | null) => void;
+  /** Opens the tracker; absent for a seat that can't run a fight. */
+  onFight?: () => void;
+  /** GO TO, which ends WHERE NEXT. */
+  goTo?: ReactNode;
 };
 
 // One page for what is happening here (house decisions #248, #250): the scenes to pick from, the one being played, then
@@ -59,6 +64,8 @@ export function AreaPage({
   onPrepare,
   previewId,
   onPreview,
+  onFight,
+  goTo,
 }: AreaPageProps) {
   const t = useTranslations("area");
   const canWrite = canInCampaign({ ctx: me, perm: "codex:write" });
@@ -104,12 +111,6 @@ export function AreaPage({
                 {canWrite && <WhatTheySee key={place.id} place={place} entries={entries} act={act} />}
               </PlayPage>
             )}
-            <WhereNext
-              senders={playing && place ? [sender, placeSender] : [sender]}
-              world={world}
-              here={canWrite ? place : null}
-              act={act}
-            />
           </div>
           <HereNow
             place={place}
@@ -121,16 +122,21 @@ export function AreaPage({
             act={act}
             canAdd={canWrite}
             canReveal={canInCampaign({ ctx: me, perm: "codex:reveal" })}
-            canGive={canWrite && Boolean(ruleset?.items?.give)}
-            canFollow={{
-              give: canInCampaign({ ctx: me, perm: "character:edit:any" }),
-              field: canInCampaign({ ctx: me, perm: "encounter:run" }),
-            }}
             onOpenEntry={onOpenCodex}
             onPrepare={onPrepare}
+            onFight={onFight}
           />
         </div>
       )}
+      {/* Reading a scene ahead sends nothing, its exits included; GO TO still leads anywhere. */}
+      <WhereNext
+        senders={previewed ? [] : playing && place ? [sender, placeSender] : [sender]}
+        world={world}
+        here={canWrite && !previewed ? place : null}
+        act={act}
+      >
+        {goTo}
+      </WhereNext>
     </div>
   );
 }

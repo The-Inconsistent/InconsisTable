@@ -20,6 +20,8 @@ type PrintDialogProps = {
   file: string;
   /** The page-break switch's label; absent, no switch. */
   breaks?: string;
+  /** A text button, on a page or in a menu that frames nothing. */
+  quiet?: boolean;
   /** Builds the PDF from what this browser holds at that moment; it loads the renderer on the first build. */
   make: (options: PrintOptions) => Promise<Blob>;
 };
@@ -39,7 +41,18 @@ const savedPaper = ({ papers, key }: { papers: readonly Paper[]; key: string }):
 // PRINT (issue #4, house decision #151): a PDF built in this browser from what the seat already holds, offered as a
 // download and a link to open. Nothing is uploaded or stored on the server. A PDF, not the browser's print, so cards
 // sit at true size and every device prints the same page.
-export function PrintDialog({ label, ariaLabel, title, papers, paperKey, hint, file, breaks, make }: PrintDialogProps) {
+export function PrintDialog({
+  label,
+  ariaLabel,
+  title,
+  papers,
+  paperKey,
+  hint,
+  file,
+  breaks,
+  quiet = false,
+  make,
+}: PrintDialogProps) {
   const t = useTranslations("print.dialog");
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -108,7 +121,7 @@ export function PrintDialog({ label, ariaLabel, title, papers, paperKey, hint, f
 
   return (
     <>
-      <button type="button" className="btn sm" aria-label={ariaLabel} onClick={handleOpen}>
+      <button type="button" className={quiet ? "act" : "btn sm"} aria-label={ariaLabel} onClick={handleOpen}>
         {label}
       </button>
       <dialog ref={dialog} className="ledger-confirm print-dialog" aria-labelledby={titleId} onClose={reset}>

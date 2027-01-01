@@ -63,8 +63,7 @@ export function RevealForm({ entry, characters, act }: RevealFormProps) {
   };
 
   return (
-    <fieldset className="stack">
-      <legend className="head">{t("reveal")}</legend>
+    <div className="stack" role="group" aria-label={t("reveal")}>
       <div className="row">
         <select id="codex-visibility" aria-label={t("visibilityLabel")} value={visibility} onChange={handleVisibility}>
           {visibilities.map((v) => (
@@ -101,9 +100,9 @@ export function RevealForm({ entry, characters, act }: RevealFormProps) {
           ))}
         </div>
       )}
-      <button className="btn primary" onClick={handleReveal}>
+      <button className="btn sm" onClick={handleReveal}>
         {t("revealButton")}
       </button>
-    </fieldset>
+    </div>
   );
 }

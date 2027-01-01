@@ -64,4 +64,9 @@ test("a pools row draws a shared pool only when the seat was sent it, in the row
     stripPools({ rows, pools: [pool("momentum"), pool("pressure")] }).map((p) => p.id),
     ["pressure", "momentum"],
   );
+  // One the ruleset's strip leaves out follows the named ones.
+  assert.deepEqual(
+    stripPools({ rows, pools: [pool("doom"), pool("momentum")] }).map((p) => p.id),
+    ["momentum", "doom"],
+  );
 });

@@ -54,10 +54,10 @@ export function ScenePreview({
   });
   return (
     <section className="stack" aria-label={t("title", { title: scene.title })}>
-      <div className="card row between" style={{ flexWrap: "wrap" }}>
+      <div className="row between">
         <p className="dim">{t("note")}</p>
         <span className="row">
-          <button className="btn" onClick={onBack}>
+          <button className="act" onClick={onBack}>
             {t("back")}
           </button>
           <BeginButtons scene={scene} entries={entries} here={here} act={act} />

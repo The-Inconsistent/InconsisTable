@@ -593,11 +593,13 @@
     "noRulesetsCreatorsOnly": "Chưa có bộ luật. Chỉ người tạo mới nhập được bộ luật và pack.",
     "packs": "Pack",
     "usage": "{packs, plural, other {# / {maxPacks} pack}}, đã dùng {bytes} / {maxBytes}.",
+    "import": "Nhập",
     "newRuleset": "Bộ luật mới",
     "newPack": "Pack mới",
     "editFailed": "Không mở được để sửa.",
-    "edit": "Sửa",
-    "editRulesetLabel": "Sửa ruleset {slug}",
+    "editRulesetLabel": "Sửa ruleset {name}",
+    "version": "Phiên bản {version}{older, plural, =0 {} other { · # bản cũ}}",
+    "more": "Thêm cho {name}",
     "worlds": "World",
     "worldsHint": "World là diện mạo của một phòng: màu, kiểu chữ và hình dáng. Nhập dưới dạng JSON, rồi khoác nó từ thẻ Luật của phòng.",
     "modules": "Game module",
@@ -657,7 +659,7 @@
   "worldList": {
     "exportFailed": "Không xuất được World này.",
     "deleteFailed": "Không xóa được World này.",
-    "empty": "Chưa có World nào. Hãy nhập một World ở trên.",
+    "empty": "Chưa có World nào.",
     "emptyCreatorsOnly": "Chưa có World nào.",
     "takenDown": "Đã bị admin gỡ. Không phòng nào khoác World này.",
     "export": "Xuất",
@@ -671,12 +673,12 @@
   "moduleList": {
     "exportFailed": "Không xuất được game module này.",
     "deleteFailed": "Không xóa được game module này.",
-    "empty": "Chưa có game module nào. Tạo một cái tại đây, hoặc nhập ở trên.",
+    "empty": "Chưa có game module nào.",
     "emptyCreatorsOnly": "Chưa có game module nào.",
     "parts": "{ruleset} · {packs, plural, other {# pack}}{world, select, none {} other { · World {world}}}",
     "export": "Xuất",
     "exportLabel": "Xuất {name}",
-    "keepParts": "Bộ luật, các pack, World và các phòng của nó vẫn giữ nguyên.",
+    "keepCopy": "Bộ luật, các pack, World và các phòng của nó vẫn giữ nguyên.",
     "delete": "Xóa",
     "keep": "Giữ",
     "deleteLabel": "Xóa {name}",
@@ -688,18 +690,17 @@
     "empty": "Chưa có pack nào. Hãy nhập một pack ở trên, sau khi có bộ luật của nó.",
     "emptyCreatorsOnly": "Chưa có pack nào.",
     "forRuleset": "cho {slug}",
-    "latest": "Phiên bản {version}, {count, plural, other {# mục}}, {size}",
+    "latest": "Phiên bản {version}{older, plural, =0 {} other { · # bản cũ}}, {count, plural, other {# mục}}",
     "credit": "Ghi công: {text}",
     "takenDown": "Đã bị admin gỡ. Không campaign nào nhận được pack này.",
-    "exportLabel": "Xuất {slug}",
+    "exportLabel": "Xuất {name}",
     "export": "Xuất",
     "keepCopy": "Campaign đang dùng vẫn giữ bản của mình.",
-    "confirmDeleteLabel": "Xác nhận xóa {slug}",
+    "confirmDeleteLabel": "Xác nhận xóa {name}",
     "delete": "Xóa",
     "keep": "Giữ",
-    "deleteLabel": "Xóa {slug}",
-    "edit": "Sửa",
-    "editLabel": "Sửa {slug}"
+    "deleteLabel": "Xóa {name}",
+    "editLabel": "Sửa {name}"
   },
   "invite": {
     "title": "Vào {name}",
@@ -1053,7 +1054,6 @@
     "build": "Tạo [character]",
     "rulesFailed": "Không đọc được luật. Kiểm tra kết nối rồi tải lại.",
     "sheetPending": "Tab này sẽ có nội dung khi bàn chọn bộ luật.",
-    "tabPending": "Tab này sẽ có nội dung khi bàn chơi tiếp.",
     "leave": "Rời bàn này",
     "leaveMember": "{count, plural, =0 {Bạn sẽ mất chỗ ngồi. Muốn quay lại phải có lời mời mới.} other {[Character] của bạn sẽ nghỉ và bạn mất chỗ ngồi. Muốn quay lại phải có lời mời mới.}}",
     "leaveGuest": "{count, plural, other {[Character] của bạn sẽ nghỉ và mọi QR khách của [character] đó ngừng hoạt động, kể cả trên máy khác.}}",
@@ -1063,7 +1063,6 @@
     "status": {
       "label": "Tình trạng [fight]",
       "noFight": "Không có [fight]",
-      "yourTurn": "Đến [turn] bạn",
       "done": "Bạn: xong",
       "round": "[Round] {round}"
     },
@@ -1071,7 +1070,6 @@
       "sheet": "Sheet",
       "rules": "Luật",
       "fight": "[Fight]",
-      "map": "Bản đồ",
       "standings": "Xếp hạng",
       "notebook": "Sổ tay",
       "run": "Chạy bàn"
@@ -1079,7 +1077,7 @@
     "buildDraft": "Bản tạo dở dang của bạn đã được lưu. [gm] có thể mở nó để duyệt phần của [gm]."
   },
   "turnBanner": {
-    "yourTurn": "Đến [turn] bạn, {name}",
+    "yourTurn": "Đến [turn] bạn",
     "side": {
       "noTurn": "[Round] này bạn không có [turn]",
       "setup": "[Fight] đang được dàn",
@@ -1087,7 +1085,8 @@
       "done": "Bạn đã đi [round] này",
       "holding": "Bạn đang giữ một hành động"
     },
-    "allyTurn": "[Turn] của {name} · bạn điều khiển"
+    "allyTurn": "Đến [turn] của {name}",
+    "youRunIt": "Bạn điều khiển"
   },
   "outcomePad": {
     "pickFor": "Kết quả của {who}",
@@ -1143,10 +1142,7 @@
       "world": "World",
       "open": "Đang mở"
     },
-    "title": "Chuẩn bị",
-    "progress": "Xong {done}/{count} bước · đánh dấu theo phòng, không lưu lại",
-    "fold": "Thu gọn",
-    "show": "Xem các bước",
+    "progress": "Chuẩn bị · {done}/{count} bước",
     "done": "Xong",
     "toDo": "Chưa xong",
     "next": "Tiếp theo",
@@ -1160,7 +1156,6 @@
       "area": "[Area]",
       "fight": "[Fight]"
     },
-    "label": "{adventure}, {kind}",
     "finished": "{title} đã kết thúc.",
     "finishedBack": "Hoàn tác việc kết thúc",
     "begin": {
@@ -1173,14 +1168,10 @@
     "closed": "Ghi chú [gm] và mục đã đóng",
     "gmNotes": "Ghi chú [gm]",
     "reveal": {
-      "show": "Cho xem",
-      "seal": "Niêm lại",
       "showName": "Cho cả [party] xem {name}",
       "sealName": "Niêm {name} lại, giấu khỏi cả [party]",
       "shown": "Đã cho xem",
-      "sealed": "Đã niêm",
-      "readers": "Người đọc",
-      "readersName": "Đổi người được đọc {name}"
+      "sealed": "Đã niêm"
     },
     "inScene": {
       "title": "Trong [scene] này",
@@ -1188,17 +1179,15 @@
       "stays": "Luôn ở đây",
       "brings": "Có mặt trong [scene] này",
       "empty": "Chưa có gì gắn với [scene] này. Gắn người, nơi chốn và [handout] ở Chuẩn bị.",
-      "emptyArea": "Chưa có ai hay gì ở đây.",
       "open": "Mở {name} trong [Codex]",
-      "fight": "[Fight] đã chuẩn bị",
       "creatures": "{count, plural, =0 {Chưa chuẩn bị [creature] nào} other {Đã chuẩn bị # [creature]}}",
       "prepare": "Chuẩn bị",
       "alsoIn": "Cũng ở {places}",
-      "fromScene": "Và ở đây, cho {title}:"
+      "fromScene": "Và ở đây, cho {title}:",
+      "startFight": "Mở [fight]"
     },
     "whereNext": {
       "title": "Đi tiếp",
-      "none": "Chưa có lối đi tiếp nào ở đây.",
       "way": {
         "next": "Ngay cạnh đây",
         "inside": "Bên trong",
@@ -1212,7 +1201,6 @@
     },
     "none": {
       "title": "Chưa có [scene] nào đang chơi",
-      "intro": "Bắt đầu một [scene] bất kỳ, theo thứ tự nào cũng được, hoặc mở [fight] không cần [scene]. Đi đến một [area] để xem ở đó có gì.",
       "empty": "Không có [scene] nào để bắt đầu. Đi đến một [area], hoặc thêm [scene] ở Chuẩn bị.",
       "fight": "Mở [fight] không cần [scene]",
       "openPrep": "Mở Chuẩn bị"
@@ -1222,7 +1210,8 @@
       "listedTo": "Dành cho {names}",
       "everyone": "Mọi người thấy được mục này",
       "open": "Mở {title} trong [Codex]"
-    }
+    },
+    "readAloud": "Đọc to"
   },
   "area": {
     "where": "[Party] đang ở đâu",
@@ -1236,7 +1225,6 @@
     "moments": {
       "title": "[Scene]",
       "playing": "Đang chơi",
-      "left": "Đang chờ ở nơi khác",
       "back": "Quay lại",
       "backTo": "Quay lại {title}",
       "follows": "Đi theo cả [party]: {count} có thể xảy ra ở bất cứ đâu",
@@ -1297,7 +1285,6 @@
   "gmApp": {
     "campaigns": "← Campaign",
     "tabsLabel": "Tab [gm]",
-    "readRules": "Đọc luật",
     "header": {
       "admin": "Quản trị",
       "round": "[Round] {round}",
@@ -1354,7 +1341,6 @@
     },
     "nothing": "Bộ luật chưa có gì để hiện cho [character] này.",
     "conditions": "Trạng thái",
-    "none": "Không có.",
     "turnsLeft": "{count, plural, other {còn # [turn]}}",
     "roundsLeft": "{count, plural, other {còn # [round]}}",
     "jump": "Đến một mục",
@@ -1451,7 +1437,12 @@
       "set": "Đặt",
       "clear": "Xoá"
     },
-    "picture": "Hình của {name}"
+    "picture": "Hình của {name}",
+    "pages": "Các trang của tờ [character]",
+    "page": {
+      "glance": "Tóm tắt",
+      "full": "Đầy đủ"
+    }
   },
   "breakdown": {
     "hidden": "Các thành phần của chỉ số này không hiện trên điện thoại của bạn.",
@@ -1467,17 +1458,17 @@
     "conditions": "Trạng thái",
     "lasts": "Kéo dài {duration}",
     "decisions": "Quyết định luật",
+    "decisionsHint": "Bộ luật này chơi thế nào ở những chỗ sách bỏ ngỏ.",
     "entries": "Mục",
-    "noPack": "Bàn này chưa gắn pack nào.",
-    "noMatch": "Không có mục nào khớp.",
+    "empty": "Chưa có luật nào để đọc.",
+    "reading": "Đang tìm…",
+    "noMatch": "Không có gì khớp.",
+    "noneOfKind": "Không có mục nào thuộc loại này để đọc.",
+    "back": "Mọi luật",
     "level": "Cấp {level}",
     "showMore": "Xem thêm (còn {left})"
   },
   "party": {
-    "xp": {
-      "line": "{xp} XP · Rank {rank}",
-      "toSpend": "còn {xp} XP để tiêu"
-    },
     "ascension": "Ascension · Tier {tier}",
     "qrFailed": "Không vẽ được mã QR. Hãy thử lại",
     "campaignInviteTitle": "Lời mời campaign · {role}",
@@ -1504,7 +1495,7 @@
     "restSkipped": "Không được nghỉ vì đang ở trạng thái đó: {names}",
     "newCharacter": "Tên [character] mới",
     "add": "Thêm",
-    "seats": "Ghế",
+    "seats": "Ghế · {count}",
     "owner": "Chủ campaign",
     "seatOf": "Ghế của {name}",
     "offerLabel": "Nhượng campaign cho {name}",
@@ -1564,10 +1555,8 @@
     "openSeat": "Ghế trống",
     "barLabel": "{label}: còn {left} trên {max}",
     "leftOf": "{left}/{max}",
-    "objectivesLine": "{total} mục tiêu · {done} xong",
-    "rank": "Rank {rank}",
+    "objectivesLine": "{total} mục tiêu{done, plural, =0 {} other { · # xong}}",
     "conditions": "Trạng thái",
-    "noConditions": "Không có.",
     "removeCondition": "Gỡ {condition} khỏi {name}",
     "addCondition": "+ Trạng thái",
     "addConditionLabel": "Thêm trạng thái cho {name}",
@@ -1578,22 +1567,26 @@
       "status": "Tình trạng",
       "gear": "Trang bị",
       "advance": "Thăng tiến",
-      "advanceXp": "Thăng tiến · {xp} XP",
       "seat": "Ghế",
       "tabs": "Ngăn của {name}",
       "closeLabel": "Đóng ngăn của {name}"
     },
     "objectives": {
-      "heading": "Mục tiêu (chỉ [player] của {name} thấy)",
-      "none": "Chưa có mục tiêu.",
+      "heading": "Mục tiêu",
       "linkLabel": "Nhiệm vụ mà {title} nằm dưới",
       "noLink": "Không gắn",
       "removeLabel": "Bỏ {title} khỏi {name}",
       "new": "Mục tiêu mới",
-      "add": "Thêm"
+      "add": "Thêm",
+      "edit": "Sửa",
+      "editDone": "Xong",
+      "newHint": "Mới, chỉ người chơi thấy"
     },
     "hitPad": "Gây hoặc chữa thương",
-    "xpShort": "XP <b>{xp}</b>"
+    "xpShort": "XP <b>{xp}</b>",
+    "journal": "Nhật ký · {count}",
+    "idleCounters": "Đang bằng 0 · {count}",
+    "restAndSpend": "Nghỉ và tiêu"
   },
   "roomExport": {
     "title": "Xuất",
@@ -1610,6 +1603,8 @@
   },
   "rulesPanel": {
     "readFailed": "Không đọc được luật. Kiểm tra kết nối rồi tải lại.",
+    "thisRoom": "Phòng này",
+    "none": "chưa có",
     "ruleset": "Bộ luật",
     "noRuleset": "Chưa có bộ luật. Hãy ghim một bộ để tạo [character] và gọi Test.",
     "importFirst": "Bạn chưa nhập bộ luật nào. Hãy <link>nhập một bộ</link> trước.",
@@ -1625,10 +1620,8 @@
     "takeOffWorld": "Cởi ra",
     "packs": "Pack",
     "pinFirst": "Hãy ghim bộ luật trước: pack được viết cho một bộ luật.",
-    "noneAttached": "Chưa gắn pack nào.",
+    "packsLine": "{count, plural, =0 {chưa gắn pack nào} other {đã gắn #}}{updates, plural, =0 {} other {, # có bản mới}}",
     "noPackFor": "Bạn chưa có pack cho {slug}. <link>Nhập một pack</link>.",
-    "attached": "Đã gắn {version}",
-    "latest": "Mới nhất {version}, {count, plural, other {# mục}}",
     "takenDown": "Đã bị admin gỡ.",
     "updateLabel": "Cập nhật {slug}",
     "attachLabel": "Gắn {slug}",
@@ -1752,7 +1745,6 @@
     "startSessionFirst": "Hãy bắt đầu [session] trước",
     "start": "{mode, select, game {Bắt đầu ván} other {Bắt đầu [fight]}}",
     "undo": "Hoàn tác",
-    "turnBackNone": "Lùi [turn]: [session] này chưa có bước [turn] nào",
     "turnBack": "Lùi [turn]: {kind, select, turnStart {[turn] của {name}} turnEnd {cuối [turn] của {name}} begin {lúc bắt đầu [round] {round}} other {[round] {round}}}{later, plural, =0 {} other { (và # hành động sau)}}",
     "turnBackConfirm": "Lùi lại {count} hành động?",
     "endConfirm": "{mode, select, game {Dừng ván, không lưu kết quả} other {Kết thúc [fight] và xóa [creature] tạm thời}}",
@@ -1761,7 +1753,12 @@
     "endGame": "Kết thúc ván",
     "begin": "Bắt đầu [round] 1",
     "endTurn": "Kết thúc [turn] của {name}",
-    "newRound": "Bắt đầu [round] {round}"
+    "newRound": "Bắt đầu [round] {round}",
+    "startTurn": "Bắt đầu [turn] của {name}",
+    "condition": "+ Trạng thái",
+    "add": "{mode, select, game {Thêm vào ván} other {Thêm vào [fight]}}",
+    "addDone": "Thêm xong",
+    "more": "Khác"
   },
   "reminders": {
     "label": "Nhắc nhở",
@@ -1817,16 +1814,10 @@
     "deathSaves": "Death save: {passed} đạt, {failed} trượt",
     "tableSees": "Cả bàn thấy",
     "keep": "{mode, select, game {Giữ lại khi ván kết thúc} other {Giữ lại khi [fight] kết thúc}}",
-    "conditions": "Trạng thái",
-    "none": "Không có.",
     "removeCondition": "Gỡ {condition} khỏi {name}",
-    "remove": "Gỡ",
-    "conditionToAdd": "Trạng thái cần thêm",
-    "addCondition": "Thêm trạng thái…",
     "lastsLabel": "Kéo dài bao nhiêu [turn] hoặc [round]",
     "lasts": "Kéo dài",
-    "add": "Thêm",
-    "removeFromFight": "{mode, select, game {Gỡ khỏi ván} other {Gỡ khỏi [fight]}}",
+    "removeFromFight": "{mode, select, game {Đưa {name} ra khỏi ván} other {Đưa {name} ra khỏi [fight]}}",
     "turnActions": "Hành động [turn]",
     "side": {
       "start": "Bắt đầu [turn]",
@@ -1843,16 +1834,23 @@
     },
     "allyShown": "[Ally] luôn hiện đầy đủ.",
     "runBy": "Do ai điều khiển",
-    "runByGm": "[GM]"
+    "runByGm": "[GM]",
+    "turnOf": "[Turn] của {name}: {mark}. Chạm để đổi",
+    "conditionsOf": "Trạng thái của {name}",
+    "about": "Thêm về {name}",
+    "sustaining": "Duy trì và hiệu ứng"
   },
   "tests": {
-    "open": "Đang mở",
-    "noneOpen": "Chưa có Test nào mở. Gọi một Test ở trên.",
-    "closedThisSession": "Đã đóng trong [session] này"
+    "open": "Test đang mở",
+    "closedThisSession": "Đã đóng trong [session] này · {count}"
   },
   "callCard": {
     "acquiring": "Để kiếm {item}",
-    "waiting": "Đang chờ",
+    "notRolled": "Không đổ",
+    "nobodyRolled": "Không ai đổ",
+    "wentLine": "{name}: {result}",
+    "shown": "Đã cho cả bàn xem",
+    "toApply": "{count} chưa áp dụng",
     "total": "tổng {total}",
     "outcome": {
       "success": "Đạt",
@@ -1862,12 +1860,9 @@
       "criticalFailure": "Thất bại lớn"
     },
     "label": "Test {id}",
-    "statusOpen": "Đang mở",
-    "statusShown": "Đã đóng, đã hiện",
-    "statusClosed": "Đã đóng",
     "rolledCount": "{reported}/{called} đã đổ",
-    "hiddenTarget": "(cả bàn không được biết con số)",
-    "poolLine": "{pool} xúc xắc ({modifier}) so với DN {target}",
+    "numberShown": "Cả bàn thấy con số",
+    "poolLine": "{pool} xúc xắc{plain, select, true {} other { ({modifier})}} so với DN {target}",
     "plainLine": "{modifier} so với {target}",
     "aCharacter": "một [character]",
     "changeLabel": "Sửa kết quả đổ của {name}",
@@ -1878,7 +1873,6 @@
     "report": "Báo",
     "close": "Đóng",
     "closeShow": "Đóng và hiện kết quả",
-    "reportedTag": "Báo kết quả",
     "reportedResult": "Kết quả: {label}",
     "offers": "Kết quả của {name} cho phép",
     "offerChange": "{by} {label}",
@@ -1901,6 +1895,9 @@
     "noCharacter": "Chưa có [character] nào được tạo cho bộ luật này.",
     "hideTarget": "Giấu con số cần vượt khỏi cả bàn",
     "showOutcome": "Cho họ biết đạt hay trượt",
+    "toldNothing": "Cả bàn không thấy con số",
+    "toldOutcome": "Cả bàn không thấy con số, người đổ biết đạt hay trượt",
+    "toldNumber": "Con số không bị giấu",
     "callTest": "Gọi Test",
     "reported": "báo kết quả"
   },
@@ -2304,7 +2301,7 @@
     "lede": {
       "rooms": "Những bàn bạn dẫn và những bàn bạn ngồi chơi.",
       "characters": "Mọi [character] bạn đang chơi, ở mọi bàn.",
-      "library": "Bộ luật bạn đã nhập, các pack viết cho chúng và những World mà phòng của bạn khoác được. Chỉ phòng của bạn dùng được."
+      "library": "Chỉ phòng của bạn dùng được những gì nhập ở đây."
     },
     "noCharacters": "Chưa có [character]. Hãy nhận lời mời vào một bàn, hoặc tạo [character] trong phòng bạn dẫn.",
     "kind": {
@@ -2337,7 +2334,6 @@
     "madeFrom": "Tạo từ {key}",
     "kindLabel": "Loại",
     "titleLabel": "Tên",
-    "create": "Tạo",
     "cancel": "Hủy",
     "filter": "Lọc theo loại",
     "empty": "Chưa có mục nào. Hãy bắt đầu với một NPC, một địa điểm hoặc một [handout].",
@@ -2430,10 +2426,8 @@
       "add": "Thêm {name} vào [scene]",
       "added": "Đã thêm vào {scene}"
     },
-    "readersOf": "Ai đọc {title}",
     "searchKey": "Tìm trong [codex] (nhấn /)",
     "hits": "{kind}: {count, plural, other {# kết quả}}",
-    "hitLabel": "Xem nhanh {title}",
     "follow": {
       "title": "[Follower]",
       "labeled": "{label} {name}",
@@ -2449,7 +2443,18 @@
       "runByGm": "[GM]",
       "addToFight": "Thêm vào [fight]",
       "addAsAlly": "Thêm vào [fight] làm [ally]"
-    }
+    },
+    "said": "[Player] thấy gì",
+    "notes": "Ghi chú [gm]",
+    "details": "Dành cho [gm]",
+    "noText": "Chưa viết gì cho cả bàn.",
+    "seenBy": "Ai được xem: {who}",
+    "revealIt": "Tiết lộ",
+    "hideIt": "Giấu",
+    "edit": "Sửa",
+    "editLabel": "Sửa {title}",
+    "more": "Thêm về {title}",
+    "editOf": "Sửa {kind}"
   },
   "handout": {
     "layoutLabel": "Bố cục",
@@ -2493,22 +2498,17 @@
     "reorder": "Sắp xếp lại",
     "moveUp": "Đưa {title} lên",
     "moveDown": "Đưa {title} xuống",
-    "testsCount": "{count, plural, other {# Test}}",
     "links": "Mục đã liên kết",
-    "noLinks": "Chưa liên kết gì.",
     "linkFilter": "Tìm mục để liên kết",
-    "noCandidates": "Không có mục để liên kết.",
     "openInCodex": "Mở trong [CODEX]",
     "remove": "Gỡ",
     "unlink": "Gỡ liên kết {title}",
     "plannedTests": "Test dự kiến",
-    "noTests": "Chưa dự kiến Test nào.",
     "planTest": "Dự kiến một Test",
     "unknownTest": "(không có trong bộ luật này)",
     "call": "Gọi",
     "unplan": "Bỏ dự kiến {id}",
     "lines": "Các dòng chuẩn bị",
-    "noLines": "Chưa chuẩn bị gì.",
     "kind": {
       "reveals": "Cho cả [party] xem",
       "tests": "Test",
@@ -2594,19 +2594,7 @@
     "edit": "Sửa",
     "moveLineUp": "Đưa dòng này lên",
     "moveLineDown": "Đưa dòng này xuống",
-    "mode": {
-      "label": "Chuẩn bị hay chạy [scene]",
-      "prepare": "Chuẩn bị",
-      "run": "Chạy"
-    },
     "sceneStatus": "[Scene] này đang ở đâu",
-    "setStatus": {
-      "planned": "Dự kiến",
-      "active": "Chơi [scene] này",
-      "waiting": "Để đó chờ",
-      "done": "Kết thúc",
-      "skipped": "Bỏ qua"
-    },
     "startFight": "Bắt đầu [fight]",
     "joinFight": "Đưa họ vào [fight]",
     "fight": {
@@ -2630,43 +2618,21 @@
     "pickedRows": "Đã chọn {field}",
     "switchRow": "{label}: {row}",
     "board": {
-      "ready": "Sẵn sàng",
       "toFix": "Còn {count} việc",
-      "exit": "→ {scene}",
-      "nowhere": "{label} chẳng dẫn đi đâu",
-      "moveUp": "Đưa {title} lên",
-      "moveDown": "Đưa {title} xuống"
-    },
-    "glance": {
-      "label": "{title} trong một cái nhìn",
-      "empty": "Chưa liên kết hay chuẩn bị gì.",
-      "holds": "Có gì",
-      "count": "{label} {count}",
-      "tests": "Test",
-      "fight": "Kẻ [foe]",
-      "exits": "Lối ra",
-      "onEntry": "Hiện khi vào",
-      "nothingOnEntry": "Không có gì hiện khi vào.",
-      "readyForTable": "Sẵn sàng cho bàn chơi",
-      "toFix": "Còn {count} việc cần sửa",
-      "fixField": "Điền {label}",
-      "fixExit": "Lối ra ''{label}'' chẳng dẫn đi đâu"
+      "exit": "→ {scene}"
     },
     "page": {
-      "previous": "[Scene] trước",
-      "next": "[Scene] sau",
-      "position": "[Scene] {number} trên {total}",
       "strip": "Các [scene] của cuộc phiêu lưu này",
-      "tab": "[Scene] {number}, {title}",
       "fields": "Trường",
-      "text": "Nội dung và ghi chú [gm]",
-      "nothingWritten": "Chưa viết gì.",
+      "text": "Tên, nội dung và ghi chú [gm]",
       "edit": "Sửa {part}",
       "closeEdit": "Thôi sửa {part}",
       "close": "Đóng",
-      "scenesHere": "Các [scene] diễn ra ở đây",
-      "waysOn": "Đường đi tiếp",
-      "waysOnHint": "Theo vị trí của [area] này. Chỉ cần viết lối ra cho đường tắt."
+      "scenesHere": "[Scene] ở đây",
+      "add": "Thêm",
+      "more": "Thêm về {title}",
+      "fixField": "Điền {label}",
+      "fixExit": "Lối ra ''{label}'' chẳng dẫn đi đâu"
     },
     "newEntry": "{kind} mới: {title}",
     "newEntryShort": "+ {kind}",
@@ -2680,7 +2646,11 @@
       "here": "[Party] đang ở đây",
       "name": "Tên [area] mới",
       "new": "[Area] mới"
-    }
+    },
+    "finish": "Kết thúc",
+    "reorderDone": "Xong sắp xếp",
+    "link": "Liên kết",
+    "linkOne": "Liên kết {title}"
   },
   "safety": {
     "card": {
@@ -2870,7 +2840,7 @@
     "denySend": "Từ chối yêu cầu",
     "spends": "Chi tiêu",
     "spendsFor": "Chi tiêu cho {name}",
-    "spendAsk": "Xin: {label}",
+    "spendAsk": "Xin",
     "spendAskAria": "Xin [gm]: {label}",
     "free": "miễn phí",
     "inputAria": "{input} cho {label}",
@@ -3208,6 +3178,7 @@
     }
   },
   "strike": {
+    "with": "Ra đòn bằng {name}",
     "open": "RA ĐÒN",
     "close": "ĐÓNG",
     "heading": "{strike} · {name}",
@@ -3254,7 +3225,6 @@
     "reshuffle": "Xáo lại",
     "reshuffleLabel": "Xáo lại {title}: thu hết bài về",
     "reshuffleWarning": "Không ai hoàn tác được một lần chia.",
-    "heading": "Bảng ngẫu nhiên · {count}",
     "orTyped": "hoặc tôi đã gieo",
     "lookupsFor": "Bảng cho {name}",
     "yourCards": "Bài của bạn",
@@ -3286,7 +3256,8 @@
     "add": "Thêm cho {name}",
     "trail": "Chuỗi đến giờ",
     "trailStep": "{title}: {label}",
-    "trailClear": "Làm lại"
+    "trailClear": "Làm lại",
+    "rollOne": "Tung trên một bảng"
   },
   "pools": {
     "title": "Pool chung",
@@ -3711,7 +3682,6 @@
     }
   },
   "journal": {
-    "heading": "Nhật ký",
     "empty": "Chưa có [session] nào. Mỗi [session] hiện ở đây khi bắt đầu.",
     "session": "[Session] {number}",
     "since": "từ {start}",
@@ -3733,7 +3703,6 @@
   },
   "xpAwards": {
     "title": "XP thưởng riêng",
-    "none": "Chưa có lần thưởng riêng nào.",
     "line": "+{xp} XP",
     "lineWhy": "+{xp} XP · {reason}",
     "session": "[Session] {number}",
@@ -3748,7 +3717,8 @@
     "award": "Thưởng {xp} XP",
     "noticeLabel": "Được thưởng XP",
     "whose": "{name}:",
-    "dismiss": "Đã rõ"
+    "dismiss": "Đã rõ",
+    "give": "Thưởng XP"
   },
   "nextSession": {
     "heading": "[Session] tới",
@@ -3776,8 +3746,6 @@
   "fightTab": {
     "noFight": "Chưa có [fight]. Khi [gm] bắt đầu, thẻ này sẽ hiện ra.",
     "nowActing": "Đang hành động",
-    "yourTurn": "[Turn] của bạn",
-    "you": "Bạn",
     "settingUp": "[gm] đang dựng cảnh",
     "unseen": "Ai đó không thấy được",
     "nobody": "Chưa có ai",
@@ -3787,7 +3755,6 @@
     "after": "Còn {after} trên {of} người hành động sau bạn",
     "paused": "Tạm dừng",
     "foeHidden": "Không có số liệu về kẻ này. Hãy hỏi [gm] xem một lần Thử có giúp biết thêm không.",
-    "youRunIt": "Bạn điều khiển",
     "allyYou": "[Follower] của bạn · bạn điều khiển",
     "allyGm": "[Ally] · [gm] điều khiển",
     "allyOther": "[Ally] · {name}",
@@ -3879,5 +3846,13 @@
     "follows": "Đi theo {name}",
     "noBlock": "Chưa có bảng chỉ số cho [follower] này.",
     "open": "Bảng chỉ số của {name}"
+  },
+  "fightTable": {
+    "acted": "{done} trên {count} đã đi",
+    "turn": "[Turn]",
+    "name": "Tên",
+    "sees": "[Player] thấy",
+    "seesLabel": "[Player] thấy gì ở {name}",
+    "change": "{label} của {name}: {value} trên {max}. Chạm để đổi"
   }
 }

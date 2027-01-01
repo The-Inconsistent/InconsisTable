@@ -12,11 +12,13 @@ type BeginButtonsProps = {
   /** The place the party is at; null when nowhere yet. */
   here: CodexEntry | null;
   act: (a: ActionInput) => Promise<ActionResult>;
+  /** In a list: the whole row is the button, and the row itself says where it goes. */
+  row?: boolean;
 };
 
 // BEGIN: one button, or one for each of the scene's places when the party is at none of them. Beginning takes the party
 // there in the same step (house decision #250).
-export function BeginButtons({ scene, entries, here, act }: BeginButtonsProps) {
+export function BeginButtons({ scene, entries, here, act, row = false }: BeginButtonsProps) {
   const t = useTranslations("scene.begin");
   const [busy, setBusy] = useState(false);
   const places = beginsAt({ scene, here, entries });
@@ -25,6 +27,17 @@ export function BeginButtons({ scene, entries, here, act }: BeginButtonsProps) {
     await act({ type: "scene.begin", sceneId: scene.id, ...(locationId ? { locationId } : {}) });
     setBusy(false);
   };
+  if (row && places.length < 2)
+    return (
+      <button
+        className="act tap-go"
+        aria-label={t("name", { title: scene.title })}
+        disabled={busy}
+        onClick={handleBegin()}
+      >
+        {t("begin")}
+      </button>
+    );
   if (places.length < 2)
     return (
       <div className="stack" style={{ gap: 6 }}>
@@ -44,7 +57,7 @@ export function BeginButtons({ scene, entries, here, act }: BeginButtonsProps) {
   return (
     <div className="row" role="group" aria-label={t("where", { title: scene.title })}>
       {places.map((p) => (
-        <button key={p.id} className="btn primary" disabled={busy} onClick={handleBegin(p.id)}>
+        <button key={p.id} className={row ? "act" : "btn primary"} disabled={busy} onClick={handleBegin(p.id)}>
           {t("at", { place: p.title })}
         </button>
       ))}

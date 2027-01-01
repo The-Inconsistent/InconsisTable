@@ -12,7 +12,6 @@ import {
   playingScene,
   sceneCast,
   sceneFixes,
-  sceneGlance,
   sceneMissions,
   scenePoolLines,
   sceneTagline,
@@ -168,41 +167,8 @@ test("sceneTagline: the first open text field, else the body's first line, cut s
   const mention = entry("s", { body: "\n  Meet @[Mira](n1) at dawn\nsecond" });
   assert.equal(sceneTagline({ ruleset: null, scene: entry("s", { body: "A\nB" }) }), "A");
   assert.equal(sceneTagline({ ruleset: null, scene: mention }), "Meet Mira at dawn");
-  assert.equal(sceneTagline({ ruleset: null, scene: entry("s", { body: "x".repeat(200) }) }).length, 90);
+  assert.equal(sceneTagline({ ruleset: null, scene: entry("s", { body: "x".repeat(300) }) }).length, 200);
   assert.equal(sceneTagline({ ruleset: null, scene: entry("s") }), "");
-});
-
-test("sceneGlance: links by kind, handouts and items, lines, fighters and what is shown on entry", () => {
-  const npc = entry("n", { kind: "npc" });
-  const handout = entry("h", { kind: "handout" });
-  const item = entry("i", { kind: "item" });
-  const s = entry("s", {
-    links: ["n", "h", "i"],
-    prep: prepOf({
-      tests: [{ id: "t1" }],
-      roster: [
-        { id: "r1", count: 2 },
-        { id: "r2", count: 3 },
-      ],
-      exits: [exitTo("e", "s")],
-      reveals: [
-        { id: "v1", entryId: "h" },
-        { id: "v2", entryId: "gone" },
-      ],
-    }) as CodexEntry["prep"],
-  });
-  const g = sceneGlance({ scene: s, entries: [s, npc, handout, item] });
-  assert.deepEqual(g.byKind, [
-    { kind: "npc", count: 1 },
-    { kind: "item", count: 1 },
-    { kind: "handout", count: 1 },
-  ]);
-  assert.deepEqual([g.handouts, g.items, g.tests, g.combatants, g.exits], [1, 1, 1, 5, 1]);
-  assert.deepEqual(
-    g.shownOnEntry.map((e) => e.id),
-    ["h"],
-  );
-  assert.deepEqual(sceneGlance({ scene: entry("e"), entries: [] }).byKind, []);
 });
 
 test("sceneMissions: the quests linked to the scene, with status and who they are listed to", () => {

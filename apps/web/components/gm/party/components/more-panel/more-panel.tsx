@@ -50,7 +50,7 @@ const SCOPE_KEY = {
   session: "session",
 } as const satisfies Record<CogmScope, string>;
 
-// PARTY › MORE: everything the table needs now and then, out of the way of the cards: setting up, invites and screens,
+// PARTY › MORE: everything the table needs now and then, one line each until it is opened: setting up, invites and screens,
 // a new character, prints, the table's lines, Ascension, the journal, the seats and the room itself.
 export function MorePanel({ me, state, send, act, onError, ruleset, onShow, children }: MorePanelProps) {
   const t = useTranslations("party");
@@ -133,11 +133,11 @@ export function MorePanel({ me, state, send, act, onError, ruleset, onShow, chil
   };
 
   return (
-    <div className="stack" style={{ gap: 24 }}>
+    <div className="fold-list">
       {children}
 
-      <section className="stack" id={anchorId("invite")} tabIndex={-1}>
-        <h3 className="head">{t("invite")}</h3>
+      <details className="fold" id={anchorId("invite")} tabIndex={-1}>
+        <summary className="act-label">{t("invite")}</summary>
         <div className="row">
           <label>
             {t("as")}
@@ -166,11 +166,11 @@ export function MorePanel({ me, state, send, act, onError, ruleset, onShow, chil
         {can("member:invite") && (
           <OpenInvites invites={state.access.invites} names={actorNames} send={send} onError={onError} />
         )}
-      </section>
+      </details>
 
       {(can("character:create") || ruleset) && (
-        <section className="stack">
-          <h3 className="head">{t("characters")}</h3>
+        <details className="fold">
+          <summary className="act-label">{t("characters")}</summary>
           {can("character:create") && (
             <form className="row" onSubmit={handleNewCharacter}>
               <input
@@ -186,14 +186,14 @@ export function MorePanel({ me, state, send, act, onError, ruleset, onShow, chil
             </form>
           )}
           <PrintParty state={state} ruleset={ruleset} />
-        </section>
+        </details>
       )}
 
       {can("session:run") && <SafetyPanel safety={state.campaign.safety} send={send} />}
 
       {ruleset && ledgerBuild?.ascension && ledgerBuild.xp && can("campaign:update") && (
-        <details className="stack ws-fold" id={anchorId("ascension")} tabIndex={-1}>
-          <summary className="head">{t("ascension", { tier })}</summary>
+        <details className="fold" id={anchorId("ascension")} tabIndex={-1}>
+          <summary className="act-label">{t("ascension", { tier })}</summary>
           <AscensionPanel
             tier={tier}
             topTier={ledgerBuild.params.tiers.max}
@@ -207,7 +207,8 @@ export function MorePanel({ me, state, send, act, onError, ruleset, onShow, chil
       )}
 
       {can("session:run") && (
-        <>
+        <details className="fold">
+          <summary className="act-label">{t("journal", { count: state.journal.length })}</summary>
           <Journal
             journal={state.journal}
             send={send}
@@ -223,11 +224,11 @@ export function MorePanel({ me, state, send, act, onError, ruleset, onShow, chil
               />
             </div>
           )}
-        </>
+        </details>
       )}
 
-      <section className="stack">
-        <h3 className="head">{t("seats")}</h3>
+      <details className="fold">
+        <summary className="act-label">{t("seats", { count: state.access.members.length })}</summary>
         <ul className="list">
           {state.access.members.map((m) => {
             const owner = m.userId === state.campaign.ownerUserId;
@@ -235,7 +236,9 @@ export function MorePanel({ me, state, send, act, onError, ruleset, onShow, chil
             return (
               <li key={m.userId}>
                 <span>
-                  <strong>{m.name}</strong> <span className="chip">{owner ? t("owner") : tRoles(m.role)}</span>
+                  <strong>{m.name}</strong>
+                  {/* The owner's role picker says it already. */}{" "}
+                  {(owner || !isOwner) && <span className="chip">{owner ? t("owner") : tRoles(m.role)}</span>}
                   {m.characterIds.length > 0 && (
                     <span className="dim small">
                       {" "}
@@ -317,11 +320,11 @@ export function MorePanel({ me, state, send, act, onError, ruleset, onShow, chil
             </button>
           </p>
         )}
-      </section>
+      </details>
 
       {(can("campaign:archive") || can("campaign:update")) && (
-        <section className="stack">
-          <h3 className="head">{t("campaign")}</h3>
+        <details className="fold">
+          <summary className="act-label">{t("campaign")}</summary>
           {can("campaign:update") && (
             <form className="row" onSubmit={handleRename}>
               <input
@@ -364,7 +367,7 @@ export function MorePanel({ me, state, send, act, onError, ruleset, onShow, chil
               </button>
             </div>
           )}
-        </section>
+        </details>
       )}
     </div>
   );

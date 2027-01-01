@@ -1,5 +1,6 @@
-import type { Ruleset } from "@inconsistable/rules-engine";
+import type { EntityType, Ruleset } from "@inconsistable/rules-engine";
 
+import { summaryOf } from "@/lib/builder/builder";
 import type { RulesEntry, RulesReply } from "@/lib/library/library";
 
 // The RULES reading view's pure side: the paged, searchable pack entries the seat may read (the api filters them per
@@ -42,6 +43,31 @@ export function typeLabel({ ruleset, type }: { ruleset: Ruleset | null; type: st
 export function appendPage({ shown, next }: { shown: readonly RulesEntry[]; next: readonly RulesEntry[] }) {
   const seen = new Set(shown.map((e) => `${e.pack}/${e.type}/${e.key}`));
   return [...shown, ...next.filter((e) => !seen.has(`${e.pack}/${e.type}/${e.key}`))];
+}
+
+/** What an entry says in short: its first text field a person can read, so not its own name, an id (`someSkill`) or a bare
+ * number.
+ * Its tags are mostly the books it comes from, which the cite says, so unlike `summaryOf` it never falls back on them. */
+// ponytail: an id is told by its shape, so a summary of one lower-case word is hidden too; ask the field's own role once a
+// manifest says which text field is the summary.
+export function shortOf({ entry, def }: { entry: RulesEntry; def: EntityType | undefined }) {
+  const texts = Object.entries(entry.body).filter(
+    ([id, v]) =>
+      def?.fields[id]?.type === "text" &&
+      typeof v === "string" &&
+      v !== entry.name &&
+      !/^([a-z][a-zA-Z0-9]*|\d+)$/.test(v),
+  );
+  return summaryOf({ entry: { ...entry, body: Object.fromEntries(texts), tags: [] }, def });
+}
+
+const nameOf = (e: RulesEntry) => `${e.type}/${e.name}`;
+
+/** The entries only their pack tells apart (`type/name` the same in more than one pack): their line names it. */
+export function namesakes(entries: readonly RulesEntry[]): (entry: RulesEntry) => boolean {
+  const packs = new Map<string, Set<string>>();
+  for (const e of entries) packs.set(nameOf(e), (packs.get(nameOf(e)) ?? new Set()).add(e.pack));
+  return (e) => (packs.get(nameOf(e))?.size ?? 0) > 1;
 }
 
 /** Items whose text contains the search, ignoring case; no search keeps them all. */

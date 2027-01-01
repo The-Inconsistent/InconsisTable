@@ -8,9 +8,8 @@ import { buzz } from "@/components/ui/alerts-switch/alerts-switch";
 import { BottomSheet } from "@/components/ui/bottom-sheet/bottom-sheet";
 import { WhisperReply } from "@/components/ui/whisper-reply/whisper-reply";
 import type { Send } from "@/hooks/use-table/use-table";
+import { swallowStrayTaps } from "@/lib/stray-taps/stray-taps";
 import { unreadOf, type Unread } from "@/lib/whispers/whispers";
-
-import { swallowStrayTaps } from "./swallow-stray-taps";
 
 type WhisperSheetProps = {
   whispers: readonly Whisper[];

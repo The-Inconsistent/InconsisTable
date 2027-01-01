@@ -82,16 +82,17 @@ When("{string} cancels leaving", async ({ table }, player: string) => {
   await answerLeaving(table.page(player), "Cancel");
 });
 
-When("{string} scrolls to the foot of the page", async ({ table }, player: string) => {
-  const page = table.page(player);
-  await expect(page.getByRole("button", { name: "Leave this table" })).toBeVisible();
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+// The "⋯" menu, which holds what is seldom needed.
+When("{string} opens her/his/their settings", async ({ table }, player: string) => {
+  await table.page(player).getByLabel("Settings", { exact: true }).click();
 });
 
 // Two taps on the same spot of the glass, as a finger does it.
 When("{string} double taps {string}", async ({ table }, player: string, name: string) => {
   const page = table.page(player);
-  const box = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
+  const button = page.getByRole("button", { name, exact: true });
+  await button.scrollIntoViewIfNeeded();
+  const box = (await button.boundingBox())!;
   const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   await page.touchscreen.tap(at.x, at.y);
   await page.waitForTimeout(120);

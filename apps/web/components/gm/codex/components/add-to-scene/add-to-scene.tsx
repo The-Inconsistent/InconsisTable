@@ -56,8 +56,8 @@ export function AddToScene({ entry, entries, spawnable, act }: AddToSceneProps) 
   };
 
   return (
-    <section className="stack" aria-label={t("title")}>
-      <h3 className="head">{t("title")}</h3>
+    <details className="fold">
+      <summary className="act-label">{t("title")}</summary>
       <label className="stack">
         {t("adventure")}
         <select id="add-to-scene-adventure" value={groupAt} onChange={handleGroup}>
@@ -88,6 +88,6 @@ export function AddToScene({ entry, entries, spawnable, act }: AddToSceneProps) 
           </span>
         )}
       </div>
-    </section>
+    </details>
   );
 }

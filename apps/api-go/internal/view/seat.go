@@ -677,6 +677,17 @@ func ShowsPicture(codex cs.Codex, c cs.Ctx, imageID string) bool {
 	})
 }
 
+// ScreenShowsPicture says whether the table screen draws the picture now, so may be served it: on the place the party is
+// at, the last of the trail it receives (house decision #253), or on the entry held up to everyone (#254).
+func ScreenShowsPicture(codex cs.Codex, spotlight *cs.Spotlight, c cs.Ctx, imageID string) bool {
+	seen := seatCodex(codex, c, SightOf(c))
+	up := seatSpotlight(spotlight, seen, c, SightOf(c))
+	return slices.ContainsFunc(seen.Entries, func(e cs.CodexEntry) bool {
+		here := len(seen.Trail) > 0 && e.ID == seen.Trail[len(seen.Trail)-1]
+		return (here || up != nil && e.ID == up.EntryID) && e.ImageID != nil && *e.ImageID == imageID
+	})
+}
+
 // seatTests is the calls one seat receives. The session side sees them whole. The table screen sees that a Test is open
 // and how far it is, never who or what. A player sees only the calls that name a character they hold, and in them: the
 // target only if it is shown, their own result only as far as the call allows, and the other characters' results

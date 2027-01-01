@@ -61,7 +61,7 @@ export function PanelOptions({
   const groups = entries === null ? [] : optionGroups({ ruleset, options, entries, scope });
   return (
     <div className="stack panel-options">
-      <button className="btn" aria-expanded={open} onClick={handleToggle} style={{ justifySelf: "start" }}>
+      <button className="act" aria-expanded={open} onClick={handleToggle} style={{ justifySelf: "start" }}>
         {open ? t("hideOptions") : t("showOptions")}
       </button>
       {error && (

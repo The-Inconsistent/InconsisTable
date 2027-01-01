@@ -7,11 +7,13 @@ import { canInCampaign, type Me } from "@inconsistable/core-schema";
 import type { ChecklistAnchor, ChecklistStep, Ruleset } from "@inconsistable/rules-engine";
 
 import { GM_TABS, GOTO_FRAMES, type GmTab } from "@/components/gm/gm-app/constants";
+import { ClocksButton } from "@/components/gm/header/clocks-button/clocks-button";
 import { HeaderItems } from "@/components/gm/gm-app/components/header-items/header-items";
 import { CreatureDesk } from "@/components/gm/creature-editor/creature-desk";
 import { CallBand } from "@/components/gm/header/call-band/call-band";
 import { CallButton } from "@/components/gm/header/call-button/call-button";
 import { HeaderPools } from "@/components/gm/header/header-pools/header-pools";
+import { TablesButton } from "@/components/gm/header/tables-button/tables-button";
 import { HistoryButton } from "@/components/gm/header/history-button/history-button";
 import { BookShelf } from "@/components/gm/book-shelf/book-shelf";
 import { Codex } from "@/components/gm/codex/codex";
@@ -22,7 +24,7 @@ import { RequestCount } from "@/components/gm/request-count/request-count";
 import { RulesPanel } from "@/components/gm/rules/rules-panel";
 import { RulesReader } from "@/components/rules/rules-reader/rules-reader";
 import { SetupChecklist } from "@/components/gm/setup-checklist/setup-checklist";
-import { TakeOut } from "@/components/gm/scene/components/take-out/take-out";
+import { PeekActions } from "@/components/gm/scene/components/peek-actions/peek-actions";
 import { Scene } from "@/components/gm/scene/scene";
 import { WhisperButton } from "@/components/gm/whisper-button/whisper-button";
 import { ActionNotices } from "@/components/ui/action-notices/action-notices";
@@ -43,7 +45,7 @@ import { useSpent } from "@/hooks/use-spent/use-spent";
 import { useTable } from "@/hooks/use-table/use-table";
 import { useWorldRefresh } from "@/hooks/use-world-refresh/use-world-refresh";
 import { showsFightBar, whereabouts } from "@/lib/area/area";
-import { anchorId, checklistRoom, revealAnchor } from "@/lib/checklist/checklist";
+import { checklistRoom, revealAnchor } from "@/lib/checklist/checklist";
 import { headerItems } from "@/lib/header/header";
 import { gmAddress, parseGmAddress, type GmAddress } from "@/lib/gm-address/gm-address";
 import type { RulesTabData } from "@/lib/library/library";
@@ -139,6 +141,7 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
   // Above the tabs: an ask is approved from any of them, and its next table is opened in the fight.
   const { spent, onSpent } = useSpent();
   const { here } = whereabouts(codex);
+  const peeked = codex?.entries.find((e) => e.id === peekId);
   const handleOpenCodex = (entryId: string) => setPeekId(entryId);
   // GO TO under a peek: CODEX with that entry open, where it is edited.
   const handleGoTo = (entryId: string) => {
@@ -192,8 +195,19 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
               {tTable("offline")}
             </span>
           )}
-          <a href="/">{t("campaigns")}</a>
-          <strong className="header-name">{state.campaign.name}</strong>
+          <span className="header-place">
+            <a href="/" aria-label={t("campaigns")}>
+              ←
+            </a>
+            <span className="header-name">
+              <span className="small">
+                {[state.session && tTable("session", { number: state.session.number }), here && state.campaign.name]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+              <strong>{here?.title ?? state.campaign.name}</strong>
+            </span>
+          </span>
           <HeaderItems
             items={headerItems({
               ruleset: view?.ruleset ?? null,
@@ -210,26 +224,44 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
               spawnable={spawnable}
               send={send}
             />
-            {canInCampaign({ ctx: me, perm: "test:call" }) && <CallButton state={state} send={send} />}
-            {/* HISTORY is Undo's (house decision #133): the seats that may undo, event.undo's permission. */}
-            {canInCampaign({ ctx: me, perm: "encounter:run" }) && (
-              <HistoryButton
-                state={state}
-                ruleset={view?.ruleset ?? null}
-                send={send}
-                history={history}
-                watch={watchHistory}
-                entries={codex?.entries ?? []}
-              />
+            {/* TESTS has the form on its page. */}
+            {tab !== "tests" && canInCampaign({ ctx: me, perm: "test:call" }) && (
+              <CallButton state={state} send={send} />
             )}
             {me.seat.kind === "admin" && <span className="chip">{t("header.admin")}</span>}
-            {state.session && <span className="chip">{tTable("session", { number: state.session.number })}</span>}
             {/* Whispers need a GM (house decision #93); the side that runs the session sends them. */}
             {state.campaign.tableMode === "gm" &&
               canInCampaign({ ctx: { ...me, tableMode: "gm" }, perm: "session:run" }) && (
                 <WhisperButton campaignId={me.campaignId} state={state} send={send} />
               )}
-            <SettingsMenu />
+            <SettingsMenu>
+              {/* HISTORY is Undo's (house decision #133): the seats that may undo, event.undo's permission. */}
+              {canInCampaign({ ctx: me, perm: "encounter:run" }) && (
+                <HistoryButton
+                  state={state}
+                  ruleset={view?.ruleset ?? null}
+                  send={send}
+                  history={history}
+                  watch={watchHistory}
+                  entries={codex?.entries ?? []}
+                />
+              )}
+              {canInCampaign({ ctx: me, perm: "encounter:run" }) && (
+                <>
+                  <ClocksButton clocks={state.clocks} entries={codex?.entries ?? []} send={send} />
+                  {view?.ruleset && (
+                    <TablesButton
+                      me={me}
+                      state={state}
+                      ruleset={view.ruleset}
+                      books={books}
+                      requestPage={requestPage}
+                      send={send}
+                    />
+                  )}
+                </>
+              )}
+            </SettingsMenu>
           </span>
         </header>
         <XCardOverlay signal={xcard} />
@@ -277,9 +309,17 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
             onGoTo={canInCampaign({ ctx: me, perm: "codex:write" }) ? handleGoTo : undefined}
             actions={
               tab === "area" &&
-              here?.links.includes(peekId) &&
-              canInCampaign({ ctx: me, perm: "codex:write" }) && (
-                <TakeOut key={peekId} place={here} entryId={peekId} send={send} onDone={() => setPeekId(null)} />
+              peeked && (
+                <PeekActions
+                  key={peeked.id}
+                  me={me}
+                  entry={peeked}
+                  here={here}
+                  state={state}
+                  ruleset={view?.ruleset ?? null}
+                  send={send}
+                  onDone={() => setPeekId(null)}
+                />
               )
             }
           />
@@ -312,9 +352,7 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
                         terms={view?.ruleset ? { ruleset: view.ruleset, books, requestPage } : undefined}
                       />
                     )}
-                    <div id={anchorId("tableMode")} tabIndex={-1}>
-                      <TableModePicker me={me} state={state} ruleset={view?.ruleset ?? null} send={send} />
-                    </div>
+                    <TableModePicker me={me} state={state} ruleset={view?.ruleset ?? null} send={send} />
                   </>
                 }
               />
@@ -350,7 +388,6 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
                 known={view?.first.entries ?? []}
                 onPlay={() => openTab("area", { layer: "area" })}
                 openId={address.scene ?? null}
-                mode={address.mode ?? "prepare"}
                 onNav={go}
               />
             ) : tab === "codex" ? (
@@ -358,7 +395,6 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
                 kind={address.kind ?? null}
                 openId={address.entry ?? null}
                 onNav={go}
-                onPeek={setPeekId}
                 me={me}
                 state={state}
                 codex={codex}
@@ -372,30 +408,26 @@ export function GmApp({ me, rules, view, spawnable: read, quick = false }: GmApp
             ) : tab === "tests" ? (
               <Tests state={state} send={send} testId={address.test} />
             ) : tab === "rules" ? (
-              <div className="stack" style={{ gap: 32 }}>
-                <RulesPanel
-                  me={me}
-                  send={send}
-                  data={rules}
-                  state={state}
-                  ruleset={view?.ruleset ?? null}
-                  books={books}
-                  requestPage={requestPage}
-                  pictures={pictureCount(codex?.entries ?? [])}
-                />
+              <RulesPanel
+                me={me}
+                send={send}
+                data={rules}
+                state={state}
+                ruleset={view?.ruleset ?? null}
+                books={books}
+                requestPage={requestPage}
+                pictures={pictureCount(codex?.entries ?? [])}
+              >
                 {view && (
-                  <section className="stack">
-                    <h2 className="title">{t("readRules")}</h2>
-                    <RulesReader
-                      campaignId={me.campaignId}
-                      ruleset={view.ruleset}
-                      first={view.first}
-                      books={books}
-                      requestPage={requestPage}
-                    />
-                  </section>
+                  <RulesReader
+                    campaignId={me.campaignId}
+                    ruleset={view.ruleset}
+                    first={view.first}
+                    books={books}
+                    requestPage={requestPage}
+                  />
                 )}
-              </div>
+              </RulesPanel>
             ) : tab === "books" ? (
               <BookShelf server={bookServer} sources={sources} />
             ) : (

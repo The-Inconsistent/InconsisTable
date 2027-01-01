@@ -55,8 +55,7 @@ export function Journal({ journal, send, onError, showAward, notes }: JournalPro
   };
 
   return (
-    <section className="stack">
-      <h2 className="head">{t("heading")}</h2>
+    <div className="stack">
       {journal.length === 0 && <p className="dim">{t("empty")}</p>}
       <ul className="list">
         {journal.map((s) => (
@@ -149,6 +148,6 @@ export function Journal({ journal, send, onError, showAward, notes }: JournalPro
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   );
 }

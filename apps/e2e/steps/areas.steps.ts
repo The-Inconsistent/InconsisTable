@@ -218,8 +218,9 @@ When(
 When("{string} makes the place {string} in PREP", async ({ table }, gm: string, title: string) => {
   const page = table.page(gm);
   await page.getByRole("tab", { name: "Prep" }).click();
-  await page.getByRole("textbox", { name: "Name a new area" }).fill(title);
   await page.getByRole("button", { name: "New area" }).click();
+  await page.getByRole("textbox", { name: "Name a new area" }).fill(title);
+  await page.getByRole("button", { name: "Create" }).click();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
 });
 
@@ -303,10 +304,11 @@ Then(
 );
 
 Then(
-  "{string} still finds the place {string} while she reorders the scenes",
-  async ({ table }, gm: string, place: string) => {
+  "{string} still finds the place {string} while she reorders {string}",
+  async ({ table }, gm: string, place: string, adventure: string) => {
     const page = table.page(gm);
-    await page.getByRole("button", { name: "Reorder", exact: true }).click();
+    const section = page.getByRole("region", { name: adventure });
+    await section.getByRole("button", { name: "Reorder", exact: true }).click();
     const places = page.getByRole("region", { name: "Areas", exact: true });
     await expect(places.getByRole("button", { name: new RegExp(place) })).toBeVisible();
   },

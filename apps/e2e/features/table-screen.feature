@@ -137,6 +137,18 @@ Feature: The table screen
     Then the TV's turn line is at most two lines
     And the TV shows all 11 in the fight without scrolling
 
+  Scenario: The TV never breaks a name inside a word, beside the word that says it acts
+    Given "Gwen" runs a room "Ashfall" with the sample skirmish rules
+    And "Ana" plays "Quartermistress Wilhelmina Oakenfield"
+    And "Orrin", "Tamsin", "Bertrand" and "Isolde" have players too
+    And a session "The sealed door" is running
+    When the TV joins the table
+    And a fight breaks out between the five and 6 lines of "Ash Hound"
+    And it is the turn of "Quartermistress"
+    And the TV's screen is 1280 by 720
+    Then every word of a name on the TV is whole
+    And the TV shows all 11 in the fight without scrolling
+
   Scenario: A 4K TV draws the fight twice as large
     Given "Gwen" runs a room "Ashfall" with the sample skirmish rules
     And "Ana" plays "Mira"
@@ -206,3 +218,16 @@ Feature: The table screen
     And "The harbour ledger" is held up to the table
     Then "The harbour ledger" covers the whole TV
     And the TV measured itself 0 times
+
+  Scenario: The next session opens on the last recap, over the place the party is at
+    Given "Gwen" runs a room "Ashfall" with the sample d20 rules
+    And "Ana" plays "Mira"
+    And the codex holds the places "Coast", "Mill" in "Coast" and "Gate" in "Coast"
+    And the party is taken to "Mill"
+    And everyone may read about "Mill"
+    And a session "The sealed door" is running
+    And the session ends with the recap "We opened the sealed door"
+    And a session "Below the mill" is running
+    When the TV joins the table
+    Then "the TV" sees "We opened the sealed door"
+    And "the TV" sees "Mill"

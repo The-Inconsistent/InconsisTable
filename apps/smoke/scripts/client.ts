@@ -61,10 +61,14 @@ export async function table({ campaignId, cookie }: { campaignId: string; cookie
   let codex: Codex | null = null;
   const firstCodex = new Promise<Codex>((resolve) => socket.once("codex", resolve));
   socket.on("codex", (c: Codex) => (codex = c));
+  // A room that just changed hands disconnects everyone a moment later: dropped before the first state, connect again.
+  const again = () => socket.connect();
+  socket.on("disconnect", again);
   const first = await new Promise<unknown>((resolve, reject) => {
     socket.once("state", resolve);
     socket.once("connect_error", reject);
   });
+  socket.off("disconnect", again);
   let state = first;
   socket.on("state", (s: unknown) => (state = s));
   const send = async (action: ActionInput) => {

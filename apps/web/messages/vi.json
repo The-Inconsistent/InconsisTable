@@ -95,6 +95,7 @@
     "nosignal": "Mất tín hiệu. Kiểm tra kết nối rồi thử lại.",
     "noAccess": "Không có quyền vào. Hãy xin [gm] một lời mời.",
     "noCharacter": "Chưa có [character]. Hãy hỏi [gm].",
+    "noCharacterNoGm": "Chưa có [character]. Hãy hỏi chủ campaign.",
     "noRuleset": "[gm] chưa chọn bộ luật.",
     "syncing": "Đang đồng bộ…"
   },

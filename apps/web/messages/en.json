@@ -95,6 +95,7 @@
     "nosignal": "No signal. Check the connection and retry.",
     "noAccess": "No access. Ask your [gm] for an invite.",
     "noCharacter": "No [character] yet. Ask your [gm].",
+    "noCharacterNoGm": "No [character] yet. Ask the campaign owner.",
     "noRuleset": "The [gm] hasn't picked a ruleset yet.",
     "syncing": "Syncing…"
   },

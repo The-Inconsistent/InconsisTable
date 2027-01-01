@@ -27,6 +27,8 @@ Feature: Handing a room on
     And "Olga" has handed the room to "Ana"
     When "Olga" opens the waiting screen on her phone
     And "Ana" offers the room back to "Olga" from elsewhere
+    Then "Olga" sees "The owner offered you this campaign."
+    When "Olga" waits a moment
     And "Olga" chooses "Accept and take over"
     Then the server has "Olga" owning the room from a player seat
 
@@ -43,6 +45,7 @@ Feature: Handing a room on
     And "Olga" has handed the room to "Ana"
     When "Olga" opens the waiting screen on her phone
     And "Olga" chooses "Leave this table"
+    And "Olga" waits a moment
     And "Olga" chooses "Leave this table: tap again"
     Then "Ana" no longer has "Olga" at the table
 
@@ -53,3 +56,26 @@ Feature: Handing a room on
     When "Cole" opens the waiting screen on their phone
     Then "Cole" sees "No character yet. Ask your GM."
     And "Cole" has no way to leave from there
+
+  Scenario: A double tap on Leave asks and does not answer
+    Given "Olga" runs a room "Hearth" without a GM
+    And "Ana" plays "Lyra"
+    And "Olga" has handed the room to "Ana"
+    When "Olga" opens the waiting screen on her phone
+    And "Olga" reads that screen in "vi"
+    And "Olga" double taps "Rời bàn này"
+    Then "Olga" is still asked "Rời bàn này: chạm lần nữa"
+    And "Ana" still has "Olga" at the table
+
+  Scenario: A tap as the offer arrives does not accept it
+    Given "Olga" runs a room "Hearth" without a GM
+    And "Ana" plays "Lyra"
+    And "Olga" has handed the room to "Ana"
+    When "Olga" opens the waiting screen on her phone
+    And "Olga" taps where Accept appears, as it appears
+    And "Ana" offers the room back to "Olga" from elsewhere
+    Then "Olga" is still asked "Accept and take over"
+    And the server has "Ana" owning the room from a player seat
+    When "Olga" waits a moment
+    And "Olga" chooses "Accept and take over"
+    Then the server has "Olga" owning the room from a player seat

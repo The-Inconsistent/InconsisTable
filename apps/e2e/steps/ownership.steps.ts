@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { LOCALE_COOKIE } from "../../web/lib/locale/locale.ts";
 import { table as socket } from "../../smoke/scripts/client.ts";
 import { Given, Then, When, type Table } from "./table.ts";
 
@@ -91,4 +92,40 @@ Then("{string} no longer has {string} at the table", async ({ table }, _owner: s
 
 Then("{string} has no way to leave from there", async ({ table }, name: string) => {
   await expect(table.page(name).getByRole("button")).toHaveCount(0);
+});
+
+// A language the device chose before, as the page finds it on its next load.
+When("{string} reads that screen in {string}", async ({ table, baseURL }, name: string, locale: string) => {
+  const page = table.page(name);
+  await page.context().addCookies([{ name: LOCALE_COOKIE, value: locale, url: baseURL! }]);
+  await page.reload();
+});
+
+// A finger already on its way when the offer lands: the page presses Accept the moment it is drawn.
+When("{string} taps where Accept appears, as it appears", async ({ table }, name: string) => {
+  await table.page(name).evaluate(() => {
+    new MutationObserver((_, observer) => {
+      const accept = document.querySelector<HTMLButtonElement>("section.offer button");
+      if (!accept) return;
+      observer.disconnect();
+      accept.click();
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+});
+
+Then("{string} is still asked {string}", async ({ table }, name: string, button: string) => {
+  const page = table.page(name);
+  await expect(page.getByRole("button", { name: button, exact: true })).toBeVisible();
+  // Long enough for a second tap that went through to reach the server and come back.
+  await page.waitForTimeout(1000);
+  await expect(page.getByRole("button", { name: button, exact: true })).toBeVisible();
+});
+
+Then("{string} still has {string} at the table", async ({ table }, _owner: string, name: string) => {
+  expect((await table.state()).access.members.map((m) => m.name)).toContain(name);
+});
+
+// A reading pause: the screen takes no taps for a moment after an offer arrives or a question is asked.
+When("{string} waits a moment", async ({ table }, name: string) => {
+  await table.page(name).waitForTimeout(700);
 });

@@ -14,6 +14,7 @@ import {
   isPlan,
   meansOf,
   meansTexts,
+  previewPool,
   previewStrike,
   sayAloud,
   strikeHold,
@@ -240,4 +241,72 @@ test("the GM says the number to beat aloud when the target's players see only a 
   assert.equal(sayAloud({ combatants, targetId: "b" }), false);
   assert.equal(sayAloud({ combatants, targetId: "c" }), true);
   assert.equal(sayAloud({ combatants, targetId: undefined }), false);
+});
+
+// Mimics what a phone is sent of a fight (house decision #117): a bar-only or hidden combatant's actor is cut. The
+// server's own cut is held by the seat view's tests and by apps/e2e/features/ally-strike.feature.
+const sentTo = (fight: { actor: typeof ogre; visibility: "full" | "bar" | "hidden" }[]) =>
+  fight.filter((c) => c.visibility === "full").map((c) => c.actor);
+
+test("without a target the dice are the attacker's own, the same for a foe on a bar, hidden or not there (#515)", () => {
+  const [maul, sling] = meansOf({ ruleset, strike: blow, actor: hal, entries });
+  const targetOf = (fighting: (typeof ogre)[]) => targetsOf({ ruleset, strike: blow, attackerId: hal.id, fighting })[0];
+  const seen = (fighting: (typeof ogre)[], means = maul) => {
+    const side = { compiled, strike: blow, attacker: hal, means, inputs: { aim: true }, characters: 2, campaign: {} };
+    const target = targetOf(fighting);
+    return { target, plan: previewStrike({ ...side, target, total: null }), pool: previewPool(side) };
+  };
+  const me = { actor: hal, visibility: "full" as const };
+  const full = seen(sentTo([me, { actor: ogre, visibility: "full" }]));
+  assert.equal(full.target?.id, "Ogre");
+  assert.ok(isPlan(full.plan));
+  const absent = seen(sentTo([me]));
+  assert.equal(absent.target, undefined);
+  assert.equal(absent.plan, null); // nothing to APPLY, no number to beat, no soak
+  assert.deepEqual(absent.pool, full.plan.pool); // the same dice, line by line
+  assert.deepEqual(seen(sentTo([me, { actor: ogre, visibility: "bar" }])), absent);
+  assert.deepEqual(seen(sentTo([me, { actor: ogre, visibility: "hidden" }])), absent);
+  assert.deepEqual(seen(sentTo([me]), sling).pool, full.plan.pool); // each of its arms
+});
+
+test("without a target a pool that reads it, however it is written, gives no dice (#515)", () => {
+  const [maul] = meansOf({ ruleset, strike: blow, actor: hal, entries });
+  const pool = (over: Partial<typeof blow.pool>, means: typeof maul | null = maul) =>
+    previewPool({
+      compiled,
+      strike: { ...blow, pool: { ...blow.pool, ...over } },
+      attacker: hal,
+      means: means ?? undefined,
+      inputs: {},
+      characters: 2,
+      campaign: {},
+    });
+  assert.equal(pool({ expr: "ctx.target.derived.guard" }), null);
+  assert.equal(pool({ expr: "derived.might + ctx.targetMob" }), null);
+  assert.equal(pool({ expr: 'ctx["target"].derived.guard' }), null);
+  assert.equal(pool({ expr: "max(derived.might, ctx.aim ? ctx.target.derived.guard : 0)" }), null); // the branch not taken
+  assert.equal(pool({ expr: "ctx.aim ? 0 : ctx.target.derived.guard" }), null);
+  assert.equal(pool({ expr: "has(ctx.target.hide) ? 1 : 2" }), null);
+  // An addition that would not count now still reads the target: "the dice" would be a guess.
+  assert.equal(pool({ adds: [{ label: "Big", when: "ctx.target.derived.guard > 3", by: "1" }] }), null);
+  assert.equal(pool({ adds: [{ label: "Big", when: "ctx.aim", by: "ctx.targetMob" }] }), null);
+  assert.equal(pool({}, null), null); // nothing to strike with yet
+  const own = pool({ adds: [{ label: "Damage", by: "ctx.means.damage" }] });
+  assert.ok(own !== null && !("code" in own));
+  assert.equal(own.total, 8);
+});
+
+test("a pool the attacker's values cannot answer is refused without a target as with one (#515)", () => {
+  const side = { compiled, strike: blow, means: undefined, inputs: {}, characters: 2, campaign: {} };
+  const [maul] = meansOf({ ruleset, strike: blow, actor: hal, entries });
+  const read = previewPool({ ...side, means: maul, attacker: { ...hal, derived: {} } });
+  const planned = previewStrike({
+    ...side,
+    means: maul,
+    attacker: { ...hal, derived: {} },
+    target: ogre,
+    total: null,
+  });
+  assert.ok(read !== null && "code" in read);
+  assert.deepEqual(read, planned);
 });

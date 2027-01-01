@@ -19,6 +19,7 @@ import {
   isPlan,
   meansOf,
   meansTexts,
+  previewPool,
   previewStrike,
   sayAloud,
   strikeHold,
@@ -101,17 +102,10 @@ export function StrikeGuide(props: StrikeGuideProps) {
   const target =
     targets.find((a) => a.id === targetId) ?? targets.find((a) => sideOf(a.id) !== sideOf(attacker.id)) ?? targets[0];
   const total = typedOf(typed);
-  const plan = previewStrike({
-    compiled,
-    strike,
-    attacker,
-    target,
-    means: chosen,
-    inputs,
-    total,
-    characters,
-    campaign,
-  });
+  const side = { compiled, strike, attacker, means: chosen, inputs, characters, campaign };
+  const plan = previewStrike({ ...side, target, total });
+  // On a phone that is sent no target, the dice alone when they do not depend on one (#515).
+  const pool = phone && target === undefined ? previewPool(side) : null;
   const harm = ruleset.health.harm;
   const label = (id: string | undefined) => ruleset.resources.find((r) => r.id === id)?.label ?? id ?? "";
   const next = nextTable({ ruleset, spend: { then: strike.then }, inputs });
@@ -220,9 +214,10 @@ export function StrikeGuide(props: StrikeGuideProps) {
       <BreakdownLines lines={f.lines} label={t("linesOf", { name })} {...{ ruleset, books, requestPage }} />
     </div>
   );
+  const refused = [plan, pool].find((p) => p !== null && "code" in p);
   const refusal =
-    plan !== null && !isPlan(plan)
-      ? tr({ code: plan.code, message: plan.message, params: { detail: plan.message, strike: strike.id } })
+    refused && "code" in refused
+      ? tr({ code: refused.code, message: refused.message, params: { detail: refused.message, strike: strike.id } })
       : null;
   // A mob's wounds are members lost (house decision #66), said as its members going down.
   const members = harm?.mob?.members;
@@ -303,7 +298,9 @@ export function StrikeGuide(props: StrikeGuideProps) {
         </ul>
       )}
       {targets.length === 0 ? (
-        <p className="dim">{t("noTarget")}</p>
+        // With a GM, a phone cannot know who else fights (house decision #117), so it says only what it is not shown.
+        // Without one, every player is sent the whole fight.
+        <p className="dim">{t(phone?.tableMode === "gm" ? "noTargetShown" : "noTarget")}</p>
       ) : (
         <label className="row table-target">
           <span>{t("target")}</span>
@@ -373,6 +370,12 @@ export function StrikeGuide(props: StrikeGuideProps) {
         <p className="dim" role="status">
           {refusal}
         </p>
+      )}
+      {pool !== null && !("code" in pool) && (
+        <>
+          <div className="strike-figures">{figure(pool, strike.pool.label)}</div>
+          <p className="small strike-aloud">{t("rollAloud")}</p>
+        </>
       )}
       {isPlan(plan) && (
         <>

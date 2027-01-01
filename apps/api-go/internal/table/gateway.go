@@ -135,6 +135,7 @@ func NewGateway(db *pgxpool.Pool, authService *auth.Service, webOrigins []string
 				if err != nil {
 					return err
 				}
+				c.OwnerNeedsAccount = authService.SignIn
 				result, err = ApplyAction(ctx, tx, c, a)
 				return err
 			})

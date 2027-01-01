@@ -53,6 +53,9 @@ type Ctx struct {
 	// Creator says whether the user may import rulesets and packs, as auth.DeviceUser decides it (house decision #33);
 	// false for token seats and the admin key.
 	Creator bool `json:"-"`
+	// OwnerNeedsAccount says a room may be handed only to a user with an account: sign-in is on (house decision #33). The
+	// gateway sets it on every action.
+	OwnerNeedsAccount bool `json:"-"`
 	// CampaignOwnerID is nil while an owner-less room waits for an admin.
 	CampaignOwnerID *string `json:"campaignOwnerId"`
 	// TableMode is how the room sits: gm, gmless or solo (docs/adr/0009-table-modes.md). The server reads it from the

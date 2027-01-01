@@ -113,6 +113,15 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) (any, error) {
 		var id string
 		// One transaction: there is no room made with the key that the admin log does not show.
 		err = core.InTx(ctx, s.DB, func(tx pgx.Tx) error {
+			if by != nil && s.Auth.SignIn {
+				has, err := auth.HasAccount(ctx, tx, by.UserID)
+				if err != nil {
+					return err
+				}
+				if !has {
+					return coreschema.Fail("ownerNeedsAccount")
+				}
+			}
 			var err error
 			id, err = NewRoom(ctx, tx, name, by, optionalString(body, "rulesetVersionId"), optionalString(body, "tableMode"))
 			if err != nil {

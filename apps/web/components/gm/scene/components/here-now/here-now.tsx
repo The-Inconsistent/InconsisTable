@@ -36,7 +36,8 @@ type HereNowProps = {
 };
 
 // HERE NOW: who and what is here, what stays apart from what the scene being played brings (house decision #250), one
-// line each with its SHOW / SEAL switch, then the prepared fight of both with START THE FIGHT.
+// line each with its SHOW / SEAL switch, then the prepared fight of both with START THE FIGHT, and a fight with anybody
+// else.
 export function HereNow({
   place,
   playing,
@@ -73,6 +74,7 @@ export function HereNow({
   const characters = world.state.actors.filter((a) => a.kind === "pc");
   const holderOf = (id: string) => characters.find((a) => a.items?.some((x) => x.entryId === id))?.name;
   const creatures = sender.roster.reduce((sum, l) => sum + l.count, 0);
+  const canStart = onFight && !world.state.encounter;
   const title = t(place ? "titleArea" : "title");
   return (
     <aside className="card stack scene-side" aria-label={title} style={{ minWidth: 0 }}>
@@ -121,7 +123,7 @@ export function HereNow({
           </ul>
         </section>
       ))}
-      {(creatures > 0 || onFight) && (
+      {(creatures > 0 || canStart) && (
         <section className="here-fight" data-kind="roster">
           {creatures > 0 && <h3 className="act-label">{t("creatures", { count: creatures })}</h3>}
           {place && <CreatureLines holder={place} world={world} names={names} act={act} canEdit={canAdd} />}
@@ -133,9 +135,8 @@ export function HereNow({
               <CreatureLines holder={playing} world={world} names={names} act={act} canEdit={false} />
             </>
           ) : null}
-          {creatures > 0 ? (
-            <FightButton sender={sender} world={world} />
-          ) : (
+          {creatures > 0 && <FightButton sender={sender} world={world} />}
+          {canStart && (
             <button className="act" onClick={onFight}>
               {t("startFight")}
             </button>

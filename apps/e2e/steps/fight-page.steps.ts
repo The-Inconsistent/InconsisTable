@@ -57,3 +57,20 @@ Then("the menu of {string} no longer asks {string} to delete it", async ({ table
   await menu.locator("summary").click();
   await expect(menu.getByRole("button", { name: "Delete", exact: true })).toBeVisible();
 });
+
+When("{string} puts one more {string} on {string}", async ({ table }, gm: string, condition: string, name: string) => {
+  const page = table.page(gm);
+  await page.getByRole("button", { name: "+ Condition" }).click();
+  await page
+    .getByRole("group", { name: new RegExp(name) })
+    .getByRole("button", { name: `+ ${condition}`, exact: true })
+    .click();
+});
+
+Then("{string} has {int} stacks of {string}", async ({ table }, name: string, stacks: number, condition: string) => {
+  const held = async () => {
+    const holder = (await table.state()).encounter?.combatants.find((c) => c.name.startsWith(name));
+    return holder?.conditions.find((c) => c.id === condition)?.stacks;
+  };
+  await expect.poll(held).toBe(stacks);
+});

@@ -634,3 +634,14 @@ When("{string} taps the {string} spend for {string} in the fight", async ({ tabl
 Then("the server has {int} in the {string} pool", async ({ table }, value: number, label: string) => {
   await expect.poll(async () => (await table.state()).pools.find((p) => p.label === label)?.value).toBe(value);
 });
+
+When("{string} taps the name and the cost of {string}", async ({ table }, player: string, spend: string) => {
+  const offer = table.page(player).locator(".spend-offer", { hasText: spend });
+  await offer.getByText(spend, { exact: true }).click();
+  await offer.locator(".small").first().click();
+});
+
+// Asked for at once by a tap, a request would hold the button back until it is answered.
+Then("no spend was asked for", async ({ table }) => {
+  expect((await table.state()).requests).toEqual([]);
+});

@@ -218,3 +218,16 @@ Feature: The table screen
     And "The harbour ledger" is held up to the table
     Then "The harbour ledger" covers the whole TV
     And the TV measured itself 0 times
+
+  Scenario: The next session opens on the last recap, over the place the party is at
+    Given "Gwen" runs a room "Ashfall" with the sample d20 rules
+    And "Ana" plays "Mira"
+    And the codex holds the places "Coast", "Mill" in "Coast" and "Gate" in "Coast"
+    And the party is taken to "Mill"
+    And everyone may read about "Mill"
+    And a session "The sealed door" is running
+    And the session ends with the recap "We opened the sealed door"
+    And a session "Below the mill" is running
+    When the TV joins the table
+    Then "the TV" sees "We opened the sealed door"
+    And "the TV" sees "Mill"

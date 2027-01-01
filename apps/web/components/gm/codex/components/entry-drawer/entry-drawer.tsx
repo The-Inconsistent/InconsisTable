@@ -17,6 +17,7 @@ import { SideDrawer } from "@/components/ui/side-drawer/side-drawer";
 import type { RequestPage } from "@/hooks/use-table/use-table";
 import { savePatch, type EntryDraft } from "@/lib/codex/codex";
 import { declaredFields, fieldsPatch } from "@/lib/entry-fields/entry-fields";
+import { swallowStrayTaps } from "@/lib/stray-taps/stray-taps";
 import { useVisibilities } from "@/lib/table-mode/table-mode";
 
 type EntryDrawerProps = ComponentProps<typeof EntryPage> & {
@@ -91,6 +92,8 @@ export function EntryDrawer({ editing, onEditing, error, onClose, books, request
       ...(fields ? { fields } : {}),
     });
     if (!r.ok) return;
+    // REVEAL can stand where SAVE was: the second tap of a double tap shows nobody a secret.
+    swallowStrayTaps();
     flushSync(() => onEditing(false));
     editButton.current?.focus({ preventScroll: true });
   };

@@ -381,3 +381,13 @@ Then("no row of the {string} side is left out", async ({ table }, side: string) 
   const region = table.page("the TV").getByRole("main").getByRole("region", { name: side, exact: true });
   await expect(region.locator(".combatant[hidden]")).toHaveCount(0);
 });
+
+Given("everyone may read about {string}", async ({ table }, title: string) => {
+  const gm = await seat({ campaignId: table.campaignId!, cookie: table.owner!.cookie });
+  try {
+    const entry = (await gm.codex()).entries.find((e) => e.title === title)!;
+    await gm.send({ type: "codex.reveal", id: entry.id, visibility: "party" });
+  } finally {
+    gm.close();
+  }
+});

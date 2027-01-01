@@ -3,9 +3,9 @@ const GUARD_MS = 500;
 // mousedown too, so a stray tap can't focus a field and raise the keyboard.
 const EVENTS = ["mousedown", "click"] as const;
 
-// The sheet goes on the first tap of a double tap, and the second would press whatever it uncovered, "Leave this table"
-// included. For a moment taps press nothing, except the X-Card, which is never taken away. Leaving the table also uses it,
-// so that a double tap asks and does not answer.
+// What a first tap puts away uncovers something else, and the second of a double tap would press it: LEAVE under a
+// whisper, REVEAL where SAVE stood. For a moment taps press nothing, except the X-Card, which is never taken away.
+// Leaving the table also uses it, so that a double tap asks and does not answer.
 export function swallowStrayTaps() {
   const swallow = (e: Event) => {
     if (e.target instanceof Element && e.target.closest(".xcard-touch")) return;

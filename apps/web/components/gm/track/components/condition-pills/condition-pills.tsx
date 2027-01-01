@@ -10,19 +10,20 @@ import { leftOf } from "@/lib/track/track";
 type ConditionPillsProps = {
   combatant: Combatant;
   defs: Encounter["conditionDefs"];
+  /** The ones the ruleset lets stack or start over: held already, they can still be put on again. */
+  again: ReadonlySet<string>;
   run: Run;
 };
 
 // + CONDITION: every condition of the ruleset as one pill, for the selected combatant. The ones it carries come first,
-// with their time left, and a tap takes one off; a tap on any other puts it on, for as long as typed when it is timed. A
-// rated condition it carries can still be added to.
-export function ConditionPills({ combatant: c, defs, run }: ConditionPillsProps) {
+// with their time left, and a tap takes one off; a tap on any other puts it on, for as long as typed when it is timed. One
+// it carries that stacks or starts over can be put on again.
+export function ConditionPills({ combatant: c, defs, again, run }: ConditionPillsProps) {
   const t = useTranslations("combatantPanel");
   const tSheet = useTranslations("sheet");
   const tBar = useTranslations("healthBar");
   const [after, setAfter] = useState("");
   const labelOf = (id: string) => defs.find((d) => d.id === id)?.label ?? id;
-  const rated = new Set(c.conditions.filter((k) => k.stacks !== undefined).map((k) => k.id));
   const held = new Set(c.conditions.map((k) => k.id));
 
   // PUT ON: lasting the typed number of turns or rounds when it counts.
@@ -54,10 +55,10 @@ export function ConditionPills({ combatant: c, defs, run }: ConditionPillsProps)
         );
       })}
       {defs
-        .filter((d) => !held.has(d.id) || rated.has(d.id))
+        .filter((d) => !held.has(d.id) || again.has(d.id))
         .map((d) => (
           <button key={d.id} className="btn sm" onClick={handleAdd(d.id)}>
-            {rated.has(d.id) && "+ "}
+            {held.has(d.id) && "+ "}
             {d.label}
           </button>
         ))}

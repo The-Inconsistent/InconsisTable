@@ -13,6 +13,7 @@ import {
   CreateGame,
   gmPermOf,
   isAlly,
+  LineRef,
   NOTICE_PARAMS,
   Permission,
   refusalBody,
@@ -82,6 +83,7 @@ const ZOD_SHAPES: Record<string, z.ZodType> = {
   Rename,
   RenameAccount,
   Join,
+  LineRef,
 };
 // prettier-ignore
 const STRINGS = ["", " ", "  x  ", " x﻿", "x", "é", "😀", "x".repeat(40), "x".repeat(41), " " + "x".repeat(40) + " ", "x".repeat(100), "x".repeat(101), "x".repeat(200), "x".repeat(201), UUID, UUID.toUpperCase(), "00000000-0000-0000-0000-000000000000", "ffffffff-ffff-ffff-ffff-ffffffffffff", "018f4d3a-7c1e-9a2b-9c3d-1a2b3c4d5e6f", "018f4d3a-7c1e-7a2b-1c3d-1a2b3c4d5e6f", "not-a-uuid"];
@@ -110,6 +112,27 @@ for (const junk of JUNK.filter((v) => v !== undefined)) {
   for (const shape of ["CreateGame", "AdminCreate", "Rename", "RenameAccount", "Join"]) record(shape, junk);
 }
 for (const shape of ["CreateGame", "AdminCreate", "Rename", "RenameAccount", "Join"]) record(shape, {});
+// Zod measures a string in code points, so an emoji is one, though JavaScript's length reads two (issue #417): each max
+// above at and one over, and LineRef's min of 3 and max of 130 under, at and over.
+for (const n of [40, 41, 100, 101, 200, 201]) {
+  const value = "😀".repeat(n);
+  record("CreateGame", { name: value });
+  record("RenameAccount", { displayName: value });
+  record("Join", { token: value });
+}
+for (const value of [
+  "a😀",
+  "😀😀",
+  "ab😀",
+  "😀😀😀",
+  "😀".repeat(130),
+  "😀".repeat(131),
+  "x".repeat(129) + "😀",
+  "abc",
+  "ab",
+]) {
+  record("LineRef", value);
+}
 record("AdminCreate", { name: "", rulesetVersionId: "x", ownerUserId: "" });
 for (const tableMode of ["gm", "gmless", "solo"]) record("CreateGame", { name: "x", tableMode });
 

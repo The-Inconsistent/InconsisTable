@@ -3191,6 +3191,8 @@
     "sayAloud": "[Player] chỉ thấy thanh máu: hãy đọc to {label}, {number}.",
     "target": "Mục tiêu",
     "noTarget": "Không ai trong [fight] mà đòn này có thể trúng.",
+    "noTargetShown": "Bạn không thấy số liệu của mục tiêu nào.",
+    "rollAloud": "Hãy gieo số xúc xắc này rồi đọc to kết quả.",
     "less": "Bớt {label}",
     "more": "Thêm {label}",
     "linesOf": "Những gì tạo nên {name}",

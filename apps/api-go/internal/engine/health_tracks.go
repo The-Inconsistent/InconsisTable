@@ -17,21 +17,22 @@ type healthTrack struct {
 	deathSaves *deathSaves
 }
 
-type healthParams struct {
-	tracks                                 []healthTrack
-	stateField, successField, failureField string
-}
+type healthParams struct{ tracks []healthTrack }
+
+// Where the engine keeps a combatant's health status and death save tallies. The names are fixed: the GM's panel reads
+// them too.
+const (
+	stateField   = "healthState"
+	successField = "deathSaveSuccesses"
+	failureField = "deathSaveFailures"
+)
 
 func parseHealthParams(raw any) (healthParams, *Refusal) {
 	r, ok := readObject(raw)
 	if !ok {
 		return healthParams{}, refuse("badParams", "not an object")
 	}
-	p := healthParams{
-		stateField:   stringOr(r, "stateField", "healthState"),
-		successField: stringOr(r, "successField", "deathSaveSuccesses"),
-		failureField: stringOr(r, "failureField", "deathSaveFailures"),
-	}
+	p := healthParams{}
 	if r.has("tracks") {
 		for _, item := range r.list("tracks", 0, 10) {
 			t, ok := readObject(item)
@@ -59,13 +60,6 @@ func parseHealthParams(raw any) (healthParams, *Refusal) {
 	return p, r.refusal("badParams")
 }
 
-func stringOr(r *objectReader, key, fallback string) string {
-	if !r.has(key) {
-		return fallback
-	}
-	return r.str(key)
-}
-
 func (p healthParams) targets() []TargetPattern {
 	var out []TargetPattern
 	for _, t := range p.tracks {
@@ -75,7 +69,7 @@ func (p healthParams) targets() []TargetPattern {
 		}
 	}
 	return append(out,
-		TargetPattern{"field", p.stateField}, TargetPattern{"field", p.successField}, TargetPattern{"field", p.failureField})
+		TargetPattern{"field", stateField}, TargetPattern{"field", successField}, TargetPattern{"field", failureField})
 }
 
 func (p healthParams) pickTrack(id *string) *healthTrack {
@@ -119,7 +113,7 @@ func loadTrack(p healthParams, state *RuleState, actorID string, track *healthTr
 	if track.temp != nil {
 		c.temp = actor.resource(*track.temp)
 	}
-	if s, ok := actor.Fields[p.stateField].(string); ok && slices.Contains(healthStates, s) {
+	if s, ok := actor.Fields[stateField].(string); ok && slices.Contains(healthStates, s) {
 		c.status = s
 	}
 	return c, nil
@@ -133,9 +127,9 @@ func tally(actor *ActorState, field string) float64 {
 // Entering or leaving dying starts the tallies over.
 func (p healthParams) setStatus(actorID, status string) []Delta {
 	return []Delta{
-		setField(actorID, p.stateField, status),
-		setField(actorID, p.successField, 0.0),
-		setField(actorID, p.failureField, 0.0),
+		setField(actorID, stateField, status),
+		setField(actorID, successField, 0.0),
+		setField(actorID, failureField, 0.0),
 	}
 }
 
@@ -215,7 +209,7 @@ func applyDamage(p healthParams, state *RuleState, in healInput) []Delta {
 	// Damage left once the track is at its min; an instant death rule reads it (docs/house-decisions.md #13).
 	overflow := math.Max(0, left-math.Max(0, hp.Value-hp.Min))
 	if hp.InstantDeathAt != nil && overflow >= *hp.InstantDeathAt {
-		return append(deltas, setField(id, p.stateField, "dead"))
+		return append(deltas, setField(id, stateField, "dead"))
 	}
 	rules := c.track.deathSaves
 	if rules == nil {
@@ -231,10 +225,10 @@ func applyDamage(p healthParams, state *RuleState, in healInput) []Delta {
 		if in.critical && rules.failuresOnCriticalDamage != nil {
 			added = *rules.failuresOnCriticalDamage
 		}
-		failures := tally(c.actor, p.failureField) + added
-		deltas = append(deltas, setField(id, p.failureField, failures))
+		failures := tally(c.actor, failureField) + added
+		deltas = append(deltas, setField(id, failureField, failures))
 		if failures >= rules.failures {
-			deltas = append(deltas, setField(id, p.stateField, "dead"))
+			deltas = append(deltas, setField(id, stateField, "dead"))
 		}
 	}
 	return deltas
@@ -278,8 +272,8 @@ func applyDeathSave(p healthParams, state *RuleState, in deathSaveInput) []Delta
 	if in.result == "criticalSuccess" && rules.criticalSuccessHeals != nil {
 		return p.healDeltas(c, *rules.criticalSuccessHeals)
 	}
-	successes := tally(c.actor, p.successField)
-	failures := tally(c.actor, p.failureField)
+	successes := tally(c.actor, successField)
+	failures := tally(c.actor, failureField)
 	switch in.result {
 	case "success", "criticalSuccess":
 		successes++
@@ -289,12 +283,12 @@ func applyDeathSave(p healthParams, state *RuleState, in deathSaveInput) []Delta
 		failures++
 	}
 	id := c.actor.ID
-	deltas := []Delta{setField(id, p.successField, successes), setField(id, p.failureField, failures)}
+	deltas := []Delta{setField(id, successField, successes), setField(id, failureField, failures)}
 	// The thresholds are the manifest's numbers, never the engine's.
 	if failures >= rules.failures {
-		deltas = append(deltas, setField(id, p.stateField, "dead"))
+		deltas = append(deltas, setField(id, stateField, "dead"))
 	} else if successes >= rules.successes {
-		deltas = append(deltas, setField(id, p.stateField, "stable"))
+		deltas = append(deltas, setField(id, stateField, "stable"))
 	}
 	return deltas
 }

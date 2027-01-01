@@ -365,6 +365,7 @@ const OP_PARAMS: Record<string, unknown[]> = {
   "health.tracks": [
     {},
     { tracks: [{ resource: "hp" }] },
+    // The status and tally fields are fixed (issue #429): names here, and the actors' `life`, `up` and `down`, are ignored.
     { tracks: [{ resource: "hp", temp: "tempHp" }], stateField: "life", successField: "up", failureField: "down" },
     {
       tracks: [

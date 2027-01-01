@@ -255,3 +255,13 @@ test("resetValues evaluates a resource's resets for one holder", () => {
   assert.deepEqual(resetValues({ compiled: C, resource: "menace", scope }), { encounterEnd: 0 });
   assert.deepEqual(resetValues({ compiled: C, resource: "tempHp", scope }), {});
 });
+
+test("the health state and the death save tallies are fixed fields: a name in the params is ignored (issue #429)", () => {
+  const params = { ...C.ruleset.health, stateField: "life", successField: "up", failureField: "down" };
+  const after = hit({
+    params,
+    state: actor({ hp: { value: 2, min: 0, max: 15 } }),
+    input: { actorId: "pc1", amount: 5 },
+  });
+  assert.deepEqual(after?.fields, { healthState: "dying", deathSaveSuccesses: 0, deathSaveFailures: 0 });
+});

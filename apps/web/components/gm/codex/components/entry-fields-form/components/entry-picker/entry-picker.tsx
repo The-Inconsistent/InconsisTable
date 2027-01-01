@@ -21,7 +21,7 @@ type EntryPickerProps = {
   value: string | null;
   disabled: boolean;
   onPick: (entryId: string | null) => void;
-  onOpen: (entryId: string) => void;
+  onOpen?: (entryId: string) => void;
 };
 
 // A link field in the GM's editor (house decision #76): a select of the room's entries of the field's kind, "nothing"
@@ -66,7 +66,7 @@ export function EntryPicker({ id, label, kind, entries, self, value, disabled, o
             </option>
           ))}
         </select>
-        {picked && (
+        {picked && onOpen && (
           <button
             type="button"
             className="btn sm"

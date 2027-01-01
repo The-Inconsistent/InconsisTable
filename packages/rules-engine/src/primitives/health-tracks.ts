@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { DeathSaveResult, HealthState } from "../enums.ts";
-import { FieldId, Health, Id, type HealthTrack } from "../manifest.ts";
+import { Health, Id, type HealthTrack } from "../manifest.ts";
 import {
   actorResource,
   defineOp,
@@ -17,15 +17,14 @@ import {
 } from "./primitive.ts";
 
 /**
- * The manifest's `health` plus where the engine keeps its status and death-save tallies. A ruleset declares these
- * fields on its actor entities to give them a visibility; undeclared, they stay GM-only.
+ * Where the engine keeps a combatant's health status and death save tallies. A ruleset declares these fields on its actor
+ * entities to give them a visibility; undeclared, they stay GM-only. The names are fixed: the GM's panel reads them too.
  */
-export const HealthTracksParams = Health.extend({
-  stateField: FieldId.default("healthState"),
-  successField: FieldId.default("deathSaveSuccesses"),
-  failureField: FieldId.default("deathSaveFailures"),
-});
-export type HealthTracksParams = z.infer<typeof HealthTracksParams>;
+const STATE_FIELD = "healthState";
+const SUCCESS_FIELD = "deathSaveSuccesses";
+const FAILURE_FIELD = "deathSaveFailures";
+
+type Params = z.infer<typeof Health>;
 
 export const HealInput = z.object({
   actorId: z.string().min(1),
@@ -51,8 +50,8 @@ interface TrackCtx {
   status: HealthState;
 }
 
-function statusOf({ actor, params }: { actor: ActorState; params: HealthTracksParams }): HealthState {
-  const raw = Object.hasOwn(actor.fields, params.stateField) ? actor.fields[params.stateField] : undefined;
+function statusOf({ actor }: { actor: ActorState }): HealthState {
+  const raw = Object.hasOwn(actor.fields, STATE_FIELD) ? actor.fields[STATE_FIELD] : undefined;
   const parsed = HealthState.safeParse(raw);
   return parsed.success ? parsed.data : "ok";
 }
@@ -68,7 +67,7 @@ function load({
   actorId,
   track,
 }: {
-  params: HealthTracksParams;
+  params: Params;
   state: RuleState;
   actorId: string;
   track: HealthTrack | undefined;
@@ -82,31 +81,23 @@ function load({
     // No temp row yet means no temporary hit points, not an error.
     temp = isRefusal(t) ? null : t.res;
   }
-  return { track, actor: main.actor, hp: main.res, temp, status: statusOf({ actor: main.actor, params }) };
+  return { track, actor: main.actor, hp: main.res, temp, status: statusOf({ actor: main.actor }) };
 }
 
-function pickTrack({ params, id }: { params: HealthTracksParams; id: string | undefined }): HealthTrack | undefined {
+function pickTrack({ params, id }: { params: Params; id: string | undefined }): HealthTrack | undefined {
   return id === undefined ? params.tracks[0] : params.tracks.find((t) => t.resource === id);
 }
 
 /** Entering or leaving dying starts the tallies over. */
-function setStatus({
-  params,
-  actorId,
-  status,
-}: {
-  params: HealthTracksParams;
-  actorId: string;
-  status: HealthState;
-}): Delta[] {
+function setStatus({ actorId, status }: { actorId: string; status: HealthState }): Delta[] {
   return [
-    { target: { actorId, field: params.stateField }, kind: "set", value: status },
-    { target: { actorId, field: params.successField }, kind: "set", value: 0 },
-    { target: { actorId, field: params.failureField }, kind: "set", value: 0 },
+    { target: { actorId, field: STATE_FIELD }, kind: "set", value: status },
+    { target: { actorId, field: SUCCESS_FIELD }, kind: "set", value: 0 },
+    { target: { actorId, field: FAILURE_FIELD }, kind: "set", value: 0 },
   ];
 }
 
-function healDeltas({ c, params, amount }: { c: TrackCtx; params: HealthTracksParams; amount: number }): Delta[] {
+function healDeltas({ c, params, amount }: { c: TrackCtx; params: Params; amount: number }): Delta[] {
   const { actor, hp, track } = c;
   // Healing never lowers a value already over a max that has since dropped.
   const next = hp.max === null ? hp.value + amount : Math.max(hp.value, Math.min(hp.max, hp.value + amount));
@@ -114,29 +105,29 @@ function healDeltas({ c, params, amount }: { c: TrackCtx; params: HealthTracksPa
   if (next !== hp.value)
     deltas.push({ target: { actorId: actor.id, resource: track.resource }, kind: "add", value: next - hp.value });
   if (track.deathSaves !== undefined && amount > 0 && (c.status === "dying" || c.status === "stable")) {
-    deltas.push(...setStatus({ params, actorId: actor.id, status: "ok" }));
+    deltas.push(...setStatus({ actorId: actor.id, status: "ok" }));
   }
   return deltas;
 }
 
-function targets({ params }: { params: HealthTracksParams }): TargetPattern[] {
+function targets({ params }: { params: Params }): TargetPattern[] {
   return [
     ...params.tracks.flatMap((t): TargetPattern[] => [
       { resource: t.resource },
       ...(t.temp === undefined ? [] : [{ resource: t.temp }]),
     ]),
-    { field: params.stateField },
-    { field: params.successField },
-    { field: params.failureField },
+    { field: STATE_FIELD },
+    { field: SUCCESS_FIELD },
+    { field: FAILURE_FIELD },
   ];
 }
 
 // The tracks count down from max to min (hit points). Damage that counts up past its max is `health.harm`.
-export const healthTracks: Primitive<HealthTracksParams> = {
+export const healthTracks: Primitive<Params> = {
   id: "health.tracks",
-  params: HealthTracksParams,
+  params: Health,
   ops: {
-    damage: defineOp<HealthTracksParams, DamageInput>({
+    damage: defineOp<Params, DamageInput>({
       input: DamageInput,
       perm: "encounter:run",
       touches: "state",
@@ -163,13 +154,13 @@ export const healthTracks: Primitive<HealthTracksParams> = {
         // Damage left once the track is at its min; an instant death rule reads it (docs/house-decisions.md #13).
         const overflow = Math.max(0, rest - Math.max(0, hp.value - hp.min));
         if (hp.instantDeathAt != null && overflow >= hp.instantDeathAt) {
-          deltas.push({ target: { actorId: actor.id, field: params.stateField }, kind: "set", value: "dead" });
+          deltas.push({ target: { actorId: actor.id, field: STATE_FIELD }, kind: "set", value: "dead" });
           return deltas;
         }
         // Only a track with death saves has a dying state; a hit that reaches the track at its min starts it.
         // A stable actor hit again starts dying with fresh tallies (docs/house-decisions.md #12).
         if (track.deathSaves !== undefined && rest > 0 && next <= hp.min && c.status !== "dying") {
-          deltas.push(...setStatus({ params, actorId: actor.id, status: "dying" }));
+          deltas.push(...setStatus({ actorId: actor.id, status: "dying" }));
         }
         // A dying actor hit again: failures only when the ruleset says so (docs/house-decisions.md #7).
         const rules = track.deathSaves;
@@ -177,15 +168,15 @@ export const healthTracks: Primitive<HealthTracksParams> = {
           const added = input.critical
             ? (rules.failuresOnCriticalDamage ?? rules.failuresOnDamage)
             : rules.failuresOnDamage;
-          const failures = tally({ actor, field: params.failureField }) + added;
-          deltas.push({ target: { actorId: actor.id, field: params.failureField }, kind: "set", value: failures });
+          const failures = tally({ actor, field: FAILURE_FIELD }) + added;
+          deltas.push({ target: { actorId: actor.id, field: FAILURE_FIELD }, kind: "set", value: failures });
           if (failures >= rules.failures)
-            deltas.push({ target: { actorId: actor.id, field: params.stateField }, kind: "set", value: "dead" });
+            deltas.push({ target: { actorId: actor.id, field: STATE_FIELD }, kind: "set", value: "dead" });
         }
         return deltas;
       },
     }),
-    heal: defineOp<HealthTracksParams, HealInput>({
+    heal: defineOp<Params, HealInput>({
       input: HealInput,
       perm: "encounter:run",
       touches: "state",
@@ -201,7 +192,7 @@ export const healthTracks: Primitive<HealthTracksParams> = {
         return isRefusal(c) ? [] : healDeltas({ c, params, amount: input.amount });
       },
     }),
-    deathSave: defineOp<HealthTracksParams, DeathSaveInput>({
+    deathSave: defineOp<Params, DeathSaveInput>({
       input: DeathSaveInput,
       perm: "encounter:run",
       touches: "state",
@@ -222,19 +213,19 @@ export const healthTracks: Primitive<HealthTracksParams> = {
         if (input.result === "criticalSuccess" && rules.criticalSuccessHeals !== undefined) {
           return healDeltas({ c, params, amount: rules.criticalSuccessHeals });
         }
-        let successes = tally({ actor: c.actor, field: params.successField });
-        let failures = tally({ actor: c.actor, field: params.failureField });
+        let successes = tally({ actor: c.actor, field: SUCCESS_FIELD });
+        let failures = tally({ actor: c.actor, field: FAILURE_FIELD });
         if (input.result === "success" || input.result === "criticalSuccess") successes += 1;
         else failures += input.result === "criticalFailure" ? rules.criticalFailureCounts : 1;
         const deltas: Delta[] = [
-          { target: { actorId, field: params.successField }, kind: "set", value: successes },
-          { target: { actorId, field: params.failureField }, kind: "set", value: failures },
+          { target: { actorId, field: SUCCESS_FIELD }, kind: "set", value: successes },
+          { target: { actorId, field: FAILURE_FIELD }, kind: "set", value: failures },
         ];
         // The thresholds are the manifest's numbers, never the engine's.
         if (failures >= rules.failures)
-          deltas.push({ target: { actorId, field: params.stateField }, kind: "set", value: "dead" });
+          deltas.push({ target: { actorId, field: STATE_FIELD }, kind: "set", value: "dead" });
         else if (successes >= rules.successes) {
-          deltas.push({ target: { actorId, field: params.stateField }, kind: "set", value: "stable" });
+          deltas.push({ target: { actorId, field: STATE_FIELD }, kind: "set", value: "stable" });
         }
         return deltas;
       },

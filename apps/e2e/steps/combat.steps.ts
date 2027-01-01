@@ -23,6 +23,12 @@ Given("the sample bestiary is attached to the room", async ({ table }) => {
   await attachBestiary(table);
 });
 
+// A small fight fits the screen; this many make its page long.
+Given("a dozen more Ember Wisps are in the fight", async ({ table }) => {
+  const packVersionId = await attachBestiary(table);
+  await table.send({ type: "actor.spawn", packVersionId, key: "ember-wisp", count: 12 });
+});
+
 // ponytail: initiative is typed by the order of the names, 20 down by 5; a ruleset that rolls for it needs its own step.
 Given(
   "a fight is running between {string}, {string} and the hidden {string}",
@@ -45,9 +51,7 @@ Given(
 );
 
 When("{string} starts a fight without a scene", async ({ table }, gm: string) => {
-  const page = table.page(gm);
-  await page.getByRole("button", { name: "Start a fight without a moment" }).click();
-  await page.getByRole("button", { name: "Start fight" }).click();
+  await table.page(gm).getByRole("button", { name: "Start a fight without a moment" }).click();
 });
 
 When("{string} adds the crew to the fight", async ({ table }, gm: string) => {
@@ -77,16 +81,22 @@ When("{string} takes the last turn step back", async ({ table }, gm: string) => 
     .click();
 });
 
+// The pad opens under the row whose number is tapped.
+async function typeDamage({ page, amount, name }: { page: Page; amount: number; name: string }) {
+  await page.getByRole("button", { name: new RegExp(`^Vigour of ${name}`) }).click();
+  for (const digit of String(amount)) await page.getByRole("button", { name: digit, exact: true }).click();
+}
+
 When("{string} deals {int} damage to {string}", async ({ table }, gm: string, amount: number, name: string) => {
   const page = table.page(gm);
-  await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
-  for (const digit of String(amount)) await page.getByRole("button", { name: digit, exact: true }).click();
+  await typeDamage({ page, amount, name });
   await page.getByRole("button", { name: "Damage" }).click();
 });
 
 When("{string} ends the fight", async ({ table }, gm: string) => {
   // The button asks first: it turns into "End fight and clear temporary creatures", and the second tap ends it.
   const page = table.page(gm);
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("button", { name: "End fight", exact: true }).click();
   await page.getByRole("button", { name: "End fight and clear temporary creatures" }).click();
 });
@@ -121,7 +131,9 @@ Then("the server has no fight", async ({ table }) => {
 
 // What a seat is told about whose turn it is.
 Then("{string} is told it is their turn as {string}", async ({ table }, name: string, character: string) => {
-  await expect(table.page(name).getByText(`Your turn, ${character}`)).toBeVisible();
+  const page = table.page(name);
+  await expect(page.getByRole("status").filter({ hasText: /^Your turn/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: character, level: 1 })).toBeAttached();
 });
 
 Then("{string} is told that {string} is acting", async ({ table }, name: string, who: string) => {
@@ -189,7 +201,7 @@ When("{string} asks to spend a {string}", ({ table }, name: string, resource: st
 
 // Where each button of the fight stands on the screen, the count itself left out.
 const fightButtons = (page: Page) =>
-  page.locator(".fightbar > .btn, .combatant-panel .btn").evaluateAll((all) =>
+  page.locator(".fight-keys > .btn, .fight-pad .btn, .combatant-panel .btn").evaluateAll((all) =>
     all.map((b) => {
       const { x, y, width, height } = b.getBoundingClientRect();
       return [b.textContent, Math.round(x), Math.round(y), Math.round(width), Math.round(height)];
@@ -205,13 +217,12 @@ When(
   "{string} readies {int} damage to {string} with the button at the foot of the screen",
   async ({ table }, gm: string, amount: number, name: string) => {
     const page = table.page(gm);
-    await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
-    for (const digit of String(amount)) await page.getByRole("button", { name: digit, exact: true }).click();
-    // 12px clear of the edge, where the thumb rests
-    await page
-      .getByRole("button", { name: "Damage" })
-      .evaluate((b) => window.scrollBy(0, b.getBoundingClientRect().bottom - window.innerHeight + 12));
-    await expect(page.locator(".gm-tabs")).not.toBeInViewport();
+    await typeDamage({ page, amount, name });
+    // 12px clear of the fight's bar, where the thumb rests
+    await page.getByRole("button", { name: "Damage" }).evaluate((b) => {
+      const foot = document.querySelector(".fightbar")!.getBoundingClientRect().top;
+      window.scrollBy(0, b.getBoundingClientRect().bottom - foot + 12);
+    });
   },
 );
 
@@ -236,9 +247,11 @@ When("{string} taps where the damage button was", async ({ table }, gm: string) 
 When("{string} opens the sheet of {string} from down in the fight", async ({ table }, gm: string, name: string) => {
   const page = table.page(gm);
   await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
-  await page.locator(".combatant-panel").evaluate((p) => window.scrollBy(0, p.getBoundingClientRect().top - 84));
   await page.locator(".combatant-panel").getByRole("button", { name: "Sheet", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
+  // After the click, which would scroll the panel's button back up: the fighter's panel stands at the head of the fight.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
 });
 
 When("{string} opens the {string} tab and scrolls to its foot", async ({ table }, gm: string, tab: string) => {
@@ -285,7 +298,7 @@ Then("{string} has no word of a spend request", async ({ table }, gm: string) =>
 
 When("{string} takes the next turn", async ({ table }, gm: string) => {
   const page = table.page(gm);
-  const acting = page.locator("main.page button").filter({ hasText: /acting/i });
+  const acting = page.locator('.fight-row[data-acting="true"] .name-act');
   const was = await acting.allTextContents();
   await page.getByRole("button", { name: /^Next/ }).click();
   await expect
@@ -539,6 +552,8 @@ Then("the focus ring of the spend requests of {string} is drawn inside them", as
 
 When("{string} opens the {string} table from the fight", async ({ table }, gm: string, title: string) => {
   const page = table.page(gm);
+  await page.getByLabel("Settings", { exact: true }).click();
+  await page.getByRole("button", { name: "Tables", exact: true }).click();
   await page.getByRole("button", { name: new RegExp(`^${title}`) }).click();
   await page
     .getByRole("dialog", { name: title })
@@ -618,4 +633,15 @@ When("{string} taps the {string} spend for {string} in the fight", async ({ tabl
 
 Then("the server has {int} in the {string} pool", async ({ table }, value: number, label: string) => {
   await expect.poll(async () => (await table.state()).pools.find((p) => p.label === label)?.value).toBe(value);
+});
+
+When("{string} taps the name and the cost of {string}", async ({ table }, player: string, spend: string) => {
+  const offer = table.page(player).locator(".spend-offer", { hasText: spend });
+  await offer.getByText(spend, { exact: true }).click();
+  await offer.locator(".small").first().click();
+});
+
+// Asked for at once by a tap, a request would hold the button back until it is answered.
+Then("no spend was asked for", async ({ table }) => {
+  expect((await table.state()).requests).toEqual([]);
 });

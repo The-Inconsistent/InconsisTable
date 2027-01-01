@@ -109,8 +109,8 @@ export function ImportAdventure({ campaignId, entries, actors, send }: ImportAdv
   };
 
   return (
-    <section className="card stack" aria-busy={running}>
-      <label className="btn" htmlFor={fileId} style={{ justifySelf: "start" }}>
+    <section className="stack" data-open={doc || progress ? "" : undefined} aria-busy={running}>
+      <label className="act" htmlFor={fileId} style={{ justifySelf: "start" }}>
         {t("open")}
       </label>
       <input

@@ -6,8 +6,11 @@ import { compileRuleset, Ruleset } from "@inconsistable/rules-engine";
 import { SAMPLE_D20, SAMPLE_D20_BEFORE_WIDGETS } from "../../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 import { SAMPLE_HARM } from "../../../../packages/rules-engine/src/fixtures/sample-harm.ts";
 import {
+  advanceSections,
+  gearSections,
   printValue,
   canAskToSpend,
+  glanceOf,
   guideOf,
   pageOfCite,
   rangeOf,
@@ -19,6 +22,7 @@ import {
   stepAction,
   stepsOf,
   timeLeft,
+  type SheetSection,
 } from "./sheet.ts";
 import { rowFor } from "../sheet-widgets/sheet-widgets.ts";
 
@@ -270,4 +274,44 @@ test("a choice prints in the ruleset's words, and as it is stored where there ar
   assert.equal(print(), "small");
   size.labels = { small: "Little" };
   assert.equal(print(), "Little");
+});
+
+test("the sheet at a glance is the marked sections, in their places there (#252)", () => {
+  const section = (id: string, glance?: number) => ({ id, label: id, show: ["name"], glance });
+  const marked = { ...ruleset, layout: { character: { sections: [section("a", 2), section("b"), section("c", 1)] } } };
+  const all = sectionsOf({ ruleset: marked, actor });
+  assert.deepEqual(
+    glanceOf(all).map((s) => s.id),
+    ["c", "a"],
+  );
+  assert.deepEqual(glanceOf(sectionsOf({ ruleset: plain, actor })), []);
+});
+
+test("PARTY's GEAR draws the things carried, ADVANCE the sheet without them and without the counters (#257)", () => {
+  const row = (kind: "field" | "resource", id: string) => ({ kind, id, label: id, cite: null, summary: null });
+  const lines = { armour: null, weapons: [], gear: [], powers: [], talents: [], abilities: [] };
+  const cards = (variant: "weapons" | "powers") => ({
+    kind: "widget" as const,
+    model: { widget: "cards" as const, variant, label: null, lines, items: [] },
+  });
+  const pips = {
+    kind: "widget" as const,
+    model: { widget: "pips" as const, label: null, value: row("resource", "taint"), steps: [] },
+  };
+  const track = (value: ReturnType<typeof row>) => ({
+    kind: "widget" as const,
+    model: { widget: "track" as const, label: null, value, max: null },
+  });
+  const sections: SheetSection[] = [
+    { id: "who", label: "Who", parts: [{ kind: "rows", rows: [row("field", "name"), row("resource", "coins")] }] },
+    { id: "play", label: "In play", parts: [track(row("resource", "wounds")), track(row("field", "fame")), pips] },
+    { id: "counters", label: "Counters", parts: [{ kind: "rows", rows: [row("resource", "shots")] }] },
+    { id: "kit", label: "Kit", parts: [cards("weapons"), cards("powers")] },
+  ];
+  assert.deepEqual(gearSections(sections), [{ id: "kit", label: "Kit", parts: [cards("weapons")] }]);
+  assert.deepEqual(advanceSections(sections), [
+    { id: "who", label: "Who", parts: [{ kind: "rows", rows: [row("field", "name")] }] },
+    { id: "play", label: "In play", parts: [track(row("field", "fame")), pips] },
+    { id: "kit", label: "Kit", parts: [cards("powers")] },
+  ]);
 });

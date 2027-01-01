@@ -9,6 +9,7 @@ import { localRuleset, type Ruleset } from "@inconsistable/rules-engine";
 import { apiGet } from "@/app/server-api";
 import { ADMIN_PARAM } from "@/lib/admin/admin";
 import { GmApp } from "@/components/gm/gm-app/gm-app";
+import { NoCharacter } from "@/components/player/no-character/no-character";
 import { PlayerApp } from "@/components/player/player-app/player-app";
 import { TableScreen } from "@/components/screen/table-screen/table-screen";
 import { RoomWorld } from "@/components/ui/room-world/room-world";
@@ -174,7 +175,11 @@ export default async function Table({ params, searchParams }: TableProps) {
   }
   // Without a GM the owner runs the table from their phone, with a character or not.
   const runsTheRoom = me.tableMode !== "gm" && me.userId !== null && me.userId === me.campaignOwnerId;
-  if (!seat.characterIds.length && !runsTheRoom) return <StatusScreen text={t("noCharacter")} />;
+  if (!seat.characterIds.length && !runsTheRoom) {
+    // Without a GM there is no GM to ask, and this member can still be handed the room, or walk away from it.
+    if (me.tableMode !== "gm" && seat.kind === "member") return <NoCharacter me={me} text={t("noCharacterNoGm")} />;
+    return <StatusScreen text={t("noCharacter")} />;
+  }
   const view = await rulesView(campaignId);
   // The owner of a room without a GM writes its creatures (house decision #241), so their phone lists them too.
   const creatures = runsTheRoom && view ? await spawnable(campaignId, view.ruleset) : null;

@@ -101,7 +101,7 @@ export function SpendAsk({ actorId, resourceId, label, pending, send }: SpendAsk
           </div>
         </form>
       ) : (
-        <button className="btn sm" aria-label={t("askAria", { label })} onClick={() => setOpen(true)}>
+        <button className="act" aria-label={t("askAria", { label })} onClick={() => setOpen(true)}>
           {t("ask")}
         </button>
       )}

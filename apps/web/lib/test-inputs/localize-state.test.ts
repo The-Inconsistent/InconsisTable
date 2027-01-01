@@ -39,13 +39,14 @@ const def = (over: Partial<TestDef>): TestDef => ({
 });
 const call = (over: Record<string, unknown>): TestCall =>
   ({ id: "c1", testId: "check", pool: null, outcomes: null, targets: [], ...over }) as unknown as TestCall;
-const live = (over: Partial<LiveState>) => ({ testDefs: [], tests: [], ...over }) as unknown as LiveState;
+const live = (over: Partial<LiveState>) => ({ testDefs: [], tests: [], pools: [], ...over }) as unknown as LiveState;
 
 test("a Vietnamese reader gets the ruleset's words for every kind the server worded once", () => {
   const pool = { die: 6, bands: [], shift: null, special: { label: "Wild die", count: 1 } };
   const out = localizeTests({
     ruleset: vi,
     state: live({
+      pools: [{ id: "luck", label: "Luck" }] as LiveState["pools"],
       testDefs: [
         def({
           label: "Check",
@@ -85,6 +86,7 @@ test("a Vietnamese reader gets the ruleset's words for every kind the server wor
   assert.deepEqual(check?.marks, [{ id: "rushed", label: "Vội" }]);
   assert.equal(check?.pool?.special?.label, "Xúc xắc hoang");
   assert.equal(story?.outcomes?.[0]?.label, "Thắng");
+  assert.equal(out.pools[0]?.label, "May mắn");
   const [c, s] = out.tests;
   assert.equal(c?.pool?.special?.label, "Xúc xắc hoang");
   assert.equal(c?.choices?.[0]?.label, "Cố");

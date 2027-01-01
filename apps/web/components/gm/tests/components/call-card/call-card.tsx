@@ -2,7 +2,7 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 
-import type { OfferState, TestCall, TestDef, TestTargetState } from "@inconsistable/core-schema";
+import type { OfferState, TestCall, TestDef, TestResult, TestTargetState } from "@inconsistable/core-schema";
 import { ACQUIRE_OFFERS, type AdvantageMode } from "@inconsistable/rules-engine";
 
 import { OutcomePad } from "@/components/ui/outcome-pad/outcome-pad";
@@ -12,7 +12,7 @@ import { RollPad } from "@/components/ui/roll-pad/roll-pad";
 import type { Send } from "@/hooks/use-table/use-table";
 import { outcomeLabel } from "@/lib/outcome-label/outcome-label";
 import { outcomeClass, outcomeKey, signed } from "@/lib/roll-slots/roll-slots";
-import { testWords } from "@/lib/test-inputs/test-inputs";
+import { callWords } from "@/lib/test-inputs/test-inputs";
 
 type CallCardProps = {
   call: TestCall;
@@ -20,25 +20,25 @@ type CallCardProps = {
   def: TestDef | undefined;
   names: ReadonlyMap<string, string>;
   send: Send;
+  /** The Test is named and counted above it already (a closed call's line). */
+  headless?: boolean;
 };
 
-// One called Test on the GM's tablet: who was called, what they rolled, and the buttons to report for someone or close.
-export function CallCard({ call, def, names, send }: CallCardProps) {
+// One called Test on the GM's tablet, with no frame: who was called, what they need and rolled, REPORT for someone, and
+// how it is closed. A state is said only when it is not the usual one (house decision #258).
+export function CallCard({ call, def, names, send, headless = false }: CallCardProps) {
   const t = useTranslations("callCard");
   const format = useFormatter();
   const [reporting, setReporting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const open = call.status === "open";
-  const words = testWords(def ?? { id: call.testId });
-  // A mark (house decision #80) reads as its word when it is on, and not at all when it is off.
-  const marks = new Map((def?.marks ?? []).map((m) => [m.id, m.label]));
-  const inputs = Object.entries(call.inputs)
-    .flatMap(([k, v]) => {
-      const mark = marks.get(k);
-      if (mark === undefined) return [`${words.input(k)} ${words.value(k, v)}`];
-      return v === true ? [mark] : [];
-    })
-    .join(", ");
+  const { title, details } = callWords({ call, def });
+  const about = [
+    ...(call.acquire ? [t("acquiring", { item: call.acquire.name })] : []),
+    ...details,
+    // Hidden is the usual, and a reported Test has no number.
+    ...(call.showTarget && !call.outcomes ? [t("numberShown")] : []),
+  ].join(" · ");
 
   // What an offer changes, in the ruleset's words: "+1 Menace, +6 Spare".
   const changesText = (o: OfferState): string =>
@@ -59,9 +59,8 @@ export function CallCard({ call, def, names, send }: CallCardProps) {
   };
 
   // A reported roll in one line, GM side: the die, the modifier, the total and the outcome the server resolved.
-  const resultText = (target: TestTargetState): string => {
+  const resultText = (target: TestTargetState & { report: TestResult }): string => {
     const r = target.report;
-    if (!r) return t("waiting");
     if (call.outcomes)
       return t("reportedResult", { label: outcomeLabel({ outcomes: call.outcomes, id: r.outcome }) ?? "?" });
     const sum =
@@ -111,133 +110,120 @@ export function CallCard({ call, def, names, send }: CallCardProps) {
     setError(r.ok ? null : r.error);
   };
 
+  // What a taker needs: their dice and the number, or what is added and the number. A pool's +0 is not said.
+  const needText = ({ modifier, pool, target }: TestTargetState): string | null => {
+    if (call.outcomes) return null;
+    if (call.pool)
+      return t("poolLine", {
+        pool: pool ?? "?",
+        plain: String(modifier === 0),
+        modifier: modifier !== null ? signed(modifier) : "?",
+        target: target ?? "?",
+      });
+    return modifier === null ? null : t("plainLine", { modifier: signed(modifier), target: target ?? "?" });
+  };
+
+  const done = call.reported === call.called;
   return (
-    <article className="card call-card" aria-label={t("label", { id: words.test })}>
-      <div className="row between call-head">
-        <strong>
-          {words.test} <span className="dim">{call.outcomes ? t("reportedTag") : call.dice}</span>
-        </strong>
-        <span className="row">
-          <span className="chip">{open ? t("statusOpen") : call.revealed ? t("statusShown") : t("statusClosed")}</span>
-          <span className="chip">{t("rolledCount", { reported: call.reported, called: call.called })}</span>
-        </span>
-      </div>
-      {call.acquire && <p className="small">{t("acquiring", { item: call.acquire.name })}</p>}
-      {inputs && (
-        <p className="dim small">
-          {inputs}
-          {!call.showTarget && ` ${t("hiddenTarget")}`}
-        </p>
-      )}
-      <ul className="list fit-grid">
-        {call.targets.map((target) => (
-          <li key={target.actorId} data-reporting={(open && reporting === target.actorId) || undefined}>
-            <span className="roll-line">
-              <strong>{names.get(target.actorId) ?? "?"}</strong>{" "}
-              <span className="dim">
-                {call.outcomes
-                  ? null
-                  : call.pool
-                    ? t("poolLine", {
-                        pool: target.pool ?? "?",
-                        modifier: target.modifier !== null ? signed(target.modifier) : "?",
-                        target: target.target ?? "?",
-                      })
-                    : target.modifier !== null &&
-                      t("plainLine", { modifier: signed(target.modifier), target: target.target ?? "?" })}
-              </span>
-              <br />
-              <span
-                className={`roll-result ${call.outcomes ? "" : outcomeClass(target.report?.outcome ?? null)}`.trim()}
-              >
-                {call.pool && target.report ? <PoolOutcome report={target.report} /> : resultText(target)}
-              </span>
-            </span>
-            {open && (
-              <button
-                className="btn sm"
-                aria-expanded={reporting === target.actorId}
-                aria-label={t(
-                  reporting === target.actorId ? "cancelLabel" : target.report ? "changeLabel" : "reportLabel",
-                  { name: names.get(target.actorId) ?? t("aCharacter") },
-                )}
-                onClick={() => setReporting(reporting === target.actorId ? null : target.actorId)}
-              >
-                {t(reporting === target.actorId ? "cancel" : target.report ? "change" : "report")}
+    <article className="call-card" aria-label={t("label", { id: title })}>
+      {!headless && (
+        <div className="call-head">
+          <strong>{title}</strong>
+          {!call.pool && !call.outcomes && <span className="dim">{call.dice}</span>}
+          <span className="small">{t("rolledCount", { reported: call.reported, called: call.called })}</span>
+          {open && (
+            <span className="row">
+              <button className="act" onClick={() => handleClose(true)}>
+                {t("closeShow")}
               </button>
-            )}
-            {target.offers && target.offers.length > 0 && (
-              <div
-                className="row"
-                style={{ flexBasis: "100%" }}
-                role="group"
-                aria-label={t("offers", { name: names.get(target.actorId) ?? t("aCharacter") })}
-              >
-                {target.offers.map((o) => (
-                  <button
-                    key={o.id}
-                    className="btn sm"
-                    disabled={o.applied}
-                    aria-label={
-                      o.applied
-                        ? t("offerDone", { offer: o.label })
-                        : t("offerApply", {
-                            offer: o.label,
-                            name: names.get(target.actorId) ?? t("aCharacter"),
-                            changes: changesText(o),
-                          })
-                    }
-                    onClick={handleOffer(target.actorId, o.id)}
-                  >
-                    {offerText(o)}
-                    {o.applied && <span className="chip">{t("applied")}</span>}
-                  </button>
-                ))}
-              </div>
-            )}
-            {open && reporting === target.actorId && (
-              <div style={{ flexBasis: "100%" }}>
-                {call.outcomes ? (
-                  <OutcomePad
-                    outcomes={call.outcomes}
-                    who={names.get(target.actorId) ?? t("aCharacter")}
-                    onReport={handleOutcomeReport(target.actorId)}
-                  />
-                ) : call.pool ? (
-                  <PoolPad
-                    spec={call.pool}
-                    pool={target.pool}
-                    who={names.get(target.actorId) ?? t("aCharacter")}
-                    onReport={handlePoolReport(target.actorId)}
-                  />
-                ) : (
-                  <RollPad
-                    dice={call.dice}
-                    allowAdvantage={call.advantage}
-                    who={names.get(target.actorId) ?? t("aCharacter")}
-                    onReport={handleReport(target.actorId)}
-                  />
-                )}
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
+              {/* Closing is the next thing to do once everyone has rolled: framed then. */}
+              <button className={done ? "btn" : "act"} onClick={() => handleClose(false)}>
+                {t("close")}
+              </button>
+            </span>
+          )}
+        </div>
+      )}
+      {about && <p className="dim small">{about}</p>}
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      {open && (
-        <div className="row">
-          <button className="btn" onClick={() => handleClose(false)}>
-            {t("close")}
-          </button>
-          <button className="btn" onClick={() => handleClose(true)}>
-            {t("closeShow")}
-          </button>
-        </div>
-      )}
+      <ul className="list call-takers">
+        {call.targets.map((target) => {
+          const name = names.get(target.actorId);
+          const who = name ?? t("aCharacter");
+          const { report } = target;
+          const asking = open && reporting === target.actorId;
+          const need = needText(target);
+          return (
+            <li key={target.actorId} className="tap-row" data-reporting={asking || undefined}>
+              <span className="roll-line">
+                <strong>{name ?? "?"}</strong> {need && <span className="call-need dim">{need}</span>}
+                {report ? (
+                  <span className={`roll-result ${call.outcomes ? "" : outcomeClass(report.outcome)}`.trim()}>
+                    {call.pool ? <PoolOutcome report={report} /> : resultText({ ...target, report })}
+                  </span>
+                ) : (
+                  !open && <span className="not-rolled dim small">{t("notRolled")}</span>
+                )}
+              </span>
+              {open && (
+                // One still to roll: the whole line taps REPORT.
+                <button
+                  className={report || asking ? "act" : "act tap-go"}
+                  aria-expanded={asking}
+                  aria-label={t(asking ? "cancelLabel" : report ? "changeLabel" : "reportLabel", { name: who })}
+                  onClick={() => setReporting(asking ? null : target.actorId)}
+                >
+                  {t(asking ? "cancel" : report ? "change" : "report")}
+                </button>
+              )}
+              {target.offers && target.offers.length > 0 && (
+                <div className="row call-offers" role="group" aria-label={t("offers", { name: who })}>
+                  {target.offers.map((o) => (
+                    <button
+                      key={o.id}
+                      className="act"
+                      disabled={o.applied}
+                      aria-label={
+                        o.applied
+                          ? t("offerDone", { offer: o.label })
+                          : t("offerApply", { offer: o.label, name: who, changes: changesText(o) })
+                      }
+                      onClick={handleOffer(target.actorId, o.id)}
+                    >
+                      {o.applied ? `${offerText(o)} · ${t("applied")}` : offerText(o)}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {asking && (
+                <div className="call-pad">
+                  {call.outcomes ? (
+                    <OutcomePad outcomes={call.outcomes} who={who} onReport={handleOutcomeReport(target.actorId)} />
+                  ) : call.pool ? (
+                    <PoolPad
+                      spec={call.pool}
+                      pool={target.pool}
+                      who={who}
+                      onReport={handlePoolReport(target.actorId)}
+                    />
+                  ) : (
+                    <RollPad
+                      dice={call.dice}
+                      allowAdvantage={call.advantage}
+                      who={who}
+                      onReport={handleReport(target.actorId)}
+                    />
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </article>
   );
 }

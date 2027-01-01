@@ -44,10 +44,10 @@ test("no fight", () => {
   assert.deepEqual(phoneStatusOf({ encounter: null, held, showRound: true }), { line: "noFight" });
 });
 
-test("your turn, but not in a paused fight", () => {
+test("the seat's own turn is the turn plate's to say, not the header's", () => {
   const e = fight({ currentId: "me" });
-  assert.deepEqual(phoneStatusOf({ encounter: e, held, showRound: false }), { line: "yourTurn" });
-  assert.deepEqual(phoneStatusOf({ encounter: { ...e, paused: true }, held, showRound: true }), {
+  assert.equal(phoneStatusOf({ encounter: e, held, showRound: false }), null);
+  assert.deepEqual(phoneStatusOf({ encounter: e, held, showRound: true }), {
     line: "round",
     round: 3,
   });

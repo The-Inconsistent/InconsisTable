@@ -1,3 +1,3 @@
-// PREP's two ways to look at a scene: writing its lines, and sending them at the table.
-export const PREP_MODES = ["prepare", "run"] as const;
-export type PrepMode = (typeof PREP_MODES)[number];
+/** The parts of a scene or a place: the declared fields, the texts, the links, the lines, the Tests. */
+export const SCENE_SECTIONS = ["fields", "text", "links", "lines", "tests"] as const;
+export type SceneSection = (typeof SCENE_SECTIONS)[number];

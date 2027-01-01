@@ -49,34 +49,36 @@ export function SafetyPanel({ safety, send }: SafetyPanelProps) {
   };
 
   return (
-    <form className="stack" onSubmit={handleSave} id={anchorId("safety")} tabIndex={-1}>
-      <h2 className="head">{t("title")}</h2>
-      <p className="dim small">{t("hint", { items: MAX_SAFETY_ITEMS, chars: SAFETY_LINE_MAX })}</p>
-      <label className="stack">
-        {t("lines")}
-        <textarea rows={4} value={draft.lines} onChange={(e) => edit({ lines: e.target.value })} />
-      </label>
-      <label className="stack">
-        {t("veils")}
-        <textarea rows={4} value={draft.veils} onChange={(e) => edit({ veils: e.target.value })} />
-      </label>
-      <label className="row">
-        <input type="checkbox" checked={draft.xCard} onChange={(e) => edit({ xCard: e.target.checked })} />
-        {t("xCard")}
-      </label>
-      {(tooMany || tooLong) && (
-        <p className="error" role="alert">
-          {tooMany ? t("tooMany", { items: MAX_SAFETY_ITEMS }) : t("tooLong", { chars: SAFETY_LINE_MAX })}
-        </p>
-      )}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <button className="btn primary" disabled={!dirty || tooMany || tooLong} style={{ justifySelf: "start" }}>
-        {t("save")}
-      </button>
-    </form>
+    <details className="fold" id={anchorId("safety")} tabIndex={-1}>
+      <summary className="act-label">{t("title")}</summary>
+      <form className="stack" onSubmit={handleSave}>
+        <p className="dim small">{t("hint", { items: MAX_SAFETY_ITEMS, chars: SAFETY_LINE_MAX })}</p>
+        <label className="stack">
+          {t("lines")}
+          <textarea rows={4} value={draft.lines} onChange={(e) => edit({ lines: e.target.value })} />
+        </label>
+        <label className="stack">
+          {t("veils")}
+          <textarea rows={4} value={draft.veils} onChange={(e) => edit({ veils: e.target.value })} />
+        </label>
+        <label className="row">
+          <input type="checkbox" checked={draft.xCard} onChange={(e) => edit({ xCard: e.target.checked })} />
+          {t("xCard")}
+        </label>
+        {(tooMany || tooLong) && (
+          <p className="error" role="alert">
+            {tooMany ? t("tooMany", { items: MAX_SAFETY_ITEMS }) : t("tooLong", { chars: SAFETY_LINE_MAX })}
+          </p>
+        )}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="btn primary" disabled={!dirty || tooMany || tooLong} style={{ justifySelf: "start" }}>
+          {t("save")}
+        </button>
+      </form>
+    </details>
   );
 }

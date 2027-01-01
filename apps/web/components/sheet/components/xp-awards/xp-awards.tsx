@@ -50,13 +50,11 @@ export function XpAwards({ actorId, name, awards, award = null, send }: XpAwards
   };
 
   return (
-    <section className="card stack lb-play xp-awards" aria-labelledby={id}>
-      <h3 id={id} className="lb-sub">
+    <section className="stack lb-play xp-awards" aria-labelledby={id}>
+      <h3 id={id} className={awards.length > 0 ? "act-label" : "sr-only"}>
         {t("title")}
       </h3>
-      {awards.length === 0 ? (
-        <p className="small dim">{t("none")}</p>
-      ) : (
+      {awards.length > 0 && (
         <ul className="list">
           {awards.map((a) => (
             <li key={a.id}>
@@ -80,38 +78,41 @@ export function XpAwards({ actorId, name, awards, award = null, send }: XpAwards
         </ul>
       )}
       {award && max >= 1 && (
-        <form className="stack" onSubmit={handleAward}>
-          <div className="row">
-            <span className="stepper" role="group" aria-label={t("amountLabel", { name })}>
-              <button type="button" className="btn sm" aria-label={t("less")} onClick={() => handleStep(-1)}>
-                −
-              </button>
-              <input
-                id={`${id}-amount`}
-                inputMode="numeric"
-                autoComplete="off"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                aria-label={t("amount")}
-                aria-invalid={amount === null}
-                aria-describedby={`${id}-range`}
-              />
-              <button type="button" className="btn sm" aria-label={t("more")} onClick={() => handleStep(1)}>
-                +
-              </button>
-            </span>
-            <span id={`${id}-range`} className={amount === null ? "error" : "small dim"}>
-              {t("range", { max })}
-            </span>
-          </div>
-          <label className="stack">
-            {t("reason")}
-            <input value={reason} maxLength={100} onChange={(e) => setReason(e.target.value)} />
-          </label>
-          <button className="btn primary" disabled={amount === null} style={{ justifySelf: "start" }}>
-            {t("award", { xp: amount ?? 0 })}
-          </button>
-        </form>
+        <details className="fold">
+          <summary className="act-label">{t("give")}</summary>
+          <form className="stack" onSubmit={handleAward}>
+            <div className="row">
+              <span className="stepper" role="group" aria-label={t("amountLabel", { name })}>
+                <button type="button" className="btn sm" aria-label={t("less")} onClick={() => handleStep(-1)}>
+                  −
+                </button>
+                <input
+                  id={`${id}-amount`}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  aria-label={t("amount")}
+                  aria-invalid={amount === null}
+                  aria-describedby={`${id}-range`}
+                />
+                <button type="button" className="btn sm" aria-label={t("more")} onClick={() => handleStep(1)}>
+                  +
+                </button>
+              </span>
+              <span id={`${id}-range`} className={amount === null ? "error" : "small dim"}>
+                {t("range", { max })}
+              </span>
+            </div>
+            <label className="stack">
+              {t("reason")}
+              <input value={reason} maxLength={100} onChange={(e) => setReason(e.target.value)} />
+            </label>
+            <button className="btn primary" disabled={amount === null} style={{ justifySelf: "start" }}>
+              {t("award", { xp: amount ?? 0 })}
+            </button>
+          </form>
+        </details>
       )}
       {error && (
         <p className="error" role="alert">

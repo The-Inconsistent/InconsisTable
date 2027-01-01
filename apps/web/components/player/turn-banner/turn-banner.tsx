@@ -9,13 +9,19 @@ import { isMine } from "@/lib/runs/runs";
 import { phoneLineOf } from "@/lib/sides/sides";
 import { playTurnTone, unlockTone } from "@/lib/turn-tone/turn-tone";
 
-type TurnBannerProps = { encounter: Encounter | null; held: readonly string[] };
+type TurnBannerProps = {
+  encounter: Encounter | null;
+  held: readonly string[];
+  /** On the FIGHT tab, whose plate says who picks or acts: only the seat's own turn is said here. */
+  onFight: boolean;
+};
 
-// "Your turn" when the acting combatant is a character this seat holds, "<name>'s turn · you run it" when it is an ally
-// one of them runs (house decision #230), with the same buzz and tone. The banner flashes in the accent as the turn
+// The head of the phone says whose turn it is, once (house decision #252): "Your turn" when the acting combatant is a
+// character this seat holds, "<name>'s turn · you run it" when it is an ally one of them runs (house decision #230),
+// with the same buzz and tone. The banner flashes in the accent as the turn
 // starts until the next tap (CSS; iOS has no vibrate), Android phones buzz twice, and a device that chose the tone
 // plays it once (house decision #112).
-export function TurnBanner({ encounter, held }: TurnBannerProps) {
+export function TurnBanner({ encounter, held, onFight }: TurnBannerProps) {
   const t = useTranslations("turnBanner");
   const acting = encounter?.combatants.find((c) => c.id === encounter.currentId);
   // A paused fight (no session running) announces nobody and buzzes nobody.
@@ -43,7 +49,7 @@ export function TurnBanner({ encounter, held }: TurnBannerProps) {
 
   // A sides fight (its snapshot carries `begun`): one quiet line for the seat's own character when it is not acting.
   const sideLine =
-    encounter?.paused === false && encounter.begun !== undefined && !mine
+    !onFight && encounter?.paused === false && encounter.begun !== undefined && !mine
       ? encounter.combatants
           .filter((c) => held.includes(c.actorId))
           .map((c) => phoneLineOf({ encounter, combatant: c }))
@@ -52,15 +58,20 @@ export function TurnBanner({ encounter, held }: TurnBannerProps) {
 
   if (sideLine)
     return (
-      <p className="dim" role="status">
+      <p className="turn-line" role="status">
         {t(`side.${sideLine}`)}
       </p>
     );
   if (!mine) return null;
+  const own = held.includes(acting.actorId);
   return (
     <p key={turnKey} className="turn-banner" role="status" data-flash={tapped !== turnKey}>
       <span className="turn-icon" aria-hidden="true" />
-      {held.includes(acting.actorId) ? t("yourTurn", { name: acting.name }) : t("allyTurn", { name: acting.name })}
+      <span>
+        <strong>{own ? t("yourTurn") : t("allyTurn", { name: acting.name })}</strong>
+        {/* Which of several characters it is; one alone is named by the page. */}
+        {(!own || held.length > 1) && <small>{own ? acting.name : t("youRunIt")}</small>}
+      </span>
     </p>
   );
 }

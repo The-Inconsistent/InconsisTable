@@ -1,4 +1,4 @@
-import type { TestDef, TestInputs, TestInputValue } from "@inconsistable/core-schema";
+import type { TestCall, TestDef, TestInputs, TestInputValue, TestTargetState } from "@inconsistable/core-schema";
 import { ScalarType, type Ruleset } from "@inconsistable/rules-engine";
 
 /** One input a Test declares: what the call form asks for. */
@@ -102,6 +102,36 @@ export function calledWords({ test, inputs }: { test: Ruleset["tests"][string] |
     title: of.length > 0 ? `${test.label}: ${of.join(", ")}` : test.label,
     marks: Object.entries(test.marks ?? {}).flatMap(([id, m]) => (inputs[id] === true ? [m.label] : [])),
   };
+}
+
+/** How many of the calls' offers nobody has applied yet: a closed call's line says so, as its card is folded. */
+export const offersLeft = (calls: readonly { targets: Pick<TestTargetState, "offers">[] }[]): number =>
+  calls.flatMap((c) => c.targets.flatMap((x) => x.offers ?? [])).filter((o) => !o.applied).length;
+
+/**
+ * A called Test in the GM's words: its name with what it is of (each chosen option's word), then the rest the GM set: a
+ * number away from its start, a typed text, a switch or mark that is on. A number behind the hidden target is left out:
+ * each taker's line says the number it makes.
+ */
+export function callWords({
+  call,
+  def,
+}: {
+  call: Pick<TestCall, "testId" | "inputs" | "secretInputs">;
+  def: TestDef | undefined;
+}): { title: string; details: string[] } {
+  const words = testWords(def ?? { id: call.testId });
+  const marks = new Map((def?.marks ?? []).map((m) => [m.id, m.label]));
+  const of: string[] = [];
+  const details: string[] = [];
+  for (const [id, v] of Object.entries(call.inputs)) {
+    if (typeof v === "boolean") {
+      if (v) details.push(marks.get(id) ?? words.input(id));
+    } else if (typeof v === "string" && def?.inputs.find((i) => i.id === id)?.options) of.push(words.value(id, v));
+    else if (typeof v === "string" || (v !== def?.inputDefaults?.[id] && !call.secretInputs.includes(id)))
+      details.push(`${words.input(id)} ${words.value(id, v)}`);
+  }
+  return { title: of.length > 0 ? `${words.test}: ${of.join(", ")}` : words.test, details };
 }
 
 /** Values a prepared line keeps, as the call form's draft holds them. */

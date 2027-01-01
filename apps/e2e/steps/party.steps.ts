@@ -82,8 +82,8 @@ Then(
   },
 );
 
-// The ledger sample with a layout: its arms and its Kit are drawn as cards, beside the saved build's lines.
-const CARDED = {
+// The ledger sample with a layout that draws these cards, beside the saved build's lines.
+const carded = (...variants: string[]) => ({
   ...SAMPLE_LEDGER_RULESET,
   id: "sample-ledger-carded",
   layout: {
@@ -92,30 +92,45 @@ const CARDED = {
         {
           id: "arms",
           label: "Arms and kit",
-          show: [
-            { widget: "cards", variant: "weapons", bind: {} },
-            { widget: "cards", variant: "gear", bind: {} },
-          ],
+          show: variants.map((variant) => ({ widget: "cards", variant, bind: {} })),
         },
       ],
     },
   },
-};
+});
+
+async function cardedRoom({
+  table,
+  gm,
+  name,
+  variants,
+}: {
+  table: Table;
+  gm: string;
+  name: string;
+  variants: string[];
+}) {
+  table.owner = await table.person(gm);
+  const cookie = table.owner.cookie;
+  const ruleset = carded(...variants);
+  const rs = await call({ method: "POST", path: "/rulesets", body: ruleset, cookie });
+  const body = { ...SAMPLE_LEDGER_PACK, ruleset: { ...SAMPLE_LEDGER_PACK.ruleset, id: ruleset.id } };
+  const pack = await call({ method: "POST", path: "/packs", body, cookie });
+  table.campaignId = await room({ owner: cookie, name, rulesetVersionId: rs.versionId as string });
+  await table.send(
+    { type: "campaign.attachPack", packVersionId: pack.versionId as string },
+    { type: "campaign.setField", fieldId: "tier", value: 1 },
+  );
+}
 
 Given(
   "{string} runs a room {string} with ledger rules that draw weapons and Kit as cards",
-  async ({ table }, gm: string, name: string) => {
-    table.owner = await table.person(gm);
-    const cookie = table.owner.cookie;
-    const rs = await call({ method: "POST", path: "/rulesets", body: CARDED, cookie });
-    const body = { ...SAMPLE_LEDGER_PACK, ruleset: { ...SAMPLE_LEDGER_PACK.ruleset, id: CARDED.id } };
-    const pack = await call({ method: "POST", path: "/packs", body, cookie });
-    table.campaignId = await room({ owner: cookie, name, rulesetVersionId: rs.versionId as string });
-    await table.send(
-      { type: "campaign.attachPack", packVersionId: pack.versionId as string },
-      { type: "campaign.setField", fieldId: "tier", value: 1 },
-    );
-  },
+  async ({ table }, gm: string, name: string) => cardedRoom({ table, gm, name, variants: ["weapons", "gear"] }),
+);
+
+Given(
+  "{string} runs a room {string} with ledger rules that draw only Kit as cards",
+  async ({ table }, gm: string, name: string) => cardedRoom({ table, gm, name, variants: ["gear"] }),
 );
 
 Given("{string} is built with the ledger builder", async ({ table }, name: string) => {

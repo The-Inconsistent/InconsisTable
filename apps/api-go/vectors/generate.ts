@@ -365,6 +365,7 @@ const OP_PARAMS: Record<string, unknown[]> = {
   "health.tracks": [
     {},
     { tracks: [{ resource: "hp" }] },
+    // The status and tally fields are fixed (issue #429): names here, and the actors' `life`, `up` and `down`, are ignored.
     { tracks: [{ resource: "hp", temp: "tempHp" }], stateField: "life", successField: "up", failureField: "down" },
     {
       tracks: [
@@ -4477,6 +4478,9 @@ function panelCrafted(): object[] {
       ],
       layout: { hero: { sections: [], phoneStrip: ["pools.momentum", "pools.wounds", "pools.nope", "pools."] } },
     },
+    // House decision #252: a section on the sheet at a glance, and a refusal.
+    { ...SAMPLE_HARM, layout: { hero: { sections: [{ id: "a", label: "A", show: ["grit"], glance: 1 }] } } },
+    { ...SAMPLE_HARM, layout: { hero: { sections: [{ id: "a", label: "A", show: ["grit"], glance: 0 }] } } },
   ];
 }
 

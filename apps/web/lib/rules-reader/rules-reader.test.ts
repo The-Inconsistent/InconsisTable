@@ -5,7 +5,7 @@ import { SAMPLE_D20 } from "../../../../packages/rules-engine/src/fixtures/sampl
 import { Ruleset } from "@inconsistable/rules-engine";
 
 import type { RulesEntry } from "@/lib/library/library";
-import { appendPage, matching, rulesUrl, typeLabel, typeOptions } from "./rules-reader.ts";
+import { appendPage, matching, namesakes, rulesUrl, shortOf, typeLabel, typeOptions } from "./rules-reader.ts";
 
 const entry = (over: Partial<RulesEntry>): RulesEntry => ({
   pack: "p",
@@ -56,4 +56,22 @@ test("a type shows the ruleset's label for it, and its id where the ruleset decl
   assert.equal(typeLabel({ ruleset, type: first.id }), first.label);
   assert.equal(typeLabel({ ruleset, type: "spell" }), "spell");
   assert.equal(typeLabel({ ruleset: null, type: "spell" }), "spell");
+});
+
+test("an entry says its own text, never the tags that name its book", () => {
+  const def = Ruleset.parse(SAMPLE_D20).entities.find((e) => Object.values(e.fields).some((f) => f.type === "text"))!;
+  const [field] = Object.entries(def.fields).find(([, f]) => f.type === "text")!;
+  const tagged = { type: def.id, tags: ["some-book"] };
+  assert.equal(shortOf({ entry: entry({ ...tagged, body: { [field]: "Lights a candle" } }), def }), "Lights a candle");
+  assert.equal(shortOf({ entry: entry(tagged), def }), "");
+  for (const says of ["someSkill", "3", "Spark"])
+    // an id, a number and the entry's own name say nothing
+    assert.equal(shortOf({ entry: entry({ ...tagged, body: { [field]: says } }), def }), "");
+});
+
+test("only entries of one kind and one name from two packs need their pack said", () => {
+  const twice = [entry({ pack: "p" }), entry({ pack: "q" })];
+  const others = [entry({ name: "Ember", key: "a" }), entry({ name: "Ember", key: "b" }), entry({ type: "item" })];
+  const list = [...twice, ...others];
+  assert.deepEqual(list.filter(namesakes(list)), twice);
 });

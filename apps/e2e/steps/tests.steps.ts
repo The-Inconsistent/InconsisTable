@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import type { LiveState } from "@inconsistable/core-schema";
 import { call, table as connect } from "../../smoke/scripts/client.ts";
+import { asGm } from "./areas.steps.ts";
 import { Given, Then, When, type Table } from "./table.ts";
 
 const callOf = (state: LiveState, testId: string) => state.tests.find((t) => t.testId === testId);
@@ -49,6 +50,37 @@ When("{string} calls the gambit for {string}", async ({ table }, gm: string, cha
   await dialog.getByRole("combobox", { name: "Test" }).selectOption({ label: "gambit (reported)" });
   await dialog.getByRole("group", { name: "Who rolls" }).getByRole("button", { name: character }).click();
   await dialog.getByRole("button", { name: "Call Test" }).click();
+});
+
+Given("the scene {string} plans a gambit", async ({ table }, title: string) => {
+  await asGm(table, (gm) => gm.send({ type: "codex.save", kind: "scene", title, plannedTests: ["gambit"] }));
+});
+
+When("{string} calls the planned gambit of {string} from PREP", async ({ table }, gm: string, scene: string) => {
+  const page = table.page(gm);
+  await page.getByRole("tab", { name: "Prep" }).click();
+  await page.getByRole("button", { name: new RegExp(`^${scene}`) }).click();
+  await page.getByRole("button", { name: "Edit Planned Tests" }).click();
+  await page.getByRole("button", { name: "Call", exact: true }).click();
+});
+
+Then("{string} is asked who rolls the gambit", async ({ table }, gm: string) => {
+  const dialog = table.page(gm).getByRole("dialog", { name: "Call a Test" });
+  await expect(dialog.getByRole("combobox", { name: "Test" }).locator("option:checked")).toHaveText(/^gambit/);
+});
+
+When("{string} puts the call away", async ({ table }, gm: string) => {
+  const dialog = table.page(gm).getByRole("dialog", { name: "Call a Test" });
+  await dialog.getByRole("button", { name: "Close Call a Test" }).click();
+  await expect(dialog).toHaveCount(0);
+});
+
+Then("{string} still reads {string} in PREP", async ({ table }, gm: string, scene: string) => {
+  await expect(table.page(gm).getByRole("heading", { name: scene, exact: true })).toBeVisible();
+});
+
+When("{string} opens the Tests page", async ({ table }, gm: string) => {
+  await table.page(gm).getByRole("tab", { name: "Tests" }).click();
 });
 
 When("{string} reports a roll of {int}", async ({ table }, player: string, roll: number) => {

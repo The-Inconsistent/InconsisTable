@@ -56,6 +56,18 @@ Feature: The party
     When "Gwen" takes "Bone Charm" off "Lantern Staff"
     Then "Gwen" finds "Bone Charm" once in the drawer of "Mira"
     And "Gwen" may fit "Bone Charm" again
-    When "Gwen" reads the "Advance" tab of "Mira"
+
+  Scenario: The GM finds in Gear a charm on a build weapon that the layout draws no card for
+    Given "Gwen" runs a room "Lamplight" with ledger rules that draw only Kit as cards
+    And "Ana" plays "Mira"
+    And "Mira" is built with the ledger builder
+    And "Mira" holds one item of each kind, and a charm fitted to the build's "Lantern Staff"
+    And "Gwen" opens the table on her tablet
+    When "Gwen" opens the Party tab of the ledger table
+    And "Gwen" opens the card of "Mira"
+    And "Gwen" reads the "Gear" tab of "Mira"
     Then "Gwen" finds "Rope" once in the drawer of "Mira"
     And "Gwen" finds "Hunting Bow" once in the drawer of "Mira"
+    And "Gwen" finds "Bone Charm" once in the drawer of "Mira"
+    When "Gwen" takes "Bone Charm" off "Lantern Staff"
+    Then "Gwen" may fit "Bone Charm" again

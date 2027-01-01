@@ -60,7 +60,7 @@ function PoolLines({ scene, lines, send, world, latestBegin, sided }: PoolLinesP
     setError(r.ok ? null : r.error);
     return r;
   };
-  const sender = useLineSender({ scene, world, names, act, sided, latestBegin, onOpenScene: () => undefined });
+  const sender = useLineSender({ scene, world, names, act, sided, latestBegin });
   return (
     <section className="stack" aria-label={t("planned")}>
       <h3 className="head">{t("planned")}</h3>

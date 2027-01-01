@@ -13,6 +13,8 @@ type SideDrawerProps = {
   actions?: ReactNode;
   /** CLOSE's accessible name, naming what it closes. */
   closeLabel: string;
+  /** CLOSE's word where it does something else, as CANCEL on a form. */
+  closeText?: string;
   onClose: () => void;
   /** A sheet opened from the drawer is up: Escape is that sheet's, not the drawer's. */
   paused?: boolean;
@@ -21,13 +23,23 @@ type SideDrawerProps = {
 // The side drawer (house decision #222, as Auspex's dossier): one parchment panel from the right edge with a head, a
 // body and a foot. Like the bottom sheet it has no backdrop and holds no focus, so the table stays in reach; focus goes to
 // CLOSE when it opens and back to what opened it when it closes, and Escape puts it away.
-export function SideDrawer({ label, head, children, actions, closeLabel, onClose, paused = false }: SideDrawerProps) {
+export function SideDrawer({
+  label,
+  head,
+  children,
+  actions,
+  closeLabel,
+  closeText,
+  onClose,
+  paused = false,
+}: SideDrawerProps) {
   const t = useTranslations("bottomSheet");
   const close = useRef<HTMLButtonElement>(null);
   const [trigger] = useState(() => (typeof document === "undefined" ? null : document.activeElement));
   // External system: the document's focus, into the drawer and back to what opened it.
   useEffect(() => {
-    close.current?.focus();
+    // The drawer is on the screen already, or stands beside the list: focus never scrolls the page under it.
+    close.current?.focus({ preventScroll: true });
     return () => {
       if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
     };
@@ -42,8 +54,9 @@ export function SideDrawer({ label, head, children, actions, closeLabel, onClose
   });
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      // What is open over the drawer (a sheet, the @ picker) took this Escape.
-      if (e.key === "Escape" && !e.defaultPrevented && !pausedRef.current) closeRef.current();
+      // What is open over the drawer (a sheet, a menu, the @ picker, a print dialog) took this Escape.
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog:modal")) return;
+      if (!pausedRef.current) closeRef.current();
     };
     document.addEventListener("keydown", handleKey);
     return () => document.removeEventListener("keydown", handleKey);
@@ -56,7 +69,7 @@ export function SideDrawer({ label, head, children, actions, closeLabel, onClose
       <footer className="side-drawer-foot">
         {actions}
         <button ref={close} className="btn" onClick={onClose} aria-label={closeLabel}>
-          {t("close")}
+          {closeText ?? t("close")}
         </button>
       </footer>
     </aside>

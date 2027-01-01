@@ -17,13 +17,14 @@ type ObjectivesProps = {
 };
 
 // OBJECTIVES (house decision #223, as Auspex's): the quests revealed to this character alone, which only its player sees
-// (the notebook's YOUR ORDERS). DONE is the quest's status, the select the quest it sits under, × takes it from this
-// character (seals it back to the GM's codex when it was the only reader; nothing is deleted from here), ADD writes a
+// (the notebook's YOUR ORDERS). The box is the quest's status; behind EDIT, the select is the quest it sits under and × takes
+// it from this character (seals it back to the GM's codex when it was the only reader; nothing is deleted from here), ADD writes a
 // quest and lists it to this character.
 export function Objectives({ actor, objectives, quests, act, send }: ObjectivesProps) {
   const t = useTranslations("party.objectives");
   const newId = useId();
   const [text, setText] = useState("");
+  const [editing, setEditing] = useState(false); // the link and × of every line, seldom needed at the table
 
   // The done box: the quest's status, done or open again.
   const handleDone = (e: CodexEntry) =>
@@ -62,36 +63,48 @@ export function Objectives({ actor, objectives, quests, act, send }: ObjectivesP
 
   return (
     <section className="stack" aria-labelledby={`${newId}-head`}>
-      <h3 className="head" id={`${newId}-head`}>
-        {t("heading", { name: actor.name })}
-      </h3>
-      {objectives.length === 0 && <p className="dim small">{t("none")}</p>}
+      <div className="row between">
+        <h3 className="act-label" id={`${newId}-head`}>
+          {t("heading")}
+        </h3>
+        {objectives.length > 0 && (
+          <button className="act" aria-pressed={editing} onClick={() => setEditing(!editing)}>
+            {editing ? t("editDone") : t("edit")}
+          </button>
+        )}
+      </div>
       <ul className="list">
         {objectives.map((e) => (
           <li key={e.id} className="party-objective" data-done={e.status === "done"}>
-            <label className="row" style={{ flex: "1 1 200px", minWidth: 0, minHeight: 44 }}>
+            <label className="row">
               <input type="checkbox" checked={e.status === "done"} onChange={() => void handleDone(e)} />
               <span className="party-objective-text">{e.title}</span>
             </label>
-            <span className="row" style={{ flexWrap: "nowrap" }}>
-              <select aria-label={t("linkLabel", { title: e.title })} value={e.parentId ?? ""} onChange={handleLink(e)}>
-                <option value="">{t("noLink")}</option>
-                {quests
-                  .filter((q) => q.id !== e.id)
-                  .map((q) => (
-                    <option key={q.id} value={q.id}>
-                      {q.title}
-                    </option>
-                  ))}
-              </select>
-              <button
-                className="btn sm"
-                aria-label={t("removeLabel", { title: e.title, name: actor.name })}
-                onClick={() => void handleRemove(e)}
-              >
-                ×
-              </button>
-            </span>
+            {editing && (
+              <span className="row">
+                <select
+                  aria-label={t("linkLabel", { title: e.title })}
+                  value={e.parentId ?? ""}
+                  onChange={handleLink(e)}
+                >
+                  <option value="">{t("noLink")}</option>
+                  {quests
+                    .filter((q) => q.id !== e.id)
+                    .map((q) => (
+                      <option key={q.id} value={q.id}>
+                        {q.title}
+                      </option>
+                    ))}
+                </select>
+                <button
+                  className="btn sm"
+                  aria-label={t("removeLabel", { title: e.title, name: actor.name })}
+                  onClick={() => void handleRemove(e)}
+                >
+                  ×
+                </button>
+              </span>
+            )}
           </li>
         ))}
       </ul>
@@ -99,7 +112,7 @@ export function Objectives({ actor, objectives, quests, act, send }: ObjectivesP
         <input
           id={newId}
           aria-label={t("new")}
-          placeholder={t("new")}
+          placeholder={t("newHint")}
           value={text}
           maxLength={200}
           onChange={(e) => setText(e.target.value)}

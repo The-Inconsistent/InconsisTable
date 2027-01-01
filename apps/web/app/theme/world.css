@@ -115,14 +115,13 @@ html:has([data-world]) {
 }
 
 /* ---------- The table's chrome lies on the band ----------
-   The band, the tabs, the fight bar, the slips under the tabs, the turn banner and a card's back re-declare the
+   The band, the tabs, the slips under the tabs, the turn banner and a card's back re-declare the
    semantic names as the band's, as a parchment card re-declares them as its own: text is band-ink on band (a pair every
    World is held to), and the focus ring is band-ink haloed in band, so it shows on the band in both sets. */
 [data-world]
   :is(
     .band,
     .tabs,
-    .fightbar,
     .request-bar,
     .spend-notice,
     .turn-banner,
@@ -169,17 +168,6 @@ html:has([data-world]) {
   border-color: var(--line);
   box-shadow: inset 0 1px 0 var(--plate-lit);
 }
-[data-world] .fightbar {
-  background: var(--grain-h), var(--band);
-  background-size:
-    360px 120px,
-    auto;
-  border-bottom-color: var(--line);
-}
-[data-world] .fightbar .round {
-  color: var(--ink);
-  text-shadow: none;
-}
 [data-world] :is(.request-bar, .spend-notice) {
   background: var(--band);
   border-bottom-color: var(--line);
@@ -218,13 +206,6 @@ html:has([data-world]) {
     360px 120px,
     auto;
   border-color: var(--line);
-}
-[data-world] .phone-strip[data-folded="true"] .value-cell {
-  border-inline-start-color: var(--line);
-}
-[data-world] .fight-plate[data-mine="true"] {
-  border-color: var(--brass);
-  box-shadow: none;
 }
 [data-world] .fight-plate-kicker {
   color: var(--ink);
@@ -575,7 +556,7 @@ html:has([data-world]) {
     .lb-tag,
     legend,
     dt,
-    .fightbar .round,
+    .fight-top .round,
     .turn-banner,
     .badge-offline
   ) {

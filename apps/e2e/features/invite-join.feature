@@ -17,7 +17,8 @@ Feature: Invite and join
     Given "Gwen" runs a room "Ashfall"
     And "Ana" plays "Mira"
     And "Ana" opens the table on her phone
-    When "Ana" chooses "Leave this table"
+    When "Ana" opens her settings
+    And "Ana" chooses "Leave this table"
     Then "Ana" sees "Your character is retired and you lose your seat. Coming back takes a new invite."
     And "Ana" is still at the table
     And the server seats "Ana" holding "Mira"
@@ -34,7 +35,8 @@ Feature: Invite and join
     Given "Gwen" runs a room "Ashfall"
     And the room has a character "Pip"
     And "Gus" joins as a guest for "Pip"
-    When "Gus" chooses "Leave this table"
+    When "Gus" opens his settings
+    And "Gus" chooses "Leave this table"
     Then "Gus" sees "Your character is retired and every guest QR code for it stops working, on other phones too."
     And the server has "Pip" active
     When "Gus" cancels leaving
@@ -44,23 +46,24 @@ Feature: Invite and join
     Then "Gus" is away from the table
     And "Gwen" finds "Pip" retired
 
-  Scenario: On a long page the question comes into view, and a double tap does not leave
+  Scenario: On a short screen the whole question is in view, and a double tap does not leave
     Given "Gwen" runs a room "Ashfall"
     And "Ana" plays "Mira"
     And "Ana" opens the table on her phone
     And "Ana" holds a 390 by 360 phone
-    When "Ana" scrolls to the foot of the page
+    When "Ana" opens her settings
     And "Ana" double taps "Leave this table"
     Then "Ana" can read all of "Coming back takes a new invite" and "Cancel" above the tabs
     And "Ana" is still at the table
     And the server seats "Ana" holding "Mira"
 
-  # Nothing scrolls here, so the second tap lands where the first did: only the tap guard holds it.
-  Scenario: On a page that does not scroll, a double tap does not leave
+  # Nothing moves here, so the second tap lands where the first did: only the tap guard holds it.
+  Scenario: On a tall screen a double tap does not leave
     Given "Gwen" runs a room "Ashfall"
     And "Ana" plays "Mira"
     And "Ana" opens the table on her phone
-    When "Ana" double taps "Leave this table"
+    When "Ana" opens her settings
+    And "Ana" double taps "Leave this table"
     Then "Ana" sees "Coming back takes a new invite"
     And "Ana" is still at the table
     And the server seats "Ana" holding "Mira"
@@ -70,6 +73,8 @@ Feature: Invite and join
     And "Ana" plays "Lyra"
     When "Olga" opens the table on her phone
     And "Ana" opens the table on her phone
+    And "Olga" opens her settings
+    And "Ana" opens her settings
     Then "Ana" sees "Leave this table"
     And "Olga" sees "Run the table"
     And "Olga" never sees "Leave this table"

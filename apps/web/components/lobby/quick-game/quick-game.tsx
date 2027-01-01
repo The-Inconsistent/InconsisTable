@@ -6,6 +6,7 @@ import { useState, type ChangeEvent, type FormEvent } from "react";
 import { TableMode } from "@inconsistable/core-schema";
 
 import { GamePicker } from "@/components/lobby/game-picker/game-picker";
+import { LimitedInput } from "@/components/ui/limited-input/limited-input";
 import { useRefusal } from "@/hooks/use-refusal/use-refusal";
 import { createRoom } from "@/lib/games/create-room";
 import { gameOptions, startMode, type GameOption } from "@/lib/games/games";
@@ -69,7 +70,7 @@ export function QuickGame({ rulesets, modules }: QuickGameProps) {
       <div className="row">
         <label style={{ flex: 1 }}>
           {t("name")}
-          <input value={name} onChange={(e) => setTyped(e.target.value)} maxLength={100} />
+          <LimitedInput value={name} onValue={setTyped} max={100} />
         </label>
         {(game?.modes.length ?? 0) > 1 && (
           <label>

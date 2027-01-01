@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import type { ActionInput, Actor, BookSource, Encounter, TableMode } from "@inconsistable/core-schema";
 import type { CompiledRuleset, Ruleset, StrikeFigureRead } from "@inconsistable/rules-engine";
 
+import { MeansRow } from "@/components/ui/strike-guide/components/means-row/means-row";
 import { BreakdownLines } from "@/components/ui/breakdown-lines/breakdown-lines";
 import { Cite } from "@/components/ui/cite/cite";
 import { useRefusal } from "@/hooks/use-refusal/use-refusal";
@@ -14,10 +15,12 @@ import { typedOf } from "@/lib/lookup/lookup";
 import { meansUrls } from "@/lib/runs/runs";
 import { nextTable } from "@/lib/spends/spends";
 import {
+  diceOf,
   entryTypesOf,
   isPlan,
   meansOf,
   meansTexts,
+  previewPool,
   previewStrike,
   sayAloud,
   strikeHold,
@@ -95,27 +98,24 @@ export function StrikeGuide(props: StrikeGuideProps) {
   const chosen = means.find((m) => `${m.source}:${m.ref}` === pick) ?? means[0];
   const texts = meansTexts({ strike, means: chosen });
   const targets = targetsOf({ ruleset, strike, attackerId: attacker.id, fighting });
-  const target = targets.find((a) => a.id === targetId) ?? targets[0];
+  // Until one is picked, the first of another side: a strike is seldom meant for a friend.
+  const sideOf = (id: string) => (phone?.encounter.combatants ?? combatants)?.find((c) => c.actorId === id)?.side;
+  const target =
+    targets.find((a) => a.id === targetId) ?? targets.find((a) => sideOf(a.id) !== sideOf(attacker.id)) ?? targets[0];
   const total = typedOf(typed);
-  const plan = previewStrike({
-    compiled,
-    strike,
-    attacker,
-    target,
-    means: chosen,
-    inputs,
-    total,
-    characters,
-    campaign,
-  });
+  const side = { compiled, strike, attacker, means: chosen, inputs, characters, campaign };
+  const plan = previewStrike({ ...side, target, total });
+  // On a phone that is sent no target, the dice alone when they do not depend on one (#515).
+  const pool = phone && target === undefined ? previewPool(side) : null;
   const harm = ruleset.health.harm;
   const label = (id: string | undefined) => ruleset.resources.find((r) => r.id === id)?.label ?? id ?? "";
   const next = nextTable({ ruleset, spend: { then: strike.then }, inputs });
   // On a phone: why it may not send this itself, or null when it may (the server decides again).
   const hold = phone ? strikeHold({ strike, ...phone, attackerId: attacker.id, targetId: target?.id }) : null;
 
-  // STRIKE: opens the guide, reading the attached packs' entries its means come from.
-  const handleOpen = async () => {
+  // STRIKE: opens the guide, on the means tapped where one was, reading the attached packs' entries its means come from.
+  const handleOpen = async (on: string | null = null) => {
+    setPick(on);
     setOpen(true);
     try {
       const paths = entryTypesOf({ ruleset, strike }).flatMap((type) =>
@@ -161,30 +161,55 @@ export function StrikeGuide(props: StrikeGuideProps) {
     if (ok) setTyped("");
   };
 
-  if (!open)
+  if (!open && only === undefined)
+    return (
+      <button type="button" className="btn strike-open" onClick={() => handleOpen()}>
+        {t("open")}
+      </button>
+    );
+  if (!open) {
+    // The saved sheet's weapons or powers are here already, a line each; a carried item's card is read once it opens, so
+    // a line for the kind stands for those. A kind read from the sheet alone that finds nothing there offers nothing.
+    const unread = strike.means === undefined || entryTypesOf({ ruleset, strike }).length > 0;
+    const carried =
+      means.length === 0 ||
+      (attacker.items ?? []).some((x) => strike.means?.some((m) => "kind" in m && m.kind === x.kind));
     return (
       <>
-        {/* A card for one kind names it, so two cards on a phone are told apart. */}
-        {only !== undefined && <strong>{strike.label}</strong>}
-        <button type="button" className="btn strike-open" onClick={handleOpen}>
-          {t("open")}
-        </button>
+        {means.map((m) => {
+          const row = { compiled, strike, attacker, target, means: m, inputs: {}, characters, campaign };
+          const total = diceOf({ ...row, phone: phone !== undefined });
+          return (
+            <MeansRow
+              key={`${m.source}:${m.ref}`}
+              name={m.name}
+              texts={meansTexts({ strike, means: m })}
+              dice={total === null ? null : { label: strike.pool.label, total }}
+              onOpen={() => handleOpen(`${m.source}:${m.ref}`)}
+            />
+          );
+        })}
+        {unread && carried && <MeansRow name={strike.label} texts={[]} dice={null} onOpen={() => handleOpen()} />}
       </>
     );
+  }
 
-  // One number the guide shows, with its lines.
+  // One number the guide shows, with its lines; a single line of the same name is the number, said once.
   const figure = (f: StrikeFigureRead, name: string, key = name) => (
     <div key={key} className="stack strike-figure">
-      <span className="row strike-figure-head">
-        <span className="small">{name}</span>
-        <strong className="strike-num">{f.total}</strong>
-      </span>
+      {(f.lines.length !== 1 || f.lines[0]?.source !== name) && (
+        <span className="row strike-figure-head">
+          <span className="small">{name}</span>
+          <strong className="strike-num">{f.total}</strong>
+        </span>
+      )}
       <BreakdownLines lines={f.lines} label={t("linesOf", { name })} {...{ ruleset, books, requestPage }} />
     </div>
   );
+  const refused = [plan, pool].find((p) => p !== null && "code" in p);
   const refusal =
-    plan !== null && !isPlan(plan)
-      ? tr({ code: plan.code, message: plan.message, params: { detail: plan.message, strike: strike.id } })
+    refused && "code" in refused
+      ? tr({ code: refused.code, message: refused.message, params: { detail: refused.message, strike: strike.id } })
       : null;
   // A mob's wounds are members lost (house decision #66), said as its members going down.
   const members = harm?.mob?.members;
@@ -265,7 +290,9 @@ export function StrikeGuide(props: StrikeGuideProps) {
         </ul>
       )}
       {targets.length === 0 ? (
-        <p className="dim">{t("noTarget")}</p>
+        // With a GM, a phone cannot know who else fights (house decision #117), so it says only what it is not shown.
+        // Without one, every player is sent the whole fight.
+        <p className="dim">{t(phone?.tableMode === "gm" ? "noTargetShown" : "noTarget")}</p>
       ) : (
         <label className="row table-target">
           <span>{t("target")}</span>
@@ -335,6 +362,12 @@ export function StrikeGuide(props: StrikeGuideProps) {
         <p className="dim" role="status">
           {refusal}
         </p>
+      )}
+      {pool !== null && !("code" in pool) && (
+        <>
+          <div className="strike-figures">{figure(pool, strike.pool.label)}</div>
+          <p className="small strike-aloud">{t("rollAloud")}</p>
+        </>
       )}
       {isPlan(plan) && (
         <>

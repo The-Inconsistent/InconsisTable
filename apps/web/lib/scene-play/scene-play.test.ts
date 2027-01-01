@@ -8,11 +8,11 @@ import { SAMPLE_D20 } from "../../../../packages/rules-engine/src/fixtures/sampl
 
 import {
   beginTakenBack,
+  hereCast,
   pageFields,
   playingScene,
   sceneCast,
   sceneFixes,
-  sceneGlance,
   sceneMissions,
   scenePoolLines,
   sceneTagline,
@@ -68,6 +68,18 @@ test("sceneCast: links by kind in the scene's order; shown once visible to the p
       ["handout", [["h", true]]],
     ],
   );
+});
+
+test("hereCast: who is always here is listed once, and the place itself is not counted", () => {
+  const place = entry("mill", { kind: "location", links: ["n"] });
+  const playing = entry("s", { links: ["n", "h", "mill"] });
+  const entries = [place, playing, entry("n", { kind: "npc" }), entry("h", { kind: "handout" })];
+  const ids = (groups: ReturnType<typeof hereCast>["stays"]) => groups.flatMap((g) => g.entries.map((e) => e.entry.id));
+  const both = hereCast({ place, playing, entries });
+  assert.deepEqual([ids(both.stays), ids(both.brings), both.others], [["mill", "n"], ["h"], 2]);
+  // With the party nowhere, only what the scene brings.
+  const nowhere = hereCast({ place: null, playing, entries });
+  assert.deepEqual([nowhere.stays, nowhere.others], [[], 3]);
 });
 
 test("pageFields: a gm field lands in closed, the rest open", () => {
@@ -168,41 +180,8 @@ test("sceneTagline: the first open text field, else the body's first line, cut s
   const mention = entry("s", { body: "\n  Meet @[Mira](n1) at dawn\nsecond" });
   assert.equal(sceneTagline({ ruleset: null, scene: entry("s", { body: "A\nB" }) }), "A");
   assert.equal(sceneTagline({ ruleset: null, scene: mention }), "Meet Mira at dawn");
-  assert.equal(sceneTagline({ ruleset: null, scene: entry("s", { body: "x".repeat(200) }) }).length, 90);
+  assert.equal(sceneTagline({ ruleset: null, scene: entry("s", { body: "x".repeat(300) }) }).length, 200);
   assert.equal(sceneTagline({ ruleset: null, scene: entry("s") }), "");
-});
-
-test("sceneGlance: links by kind, handouts and items, lines, fighters and what is shown on entry", () => {
-  const npc = entry("n", { kind: "npc" });
-  const handout = entry("h", { kind: "handout" });
-  const item = entry("i", { kind: "item" });
-  const s = entry("s", {
-    links: ["n", "h", "i"],
-    prep: prepOf({
-      tests: [{ id: "t1" }],
-      roster: [
-        { id: "r1", count: 2 },
-        { id: "r2", count: 3 },
-      ],
-      exits: [exitTo("e", "s")],
-      reveals: [
-        { id: "v1", entryId: "h" },
-        { id: "v2", entryId: "gone" },
-      ],
-    }) as CodexEntry["prep"],
-  });
-  const g = sceneGlance({ scene: s, entries: [s, npc, handout, item] });
-  assert.deepEqual(g.byKind, [
-    { kind: "npc", count: 1 },
-    { kind: "item", count: 1 },
-    { kind: "handout", count: 1 },
-  ]);
-  assert.deepEqual([g.handouts, g.items, g.tests, g.combatants, g.exits], [1, 1, 1, 5, 1]);
-  assert.deepEqual(
-    g.shownOnEntry.map((e) => e.id),
-    ["h"],
-  );
-  assert.deepEqual(sceneGlance({ scene: entry("e"), entries: [] }).byKind, []);
 });
 
 test("sceneMissions: the quests linked to the scene, with status and who they are listed to", () => {

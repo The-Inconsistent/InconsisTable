@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { DISPLAY_NAME_MAX, Rename } from "@inconsistable/core-schema";
 
+import { LimitedInput } from "@/components/ui/limited-input/limited-input";
 import { useRefusal } from "@/hooks/use-refusal/use-refusal";
 import { ApiMessage, readJson } from "@/lib/api-reply/api-reply";
 
@@ -51,12 +52,12 @@ export function NameForm({ initial }: NameFormProps) {
     >
       <label>
         {t("yourName")}
-        <input
+        <LimitedInput
           value={name}
-          maxLength={DISPLAY_NAME_MAX}
+          max={DISPLAY_NAME_MAX}
           autoComplete="nickname"
-          onChange={(e) => {
-            setName(e.target.value);
+          onValue={(value) => {
+            setName(value);
             setNote(null);
           }}
           onBlur={() => void save()}

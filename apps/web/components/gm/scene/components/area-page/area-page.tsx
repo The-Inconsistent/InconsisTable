@@ -1,5 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import {
   canInCampaign,
@@ -11,6 +12,7 @@ import {
 } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
+import { HereFight } from "@/components/gm/scene/components/here-fight/here-fight";
 import { HereNow } from "@/components/gm/scene/components/here-now/here-now";
 import { Moments } from "@/components/gm/scene/components/moments/moments";
 import { PlayPage } from "@/components/gm/scene/components/play-page/play-page";
@@ -37,13 +39,19 @@ type AreaPageProps = {
   onOpenCodex: (entryId: string) => void;
   /** Opens the place in PREP; absent for a seat without it. */
   onPrepare?: () => void;
-  /** The address: the scene previewed (null: none), and a move of it, one step of the browser's history. */
-  previewId: string | null;
+  /** The scene read ahead (null: none), and a move of it, one step of the browser's history. */
+  previewed: CodexEntry | null;
   onPreview: (id: string | null) => void;
+  /** HERE NOW is open; its button is on the line over the page. */
+  hereOpen: boolean;
+  onHereClose: () => void;
+  /** GO TO, which ends WHERE NEXT. */
+  goTo?: ReactNode;
 };
 
-// One page for what is happening here (house decisions #248, #250): the scenes to pick from, the one being played, then
-// the place with what is always there, WHERE NEXT with the exits of both, and HERE NOW beside them.
+// One page for what is happening here (house decisions #248, #250): the scenes to pick from, the one being played,
+// the fight waiting here, then the place with what is always there, and WHERE NEXT with the exits of both. HERE NOW opens
+// beside them.
 export function AreaPage({
   me,
   main,
@@ -57,8 +65,11 @@ export function AreaPage({
   latestBegin,
   onOpenCodex,
   onPrepare,
-  previewId,
+  previewed,
   onPreview,
+  hereOpen,
+  onHereClose,
+  goTo,
 }: AreaPageProps) {
   const t = useTranslations("area");
   const canWrite = canInCampaign({ ctx: me, perm: "codex:write" });
@@ -66,7 +77,6 @@ export function AreaPage({
   const send = { world, names, act, sided: ruleset?.initiative?.strategy === "sides", latestBegin };
   const sender = useLineSender({ ...send, scene: main, beside: playing && place });
   const placeSender = useLineSender({ ...send, scene: place ?? main });
-  const previewed = entries.find((e) => e.id === previewId && e.kind === "scene" && e.id !== playing?.id);
   const page = {
     ruleset,
     entries,
@@ -77,6 +87,18 @@ export function AreaPage({
     names,
     onOpenEntry: onOpenCodex,
   };
+
+  const fight = (
+    <HereFight
+      place={place}
+      playing={playing}
+      world={world}
+      names={names}
+      sender={sender}
+      act={act}
+      canEdit={canWrite}
+    />
+  );
 
   return (
     <div className="stack" style={{ gap: 16 }}>
@@ -94,6 +116,7 @@ export function AreaPage({
         <div className="scene-layout">
           <div className="stack" style={{ minWidth: 0, gap: 16 }}>
             {playing && <PlayPage {...page} scene={playing} sender={sender} />}
+            {playing && fight}
             {place && (
               <PlayPage
                 {...page}
@@ -104,33 +127,33 @@ export function AreaPage({
                 {canWrite && <WhatTheySee key={place.id} place={place} entries={entries} act={act} />}
               </PlayPage>
             )}
-            <WhereNext
-              senders={playing && place ? [sender, placeSender] : [sender]}
-              world={world}
-              here={canWrite ? place : null}
-              act={act}
-            />
+            {!playing && fight}
           </div>
-          <HereNow
-            place={place}
-            playing={playing}
-            entries={entries}
-            world={world}
-            names={names}
-            sender={sender}
-            act={act}
-            canAdd={canWrite}
-            canReveal={canInCampaign({ ctx: me, perm: "codex:reveal" })}
-            canGive={canWrite && Boolean(ruleset?.items?.give)}
-            canFollow={{
-              give: canInCampaign({ ctx: me, perm: "character:edit:any" }),
-              field: canInCampaign({ ctx: me, perm: "encounter:run" }),
-            }}
-            onOpenEntry={onOpenCodex}
-            onPrepare={onPrepare}
-          />
+          {hereOpen && (
+            <HereNow
+              place={place}
+              playing={playing}
+              entries={entries}
+              world={world}
+              act={act}
+              canAdd={canWrite}
+              canReveal={canInCampaign({ ctx: me, perm: "codex:reveal" })}
+              onOpenEntry={onOpenCodex}
+              onPrepare={onPrepare}
+              onClose={onHereClose}
+            />
+          )}
         </div>
       )}
+      {/* Reading a scene ahead sends nothing, its exits included; GO TO still leads anywhere. */}
+      <WhereNext
+        senders={previewed ? [] : playing && place ? [sender, placeSender] : [sender]}
+        world={world}
+        here={canWrite && !previewed ? place : null}
+        act={act}
+      >
+        {goTo}
+      </WhereNext>
     </div>
   );
 }

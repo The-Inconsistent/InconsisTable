@@ -24,18 +24,20 @@ type HarmPadProps = {
   actor: Actor;
   pad: Pad;
   ruleset: Ruleset;
-  /** A resource's max for this actor, when the manifest's formula can be worked out here. */
-  maxOf: (resource: string) => number | null;
+  /** A resource's max for this actor, to show where each track stands; absent where the row above says it. */
+  maxOf?: (resource: string) => number | null;
+  /** The track it hits, when the number tapped on the row already said which. */
+  start?: HarmTrack;
   run: Run;
 };
 
 // The hit pad of a `health.harm` ruleset (house decision #66), as Auspex's: which track, deal or heal, the quick amounts
 // or a typed signed number. Positive is harm taken on both tracks. A mob shows its count large and can be mustered to a
 // size; an actor whose profile counts injuries gets a +1 for them.
-export function HarmPad({ combatant: c, actor, pad, ruleset, maxOf, run }: HarmPadProps) {
+export function HarmPad({ combatant: c, actor, pad, ruleset, maxOf, start, run }: HarmPadProps) {
   const t = useTranslations("harmPad");
   const id = useId();
-  const [track, setTrack] = useState<HarmTrack>("wounds");
+  const [track, setTrack] = useState<HarmTrack>(start ?? "wounds");
   const [direction, setDirection] = useState<HarmDirection>("deal");
   const [text, setText] = useState("");
   const [refused, setRefused] = useState(false);
@@ -101,7 +103,7 @@ export function HarmPad({ combatant: c, actor, pad, ruleset, maxOf, run }: HarmP
           </button>
         </div>
       )}
-      {pad.members && c.members && (
+      {maxOf && pad.members && c.members && (
         <div className="stack" style={{ gap: 2 }}>
           <span className="stat-label">{pad.members.label}</span>
           <output className="keypad-out" aria-label={t("count", { label: pad.members.label, name: c.name })}>
@@ -110,7 +112,7 @@ export function HarmPad({ combatant: c, actor, pad, ruleset, maxOf, run }: HarmP
           </output>
         </div>
       )}
-      {tracks.length > 1 && (
+      {start === undefined && tracks.length > 1 && (
         <div className="seg" role="group" aria-label={t("track")}>
           {tracks.map((k) => (
             <button
@@ -171,24 +173,27 @@ export function HarmPad({ combatant: c, actor, pad, ruleset, maxOf, run }: HarmP
       <span id={`${id}-hint`} className={refused ? "error small" : "dim small"} role={refused ? "alert" : undefined}>
         {refused ? t("typeRefused") : t("typeHint")}
       </span>
-      <p className="row" style={{ margin: 0 }}>
-        {/* Each track's `left / max`, as the phone and the party card read it; a mob's wounds are its count, shown above. */}
-        {tracks.map((k) => {
-          if (k.key === "wounds" && c.members) return null;
-          const stored = actor.resources[k.id];
-          const max = maxOf(k.id);
-          // Without its limit (a creature's, in a room without a GM) stored harm would read as what is left.
-          if (stored !== undefined && max === null) return null;
-          const value =
-            stored === undefined ? undefined : shownResource({ ruleset, resource: k.id, value: stored, max });
-          return (
-            <span key={k.key} className="chip" data-stat={k.id}>
-              {k.label} {value ?? "—"}
-              {value !== undefined && max !== null && ` / ${max}`}
-            </span>
-          );
-        })}
-      </p>
+      {maxOf && (
+        <p className="row" style={{ margin: 0 }}>
+          {/* Each track's `left / max`, as the row, the phone and the party card read it; a mob's wounds are its count,
+              shown above. */}
+          {tracks.map((k) => {
+            if (k.key === "wounds" && c.members) return null;
+            const stored = actor.resources[k.id];
+            const max = maxOf(k.id);
+            // Without its limit (a creature's, in a room without a GM) stored harm would read as what is left.
+            if (stored !== undefined && max === null) return null;
+            const value =
+              stored === undefined ? undefined : shownResource({ ruleset, resource: k.id, value: stored, max });
+            return (
+              <span key={k.key} className="chip" data-stat={k.id}>
+                {k.label} {value ?? "—"}
+                {value !== undefined && max !== null && ` / ${max}`}
+              </span>
+            );
+          })}
+        </p>
+      )}
       {pad.members && (
         <form className="row" onSubmit={handleMuster}>
           <label className="row" style={{ display: "flex" }}>

@@ -71,17 +71,23 @@ export function tabOf({ entries, openId }: { entries: readonly CodexEntry[]; ope
   return open?.kind ?? KIND_TABS.find((k) => entries.some((e) => e.kind === k)) ?? KIND_TABS[0];
 }
 
-/** Who can read an entry, in words: gm, party or public, and how many when only chosen characters do. */
+/** Who can read an entry, in words: gm, party or public; the character when it is the only one chosen, else how many. */
 export function reachWords({
   entry,
+  names,
   t,
 }: {
   entry: CodexEntry;
+  /** The names of the characters chosen, as far as this seat reads them. */
+  names: readonly string[];
   t: (key: `visibility.${CodexEntry["visibility"]}` | "listed", values?: { count: number }) => string;
 }): string {
   const reach = t(`visibility.${entry.visibility}`);
   const listed = entry.visibility !== "gm" && entry.audienceMode === "listed";
-  return listed ? `${reach} · ${t("listed", { count: entry.audience.length })}` : reach;
+  if (!listed) return reach;
+  const [only, ...more] = names;
+  const readers = only !== undefined && more.length === 0 ? only : t("listed", { count: entry.audience.length });
+  return entry.visibility === "public" ? `${reach} · ${readers}` : readers;
 }
 
 /** The entries newest revealed first (house decision #86); one with no time (revealed before it was kept) goes last. */

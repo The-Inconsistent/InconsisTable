@@ -23,24 +23,28 @@ export const countOf = ({ item, kind }: Pick<ItemLine, "item" | "kind">): number
 
 /**
  * The loose items (none fitted to another) of the given kinds, in the actor's order, each with what is fitted to it.
- * `onBuild` also lists those fitted to a line of the saved build, for where that line is not drawn.
+ * Given `linesDrawn` (the cards of build lines drawn beside), also those fitted to a line of any other card.
  */
 export function itemLines({
   ruleset,
   items,
   kinds,
-  onBuild = false,
+  linesDrawn,
 }: {
   ruleset: Ruleset;
   items: readonly ActorItem[];
   kinds: ReadonlySet<string>;
-  onBuild?: boolean;
+  linesDrawn?: ReadonlySet<string> | undefined;
 }): ItemLine[] {
   const ids = new Set(items.map((x) => x.id));
+  // A line's ref is `<card>/<name>`.
+  const lineListed = (ref: string) => linesDrawn !== undefined && !linesDrawn.has(ref.slice(0, ref.indexOf("/")));
   return items
     .filter(
       (x) =>
-        kinds.has(x.kind) && (onBuild || x.fittedLine === undefined) && (x.fittedTo === null || !ids.has(x.fittedTo)),
+        kinds.has(x.kind) &&
+        (x.fittedLine === undefined || lineListed(x.fittedLine)) &&
+        (x.fittedTo === null || !ids.has(x.fittedTo)),
     )
     .map((item) => ({
       item,

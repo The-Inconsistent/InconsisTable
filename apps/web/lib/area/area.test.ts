@@ -98,6 +98,14 @@ test("waysOn: back out, inside, then next to here, without what an exit already 
   assert.deepEqual(ways([]), ["out:coast", "inside:cellar", "next:gate"]);
   assert.deepEqual(ways(["gate"]), ["out:coast", "inside:cellar"]);
   assert.deepEqual(waysOn({ entries: PLACES, here: null, exits: [] }), []);
+  // An exit to a scene names its place when it happens in only one.
+  const scenes = [scene("fight", ["gate"]), scene("chase", ["gate", "cellar"])];
+  const past = (sceneId: string) =>
+    waysOn({ entries: [...PLACES, ...scenes], here: place("mill"), exits: [{ id: "x", label: "x", sceneId }] }).map(
+      (w) => w.place.id,
+    );
+  assert.deepEqual(past("fight"), ["coast", "cellar"]);
+  assert.deepEqual(past("chase"), ["coast", "cellar", "gate"]);
 });
 
 test("newPlaceSpots: next to here, inside it, one step wider, or nowhere yet", () => {

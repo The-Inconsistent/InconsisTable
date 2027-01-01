@@ -60,7 +60,7 @@ function localCall({ call, declared, resources }: { call: TestCall; declared: De
 
 /**
  * The live state with the Test words in the ruleset's language: Test names, input, option and mark labels, a reported
- * Test's outcomes, choices, a pool's special dice label and a result's offers. An acquisition's grant offers (their
+ * Test's outcomes, choices, a pool's special dice label and a result's offers; and the shared pools' names. An acquisition's grant offers (their
  * ids are the engine's, not the ruleset's) keep their label, an item's name. `ruleset` null: the state as it is.
  */
 export function localizeTests({ state, ruleset }: { state: LiveState; ruleset: Ruleset | null }): LiveState;
@@ -76,6 +76,7 @@ export function localizeTests({ state, ruleset }: { state: LiveState | null; rul
   const resources = labels(ruleset.resources);
   return {
     ...state,
+    pools: reword(state.pools, resources),
     testDefs: state.testDefs.map((d) => (ruleset.tests[d.id] ? localDef(d, ruleset.tests[d.id]!) : d)),
     tests: state.tests.map((c) =>
       ruleset.tests[c.testId] ? localCall({ call: c, declared: ruleset.tests[c.testId]!, resources }) : c,

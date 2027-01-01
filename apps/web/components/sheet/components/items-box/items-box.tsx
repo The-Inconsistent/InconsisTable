@@ -14,18 +14,20 @@ type ItemsBoxProps = {
   env: WidgetEnv;
   /** The kinds this box lists. */
   kinds: ReadonlySet<string>;
-  /** Also list what is fitted to a line of the saved build: nothing else here draws that line. */
-  onBuild: boolean;
+  /** Given, also list what is fitted to a line of the saved build whose card is not among these, drawn beside it. */
+  linesDrawn?: ReadonlySet<string> | undefined;
   /** The room, for the GM's ADD BY HAND to search its packs; without it the GM writes a name only. */
   campaignId: string | null;
+  /** Drawn after what the saved build carries: an empty box says nothing then, as something is carried. */
+  after?: boolean;
 };
 
 // What a character carries (house decision #95), kind by kind, each item a line with what is fitted to it. The GM side
 // adds an item by hand, from the room's packs or by a name of its own.
-export function ItemsBox({ env, kinds, onBuild, campaignId }: ItemsBoxProps) {
+export function ItemsBox({ env, kinds, linesDrawn, campaignId, after = false }: ItemsBoxProps) {
   const t = useTranslations("sheet.items");
   const items = env.actor.items ?? [];
-  const lines = itemLines({ ruleset: env.ruleset, items, kinds, onBuild });
+  const lines = itemLines({ ruleset: env.ruleset, items, kinds, linesDrawn });
   const declared = (env.ruleset.items?.kinds ?? []).filter(
     (k) => kinds.has(k.id) && k.entities.includes(env.actor.entity),
   );
@@ -60,7 +62,7 @@ export function ItemsBox({ env, kinds, onBuild, campaignId }: ItemsBoxProps) {
 
   return (
     <section className="stack sheet-card items-box" aria-label={t("carried")}>
-      <h2 className="head">{t("carried")}</h2>
+      {(lines.length > 0 || !after) && <h2 className="head">{t("carried")}</h2>}
       {declared.map((k) => {
         const mine = lines.filter((l) => l.item.kind === k.id);
         return (
@@ -76,50 +78,52 @@ export function ItemsBox({ env, kinds, onBuild, campaignId }: ItemsBoxProps) {
           )
         );
       })}
-      {lines.length === 0 && <p className="dim">{t("none")}</p>}
+      {lines.length === 0 && !after && <p className="dim">{t("none")}</p>}
       {env.gm && (
-        <form className="stack item-add" onSubmit={handleAdd} aria-label={t("addByHand")}>
-          <h3 className="w-label">{t("addByHand")}</h3>
-          <label className="stack small">
-            {t("kind")}
-            <select className="input" value={kind} onChange={(e) => setKind(e.target.value)}>
-              {declared.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {campaignId && picked && (
-            <RefPicker
-              id={`item-add-${env.actor.id}`}
-              label={t("fromPacks")}
-              campaignId={campaignId}
-              entity={picked.entry}
-              value={entry?.key ?? null}
-              name={entry?.name ?? null}
-              disabled={false}
-              accept={(e) => itemKindOf({ items: env.ruleset.items, entry: e })?.id === picked.id}
-              onPick={setEntry}
-              onOpen={() => undefined}
-            />
-          )}
-          {entry === null && (
+        <details className="fold">
+          <summary className="act-label">{t("addByHand")}</summary>
+          <form className="stack item-add" onSubmit={handleAdd} aria-label={t("addByHand")}>
             <label className="stack small">
-              {t("orName")}
-              <input className="input" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+              {t("kind")}
+              <select className="input" value={kind} onChange={(e) => setKind(e.target.value)}>
+                {declared.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {k.label}
+                  </option>
+                ))}
+              </select>
             </label>
-          )}
-          {picked?.stacks && (
-            <label className="stack small">
-              {t("quantity")}
-              <input className="input" type="number" min={1} max={999} value={quantity} onChange={handleQuantity} />
-            </label>
-          )}
-          <button className="btn" type="submit" disabled={entry === null && name.trim() === ""}>
-            {t("add")}
-          </button>
-        </form>
+            {campaignId && picked && (
+              <RefPicker
+                id={`item-add-${env.actor.id}`}
+                label={t("fromPacks")}
+                campaignId={campaignId}
+                entity={picked.entry}
+                value={entry?.key ?? null}
+                name={entry?.name ?? null}
+                disabled={false}
+                accept={(e) => itemKindOf({ items: env.ruleset.items, entry: e })?.id === picked.id}
+                onPick={setEntry}
+                onOpen={() => undefined}
+              />
+            )}
+            {entry === null && (
+              <label className="stack small">
+                {t("orName")}
+                <input className="input" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+              </label>
+            )}
+            {picked?.stacks && (
+              <label className="stack small">
+                {t("quantity")}
+                <input className="input" type="number" min={1} max={999} value={quantity} onChange={handleQuantity} />
+              </label>
+            )}
+            <button className="btn" type="submit" disabled={entry === null && name.trim() === ""}>
+              {t("add")}
+            </button>
+          </form>
+        </details>
       )}
     </section>
   );

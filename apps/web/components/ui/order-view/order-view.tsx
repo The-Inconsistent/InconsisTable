@@ -4,7 +4,6 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Combatant, Encounter } from "@inconsistable/core-schema";
 import type { SidesInitiative } from "@inconsistable/rules-engine";
 
-import { SideLine } from "@/components/ui/order-view/components/side-line/side-line";
 import { TurnMark } from "@/components/ui/order-view/components/turn-mark/turn-mark";
 import { EndNotice } from "@/components/ui/end-notice/end-notice";
 import { HealthBar } from "@/components/ui/health-bar/health-bar";
@@ -51,7 +50,7 @@ type OrderViewProps = {
 };
 
 // The turn order as a seat that doesn't run the fight sees it (the table screen, a phone): who acts, in order, with the
-// health the seat was sent. The acting row is marked by an edge and by the word ACTING, not by colour alone.
+// health the seat was sent, a line each. The acting row is marked by an edge and by the word ACTING, not by colour alone.
 // A sides fight (its snapshot carries `begun`) is grouped by side, each row marked with its turn.
 export function OrderView({
   encounter,
@@ -106,7 +105,8 @@ export function OrderView({
         ) : (
           <span className="name">{c.name}</span>
         )}
-        {you.includes(c.actorId) && (
+        {/* On its own turn the phone's head and the row's mark say so already. */}
+        {you.includes(c.actorId) && c.id !== encounter.currentId && (
           <span className="chip" data-you="true">
             {t("you")}
           </span>
@@ -137,7 +137,6 @@ export function OrderView({
             {encounter.paused && <span className="chip">{t("paused")}</span>}
           </h2>
           <EndNotice encounter={encounter} />
-          {sided && <SideLine encounter={encounter} sides={sides} />}
         </>
       )}
       {sided ? (

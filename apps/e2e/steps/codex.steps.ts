@@ -44,6 +44,28 @@ When("{string} shows {string} to the table", async ({ table }, gm: string, title
   await page.getByRole("button", { name: "Everyone", exact: true }).click();
 });
 
+When(
+  "{string} makes the NPC {string} in the codex, written up as {string}",
+  async ({ table }, gm: string, title: string, body: string) => {
+    const page = table.page(gm);
+    await page.getByRole("tab", { name: "Codex" }).click();
+    await page.getByRole("button", { name: "New NPC" }).click();
+    await page.getByRole("textbox", { name: "Title" }).fill(title);
+    await page.getByRole("button", { name: "Create" }).click();
+    await page.getByRole("textbox", { name: "Text the table sees once revealed" }).fill(body);
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("button", { name: "Save" })).toBeHidden();
+    await page.waitForTimeout(600); // just after SAVE a tap does nothing (lib/stray-taps)
+  },
+);
+
+When("{string} reveals {string} from its page", async ({ table }, gm: string, title: string) => {
+  await table
+    .page(gm)
+    .getByRole("button", { name: new RegExp(`^Reveal\\. Show ${title} `) })
+    .click();
+});
+
 When("{string} opens her/his/their notebook", async ({ table }, player: string) => {
   await table.page(player).getByRole("tab", { name: "Notebook" }).click();
 });
@@ -209,27 +231,32 @@ Then(
   },
 );
 
-// Both taps go where the sheet's button lies over a button of the page, or the check would mean nothing.
-When(
-  "{string} taps twice, {int} ms apart, where {string} covers {string}",
-  async ({ table }, player: string, gap: number, name: string, under: string) => {
-    const page = table.page(player);
-    const button = whisperSheet(page).getByRole("button", { name, exact: true });
-    await button.click({ trial: true }); // the sheet has stopped moving
-    const top = (await button.boundingBox())!;
-    const low = (await page.getByRole("button", { name: under, exact: true }).boundingBox())!;
-    const left = Math.max(top.x, low.x);
-    const right = Math.min(top.x + top.width, low.x + low.width);
-    const upper = Math.max(top.y, low.y);
-    const lower = Math.min(top.y + top.height, low.y + low.height);
-    expect(right - left, `"${name}" lies over "${under}"`).toBeGreaterThan(4);
-    expect(lower - upper, `"${name}" lies over "${under}"`).toBeGreaterThan(4);
-    const at = { x: (left + right) / 2, y: (upper + lower) / 2 };
-    await page.touchscreen.tap(at.x, at.y);
-    await page.waitForTimeout(gap);
-    await page.touchscreen.tap(at.x, at.y);
-  },
-);
+// Both taps on the same spot of the glass, and a count of those that reach what the sheet uncovered.
+type Reached = { reached: number };
+When("{string} taps {string} twice, {int} ms apart", async ({ table }, player: string, name: string, gap: number) => {
+  const page = table.page(player);
+  const button = whisperSheet(page).getByRole("button", { name, exact: true });
+  await button.click({ trial: true }); // the sheet has stopped moving
+  await page.evaluate(() => {
+    const w = window as unknown as Reached;
+    w.reached = 0;
+    const count = (e: Event) => {
+      if (!(e.target as Element).closest('[role="dialog"]')) w.reached++;
+    };
+    document.addEventListener("click", count, true);
+  });
+  const { x, y, width, height } = (await button.boundingBox())!;
+  const at = { x: x + width / 2, y: y + height / 2 };
+  await page.touchscreen.tap(at.x, at.y);
+  await page.waitForTimeout(gap);
+  await page.touchscreen.tap(at.x, at.y);
+});
+
+Then("no tap of {string} reached the page under the whisper", async ({ table }, player: string) => {
+  const page = table.page(player);
+  await page.waitForTimeout(200); // a tap's click follows it
+  expect(await page.evaluate(() => (window as unknown as Reached).reached)).toBe(0);
+});
 
 Then("{string} is still at the table", async ({ table }, player: string) => {
   const page = table.page(player);
@@ -267,4 +294,43 @@ When("{string} opens her/his/their notebook a moment later", async ({ table }, p
   const page = table.page(player);
   await page.waitForTimeout(600);
   await page.getByRole("tab", { name: "Notebook" }).click();
+});
+
+// The second tap lands on the glass where SAVE was, as soon as the page to read has taken the form's place.
+When(
+  "{string} makes the NPC {string} in the codex on an upright tablet and taps SAVE twice",
+  async ({ table }, gm, title) => {
+    const page = table.page(gm);
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.getByRole("tab", { name: "Codex" }).click();
+    await page.getByRole("button", { name: "New NPC" }).click();
+    await page.getByRole("textbox", { name: "Title" }).fill(title);
+    await page.getByRole("button", { name: "Create" }).click();
+    await page.getByRole("textbox", { name: "Text the table sees once revealed" }).fill("Asks no names");
+    const save = page.getByRole("button", { name: "Save" });
+    await save.click({ trial: true }); // the drawer has stopped moving
+    const box = (await save.boundingBox())!;
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    // In the page, in the moment REVEAL is drawn: a tap sent from here could come after the guard.
+    await page.evaluate(({ x, y }) => {
+      const second = new MutationObserver(() => {
+        if (!document.querySelector(".side-drawer .codex-reach")) return;
+        second.disconnect();
+        (document.elementFromPoint(x, y) as HTMLElement).click();
+        document.body.dataset.tapped = document.elementFromPoint(x, y)!.className;
+      });
+      second.observe(document.body, { childList: true, subtree: true });
+    }, at);
+    await page.mouse.click(at.x, at.y);
+    await expect(page.locator("body"), "REVEAL stood where SAVE was").toHaveAttribute("data-tapped", /codex-reach/);
+  },
+);
+
+Then("nobody but the GM can read {string}", async ({ table }, title: string) => {
+  const gm = await connect({ campaignId: table.campaignId!, cookie: table.owner!.cookie });
+  try {
+    expect((await gm.codex()).entries.find((e) => e.title === title)?.visibility).toBe("gm");
+  } finally {
+    gm.close();
+  }
 });

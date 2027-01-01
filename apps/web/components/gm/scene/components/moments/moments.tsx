@@ -18,8 +18,9 @@ type MomentsProps = {
   act: (a: ActionInput) => Promise<ActionResult>;
 };
 
-// The scenes to pick from, in any order (house decision #250): the ones of this place, the ones left half played
-// somewhere else, each with GO BACK, and folded away the ones that follow the party.
+// The scenes to pick from, in any order (house decision #250), in one strip which is also the title of the one being
+// played: the ones of this place, the ones left half played somewhere else, where a tap goes back, and folded away the
+// ones that follow the party. PLANNED is what every scene starts as, so only another status is said.
 export function Moments({ entries, here, playing, previewId, onPreview, act }: MomentsProps) {
   const t = useTranslations("area.moments");
   const tStatus = useTranslations("codex.status");
@@ -36,55 +37,48 @@ export function Moments({ entries, here, playing, previewId, onPreview, act }: M
   const tab = (s: CodexEntry) => (
     <button
       key={s.id}
-      className="btn"
+      className="moment"
       aria-current={s.id === playing?.id && previewId === null ? "step" : undefined}
       aria-pressed={s.id === playing?.id ? undefined : s.id === previewId}
       onClick={() => onPreview(s.id === playing?.id ? null : s.id)}
     >
       {s.title}
-      <span className="small dim">
-        {s.id === playing?.id
-          ? `▶ ${t("playing")}`
-          : `${s.status === "done" ? "✓ " : ""}${tStatus(s.status ?? "planned")}`}
-      </span>
+      {s.id === playing?.id ? (
+        <span>▶ {t("playing")}</span>
+      ) : (
+        (s.status ?? "planned") !== "planned" && (
+          <span>
+            {s.status === "done" && "✓ "}
+            {tStatus(s.status ?? "planned")}
+          </span>
+        )
+      )}
     </button>
   );
   return (
-    <nav className="stack" aria-label={t("title")} style={{ minWidth: 0 }}>
-      {atHere.length > 0 && <div className="scene-strip">{atHere.map(tab)}</div>}
-      {left.length > 0 && (
-        <section className="stack" aria-label={t("left")} style={{ gap: 6 }}>
-          <h2 className="w-label">{t("left")}</h2>
-          <ul className="list">
-            {left.map((s) => (
-              <li key={s.id} className="row between" style={{ flexWrap: "wrap" }}>
-                <span style={{ overflowWrap: "anywhere" }}>
-                  {s.title}{" "}
-                  <span className="small dim">
-                    {scenePlaces({ scene: s, entries })
-                      .map((p) => p.title)
-                      .join(", ")}
-                  </span>
-                </span>
-                <button
-                  className="btn"
-                  aria-label={t("backTo", { title: s.title })}
-                  disabled={busy}
-                  onClick={handleBack(s.id)}
-                >
-                  {t("back")}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+    <nav className="moments" aria-label={t("title")}>
+      {atHere.map(tab)}
+      {left.map((s) => (
+        <button
+          key={s.id}
+          className="moment"
+          aria-label={t("backTo", { title: s.title })}
+          disabled={busy}
+          onClick={handleBack(s.id)}
+        >
+          {s.title}
+          <span>
+            ↩ {t("back")} ·{" "}
+            {scenePlaces({ scene: s, entries })
+              .map((p) => p.title)
+              .join(", ")}
+          </span>
+        </button>
+      ))}
       {others.length > 0 && (
-        <details className="scene-closed">
-          <summary>{t(here ? "follows" : "others", { count: others.length })}</summary>
-          <div className="scene-strip" style={{ flexWrap: "wrap" }}>
-            {others.map(tab)}
-          </div>
+        <details className="moments-more">
+          <summary className="moment">{t(here ? "follows" : "others", { count: others.length })}</summary>
+          <div className="moments">{others.map(tab)}</div>
         </details>
       )}
     </nav>

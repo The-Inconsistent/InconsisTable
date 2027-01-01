@@ -50,10 +50,12 @@ export function stripCellsOf({
 }
 
 /**
- * The shared pools the strip's `pools.<id>` rows name, in their order (house decision #180): only those this seat was
- * sent, so a pool its visibility keeps from the seat never shows.
+ * The shared pools this seat was sent, so one its visibility keeps from the seat never shows: first those the strip's
+ * `pools.<id>` rows name, in their order (house decision #180), then the rest (house decision #252).
  */
-export const stripPools = ({ rows, pools }: { rows: readonly LayoutRow[]; pools: readonly PoolState[] }): PoolState[] =>
-  rows.flatMap((r) =>
+export function stripPools({ rows, pools }: { rows: readonly LayoutRow[]; pools: readonly PoolState[] }): PoolState[] {
+  const named = rows.flatMap((r) =>
     typeof r === "string" && r.startsWith("pools.") ? pools.filter((p) => p.id === r.slice("pools.".length)) : [],
   );
+  return [...named, ...pools.filter((p) => !named.includes(p))];
+}

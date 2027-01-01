@@ -13,6 +13,7 @@ import type { Ruleset } from "@inconsistable/rules-engine";
 
 import { BookShelf } from "@/components/gm/book-shelf/book-shelf";
 import { Codex } from "@/components/gm/codex/codex";
+import { CallButton } from "@/components/gm/header/call-button/call-button";
 import { Party } from "@/components/gm/party/party";
 import { Tests } from "@/components/gm/tests/tests";
 import { Track } from "@/components/gm/track/track";
@@ -36,8 +37,6 @@ type RunTableProps = {
   requestPage: RequestPage;
   /** A quick game just made this room: open on PARTY with the invite QR up. */
   quick?: boolean;
-  /** Opens a codex search hit in the phone's peek (#218). */
-  onPeek?: (entryId: string) => void;
   /** This device's book server, for BOOKS. */
   bookServer: BookServer;
 };
@@ -55,7 +54,6 @@ export function RunTable({
   books,
   requestPage,
   quick = false,
-  onPeek,
   bookServer,
 }: RunTableProps) {
   const t = useTranslations("runTable");
@@ -135,11 +133,14 @@ export function RunTable({
           ))}
         </nav>
         {shown === "fight" ? (
-          <Track me={me} state={state} send={send} sheet={sheet} entries={codex?.entries ?? []} {...taken} />
+          <Track me={me} state={state} send={send} sheet={sheet} entries={codex?.entries ?? []} {...taken} reference />
         ) : shown === "tests" ? (
-          <Tests state={state} send={send} />
+          <div className="stack" style={{ gap: 24, justifyItems: "start" }}>
+            <CallButton state={state} send={send} />
+            <Tests state={state} send={send} />
+          </div>
         ) : shown === "codex" ? (
-          <Codex me={me} state={state} codex={codex} send={send} ruleset={ruleset} onPeek={onPeek} />
+          <Codex me={me} state={state} codex={codex} send={send} ruleset={ruleset} />
         ) : shown === "books" ? (
           <BookShelf server={bookServer} sources={ruleset?.sources ?? []} />
         ) : (

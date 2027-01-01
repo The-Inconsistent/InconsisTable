@@ -3,7 +3,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 
-import { canInCampaign, type Me } from "@inconsistable/core-schema";
+import { canInCampaign, type Me, type PoolState } from "@inconsistable/core-schema";
 import { compileRuleset, type Ruleset } from "@inconsistable/rules-engine";
 
 import { TAB_PARAM } from "@/components/gm/gm-app/constants";
@@ -18,7 +18,6 @@ import { Followers } from "@/components/player/followers/followers";
 import { HitSheet } from "@/components/player/hit-sheet/hit-sheet";
 import { PhoneStrip } from "@/components/player/phone-strip/phone-strip";
 import { TurnBanner } from "@/components/player/turn-banner/turn-banner";
-import { swallowStrayTaps } from "@/components/player/whisper-sheet/swallow-stray-taps";
 import { WhisperSheet } from "@/components/player/whisper-sheet/whisper-sheet";
 import { Peek } from "@/components/ui/peek/peek";
 import { ConfirmButton } from "@/components/ui/confirm-button/confirm-button";
@@ -58,6 +57,7 @@ import { phoneStatusOf } from "@/lib/phone-status/phone-status";
 import { parsePlayerTab, playerAddress, settledTab } from "@/lib/player-address/player-address";
 import type { RulesView } from "@/lib/rules-reader/rules-reader";
 import type { Spawnable } from "@/lib/scene-prep/scene-prep";
+import { swallowStrayTaps } from "@/lib/stray-taps/stray-taps";
 import { entrySeenKey } from "@/lib/seen/seen";
 import { followersOf } from "@/lib/runs/runs";
 import { rangeOf } from "@/lib/sheet/sheet";
@@ -73,7 +73,8 @@ type PlayerAppProps = {
 };
 
 // The phone: one seat, possibly several characters (a companion, a funnel, a friend's character). The strip at the
-// top switches between them (docs/design.md §3.7). Sheets, the fight and the map arrive with the first ruleset (P1).
+// top switches between them (docs/design.md §3.7). Who the character is, its short values and whose turn it is stand in the
+// head of every tab and nowhere else (house decision #252).
 export function PlayerApp({ me, view, spawnable: read = null, quick = false }: PlayerAppProps) {
   const t = useTranslations("playerApp");
   const tTable = useTranslations("table");
@@ -106,6 +107,7 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
   const held = me.seat.kind === "admin" ? [] : me.seat.characterIds;
   const [current, setCurrent] = useState(held[0] ?? "");
   const [error, setError] = useState<string | null>(null);
+  const [folds, setFolds] = useState(0); // times the settings menu was folded: LEAVE starts over, never still armed
 
   const [dismissedNow, setDismissedNow] = useState<string | null>(null);
   // The seat's manifest compiled once (house decision #101), for the strip's limits, the panels and the strike guide.
@@ -244,6 +246,9 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
       ? layoutRows({ ruleset, entity: character.entity, target: "phoneStrip" })
       : null;
 
+  // Which of a pool's − and + this seat may press.
+  const steps = (pool: PoolState) => poolSteps({ pool, ...poolSidesOf(me) });
+
   const owner = me.userId !== null && me.userId === state.campaign.ownerUserId;
 
   // LEAVE: give up this seat; the character stays at the table for the GM.
@@ -258,27 +263,65 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
   return (
     <CiteProvider ruleset={ruleset} books={books} requestPage={requestPage}>
       <div className="surface-table">
-        <header className="band">
+        <header className="band phone-band">
           {!online && (
             <span className="badge-offline" role="status">
               {tTable("offline")}
             </span>
           )}
-          <strong>{state.campaign.name}</strong>
-          {status && (
-            <span className="chip phone-status" role="status" aria-label={tPhoneStatus("label")}>
-              {tPhoneStatus(status.line, { round: status.line === "round" ? status.round : 0 })}
+          <span className="header-name">
+            <strong>{state.campaign.name}</strong>
+            <span className="small phone-status" role="status" aria-label={tPhoneStatus("label")}>
+              {[
+                status && tPhoneStatus(status.line, { round: status.line === "round" ? status.round : 0 }),
+                state.session && tTable("session", { number: state.session.number }),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </span>
-          )}
+          </span>
           <span className="row">
-            {state.session && <span className="chip">{tTable("session", { number: state.session.number })}</span>}
             <XCardButton me={me} state={state} note={touched.note} onTouch={touched.touch} />
-            <SettingsMenu />
+            <SettingsMenu onFold={() => setFolds(folds + 1)}>
+              {/* The server refuses the owner until the room is handed on; it retires what a seat holds, and a member
+                  also loses the seat, a guest the QR codes (access.go). Its two taps leave the menu open. */}
+              {!owner && (
+                <div onClick={(e) => e.stopPropagation()}>
+                  {/* The menu lies over the page's own line for a refusal. */}
+                  {error && (
+                    <p className="error" role="alert">
+                      {error}
+                    </p>
+                  )}
+                  <ConfirmButton
+                    key={folds}
+                    label={t("leave")}
+                    warning={t(me.seat.kind === "member" ? "leaveMember" : "leaveGuest", { count: held.length })}
+                    onConfirm={handleLeave}
+                    onArm={swallowStrayTaps}
+                    reveal
+                  />
+                </div>
+              )}
+            </SettingsMenu>
           </span>
         </header>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <TurnBanner encounter={state.encounter} held={held} onFight={tab === "fight"} />
         {state.campaign.archived && <ArchivedBanner />}
         {ruleset && character && strip && (
-          <PhoneStrip ruleset={ruleset} actor={character} rows={strip} maxOf={maxOf} pools={state.pools} />
+          <PhoneStrip
+            ruleset={ruleset}
+            actor={character}
+            rows={strip}
+            pools={state.pools}
+            full={tab === "sheet"}
+            {...{ maxOf, steps, send }}
+          />
         )}
         {ruleset && character && (
           <HitSheet
@@ -376,10 +419,9 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
                 onDismiss={handleDismissLastTime}
               />
             )}
-            <TurnBanner encounter={state.encounter} held={held} />
             <DoneButton encounter={state.encounter} held={held} send={send} />
             <TestPrompt state={state} ruleset={seatRuleset} send={send} />
-            <h1 className="title sheet-name">{character?.name ?? t("noCharacter")}</h1>
+            {!strip && <h1 className="title sheet-name">{character?.name ?? t("noCharacter")}</h1>}
             {character && buildEntry && (
               <a
                 className="btn primary"
@@ -422,7 +464,7 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
               held={held}
               spends={spendLabels(view?.ruleset ?? null)}
             />
-            <PoolsView pools={state.pools} steps={(pool) => poolSteps({ pool, ...poolSidesOf(me) })} send={send} />
+            {!strip && <PoolsView pools={state.pools} steps={steps} send={send} />}
             <ClocksView clocks={state.clocks} />
             <YourCards
               dealt={state.dealt}
@@ -475,11 +517,10 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
                 books={books}
                 requestPage={requestPage}
                 quick={quick}
-                onPeek={setPeekId}
                 bookServer={bookServer}
               />
-            ) : tab === "sheet" ? (
-              <>
+            ) : (
+              <div className="stack flat">
                 {character && view?.ruleset && !needsBuild(character) ? (
                   <SheetView
                     key={character.id}
@@ -506,26 +547,6 @@ export function PlayerApp({ me, view, spawnable: read = null, quick = false }: P
                   known={view?.first.entries ?? []}
                   campaign={state.campaign.fields}
                   onPeek={setPeekId}
-                />
-              </>
-            ) : (
-              <p className="dim">{t("tabPending")}</p>
-            )}
-            {error && (
-              <p className="error" role="alert">
-                {error}
-              </p>
-            )}
-            {/* The server retires what a seat holds; a member also loses the seat, a guest the QR codes (access.go). */}
-            {/* The server refuses the owner until the room is handed on. */}
-            {!owner && (
-              <div>
-                <ConfirmButton
-                  label={t("leave")}
-                  warning={t(me.seat.kind === "member" ? "leaveMember" : "leaveGuest", { count: held.length })}
-                  onConfirm={handleLeave}
-                  onArm={swallowStrayTaps}
-                  reveal
                 />
               </div>
             )}

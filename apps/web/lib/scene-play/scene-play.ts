@@ -20,6 +20,33 @@ export function sceneCast({ scene, entries }: { scene: CodexEntry; entries: read
   }));
 }
 
+/**
+ * HERE NOW's two lists: what stays in the place, itself first, and what the scene being played brings (house decision
+ * #250). Somebody who is always here is listed once, with what stays. `others` counts them all but the place.
+ */
+export function hereCast({
+  place,
+  playing,
+  entries,
+}: {
+  place: CodexEntry | null;
+  playing: CodexEntry | null;
+  entries: readonly CodexEntry[];
+}) {
+  const stays = place
+    ? [
+        { kind: "location" as CodexKind, entries: [{ entry: place, shown: place.visibility !== "gm" }] },
+        ...sceneCast({ scene: place, entries }),
+      ]
+    : [];
+  const listed = new Set(stays.flatMap((g) => g.entries.map((e) => e.entry.id)));
+  const brings = (playing ? sceneCast({ scene: playing, entries }) : [])
+    .map((g) => ({ kind: g.kind, entries: g.entries.filter((e) => !listed.has(e.entry.id)) }))
+    .filter((g) => g.entries.length > 0);
+  const brought = brings.reduce((sum, g) => sum + g.entries.length, 0);
+  return { stays, brings, listed, others: listed.size - (place ? 1 : 0) + brought };
+}
+
 /** An entry's shown fields split by what the ruleset declares: a `gm` field is closed, the rest read aloud or open. */
 export function pageFields({ ruleset, entry }: { ruleset: Ruleset | null; entry: CodexEntry }) {
   const shown = shownFields({ ruleset, entry });
@@ -33,8 +60,8 @@ export function beginTakenBack({ begin, entries }: { begin: LatestBegin | null; 
   return begin && scene ? { begin, scene } : null;
 }
 
-/** The longest tagline a board card shows. */
-export const TAGLINE_MAX = 90;
+/** The longest tagline the board carries; its line cuts it to the width. */
+export const TAGLINE_MAX = 200;
 
 /**
  * A scene's one line on the board: the first open (not `gm`) text field it holds, else the first line of its body with
@@ -90,23 +117,6 @@ export function sceneFixes({
     targets.has(l.sceneId) ? [] : [{ kind: "exit", lineId: l.id, label: l.label }],
   );
   return [...fields, ...exits];
-}
-
-/** What a scene holds, counted for the board's glance; `shownOnEntry` are the entries its reveal lines name. */
-export function sceneGlance({ scene, entries }: { scene: CodexEntry; entries: readonly CodexEntry[] }) {
-  const prep = scene.prep ?? EMPTY_PREP;
-  const byKind = groupLinks({ entry: scene, entries }).map((g) => ({ kind: g.kind, count: g.entries.length }));
-  const count = (kind: CodexKind) => byKind.find((g) => g.kind === kind)?.count ?? 0;
-  const byId = new Map(entries.map((e) => [e.id, e]));
-  return {
-    byKind,
-    handouts: count("handout"),
-    items: count("item"),
-    tests: prep.tests.length,
-    combatants: prep.roster.reduce((sum, l) => sum + l.count, 0),
-    exits: prep.exits.length,
-    shownOnEntry: prep.reveals.flatMap((l) => byId.get(l.entryId) ?? []),
-  };
 }
 
 /**

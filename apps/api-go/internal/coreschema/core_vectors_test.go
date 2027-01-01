@@ -164,6 +164,7 @@ func TestShapesMatchTypeScript(t *testing.T) {
 	v := load(t)
 	shapes := map[string]schema.Schema{
 		"CampaignID": CampaignID, "CreateGame": CreateGame, "AdminCreate": AdminCreate, "Rename": Rename, "RenameAccount": RenameAccount, "Join": Join,
+		"LineRef": lineRef,
 	}
 	for i, x := range v.Shapes {
 		out, issues := schema.Parse(shapes[x.Shape], x.Input)

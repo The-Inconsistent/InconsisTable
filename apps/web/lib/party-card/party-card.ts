@@ -148,3 +148,27 @@ export function objectivesOf({ entries, actorId }: { entries: readonly CodexEntr
     (e) => e.kind === "quest" && e.visibility !== "gm" && e.audienceMode === "listed" && e.audience.includes(actorId),
   );
 }
+
+/**
+ * The drawer's counters (house decision #257): the ones in use, and those at zero that the card does not name (ammunition
+ * of a kind it does not carry), which fold away but stay in reach. Health and harm are always in use, whatever they hold.
+ */
+export function countersOf({
+  ruleset,
+  card,
+  actor,
+}: {
+  ruleset: Ruleset;
+  card: Pick<PartyCard, "bars" | "numbers">;
+  actor: Pick<SheetActor, "resources">;
+}): { used: Ruleset["resources"]; idle: Ruleset["resources"] } {
+  const { harm, tracks } = ruleset.health;
+  const named = new Set([
+    ...[...card.bars, ...card.numbers].map((x) => x.id),
+    ...tracks.map((x) => x.resource),
+    ...[harm?.wounds, harm?.shock].filter((id) => id !== undefined),
+  ]);
+  const held = ruleset.resources.filter((r) => actor.resources[r.id] !== undefined);
+  const isIdle = (id: string) => actor.resources[id] === 0 && !named.has(id);
+  return { used: held.filter((r) => !isIdle(r.id)), idle: held.filter((r) => isIdle(r.id)) };
+}

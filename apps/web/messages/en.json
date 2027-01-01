@@ -95,6 +95,7 @@
     "nosignal": "No signal. Check the connection and retry.",
     "noAccess": "No access. Ask your [gm] for an invite.",
     "noCharacter": "No [character] yet. Ask your [gm].",
+    "noCharacterNoGm": "No [character] yet. Ask the campaign owner.",
     "noRuleset": "The [gm] hasn't picked a ruleset yet.",
     "syncing": "Syncing…"
   },
@@ -592,11 +593,13 @@
     "noRulesetsCreatorsOnly": "No rulesets. Only creators can import rulesets and packs.",
     "packs": "Packs",
     "usage": "{packs, plural, one {# of {maxPacks} pack} other {# of {maxPacks} packs}}, {bytes} of {maxBytes} stored.",
+    "import": "Import",
     "newRuleset": "New ruleset",
     "newPack": "New pack",
     "editFailed": "Couldn't open that for editing.",
-    "edit": "Edit",
-    "editRulesetLabel": "Edit ruleset {slug}",
+    "editRulesetLabel": "Edit ruleset {name}",
+    "version": "Version {version}{older, plural, =0 {} other { · # older}}",
+    "more": "More for {name}",
     "worlds": "Worlds",
     "worldsHint": "A World is a room's look: its colours, typefaces and shapes. Import one as JSON, then wear it from a room's Rules tab.",
     "modules": "Game modules",
@@ -656,7 +659,7 @@
   "worldList": {
     "exportFailed": "Couldn't export that World.",
     "deleteFailed": "Couldn't delete that World.",
-    "empty": "No Worlds yet. Import one above.",
+    "empty": "No Worlds yet.",
     "emptyCreatorsOnly": "No Worlds.",
     "takenDown": "Taken down by an admin. No room wears it.",
     "export": "Export",
@@ -670,12 +673,12 @@
   "moduleList": {
     "exportFailed": "Couldn't export that game module.",
     "deleteFailed": "Couldn't delete that game module.",
-    "empty": "No game modules yet. Make one here, or import one above.",
+    "empty": "No game modules yet.",
     "emptyCreatorsOnly": "No game modules.",
     "parts": "{ruleset} · {packs, plural, one {# pack} other {# packs}}{world, select, none {} other { · World {world}}}",
     "export": "Export",
     "exportLabel": "Export {name}",
-    "keepParts": "Its ruleset, packs, World and rooms stay.",
+    "keepCopy": "Its ruleset, packs, World and rooms stay.",
     "delete": "Delete",
     "keep": "Keep",
     "deleteLabel": "Delete {name}",
@@ -687,18 +690,17 @@
     "empty": "No packs yet. Import one above, after its ruleset.",
     "emptyCreatorsOnly": "No packs.",
     "forRuleset": "for {slug}",
-    "latest": "Version {version}, {count, plural, one {# entry} other {# entries}}, {size}",
+    "latest": "Version {version}{older, plural, =0 {} other { · # older}}, {count, plural, one {# entry} other {# entries}}",
     "credit": "Credit: {text}",
     "takenDown": "Taken down by an admin. It is not served to any campaign.",
-    "exportLabel": "Export {slug}",
+    "exportLabel": "Export {name}",
     "export": "Export",
     "keepCopy": "Campaigns using it keep their copy.",
-    "confirmDeleteLabel": "Confirm delete {slug}",
+    "confirmDeleteLabel": "Confirm delete {name}",
     "delete": "Delete",
     "keep": "Keep",
-    "deleteLabel": "Delete {slug}",
-    "edit": "Edit",
-    "editLabel": "Edit {slug}"
+    "deleteLabel": "Delete {name}",
+    "editLabel": "Edit {name}"
   },
   "invite": {
     "title": "Join {name}",
@@ -1052,7 +1054,6 @@
     "build": "Build [character]",
     "rulesFailed": "Couldn't read the rules. Check the connection and reload.",
     "sheetPending": "This tab fills in when the table picks a ruleset.",
-    "tabPending": "This tab fills in when the table plays on.",
     "leave": "Leave this table",
     "leaveMember": "{count, plural, =0 {You lose your seat. Coming back takes a new invite.} one {Your [character] is retired and you lose your seat. Coming back takes a new invite.} other {Your [character*] are retired and you lose your seat. Coming back takes a new invite.}}",
     "leaveGuest": "{count, plural, one {Your [character] is retired and every guest QR code for it stops working, on other phones too.} other {Your [character*] are retired and every guest QR code for them stops working, on other phones too.}}",
@@ -1062,7 +1063,6 @@
     "status": {
       "label": "[Fight] status",
       "noFight": "No [fight]",
-      "yourTurn": "Your [turn]",
       "done": "You: done",
       "round": "[Round] {round}"
     },
@@ -1070,7 +1070,6 @@
       "sheet": "Sheet",
       "rules": "Rules",
       "fight": "[Fight]",
-      "map": "Map",
       "notebook": "Notebook",
       "standings": "Standings",
       "run": "Run the table"
@@ -1078,7 +1077,7 @@
     "buildDraft": "Your unfinished build is saved. The [gm] can open it to approve their part."
   },
   "turnBanner": {
-    "yourTurn": "Your [turn], {name}",
+    "yourTurn": "Your [turn]",
     "side": {
       "noTurn": "You take no [turn] this [round]",
       "setup": "The [fight] is being set up",
@@ -1086,7 +1085,8 @@
       "done": "You have acted this [round]",
       "holding": "You are holding an action"
     },
-    "allyTurn": "{name}'s [turn] · you run it"
+    "allyTurn": "{name}'s [turn]",
+    "youRunIt": "You run it"
   },
   "outcomePad": {
     "pickFor": "Result for {who}",
@@ -1142,10 +1142,7 @@
       "world": "World",
       "open": "Open"
     },
-    "title": "Setting up",
-    "progress": "{done} of {count} steps done · ticked from the room, never stored",
-    "fold": "Fold away",
-    "show": "Show steps",
+    "progress": "Setting up · {done} of {count}",
     "done": "Done",
     "toDo": "To do",
     "next": "Next",
@@ -1159,7 +1156,6 @@
       "area": "[Area]",
       "fight": "[Fight]"
     },
-    "label": "{adventure}, {kind}",
     "finished": "{title} is finished.",
     "finishedBack": "Take back finishing it",
     "begin": {
@@ -1172,32 +1168,27 @@
     "closed": "[gm] notes and closed fields",
     "gmNotes": "[gm] notes",
     "reveal": {
-      "show": "Show",
-      "seal": "Seal",
       "showName": "Show {name} to the [party]",
       "sealName": "Seal {name} from the [party]",
       "shown": "Shown",
-      "sealed": "Sealed",
-      "readers": "Readers",
-      "readersName": "Change who reads {name}"
+      "sealed": "Sealed"
     },
     "inScene": {
+      "button": "{title}{count, plural, =0 {} other { · #}}",
       "title": "In this [scene]",
       "titleArea": "Here now",
       "stays": "Stays here",
       "brings": "Here for this [scene]",
       "empty": "Nothing is linked to this [scene]. Link people, places and [handout*] in Prep.",
-      "emptyArea": "Nobody and nothing is here yet.",
       "open": "Open {name} in [Codex]",
-      "fight": "Prepared [fight]",
       "creatures": "{count, plural, =0 {No [creature*] prepared} one {# [creature] prepared} other {# [creature*] prepared}}",
       "prepare": "Prepare",
       "alsoIn": "Also in {places}",
-      "fromScene": "Also here, for {title}:"
+      "fromScene": "Also here, for {title}:",
+      "startFight": "Start a [fight]"
     },
     "whereNext": {
       "title": "Where next",
-      "none": "No way on is written here.",
       "way": {
         "next": "Next to here",
         "inside": "Inside here",
@@ -1211,7 +1202,6 @@
     },
     "none": {
       "title": "No [scene] is being played",
-      "intro": "Begin any [scene], in any order, or start a [fight] without one. Go to an [area] to see what is there.",
       "empty": "No [scene] can be begun. Go to an [area], or add [scene*] in Prep.",
       "fight": "Start a [fight] without a [scene]",
       "openPrep": "Open Prep"
@@ -1221,7 +1211,8 @@
       "listedTo": "Listed to {names}",
       "everyone": "Everyone who sees it",
       "open": "Open {title} in [Codex]"
-    }
+    },
+    "readAloud": "Read aloud"
   },
   "area": {
     "where": "Where the [party] is",
@@ -1235,7 +1226,6 @@
     "moments": {
       "title": "[Scene*]",
       "playing": "Playing now",
-      "left": "Left waiting elsewhere",
       "back": "Go back",
       "backTo": "Go back to {title}",
       "follows": "Follows the [party]: {count} can happen anywhere",
@@ -1296,7 +1286,6 @@
   "gmApp": {
     "campaigns": "← Campaigns",
     "tabsLabel": "[gm] tabs",
-    "readRules": "Read the rules",
     "header": {
       "admin": "Admin",
       "round": "[Round] {round}",
@@ -1353,7 +1342,6 @@
     },
     "nothing": "The ruleset has nothing to show for this [character] yet.",
     "conditions": "Conditions",
-    "none": "None.",
     "turnsLeft": "{count, plural, one {# [turn] left} other {# [turn*] left}}",
     "roundsLeft": "{count, plural, one {# [round] left} other {# [round*] left}}",
     "jump": "Jump to a section",
@@ -1450,7 +1438,12 @@
       "set": "Set",
       "clear": "Clear"
     },
-    "picture": "Picture of {name}"
+    "picture": "Picture of {name}",
+    "pages": "Pages of the sheet",
+    "page": {
+      "glance": "At a glance",
+      "full": "Full sheet"
+    }
   },
   "breakdown": {
     "hidden": "The parts of this number aren't shown on your phone.",
@@ -1466,17 +1459,17 @@
     "conditions": "Conditions",
     "lasts": "Lasts {duration}",
     "decisions": "House decisions",
+    "decisionsHint": "How this ruleset plays what the book leaves open.",
     "entries": "Entries",
-    "noPack": "No pack is attached to this table.",
-    "noMatch": "No entry matches.",
+    "empty": "There are no rules to read yet.",
+    "reading": "Looking…",
+    "noMatch": "Nothing matches.",
+    "noneOfKind": "There is nothing of this kind to read.",
+    "back": "All the rules",
     "level": "Level {level}",
     "showMore": "Show more ({left} left)"
   },
   "party": {
-    "xp": {
-      "line": "{xp} XP · Rank {rank}",
-      "toSpend": "{xp} XP to spend"
-    },
     "ascension": "Ascension · Tier {tier}",
     "qrFailed": "Couldn't draw the QR code. Try again",
     "campaignInviteTitle": "Campaign invite · {role}",
@@ -1503,7 +1496,7 @@
     "restSkipped": "Not rested in their state: {names}",
     "newCharacter": "New [character] name",
     "add": "Add",
-    "seats": "Seats",
+    "seats": "Seats · {count}",
     "owner": "Owner",
     "seatOf": "Seat of {name}",
     "offerLabel": "Offer the campaign to {name}",
@@ -1563,10 +1556,8 @@
     "openSeat": "Open seat",
     "barLabel": "{label}: {left} of {max} left",
     "leftOf": "{left}/{max}",
-    "objectivesLine": "{total, plural, one {# objective} other {# objectives}} · {done} done",
-    "rank": "Rank {rank}",
+    "objectivesLine": "{total, plural, one {# objective} other {# objectives}}{done, plural, =0 {} other { · # done}}",
     "conditions": "Conditions",
-    "noConditions": "None.",
     "removeCondition": "Remove {condition} from {name}",
     "addCondition": "+ Condition",
     "addConditionLabel": "Add a condition to {name}",
@@ -1577,22 +1568,26 @@
       "status": "Status",
       "gear": "Gear",
       "advance": "Advance",
-      "advanceXp": "Advance · {xp} XP",
       "seat": "Seat",
       "tabs": "Drawer of {name}",
       "closeLabel": "Close the drawer of {name}"
     },
     "objectives": {
-      "heading": "Objectives (only {name}'s [player] sees them)",
-      "none": "No objectives yet.",
+      "heading": "Objectives",
       "linkLabel": "The quest {title} sits under",
       "noLink": "No link",
       "removeLabel": "Take {title} off {name}",
       "new": "New objective",
-      "add": "Add"
+      "add": "Add",
+      "edit": "Edit",
+      "editDone": "Done",
+      "newHint": "New, only their [player] sees it"
     },
     "hitPad": "Deal or heal harm",
-    "xpShort": "XP <b>{xp}</b>"
+    "xpShort": "XP <b>{xp}</b>",
+    "journal": "Journal · {count}",
+    "idleCounters": "At zero · {count}",
+    "restAndSpend": "Rest and spend"
   },
   "roomExport": {
     "title": "Export",
@@ -1609,6 +1604,8 @@
   },
   "rulesPanel": {
     "readFailed": "Couldn't read the rules. Check the connection and reload.",
+    "thisRoom": "This room",
+    "none": "none",
     "ruleset": "Ruleset",
     "noRuleset": "No ruleset yet. Pin one to build [character*] and call Tests.",
     "importFirst": "You haven't imported a ruleset. <link>Import one</link> first.",
@@ -1624,10 +1621,8 @@
     "takeOffWorld": "Take it off",
     "packs": "Packs",
     "pinFirst": "Pin a ruleset first: a pack is written for one.",
-    "noneAttached": "No pack is attached.",
+    "packsLine": "{count, plural, =0 {none attached} other {# attached}}{updates, plural, =0 {} other {, # to update}}",
     "noPackFor": "You have no pack for {slug}. <link>Import one</link>.",
-    "attached": "Attached {version}",
-    "latest": "Latest {version}, {count, plural, one {# entry} other {# entries}}",
     "takenDown": "Taken down by an admin.",
     "updateLabel": "Update {slug}",
     "attachLabel": "Attach {slug}",
@@ -1751,7 +1746,6 @@
     "startSessionFirst": "Start a [session] first",
     "start": "{mode, select, game {Start game} other {Start [fight]}}",
     "undo": "Undo",
-    "turnBackNone": "[Turn] back: no [turn] step in this [session]",
     "turnBack": "[Turn] back: {kind, select, turnStart {{name}'s [turn]} turnEnd {the end of {name}'s [turn]} begin {the start of [round] {round}} other {[round] {round}}}{later, plural, =0 {} other { (and # more)}}",
     "turnBackConfirm": "Take back {count} actions?",
     "endConfirm": "{mode, select, game {Stop the game without saving results} other {End [fight] and clear temporary [creature*]}}",
@@ -1760,7 +1754,12 @@
     "endGame": "End game",
     "begin": "Begin [round] 1",
     "endTurn": "End {name}'s [turn]",
-    "newRound": "Begin [round] {round}"
+    "newRound": "Begin [round] {round}",
+    "startTurn": "Start {name}'s [turn]",
+    "condition": "+ Condition",
+    "add": "{mode, select, game {Add to the game} other {Add to the [fight]}}",
+    "addDone": "Done adding",
+    "more": "More"
   },
   "reminders": {
     "label": "Reminders",
@@ -1816,16 +1815,10 @@
     "deathSaves": "Death saves: {passed} passed, {failed} failed",
     "tableSees": "The table sees",
     "keep": "{mode, select, game {Keep when the game ends} other {Keep when the [fight] ends}}",
-    "conditions": "Conditions",
-    "none": "None.",
     "removeCondition": "Remove {condition} from {name}",
-    "remove": "Remove",
-    "conditionToAdd": "Condition to add",
-    "addCondition": "Add a condition…",
     "lastsLabel": "[Turn*] or [round*] it lasts",
     "lasts": "Lasts",
-    "add": "Add",
-    "removeFromFight": "{mode, select, game {Remove from game} other {Remove from [fight]}}",
+    "removeFromFight": "{mode, select, game {Take {name} out of the game} other {Take {name} out of the [fight]}}",
     "turnActions": "[Turn] actions",
     "side": {
       "start": "Start [turn]",
@@ -1842,16 +1835,24 @@
     },
     "allyShown": "An [ally] is always shown in full.",
     "runBy": "Run by",
-    "runByGm": "The [gm]"
+    "runByGm": "The [gm]",
+    "turnOf": "[Turn] of {name}: {mark}. Tap to change",
+    "conditionsOf": "Conditions of {name}",
+    "about": "More about {name}",
+    "sustaining": "Sustaining and effects"
   },
   "tests": {
-    "open": "Open",
-    "noneOpen": "No Test is open. Call one above.",
-    "closedThisSession": "Closed this [session]"
+    "none": "No Test called this [session].",
+    "open": "Open Tests",
+    "closedThisSession": "Closed this [session] · {count}"
   },
   "callCard": {
     "acquiring": "To acquire {item}",
-    "waiting": "Waiting",
+    "notRolled": "Did not roll",
+    "nobodyRolled": "Nobody rolled",
+    "wentLine": "{name}: {result}",
+    "shown": "Shown to the table",
+    "toApply": "{count} to apply",
     "total": "total {total}",
     "outcome": {
       "success": "Success",
@@ -1861,12 +1862,9 @@
       "criticalFailure": "Critical failure"
     },
     "label": "Test {id}",
-    "statusOpen": "Open",
-    "statusShown": "Closed, shown",
-    "statusClosed": "Closed",
     "rolledCount": "{reported} of {called} rolled",
-    "hiddenTarget": "(the table isn't told the number)",
-    "poolLine": "{pool} dice ({modifier}) vs DN {target}",
+    "numberShown": "The table sees the number",
+    "poolLine": "{pool} dice{plain, select, true {} other { ({modifier})}} vs DN {target}",
     "plainLine": "{modifier} vs {target}",
     "aCharacter": "a [character]",
     "changeLabel": "Change the roll of {name}",
@@ -1877,7 +1875,6 @@
     "report": "Report",
     "close": "Close",
     "closeShow": "Close and show results",
-    "reportedTag": "Reported",
     "reportedResult": "Result: {label}",
     "offers": "What {name}'s result offers",
     "offerChange": "{by} {label}",
@@ -1900,6 +1897,9 @@
     "noCharacter": "No [character] is built for this ruleset yet.",
     "hideTarget": "Hide the number to beat from the table",
     "showOutcome": "Tell them success or failure",
+    "toldNothing": "The number is hidden from the table",
+    "toldOutcome": "The number is hidden, success or failure is told",
+    "toldNumber": "The number is not hidden from the table",
     "callTest": "Call Test",
     "reported": "reported"
   },
@@ -2303,7 +2303,7 @@
     "lede": {
       "rooms": "The tables you run and the ones you sit at.",
       "characters": "Everyone you play, at every table.",
-      "library": "Your imported rulesets, the packs written for them, and the Worlds your rooms can wear. Only your rooms use them."
+      "library": "Only your rooms can use what you import here."
     },
     "noCharacters": "No [character*] yet. Accept an invite to a table, or start one in a room you run.",
     "kind": {
@@ -2336,7 +2336,6 @@
     "madeFrom": "Made from {key}",
     "kindLabel": "Kind",
     "titleLabel": "Title",
-    "create": "Create",
     "cancel": "Cancel",
     "filter": "Filter by kind",
     "empty": "No entries yet. Start with an NPC, a place or a [handout].",
@@ -2429,10 +2428,8 @@
       "add": "Add {name} to the [scene]",
       "added": "Added to {scene}"
     },
-    "readersOf": "Who reads {title}",
     "searchKey": "Search the [codex] (press /)",
     "hits": "{kind}: {count, plural, one {# match} other {# matches}}",
-    "hitLabel": "Peek at {title}",
     "follow": {
       "title": "[Follower]",
       "labeled": "{label} {name}",
@@ -2448,7 +2445,18 @@
       "runByGm": "The [gm]",
       "addToFight": "Add to [fight]",
       "addAsAlly": "Add to [fight] as an [ally]"
-    }
+    },
+    "said": "What the [player*] see",
+    "notes": "[gm] notes",
+    "details": "For the [gm]",
+    "noText": "Nothing written for the table yet.",
+    "seenBy": "Who sees it: {who}",
+    "revealIt": "Reveal",
+    "hideIt": "Hide",
+    "edit": "Edit",
+    "editLabel": "Edit {title}",
+    "more": "More for {title}",
+    "editOf": "Edit {kind}"
   },
   "handout": {
     "layoutLabel": "Layout",
@@ -2492,22 +2500,17 @@
     "reorder": "Reorder",
     "moveUp": "Move {title} up",
     "moveDown": "Move {title} down",
-    "testsCount": "{count, plural, one {# Test} other {# Tests}}",
     "links": "Linked entries",
-    "noLinks": "Nothing linked yet.",
     "linkFilter": "Find an entry to link",
-    "noCandidates": "No entry to link.",
     "openInCodex": "Open in [CODEX]",
     "remove": "Remove",
     "unlink": "Unlink {title}",
     "plannedTests": "Planned Tests",
-    "noTests": "No Test planned.",
     "planTest": "Plan a Test",
     "unknownTest": "(not in this ruleset)",
     "call": "Call",
     "unplan": "Stop planning {id}",
     "lines": "Prepared lines",
-    "noLines": "Nothing prepared yet.",
     "kind": {
       "reveals": "Shown to the [party]",
       "tests": "Tests",
@@ -2593,19 +2596,7 @@
     "edit": "Edit",
     "moveLineUp": "Move this line up",
     "moveLineDown": "Move this line down",
-    "mode": {
-      "label": "Prepare or run the [scene]",
-      "prepare": "Prepare",
-      "run": "Run"
-    },
     "sceneStatus": "Where this [scene] stands",
-    "setStatus": {
-      "planned": "Planned",
-      "active": "Play this [scene]",
-      "waiting": "Leave it waiting",
-      "done": "Finished",
-      "skipped": "Skip"
-    },
     "startFight": "Start the [fight]",
     "joinFight": "Bring them into the [fight]",
     "fight": {
@@ -2629,43 +2620,21 @@
     "pickedRows": "Picked {field}",
     "switchRow": "{label}: {row}",
     "board": {
-      "ready": "Ready",
       "toFix": "{count} to fix",
-      "exit": "→ {scene}",
-      "nowhere": "{label} leads nowhere",
-      "moveUp": "Move {title} up",
-      "moveDown": "Move {title} down"
-    },
-    "glance": {
-      "label": "{title} at a glance",
-      "empty": "Nothing linked or prepared yet.",
-      "holds": "What it holds",
-      "count": "{label} {count}",
-      "tests": "Tests",
-      "fight": "Fighters",
-      "exits": "Exits",
-      "onEntry": "Shown on entry",
-      "nothingOnEntry": "Nothing shown on entry.",
-      "readyForTable": "Ready for the table",
-      "toFix": "{count, plural, one {# thing to fix} other {# things to fix}}",
-      "fixField": "Fill {label}",
-      "fixExit": "Exit ''{label}'' leads nowhere"
+      "exit": "→ {scene}"
     },
     "page": {
-      "previous": "Previous [scene]",
-      "next": "Next [scene]",
-      "position": "[Scene] {number} of {total}",
       "strip": "[Scene*] of this adventure",
-      "tab": "[Scene] {number}, {title}",
       "fields": "Fields",
-      "text": "Text and [gm] notes",
-      "nothingWritten": "Nothing written yet.",
+      "text": "Name, text and [gm] notes",
       "edit": "Edit {part}",
       "closeEdit": "Stop editing {part}",
       "close": "Close",
-      "scenesHere": "[Scene*] that happen here",
-      "waysOn": "Ways on",
-      "waysOnHint": "From where this [area] sits. Write an exit only for a shortcut."
+      "scenesHere": "[Scene*] here",
+      "add": "Add",
+      "more": "More for {title}",
+      "fixField": "Fill {label}",
+      "fixExit": "Exit ''{label}'' leads nowhere"
     },
     "newEntry": "New {kind}: {title}",
     "newEntryShort": "+ {kind}",
@@ -2679,7 +2648,11 @@
       "here": "The [party] is here",
       "name": "Name a new [area]",
       "new": "New [area]"
-    }
+    },
+    "finish": "Finished",
+    "reorderDone": "Done reordering",
+    "link": "Link",
+    "linkOne": "Link {title}"
   },
   "safety": {
     "card": {
@@ -2869,7 +2842,7 @@
     "denySend": "Deny request",
     "spends": "Spends",
     "spendsFor": "Spends for {name}",
-    "spendAsk": "Ask: {label}",
+    "spendAsk": "Ask",
     "spendAskAria": "Ask the [gm]: {label}",
     "free": "free",
     "inputAria": "{input} for {label}",
@@ -3207,6 +3180,7 @@
     }
   },
   "strike": {
+    "with": "Strike with {name}",
     "open": "STRIKE",
     "close": "CLOSE",
     "heading": "{strike} · {name}",
@@ -3218,6 +3192,8 @@
     "sayAloud": "Its [player*] see only a bar: say the {label} aloud, {number}.",
     "target": "Target",
     "noTarget": "No one in the [fight] this strike can land on.",
+    "noTargetShown": "No target's numbers are shown to you.",
+    "rollAloud": "Roll these dice, then say what they made aloud.",
     "less": "Less {label}",
     "more": "More {label}",
     "linesOf": "What makes {name}",
@@ -3251,7 +3227,6 @@
     "reshuffle": "Reshuffle",
     "reshuffleLabel": "Reshuffle {title}: every card comes back",
     "reshuffleWarning": "Nobody can undo a deal.",
-    "heading": "Tables · {count}",
     "orTyped": "or I rolled",
     "lookupsFor": "Tables for {name}",
     "yourCards": "Your cards",
@@ -3283,7 +3258,8 @@
     "add": "Add to {name}",
     "trail": "The chain so far",
     "trailStep": "{title}: {label}",
-    "trailClear": "Start over"
+    "trailClear": "Start over",
+    "rollOne": "Roll on a table"
   },
   "pools": {
     "title": "Pools",
@@ -3708,7 +3684,6 @@
     }
   },
   "journal": {
-    "heading": "Journal",
     "empty": "No [session*] yet. Each [session] appears here once it starts.",
     "session": "[Session] {number}",
     "since": "since {start}",
@@ -3730,7 +3705,6 @@
   },
   "xpAwards": {
     "title": "XP awards",
-    "none": "No single awards yet.",
     "line": "+{xp} XP",
     "lineWhy": "+{xp} XP · {reason}",
     "session": "[Session] {number}",
@@ -3745,7 +3719,8 @@
     "award": "Award {xp} XP",
     "noticeLabel": "XP awarded",
     "whose": "{name}:",
-    "dismiss": "Got it"
+    "dismiss": "Got it",
+    "give": "Award XP"
   },
   "nextSession": {
     "heading": "Next [session]",
@@ -3773,8 +3748,6 @@
   "fightTab": {
     "noFight": "No [fight] right now. When the [gm] starts one, this tab fills in.",
     "nowActing": "Now acting",
-    "yourTurn": "Your [turn]",
-    "you": "You",
     "settingUp": "The [gm] is setting the scene",
     "unseen": "Someone unseen",
     "nobody": "Nobody yet",
@@ -3784,7 +3757,6 @@
     "after": "{after} of {of} still to act after you",
     "paused": "Paused",
     "foeHidden": "No numbers on this one. Ask the [gm] whether a Test could tell you more.",
-    "youRunIt": "You run it",
     "allyYou": "Your [follower] · you run it",
     "allyGm": "[Ally] · the [gm] runs it",
     "allyOther": "[Ally] · {name}",
@@ -3876,5 +3848,13 @@
     "follows": "Follows {name}",
     "noBlock": "No stat block for this one yet.",
     "open": "Stat block of {name}"
+  },
+  "fightTable": {
+    "acted": "{done} of {count} acted",
+    "turn": "[Turn]",
+    "name": "Name",
+    "sees": "Players see",
+    "seesLabel": "What the [player*] see of {name}",
+    "change": "{label} of {name}: {value} of {max}. Tap to change"
   }
 }

@@ -106,7 +106,7 @@ Feature: Where the party is
     And "Gwen" writes the scene "A bell in the night" in "The dig", which happens at "Follows the Crew"
     Then "Gwen" finds "Ambush on the steps" at "Gate" on the board
     And "Gwen" finds "A bell in the night" at "Follows the Crew" on the board
-    And "Gwen" still finds the place "Gate" while she reorders the scenes
+    And "Gwen" still finds the place "Gate" while she reorders "The dig"
 
   Scenario: A place sealed under a reader moves the notebook once
     Given the codex holds a handout "Letter" reading "Meet at dawn", for "Mira" alone

@@ -40,6 +40,7 @@ export function PrintRunSheet({ adventure, scenes, world, gm }: PrintRunSheetPro
 
   return (
     <PrintDialog
+      quiet
       label={t("button")}
       ariaLabel={t("label", { title: adventure.title })}
       title={t("title")}

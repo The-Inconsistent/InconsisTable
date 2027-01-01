@@ -1,35 +1,31 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-import type { ActionInput, ActionResult, Codex, CodexEntry } from "@inconsistable/core-schema";
-import type { Ruleset } from "@inconsistable/rules-engine";
+import type { ActionInput, ActionResult, Codex } from "@inconsistable/core-schema";
 
-import { GoTo } from "@/components/gm/scene/components/go-to/go-to";
 import { EntryPath } from "@/components/ui/entry-path/entry-path";
 import { lastBeen, whereabouts } from "@/lib/area/area";
 
 type AreaBarProps = {
   codex: Codex | null;
-  ruleset: Ruleset | null;
-  /** The seat may move the party (`codex:write`): GO TO and TAKE BACK are drawn only then. */
+  /** The seat may move the party (`codex:write`): TAKE BACK is drawn only then. */
   canMove: boolean;
-  /** The seat may show a place to the party (`codex:reveal`). */
-  canReveal: boolean;
   act: (a: ActionInput) => Promise<ActionResult>;
   onOpenEntry: (entryId: string) => void;
+  /** What ends the line: START A FIGHT and HERE NOW. */
+  children?: ReactNode;
 };
 
-// Where the party is: the places around the current one, the ones it came through, TAKE BACK of the latest arrival, and
-// GO TO, which leads to any place or to one nobody prepared (house decision #248).
-export function AreaBar({ codex, ruleset, canMove, canReveal, act, onOpenEntry }: AreaBarProps) {
+// Where the party is, in one line: the places around the current one, which the header names, the ones it came through,
+// and TAKE BACK of the latest arrival (house decision #248).
+export function AreaBar({ codex, canMove, act, onOpenEntry, children }: AreaBarProps) {
   const t = useTranslations("area");
-  const [going, setGoing] = useState(false);
   const [busy, setBusy] = useState(false);
   const entries = codex?.entries ?? [];
   const { here, been } = whereabouts(codex);
   const arrival = codex?.arrival ?? null;
-  const shown = entries.filter((e) => arrival?.revealed.includes(e.id)).map((e: CodexEntry) => e.title);
+  const shown = entries.filter((e) => arrival?.revealed.includes(e.id)).map((e) => e.title);
 
   // TAKE BACK: the party goes back to where it was, and what the arrival showed is sealed again.
   const handleTakeBack = async () => {
@@ -41,54 +37,35 @@ export function AreaBar({ codex, ruleset, canMove, canReveal, act, onOpenEntry }
 
   return (
     <section className="area-bar" aria-label={t("where")}>
-      <div className="stack" style={{ gap: 4, minWidth: 0 }}>
-        {here ? (
-          <>
-            <EntryPath entries={entries} entry={here} onOpen={onOpenEntry} />
-            <p className="row">
-              <span className="chip" data-state="on">
-                {t("here")}
-              </span>
-              <strong style={{ overflowWrap: "anywhere" }}>{here.title}</strong>
-            </p>
-          </>
-        ) : (
-          <p className="dim">{t("nowhere")}</p>
-        )}
+      {here ? (
+        <>
+          <EntryPath entries={entries} entry={here} onOpen={onOpenEntry} />
+          <span className="here-mark">{t("here")}</span>
+          <span className="sr-only">{here.title}</span>
+        </>
+      ) : (
+        <p className="dim">{t("nowhere")}</p>
+      )}
+      <span className="area-bar-end">
         {been.length > 0 && (
-          <p className="small dim">
+          <span className="small dim">
             {t("been", {
               places: lastBeen(been)
                 .map((p) => p.title)
                 .join(" › "),
             })}
-          </p>
+          </span>
         )}
-        {canMove && shown.length > 0 && <p className="small dim">{t("sealsAgain", { titles: shown.join(", ") })}</p>}
-      </div>
-      {canMove && (
-        <div className="row">
-          {arrival && here && (
-            <button className="btn" disabled={busy} onClick={handleTakeBack}>
-              {t("takeBack", { place: here.title })}
-            </button>
-          )}
-          <button className="btn primary" aria-expanded={going} onClick={() => setGoing(true)}>
-            {t("goTo")}
+        {canMove && arrival && here && (
+          <button className="act" disabled={busy} onClick={handleTakeBack}>
+            {t("takeBack", { place: here.title })}
           </button>
-        </div>
-      )}
-      {going && (
-        <GoTo
-          entries={entries}
-          here={here}
-          been={been}
-          ruleset={ruleset}
-          canReveal={canReveal}
-          act={act}
-          onClose={() => setGoing(false)}
-        />
-      )}
+        )}
+        {canMove && shown.length > 0 && (
+          <span className="small dim">{t("sealsAgain", { titles: shown.join(", ") })}</span>
+        )}
+        {children}
+      </span>
     </section>
   );
 }

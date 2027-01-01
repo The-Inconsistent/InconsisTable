@@ -9,7 +9,8 @@ import { BottomSheet } from "@/components/ui/bottom-sheet/bottom-sheet";
 
 type PoolButtonProps = Omit<PoolPadProps, "pool"> & { pool: PoolState };
 
-// A pool in the GM's header: its label and value over maximum; a tap opens the pad for it.
+// A pool in the GM's header: its value in a seal, its label and maximum beside it; a tap opens the pad for it. A pool only
+// the GM reads wears the accent.
 export function PoolButton({ pool, ...pad }: PoolButtonProps) {
   const t = useTranslations("pools");
   const [open, setOpen] = useState(false);
@@ -20,14 +21,18 @@ export function PoolButton({ pool, ...pad }: PoolButtonProps) {
   return (
     <>
       <button
-        className="btn pool-button"
+        className="pool-button"
+        data-secret={pool.visibility === "gm" ? "" : undefined}
         data-stat={pool.id}
         aria-expanded={open}
         aria-label={label}
         onClick={() => setOpen(!open)}
       >
-        <span className="dim">{pool.label}</span> <strong>{pool.value}</strong>
-        {pool.max !== null && <span className="dim"> / {pool.max}</span>}
+        <strong>{pool.value}</strong>
+        <span>
+          {pool.label}
+          {pool.max !== null && <span className="dim"> / {pool.max}</span>}
+        </span>
       </button>
       {open && (
         <BottomSheet title={pool.label} onClose={() => setOpen(false)}>

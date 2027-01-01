@@ -7,20 +7,20 @@ import { compileRuleset } from "@inconsistable/rules-engine";
 import { FightScreen } from "@/components/screen/table-screen/components/fight-screen/fight-screen";
 import { OpenTests } from "@/components/screen/table-screen/components/open-tests/open-tests";
 import { ScreenCard } from "@/components/screen/table-screen/components/screen-card/screen-card";
+import { ScreenEntry } from "@/components/screen/table-screen/components/screen-entry/screen-entry";
 import { ActorPicture } from "@/components/ui/actor-picture/actor-picture";
 import { ClocksView } from "@/components/ui/clocks-view/clocks-view";
-import { EntryFields } from "@/components/ui/entry-fields/entry-fields";
 import { PoolsView } from "@/components/ui/pools-view/pools-view";
 import { RollsView } from "@/components/ui/rolls-view/rolls-view";
 import { GameResult } from "@/components/ui/game-result/game-result";
-import { HandoutDoc } from "@/components/ui/handout-doc/handout-doc";
-import { MentionText } from "@/components/ui/mention-text/mention-text";
 import { RecapCard } from "@/components/ui/recap-card/recap-card";
 import { StatusScreen } from "@/components/ui/status-screen/status-screen";
 import { SpotlightCard } from "@/components/ui/spotlight-card/spotlight-card";
 import { XCardOverlay } from "@/components/ui/xcard/xcard-overlay";
 import { useTable } from "@/hooks/use-table/use-table";
 import { useWorldRefresh } from "@/hooks/use-world-refresh/use-world-refresh";
+import { localizeTests } from "@/lib/test-inputs/localize-state";
+import { whereabouts } from "@/lib/area/area";
 import type { RulesView } from "@/lib/rules-reader/rules-reader";
 import { rangeOf } from "@/lib/sheet/sheet";
 import { spotlitEntry, xcardUp } from "@/lib/spotlight/spotlight";
@@ -29,15 +29,19 @@ import { screenCardsOf, type ScreenCardOf } from "@/lib/table-screen/table-scree
 type TableScreenProps = { campaignId: string; view: RulesView | null };
 
 // The TV at the table (docs/design.md §1.1): read from across the room, no input. It joins by a screen token and sees
-// the party view; turn order, party bars and the revealed map join it with the first ruleset (P1) and maps (P2). A
-// ruleset that lays out the screen adds a card per character (#127). While a fight runs the screen is the fight's alone
-// (FightScreen): everything else waits until it ends, and only the spotlight and the X-card cover it.
+// the party view: the place the party is at, with a card per character when the ruleset lays out the screen (#127). While
+// a fight runs the screen is the fight's alone (FightScreen): everything else waits until it ends, and only the spotlight
+// and the X-card cover it.
 export function TableScreen({ campaignId, view }: TableScreenProps) {
   const t = useTranslations("tableScreen");
   const tTable = useTranslations("table");
   const tStatus = useTranslations("status");
   const tSpot = useTranslations("spotlight");
-  const { state, codex, online, xcard, send, requestPage } = useTable(campaignId);
+  const { state: served, codex, online, xcard, send, requestPage } = useTable(campaignId);
+  const state = useMemo(
+    () => localizeTests({ state: served, ruleset: view?.ruleset ?? null }),
+    [served, view?.ruleset],
+  );
   // The X-card's touch count when it last went by: until then the spotlight yields to it.
   const [xcardClosed, setXcardClosed] = useState(0);
   useWorldRefresh({ rendered: view?.first.world?.versionId ?? null, live: state?.campaign.worldVersionId });
@@ -50,16 +54,23 @@ export function TableScreen({ campaignId, view }: TableScreenProps) {
   const revealed = (codex?.entries ?? []).filter((e) => e.audienceMode === "all");
   const cards = screenCardsOf({ ruleset, state });
   const spotEntry = spotlitEntry({ spotlight: state.spotlight, entries: codex?.entries ?? [], held: [] });
-  const characters = state.actors.filter((a) => a.kind === "pc").length;
+  const party = state.actors.filter((a) => a.kind === "pc");
+  // One thing at a time on a screen nobody can scroll (house decision #252): where the party is, or before it is
+  // anywhere the entry last shown to everyone. The phones hold the rest, and the GM's SHOW puts any entry up.
+  const { here } = whereabouts(codex);
+  const shown = here ?? revealed.toSorted((a, b) => (b.revealedAt ?? "").localeCompare(a.revealedAt ?? ""))[0];
+  const uncarded = party.filter((a) => !cards.some((c) => c.actor.id === a.id));
   // One card per actor, its bounds worked out from what the screen received.
   const cardOf = ({ actor, rows }: ScreenCardOf) =>
     ruleset && (
       <ScreenCard
         key={actor.id}
         range={(resource) =>
-          compiled ? rangeOf({ compiled, resource, actor, characters, campaign: state.campaign.fields }) : null
+          compiled
+            ? rangeOf({ compiled, resource, actor, characters: party.length, campaign: state.campaign.fields })
+            : null
         }
-        {...{ actor, ruleset, rows, send, requestPage }}
+        {...{ campaignId, actor, ruleset, rows, send, requestPage }}
       />
     );
   return (
@@ -82,61 +93,51 @@ export function TableScreen({ campaignId, view }: TableScreenProps) {
         <FightScreen encounter={state.encounter} {...{ state, ruleset, online }} />
       ) : (
         <main className="screen stack">
-          {/* The screen has no header band: the badge is its first row instead. */}
-          {!online && (
-            <span className="badge-offline" role="status">
-              {tTable("offline")}
-            </span>
-          )}
-          <h1 className="title">{state.campaign.name}</h1>
-          <p>{state.session ? tTable("session", { number: state.session.number }) : t("between")}</p>
-          <p className="dim">
-            {/* Each with its picture once its holder or the GM showed it to the table (house decision #155). */}
-            {state.actors
-              .filter((a) => a.kind === "pc")
-              .map((a, i) => (
-                <span key={a.id}>
-                  {i > 0 && " · "}
-                  <ActorPicture campaignId={campaignId} actor={a} />
-                  {a.name}
+          <header className="screen-head">
+            <div>
+              {/* The screen has no header band: the badge is its first row instead. */}
+              {!online && (
+                <span className="badge-offline" role="status">
+                  {tTable("offline")}
                 </span>
-              ))}
-          </p>
-          {/* "Last time...": while a session runs. */}
+              )}
+              <h1 className="title">{state.campaign.name}</h1>
+              <p className="dim">
+                {state.session ? tTable("session", { number: state.session.number }) : t("between")}
+              </p>
+            </div>
+            <PoolsView pools={state.pools} />
+          </header>
+          <OpenTests calls={state.tests} ruleset={ruleset} />
+          {/* "Last time...": while a session runs (house decision #127). */}
           {state.session && codex?.recaps[0] && <RecapCard recap={codex.recaps[0]} entries={codex.entries} />}
-          <PoolsView pools={state.pools} />
+          {/* The newest ended game stays up until the next one starts. */}
+          {state.games[0] && <GameResult game={state.games[0]} />}
+          {shown && (
+            <ScreenEntry
+              entry={shown}
+              pictureFrom={here ? campaignId : null}
+              ruleset={ruleset}
+              entries={revealed}
+              known={view?.first.entries ?? []}
+              campaign={state.campaign.fields}
+            />
+          )}
           <ClocksView clocks={state.clocks} />
           <RollsView rolls={state.rolls} />
           {cards.length > 0 && <div className="screen-cards">{cards.map(cardOf)}</div>}
-          {/* The newest ended game stays up until the next one starts. */}
-          {state.games[0] && <GameResult game={state.games[0]} />}
-          <OpenTests calls={state.tests} ruleset={ruleset} />
-          {revealed.map((e) => (
-            <section key={e.id} className="card">
-              <strong>{e.title}</strong>
-              <EntryFields
-                ruleset={view?.ruleset ?? null}
-                entry={e}
-                campaignId={null}
-                known={view?.first.entries ?? []}
-                entries={codex?.entries ?? []}
-                campaign={state.campaign.fields}
-              />
-              {e.layout !== null ? (
-                <HandoutDoc
-                  layout={e.layout}
-                  header={e.header ?? ""}
-                  title={e.title}
-                  body={e.body}
-                  entries={revealed}
-                />
-              ) : (
-                <span>
-                  <MentionText body={e.body} entries={revealed} />
-                </span>
-              )}
-            </section>
-          ))}
+          {/* The party, each with its picture once its holder or the GM showed it to the table (house decision #155).
+            One a ruleset's own card draws is named there already. */}
+          {uncarded.length > 0 && (
+            <ul className="screen-party">
+              {uncarded.map((a) => (
+                <li key={a.id}>
+                  <ActorPicture campaignId={campaignId} actor={a} />
+                  {a.name}
+                </li>
+              ))}
+            </ul>
+          )}
         </main>
       )}
     </div>

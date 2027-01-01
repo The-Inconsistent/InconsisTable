@@ -11,6 +11,7 @@ import {
   type FieldsDraft,
 } from "@/components/gm/codex/components/entry-fields-form/entry-fields-form";
 import { GamePicker } from "@/components/lobby/game-picker/game-picker";
+import { LimitedInput } from "@/components/ui/limited-input/limited-input";
 import { useRefusal } from "@/hooks/use-refusal/use-refusal";
 import { importFreeform } from "@/lib/freeform/import-freeform";
 import { startMode, type GameOption } from "@/lib/games/games";
@@ -279,7 +280,7 @@ export function NewCampaign({ games, options }: NewCampaignProps) {
         {step === "name" && (
           <label className="stack">
             {t("name")}
-            <input value={name} onChange={(e) => handleName(e.target.value)} maxLength={100} />
+            <LimitedInput value={name} onValue={handleName} max={100} />
           </label>
         )}
         {shownProblem}

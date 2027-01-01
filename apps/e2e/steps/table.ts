@@ -7,6 +7,8 @@ import { call, deviceIp, person, room, table } from "../../smoke/scripts/client.
 import { SAMPLE_D20 } from "../../../packages/rules-engine/src/fixtures/sample-d20.ts";
 import { SAMPLE_HARM } from "../../../packages/rules-engine/src/fixtures/sample-harm.ts";
 import { SAMPLE_POOL } from "../../../packages/rules-engine/src/fixtures/sample-pool.ts";
+import { SAMPLE_HARVEST } from "../../../packages/rules-engine/src/fixtures/sample-harvest.ts";
+import { SAMPLE_NO_ORDER } from "../../../packages/rules-engine/src/fixtures/sample-no-order.ts";
 import { SAMPLE_SKIRMISH } from "../../../packages/rules-engine/src/fixtures/sample-skirmish.ts";
 import { SAMPLE_WORDS } from "../../../packages/rules-engine/src/fixtures/sample-words.ts";
 
@@ -37,6 +39,38 @@ const ROWED = {
   ...HARM_FIGHT,
   layout: { ...HARM_FIGHT.layout, brute: { sections: [], trackerRow: ["res.wounds", "res.strain", "hide"] } },
 };
+// The same with a swarm that strikes for the players: its gnaw rolls dice of its own, its mobbing counts the target's
+// members too.
+const GNAW = {
+  id: "gnaw",
+  label: "Gnaw",
+  cite: "Sample p.18",
+  entities: ["swarm"],
+  targets: ["swarm"],
+  means: [{ from: "list" as const, field: "arms", entry: "arm" }],
+  values: { damage: { key: "damage", type: "int" as const }, edge: { key: "edge", type: "int" as const } },
+  pool: {
+    label: "Bite dice",
+    expr: "derived.might + ctx.means.edge",
+    cite: "Sample p.18",
+    adds: [{ label: "Swarm", by: "(ctx.attackerMob + 1) / 2", cite: "Sample p.18" }],
+  },
+  beat: { label: "Guard", expr: "ctx.target.derived.guard", cite: "Sample p.18" },
+  outcomes: [{ id: "bitten", label: "Bitten", when: "ctx.total > ctx.beat", wounds: "1", cite: "Sample p.18" }],
+};
+const ALLIED = {
+  ...HARM_FIGHT,
+  strikes: [
+    ...HARM_FIGHT.strikes!.map((s) => ({ ...s, entities: ["hero"] })),
+    GNAW,
+    {
+      ...GNAW,
+      id: "mobbing",
+      label: "Mobbing",
+      pool: { label: "Mob dice", expr: "derived.might + ctx.targetMob", cite: "Sample p.18" },
+    },
+  ],
+};
 // The d20 sample in two languages, playable without a GM as well.
 const WORDS = {
   ...SAMPLE_WORDS,
@@ -52,8 +86,11 @@ export const SAMPLES = {
   pool: SAMPLE_POOL,
   harm: HARM_FIGHT,
   rowed: ROWED,
+  allied: ALLIED,
   skirmish: SAMPLE_SKIRMISH,
   words: WORDS,
+  harvest: SAMPLE_HARVEST,
+  orderless: SAMPLE_NO_ORDER,
   shared: SHARED,
 };
 export type Sample = keyof typeof SAMPLES;

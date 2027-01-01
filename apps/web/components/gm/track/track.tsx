@@ -1,38 +1,46 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import {
   canInCampaign,
   gmPermOf,
+  isAlly,
+  PARTY_KINDS,
   type ActionInput,
-  type Actor,
   type BookSource,
   type CodexEntry,
+  type Combatant,
   type LiveState,
   type Me,
 } from "@inconsistable/core-schema";
 
 import { compileRuleset, partySide, type Ruleset } from "@inconsistable/rules-engine";
 
-import { Creatures } from "@/components/gm/creatures/creatures";
 import { RequestBar } from "@/components/gm/request-bar/request-bar";
 import { SpendButtons } from "@/components/gm/spend-buttons/spend-buttons";
 import { SustainedListEditor } from "@/components/ui/sustained-list/sustained-list";
 import { StrikeGuide } from "@/components/ui/strike-guide/strike-guide";
-import { AddCombatants } from "@/components/gm/track/components/add-combatants/add-combatants";
+import { Creatures } from "@/components/gm/creatures/creatures";
+import { AddToFight } from "@/components/gm/track/components/add-to-fight/add-to-fight";
+import { AllyChip } from "@/components/gm/track/components/ally-chip/ally-chip";
 import { CommandLine } from "@/components/gm/track/components/command-line/command-line";
 import { FightLog } from "@/components/gm/track/components/fight-log/fight-log";
 import { ClocksPanel } from "@/components/gm/track/components/clocks-panel/clocks-panel";
 import { PoolsPanel } from "@/components/gm/track/components/pools-panel/pools-panel";
 import { CombatantPanel } from "@/components/gm/track/components/combatant-panel/combatant-panel";
 import { PanelLookups } from "@/components/gm/track/components/combatant-panel/components/panel-lookups/panel-lookups";
+import { HarmPad } from "@/components/gm/track/components/combatant-panel/components/harm-pad/harm-pad";
+import { FightRow } from "@/components/gm/track/components/fight-row/fight-row";
+import { FightTable } from "@/components/gm/track/components/fight-table/fight-table";
+import { FightTop } from "@/components/gm/track/components/fight-top/fight-top";
+import { HitPad } from "@/components/gm/track/components/hit-pad/hit-pad";
+import { OrderScore, OrderSteps } from "@/components/gm/track/components/order-controls/order-controls";
+import { SideActions } from "@/components/gm/track/components/side-actions/side-actions";
 import { FightBar } from "@/components/gm/track/components/fight-bar/fight-bar";
-import { SidesOrder } from "@/components/gm/track/components/sides-order/sides-order";
 import { TablesPanel } from "@/components/gm/track/components/tables-panel/tables-panel";
 import { PhaseBar } from "@/components/gm/track/components/phase-bar/phase-bar";
 import { ReminderLines } from "@/components/gm/track/components/reminder-lines/reminder-lines";
-import { OrderList } from "@/components/gm/track/components/order-list/order-list";
 import { RowShortcuts } from "@/components/gm/track/components/row-shortcuts/row-shortcuts";
 import { CallForm } from "@/components/gm/tests/components/call-form/call-form";
 import { SheetView } from "@/components/sheet/sheet-view/sheet-view";
@@ -42,17 +50,19 @@ import { BottomSheet } from "@/components/ui/bottom-sheet/bottom-sheet";
 import { StatBlock } from "@/components/ui/stat-block/stat-block";
 import type { RequestPage, Send } from "@/hooks/use-table/use-table";
 import { partyActors } from "@/lib/allies/allies";
-import { harmPadOf } from "@/lib/harm/harm";
+import { harmPadOf, rowTracks, type RowTrack } from "@/lib/harm/harm";
 import { afterAnswer, afterSelect, refusalAt, type Refusal } from "@/lib/refusal/refusal";
 import { gmSideOf } from "@/lib/ledger/table";
 import type { Spent, SpentInputs } from "@/lib/spends/spends";
 import { sustainedChips } from "@/lib/sustained/sustained";
 import { rangeOf } from "@/lib/sheet/sheet";
 import { lacksTurnOrder } from "@/lib/area/area";
+import { rowShortcutsOf } from "@/lib/row-shortcuts/row-shortcuts";
+import { groupBySide, markOf } from "@/lib/sides/sides";
+import { currentOf, stateKey } from "@/lib/track/track";
 import { resourceLabels } from "@/lib/spend-request/spend-request";
-import { currentOf } from "@/lib/track/track";
 import { lookupFor, trackTables } from "@/lib/track-tables/track-tables";
-import { type OpenedTable, type TrackMode } from "@/components/gm/track/constants";
+import type { FightColumn, OpenedTable, TrackMode } from "@/components/gm/track/constants";
 
 type TrackProps = {
   me: Me;
@@ -65,17 +75,27 @@ type TrackProps = {
   /** What each spend was last taken with (tapped here, or asked and approved), for the table it opens next. */
   spent: SpentInputs;
   onSpent: (spent: Spent) => void;
+  /** What the page puts first on the fight's top line: the way back to the area. */
+  lead?: ReactNode;
+  /** The seat has no GM header: the clocks, the pools and the list of tables stand under the fight (a room without a GM). */
+  reference?: boolean;
 };
 
-// TRACK: the fight from the GM's tablet. Initiative is typed from the dice (the app never rolls), the order and whose
-// turn it is stay in view, and Undo is always under the thumb. Test calls live in their own tab.
-export function Track({ me, state, send, sheet, entries, spent, onSpent }: TrackProps) {
+// TRACK: the fight from the GM's tablet, on one page. A table of who fights (each row its turn, its numbers, what the
+// players see), beside it only what is about the one selected, and one bar at the foot; the log is a drawer (house
+// decision #261). The selection follows the turn. Initiative is typed from the dice (the app never rolls).
+export function Track({ me, state, send, sheet, entries, spent, onSpent, lead, reference = false }: TrackProps) {
   const t = useTranslations("track");
+  const tOrder = useTranslations("orderList");
+  const tState = useTranslations("combatState");
   const [sheetOf, setSheetOf] = useState<string | null>(null);
   const [testFor, setTestFor] = useState<string | null>(null); // the actor a Test is being called for
   // The table a spend, the strike guide or a line opened last, and whether it opened on the combatant's panel.
   const [opened, setOpened] = useState<{ table: OpenedTable; panel: boolean } | null>(null);
   const [selectedId, setSelectedId] = useState<string | undefined>();
+  // The number tapped on a row, whose pad is open under it.
+  const [padOn, setPadOn] = useState<{ id: string; key: RowTrack["key"] } | null>(null);
+  const [adding, setAdding] = useState<boolean | null>(null);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const encounter = state.encounter;
   const actors = useMemo(() => new Map(state.actors.map((a) => [a.id, a])), [state.actors]);
@@ -103,9 +123,29 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent }: Track
   const handleCorrect = (resultId: string, score: number) => run({ type: "result.set", resultId, score });
 
   const sheetActor = sheetOf ? actors.get(sheetOf) : undefined;
+  // The selection follows the turn: when it passes, what the GM had picked is let go, with the pad and the table open on it.
+  const turn = encounter?.currentId ?? null;
+  const [turnSeen, setTurnSeen] = useState(turn);
+  if (turn !== turnSeen) {
+    setTurnSeen(turn);
+    setSelectedId(undefined);
+    setPadOn(null);
+    if (opened?.panel) setOpened(null);
+  }
+  // ADD TO FIGHT is open while the fight is empty; adding someone from it keeps it open until the GM is done, because the
+  // foes usually follow the characters. The next fight starts over.
+  if (!encounter && adding !== null) setAdding(null);
+  const addOpen = adding ?? encounter?.combatants.length === 0;
+  // Between two turns of a sides fight, the next one the side that is up can start.
+  const upNext =
+    sides && encounter?.sideUp
+      ? encounter.combatants.find(
+          (c) => c.side === encounter.sideUp && markOf({ encounter, combatant: c, sides }) === "ready",
+        )
+      : undefined;
   const selected =
     encounter?.combatants.find((c) => c.id === selectedId) ??
-    (encounter ? (currentOf(encounter) ?? encounter.combatants[0]) : undefined);
+    (encounter ? (currentOf(encounter) ?? upNext ?? encounter.combatants[0]) : undefined);
   const characters = state.actors.filter((x) => x.kind === "pc").length;
   const trackerRefusal = refusalAt({ refusal, at: null });
 
@@ -115,10 +155,18 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent }: Track
     setRefusal(afterSelect({ refusal, was: selected?.id, now: id }));
     setSelectedId(id);
     if (opened?.panel) setOpened(null);
+    if (padOn?.id !== id) setPadOn(null);
+  };
+
+  // A NUMBER of a row: selects it and opens the number's pad under it; a second tap folds the pad.
+  const handleNumber = (id: string) => (key: RowTrack["key"]) => {
+    handleSelect(id);
+    setPadOn(padOn?.id === id && padOn.key === key ? null : { id, key });
   };
 
   // What each combatant sustains, for its row (house decision #91).
   const sustainedOf = (actorId: string) => sustainedChips({ ruleset: rules, actor: actors.get(actorId) });
+
   // The selected combatant's hit pad, when the ruleset has `health.harm` and a profile holds its type (#66).
   const compiled = useMemo(() => {
     const c = rules ? compileRuleset(rules) : null;
@@ -147,16 +195,13 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent }: Track
     if (on) handleSelect(on.id);
     setOpened({ table: { ...open, n: (opened?.table.n ?? 0) + 1 }, panel: on !== undefined });
   };
-  const harmPad = selected ? harmPadOf({ ruleset: rules, actor: selectedActor, combatant: selected }) : null;
-  const maxFor = (actor: Actor | undefined) => (resource: string) =>
-    compiled && actor
+  // A resource's limit for a combatant, to say what is left of it.
+  const maxFor = (actorId: string) => (resource: string) => {
+    const actor = actors.get(actorId);
+    return compiled && actor
       ? (rangeOf({ compiled, resource, actor, characters, campaign: state.campaign.fields })?.max ?? null)
       : null;
-  const maxOf = maxFor(selectedActor);
-  // A row's tag, steppers and numbers (house decision #92).
-  const shortcutsOf = (actorId: string) => (
-    <RowShortcuts ruleset={rules} actor={actors.get(actorId)} run={run} maxOf={maxFor(actors.get(actorId))} />
-  );
+  };
 
   // What an order on the command line can name and do (house decision #100).
   const resourceLabel = (id: string) => rules?.resources.find((r) => r.id === id)?.label ?? id;
@@ -177,38 +222,156 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent }: Track
     sides: sides !== null,
   };
 
+  // Each combatant's numbers, and the columns a group of them needs.
+  const health = encounter?.health ? { label: resourceLabel(encounter.health.resource) } : null;
+  const numbers = new Map(
+    encounter?.combatants.map((c) => {
+      const actor = actors.get(c.actorId);
+      const pad = harmPadOf({ ruleset: rules, actor, combatant: c });
+      const tracks = rowTracks({ pad, health, actor, combatant: c, maxOf: maxFor(c.actorId) });
+      // The other numbers its layout names (house decision #92), less the ones a track of the row says already.
+      const harm = rules?.health.harm;
+      const said = [harm?.wounds, harm?.shock, harm?.mob?.members, encounter.health?.resource];
+      const { numbers } = rowShortcutsOf({ ruleset: rules, actor, maxOf: maxFor(c.actorId) });
+      return [c.id, { pad, tracks, values: numbers.filter((n) => !said.includes(n.id)) }] as const;
+    }),
+  );
+  const columnsOf = (list: readonly Combatant[]): FightColumn[] => {
+    const all = list.map((c) => numbers.get(c.id));
+    const columns = [
+      ...all.flatMap((n) => n?.tracks.map((x) => ({ key: x.key, label: x.mob ? "" : x.label })) ?? []),
+      ...all.flatMap((n) => n?.values.map((x) => ({ key: x.id, label: x.label })) ?? []),
+    ];
+    return [...new Set(columns.map((x) => x.key))].map(
+      (key) => columns.find((x) => x.key === key && x.label !== "") ?? columns.find((x) => x.key === key)!,
+    );
+  };
+
+  // The pad of the number tapped on this row.
+  const padOf = (c: Combatant) => {
+    const actor = actors.get(c.actorId);
+    const pad = numbers.get(c.id)?.pad;
+    if (padOn?.id !== c.id || !encounter) return null;
+    if (rules && pad && actor && padOn.key !== "health")
+      return (
+        <HarmPad
+          key={padOn.key}
+          combatant={c}
+          actor={actor}
+          pad={pad}
+          ruleset={rules}
+          start={padOn.key}
+          run={runFrom(c.id)}
+        />
+      );
+    return encounter.health && <HitPad combatant={c} health={encounter.health} run={runFrom(c.id)} />;
+  };
+
+  // A seated order has no scores: the seats go round the table from the first player.
+  const seated = encounter != null && encounter.firstPlayer !== null;
+  const rowOf = (c: Combatant, columns: readonly FightColumn[]) => {
+    if (!encounter) return null;
+    const actor = actors.get(c.actorId);
+    const isSelected = c.id === selected?.id;
+    const word = stateKey({ current: !sides && c.id === encounter.currentId, healthState: actor?.fields.healthState });
+    const ally = actor !== undefined && isAlly({ party, side: c.side, kind: actor.kind });
+    const own = numbers.get(c.id);
+    return (
+      <FightRow
+        key={c.id}
+        combatant={c}
+        actor={actor}
+        campaignId={state.campaign.id}
+        columns={columns}
+        tracks={own?.tracks ?? []}
+        values={own?.values ?? []}
+        mark={
+          sides ? (
+            <SideActions encounter={encounter} combatant={c} sides={sides} pools={state.pools} run={run} />
+          ) : (
+            !seated && <OrderScore combatant={c} run={run} />
+          )
+        }
+        acting={c.id === encounter.currentId}
+        done={encounter.done.includes(c.id)}
+        selected={isSelected}
+        padKey={padOn?.id === c.id ? padOn.key : null}
+        pad={padOf(c)}
+        onSelect={() => handleSelect(c.id)}
+        onNumber={handleNumber(c.id)}
+        sees={!ally && !(actor && PARTY_KINDS.has(actor.kind))}
+        run={run}
+        conditions={rules?.conditions ?? encounter.conditionDefs}
+        terms={rules ? { ruleset: rules, books: sheet.books, requestPage: sheet.requestPage } : undefined}
+        sustained={sustainedOf(c.actorId)}
+        chips={
+          <>
+            {c.id === encounter.firstId && (
+              <span className="chip" data-first="true">
+                {tOrder("first")}
+              </span>
+            )}
+            <AllyChip party={party} combatant={c} actors={actors} />
+            {word && (
+              <span className="state-word" data-state={word}>
+                {tState(word)}
+              </span>
+            )}
+          </>
+        }
+        end={!sides && isSelected && <OrderSteps encounter={encounter} combatant={c} run={run} />}
+      />
+    );
+  };
+  // ADD, from the open panel: whatever it sends keeps it open.
+  const handleAdd =
+    <R,>(act: (a: ActionInput) => R) =>
+    (a: ActionInput) => {
+      setAdding(true);
+      return act(a);
+    };
+  // One table a side, or one for everybody in turn.
+  const groups = !encounter
+    ? []
+    : sides
+      ? groupBySide({ combatants: encounter.combatants, sides })
+      : [{ id: "order", label: tOrder("label"), combatants: encounter.combatants }];
+  const creatures = {
+    campaignId: state.campaign.id,
+    send,
+    state,
+    ruleset: rules ?? null,
+    entries,
+  };
+
   return (
     <>
-      {noTurnOrder ? (
+      <FightTop encounter={encounter} mode={mode} sides={sides ?? undefined} run={run} lead={lead}>
+        {encounter && (
+          <FightLog
+            log={encounter.log ?? []}
+            actors={actors}
+            named={
+              new Map([
+                ...entries.map((e) => [e.id, e.title] as const),
+                ...encounter.combatants.map((c) => [c.id, c.name] as const),
+              ])
+            }
+            ruleset={rules ?? null}
+            compiled={compiled}
+            campaign={state.campaign.fields}
+          />
+        )}
+      </FightTop>
+      {noTurnOrder && (
         <p className="dim" role="status">
           {t("noTurnOrder")}
         </p>
-      ) : (
-        <FightBar
-          encounter={encounter}
-          sessionRunning={state.session !== null}
-          run={run}
-          mode={mode}
-          requests={{
-            count: state.requests.length,
-            list: (
-              <RequestBar
-                me={me}
-                state={state}
-                labels={resourceLabels(rules)}
-                ruleset={rules}
-                send={send}
-                onSpent={onSpent}
-              />
-            ),
-          }}
-          sides={sides ?? undefined}
-        />
       )}
       {encounter && <ReminderLines encounter={encounter} sides={sides ?? undefined} run={run} />}
       {encounter && <EndNotice encounter={encounter} />}
       {encounter && <PhaseBar encounter={encounter} run={run} />}
-      {trackerRefusal && (
+      {noTurnOrder && trackerRefusal && (
         <p className="error" role="alert">
           {trackerRefusal}
         </p>
@@ -220,147 +383,134 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent }: Track
       )}
       {encounter ? (
         <fieldset disabled={encounter.paused} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
-          {commandTable && <CommandLine table={commandTable} run={run} />}
           <div className="track">
             <div className="stack">
               {encounter.combatants.length === 0 && <p className="dim">{t("nobody", { mode })}</p>}
-              {sides ? (
-                <SidesOrder
+              {groups.map((g) => {
+                const columns = columnsOf(g.combatants);
+                return (
+                  g.combatants.length > 0 && (
+                    <FightTable
+                      key={g.id}
+                      label={g.label}
+                      acted={
+                        sides && {
+                          done: g.combatants.filter((c) => encounter.done.includes(c.id)).length,
+                          count: g.combatants.length,
+                        }
+                      }
+                      party={g.id === party}
+                      columns={columns}
+                    >
+                      {g.combatants.map((c) => rowOf(c, columns))}
+                    </FightTable>
+                  )
+                );
+              })}
+              {addOpen && (
+                <AddToFight
                   encounter={encounter}
-                  sides={sides}
-                  actors={actors}
-                  selectedId={selected?.id}
-                  onSelect={handleSelect}
-                  sustainedOf={sustainedOf}
-                  shortcutsOf={shortcutsOf}
-                  campaignId={state.campaign.id}
-                  party={party}
-                />
-              ) : (
-                <OrderList
-                  encounter={encounter}
-                  actors={actors}
-                  selectedId={selected?.id}
-                  onSelect={handleSelect}
-                  run={run}
-                  sustainedOf={sustainedOf}
-                  shortcutsOf={shortcutsOf}
-                  campaignId={state.campaign.id}
-                  party={party}
+                  actors={state.actors}
+                  run={handleAdd(run)}
+                  mode={mode}
+                  sided={sides !== null}
+                  creatures={mode === "fight" ? { ...creatures, send: handleAdd(send) } : null}
+                  onClose={() => setAdding(false)}
                 />
               )}
             </div>
             {selected && (
-              <CombatantPanel
-                key={selected.id}
-                encounter={encounter}
-                combatant={selected}
-                actor={actors.get(selected.actorId)}
-                run={runFrom(selected.id)}
-                refusal={refusalAt({ refusal, at: selected.id })}
-                mode={mode}
-                onSheet={sheet.ruleset ? setSheetOf : undefined}
-                terms={sheet.ruleset ? { ...sheet, ruleset: sheet.ruleset } : undefined}
-                onCallTest={state.testDefs.length > 0 ? setTestFor : undefined}
-                sides={sides ?? undefined}
-                party={party}
-                characters={partyActors(state.actors)}
-                pools={state.pools}
-                harm={harmPad && { pad: harmPad, maxOf }}
-                spends={
-                  maySpend &&
-                  sheet.ruleset &&
-                  selectedActor && (
-                    <SpendButtons
-                      ruleset={sheet.ruleset}
-                      compiled={compiled}
-                      state={state}
-                      actor={selectedActor}
-                      send={send}
-                      onTable={handleOpenTable}
-                      spent={spent}
-                      onSpent={onSpent}
-                    />
-                  )
-                }
-                strike={
-                  sheet.ruleset &&
-                  compiled &&
-                  selectedActor && (
-                    <StrikeGuide
-                      key={selectedActor.id}
-                      ruleset={sheet.ruleset}
-                      compiled={compiled}
-                      attacker={selectedActor}
-                      fighting={encounter.combatants.flatMap((x) => actors.get(x.actorId) ?? [])}
-                      campaignId={state.campaign.id}
-                      characters={characters}
-                      campaign={state.campaign.fields}
-                      books={sheet.books}
-                      requestPage={sheet.requestPage}
-                      run={runFrom(selected.id)}
-                      onTable={handleOpenTable}
-                      combatants={encounter.combatants}
-                    />
-                  )
-                }
-                lookups={
-                  sheet.ruleset &&
-                  compiled &&
-                  selectedActor && (
-                    <PanelLookups
-                      lookups={tables.onPanel}
-                      actor={selectedActor}
-                      opened={opened?.panel ? opened.table : null}
-                      onOpen={handleOpenTable}
-                      campaignId={state.campaign.id}
-                      compiled={compiled}
-                      ruleset={sheet.ruleset}
-                      characters={state.actors.filter((a) => a.kind === "pc" || a.kind === "companion").length}
-                      campaign={state.campaign.fields}
-                      pools={state.pools}
-                      books={sheet.books}
-                      requestPage={sheet.requestPage}
-                      ask={askFrom(selected.id)}
-                    />
-                  )
-                }
-                sustained={
-                  sheet.ruleset &&
-                  selectedActor && (
-                    <SustainedListEditor
-                      ruleset={sheet.ruleset}
-                      actor={selectedActor}
-                      campaignId={state.campaign.id}
-                      gm
-                      send={send}
-                    />
-                  )
-                }
-              />
+              <div className="stack fight-aside">
+                <CombatantPanel
+                  key={selected.id}
+                  encounter={encounter}
+                  combatant={selected}
+                  actor={actors.get(selected.actorId)}
+                  run={runFrom(selected.id)}
+                  refusal={refusalAt({ refusal, at: selected.id })}
+                  mode={mode}
+                  onSheet={sheet.ruleset ? setSheetOf : undefined}
+                  onCallTest={state.testDefs.length > 0 ? setTestFor : undefined}
+                  party={party}
+                  characters={partyActors(state.actors)}
+                  shortcuts={<RowShortcuts ruleset={rules} actor={selectedActor} run={run} />}
+                  spends={
+                    maySpend &&
+                    sheet.ruleset &&
+                    selectedActor && (
+                      <SpendButtons
+                        ruleset={sheet.ruleset}
+                        compiled={compiled}
+                        state={state}
+                        actor={selectedActor}
+                        send={send}
+                        onTable={handleOpenTable}
+                        spent={spent}
+                        onSpent={onSpent}
+                      />
+                    )
+                  }
+                  strike={
+                    sheet.ruleset &&
+                    compiled &&
+                    selectedActor && (
+                      <StrikeGuide
+                        key={selectedActor.id}
+                        ruleset={sheet.ruleset}
+                        compiled={compiled}
+                        attacker={selectedActor}
+                        fighting={encounter.combatants.flatMap((x) => actors.get(x.actorId) ?? [])}
+                        campaignId={state.campaign.id}
+                        characters={characters}
+                        campaign={state.campaign.fields}
+                        books={sheet.books}
+                        requestPage={sheet.requestPage}
+                        run={runFrom(selected.id)}
+                        onTable={handleOpenTable}
+                        combatants={encounter.combatants}
+                      />
+                    )
+                  }
+                  lookups={
+                    sheet.ruleset &&
+                    compiled &&
+                    selectedActor && (
+                      <PanelLookups
+                        lookups={tables.onPanel}
+                        actor={selectedActor}
+                        opened={opened?.panel ? opened.table : null}
+                        onOpen={handleOpenTable}
+                        campaignId={state.campaign.id}
+                        compiled={compiled}
+                        ruleset={sheet.ruleset}
+                        characters={state.actors.filter((a) => a.kind === "pc" || a.kind === "companion").length}
+                        campaign={state.campaign.fields}
+                        pools={state.pools}
+                        books={sheet.books}
+                        requestPage={sheet.requestPage}
+                        ask={askFrom(selected.id)}
+                      />
+                    )
+                  }
+                  sustained={
+                    sheet.ruleset &&
+                    selectedActor && (
+                      <SustainedListEditor
+                        ruleset={sheet.ruleset}
+                        actor={selectedActor}
+                        campaignId={state.campaign.id}
+                        gm
+                        send={send}
+                      />
+                    )
+                  }
+                />
+              </div>
             )}
           </div>
-          {encounter && (
-            <AddCombatants encounter={encounter} actors={state.actors} run={run} mode={mode} sided={sides !== null} />
-          )}
         </fieldset>
       ) : (
         !noTurnOrder && <p className="dim">{state.session ? t("noFight", { mode }) : t("startSession", { mode })}</p>
-      )}
-      {encounter && (
-        <FightLog
-          log={encounter.log ?? []}
-          actors={actors}
-          named={
-            new Map([
-              ...entries.map((e) => [e.id, e.title] as const),
-              ...encounter.combatants.map((c) => [c.id, c.name] as const),
-            ])
-          }
-          ruleset={rules ?? null}
-          compiled={compiled}
-          campaign={state.campaign.fields}
-        />
       )}
       {!encounter && state.games[0] && <GameResult game={state.games[0]} onCorrect={handleCorrect} />}
       {sheet.ruleset && sheetActor && (
@@ -400,15 +550,19 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent }: Track
           />
         </BottomSheet>
       )}
-      {/* Clocks need no fight and no session: they sit under the order, always usable. */}
-      <ClocksPanel clocks={state.clocks} entries={entries} run={run} />
-      <PoolsPanel pools={state.pools} me={me} send={send} />
+      {reference && (
+        <>
+          <ClocksPanel clocks={state.clocks} entries={entries} run={run} />
+          <PoolsPanel pools={state.pools} me={me} send={send} />
+        </>
+      )}
+      {/* A board game deals from its decks all the time, so its tables stay on the page too. */}
       {rules && (
         <TablesPanel
           campaignId={state.campaign.id}
           ruleset={rules}
           compiled={compiled}
-          listed={tables.listed}
+          listed={reference || mode === "game" ? tables.listed : []}
           rolls={state.rolls}
           dealt={state.dealt}
           actors={state.actors}
@@ -422,9 +576,35 @@ export function Track({ me, state, send, sheet, entries, spent, onSpent }: Track
           opened={opened && !opened.panel ? opened.table : null}
         />
       )}
-      {/* A board game's players, automa included, are characters: there are no creatures to spawn. */}
-      {mode === "fight" && (
-        <Creatures campaignId={state.campaign.id} send={send} state={state} ruleset={rules ?? null} entries={entries} />
+      {!encounter && mode === "fight" && <Creatures {...creatures} />}
+      {!noTurnOrder && (
+        <FightBar
+          encounter={encounter}
+          sessionRunning={state.session !== null}
+          run={run}
+          mode={mode}
+          requests={{
+            count: state.requests.length,
+            list: (
+              <RequestBar
+                me={me}
+                state={state}
+                labels={resourceLabels(rules)}
+                ruleset={rules}
+                send={send}
+                onSpent={onSpent}
+              />
+            ),
+          }}
+          sides={sides ?? undefined}
+          selected={selected}
+          again={new Set(rules?.conditions.filter((d) => d.stacking !== "none").map((d) => d.id))}
+          refusal={trackerRefusal}
+          adding={addOpen}
+          onAdd={() => setAdding(!addOpen)}
+        >
+          {commandTable && <CommandLine table={commandTable} run={run} />}
+        </FightBar>
       )}
     </>
   );

@@ -1,40 +1,66 @@
 "use client";
 import { useTranslations } from "next-intl";
 
-import type { Encounter } from "@inconsistable/core-schema";
+import type { Combatant, Encounter } from "@inconsistable/core-schema";
+import type { SidesInitiative } from "@inconsistable/rules-engine";
 
 import type { Run } from "@/components/gm/track/constants";
-import { primaryOf } from "@/lib/sides/sides";
+import { actionsOf, inputOf, primaryOf, SIDE_ACTIONS } from "@/lib/sides/sides";
 
-type SidesControlsProps = { encounter: Encounter; run: Run };
+type SidesControlsProps = {
+  encounter: Encounter;
+  sides: SidesInitiative;
+  selected: Combatant | undefined;
+  run: Run;
+};
 
-// The fight bar's turn buttons for a sides fight: one primary button that follows the state, and, once begun, the way to
-// end the round early. The server decides whether the move is allowed and the refusal shows above the order.
-export function SidesControls({ encounter, run }: SidesControlsProps) {
+// The fight bar's turn buttons for a sides fight: one main button that follows the state (begin, end this turn, the next
+// round, and between turns the turn of the one selected, when its side is up), and HOLD while someone acts. The server
+// decides whether the move is allowed and the refusal shows above the order.
+export function SidesControls({ encounter, sides, selected, run }: SidesControlsProps) {
   const t = useTranslations("fightBar");
+  const tPanel = useTranslations("combatantPanel");
   const primary = primaryOf(encounter);
-  const op = (op: "begin" | "next" | "newRound") => () =>
+  const starts =
+    primary === null && selected && actionsOf({ encounter, combatant: selected, sides }).some((a) => a.key === "start");
+  const op = (op: "begin" | "next" | "newRound" | "hold") => () =>
     run({ type: "rule.op", primitive: "initiative.sides", op, input: {} });
+  // START TURN of the selected combatant.
+  const handleStart = () =>
+    selected &&
+    run({
+      type: "rule.op",
+      primitive: "initiative.sides",
+      op: SIDE_ACTIONS.start.op,
+      input: inputOf({ key: "start", actorId: selected.actorId }),
+    });
   return (
     <>
       {primary?.key === "begin" && (
-        <button className="btn primary turn-primary" disabled={encounter.paused} onClick={op("begin")}>
+        <button className="btn primary turn-primary" onClick={op("begin")}>
           {t("begin")}
         </button>
       )}
       {primary?.key === "endTurn" && (
-        <button className="btn primary turn-primary" disabled={encounter.paused} onClick={op("next")}>
-          {t("endTurn", { name: primary.name })}
-        </button>
+        <>
+          <button className="btn primary turn-primary" onClick={op("next")}>
+            {t("endTurn", { name: primary.name })}
+          </button>
+          {sides.hold && (
+            <button className="btn" onClick={op("hold")}>
+              {tPanel("side.hold")}
+            </button>
+          )}
+        </>
       )}
       {primary?.key === "newRound" && (
-        <button className="btn primary turn-primary" disabled={encounter.paused} onClick={op("newRound")}>
+        <button className="btn primary turn-primary" onClick={op("newRound")}>
           {t("newRound", { round: primary.round })}
         </button>
       )}
-      {encounter.begun === true && primary?.key !== "newRound" && (
-        <button className="btn" disabled={encounter.paused} onClick={op("newRound")}>
-          {t("newRound", { round: encounter.round + 1 })}
+      {starts && (
+        <button className="btn primary turn-primary" onClick={handleStart}>
+          {t("startTurn", { name: selected.name })}
         </button>
       )}
     </>

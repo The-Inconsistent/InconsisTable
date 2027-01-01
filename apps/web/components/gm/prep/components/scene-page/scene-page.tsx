@@ -5,12 +5,14 @@ import { useState, type ReactNode } from "react";
 import type { ActionInput, ActionResult, CodexEntry } from "@inconsistable/core-schema";
 import type { Ruleset } from "@inconsistable/rules-engine";
 
-import { SceneEditor, type SceneSection } from "@/components/gm/prep/components/scene-editor/scene-editor";
+import { SceneEditor } from "@/components/gm/prep/components/scene-editor/scene-editor";
+import type { SceneSection } from "@/components/gm/prep/constants";
+import { PageHead } from "@/components/gm/prep/components/scene-page/components/page-head/page-head";
+import { PrepGroup } from "@/components/gm/prep/components/scene-page/components/prep-group/prep-group";
 import { EntryFields } from "@/components/ui/entry-fields/entry-fields";
-import { EntryPath } from "@/components/ui/entry-path/entry-path";
 import { MentionText } from "@/components/ui/mention-text/mention-text";
 import { useSummaryWords } from "@/hooks/use-summary-words/use-summary-words";
-import { scenesAt, waysOn } from "@/lib/area/area";
+import { AROUND, scenesAt, waysOn } from "@/lib/area/area";
 import { declaredFields, shownFields } from "@/lib/entry-fields/entry-fields";
 import type { RulesEntry } from "@/lib/library/library";
 import { groupLinks } from "@/lib/prep/prep";
@@ -20,7 +22,7 @@ import { testWords } from "@/lib/test-inputs/test-inputs";
 type ScenePageProps = {
   /** The scene, or the place (house decision #248), the page is of. */
   scene: CodexEntry;
-  /** The scenes beside it: the adventure's, in play order; none for a place. */
+  /** The scenes of its adventure, itself among them; none for a place. */
   siblings: readonly CodexEntry[];
   entries: readonly CodexEntry[];
   ruleset: Ruleset | null;
@@ -30,22 +32,27 @@ type ScenePageProps = {
   canSecrets: boolean;
   campaignId: string;
   known: readonly RulesEntry[];
+  /** Where the party is; null when nowhere yet. */
+  here: CodexEntry | null;
   act: (a: ActionInput) => Promise<ActionResult>;
-  onCall: (testId: string) => void;
+  /** Calls a planned Test; absent for a seat that may not. */
+  onCall?: (testId: string) => void;
   onOpenCodex: (entryId: string) => void;
   /** Flips to another scene of the adventure, or to a scene or place this one names. */
   onFlip: (sceneId: string) => void;
-  /** The scene at a glance, on top of the side column. */
-  glance: ReactNode;
-  /** DELETE went through: the page closes. */
-  onDeleted: () => void;
+  /** Back to the board, also once the entry is deleted. */
+  onBoard: () => void;
+  /** BEGIN or GO TO went through. */
+  onPlay: () => void;
 };
 
-// A scene as a page (house decision #107): its parts drawn to read, a pencil on each that opens only that part's editor,
-// flip to the scene before or after it, and DONE or SKIP; what is read and prepared on the left, the glance, the links
-// and the planned Tests beside it from 1024px. A place has no scenes beside it, no status and no planned Tests; it lists
-// the scenes that happen there and the ways on its spot in the tree gives. The editor does the saving; nothing here writes
-// by itself.
+/** A part of the page: how it reads, or null while it holds nothing. */
+type Part = { key: SceneSection; title: string; read: ReactNode | null };
+
+// A scene as a page (house decisions #107, #255): what is read on the left, who and what it holds and where it leads on
+// the right, a pencil on each part that opens only that part's editor. A part that holds nothing is a word on the ADD
+// line until it is opened. A place has no scenes beside it, no status and no planned Tests; it lists the scenes that
+// happen there and the ways on its spot in the tree gives. The editor does the saving; nothing here writes by itself.
 export function ScenePage({
   scene,
   siblings,
@@ -57,274 +64,219 @@ export function ScenePage({
   canSecrets,
   campaignId,
   known,
+  here,
   act,
   onCall,
   onOpenCodex,
   onFlip,
-  glance,
-  onDeleted,
+  onBoard,
+  onPlay,
 }: ScenePageProps) {
   const t = useTranslations("prep.page");
   const tPrep = useTranslations("prep");
   const tCodex = useTranslations("codex");
   const tWay = useTranslations("area.goToSheet.around");
+  const tScene = useTranslations("scene");
+  const tSee = useTranslations("area.see");
   const words = useSummaryWords();
   const [editing, setEditing] = useState<SceneSection | null>(null);
-  const [confirming, setConfirming] = useState(false);
-  const at = siblings.findIndex((s) => s.id === scene.id);
-  const before = siblings[at - 1];
-  const after = siblings[at + 1];
   const groups = groupLinks({ entry: scene, entries });
   const prep = scene.prep;
   const isPlace = scene.kind === "location";
   const scenes = isPlace ? scenesAt({ placeId: scene.id, entries }) : [];
-  const ways = isPlace ? waysOn({ entries, here: scene, exits: prep?.exits ?? [] }) : [];
-  const hasLines = prep !== null && PREP_ORDER.some((k) => prep[k].length > 0);
+  // The place around it is in the path already.
+  const ways = (isPlace ? waysOn({ entries, here: scene, exits: prep?.exits ?? [] }) : []).filter(
+    (w) => w.why !== "out",
+  );
+  const notes = canSecrets && scene.gmNotes !== "";
 
-  // DONE and SKIP set the status as the status buttons do; the scene stays where it is on the board.
-  const handleStatus = (status: "done" | "skipped") => async () => {
-    await act({ type: "codex.save", id: scene.id, kind: "scene", status });
-  };
+  // A name that opens its own page: here for a scene or a place, else in CODEX.
+  const name = (e: CodexEntry, onOpen: (id: string) => void) => (
+    <button key={e.id} className="mention" onClick={() => onOpen(e.id)}>
+      {e.title}
+    </button>
+  );
 
-  // DELETE, after the confirm step: codex.delete as CODEX's entry editor sends it; a refusal shows above.
-  const handleDelete = async () => {
-    const r = await act({ type: "codex.delete", id: scene.id });
-    if (r.ok) onDeleted();
-  };
+  const left: Part[] = [
+    {
+      key: "fields",
+      title: t("fields"),
+      read: shownFields({ ruleset, entry: scene }).length > 0 && (
+        <EntryFields
+          ruleset={ruleset}
+          entry={scene}
+          campaignId={campaignId}
+          known={known}
+          entries={entries}
+          onOpenEntry={onOpenCodex}
+          campaign={world.state.campaign.fields}
+        />
+      ),
+    },
+    {
+      key: "text",
+      title: t("text"),
+      read: (scene.body !== "" || notes) && (
+        <>
+          {scene.body !== "" && (
+            <section className="read-aloud">
+              <h3>{isPlace ? tSee("title") : tScene("readAloud")}</h3>
+              <p className="scene-body">
+                <MentionText body={scene.body} entries={entries} onOpen={onOpenCodex} />
+              </p>
+            </section>
+          )}
+          {notes && (
+            <section className="prep-notes">
+              <h3 className="act-label">{tScene("gmNotes")}</h3>
+              <p>
+                <MentionText body={scene.gmNotes} entries={entries} onOpen={onOpenCodex} />
+              </p>
+            </section>
+          )}
+        </>
+      ),
+    },
+  ];
+  const right: Part[] = [
+    {
+      key: "links",
+      title: tPrep("links"),
+      read:
+        groups.length > 0 &&
+        groups.map((g) => (
+          <PrepGroup key={g.kind} label={tCodex(`kind.${g.kind}`)}>
+            <p className="names">{g.entries.map((e) => name(e, e.kind === "location" ? onFlip : onOpenCodex))}</p>
+          </PrepGroup>
+        )),
+    },
+    {
+      key: "lines",
+      title: tPrep("lines"),
+      read:
+        prep !== null &&
+        PREP_ORDER.some((k) => prep[k].length > 0) &&
+        PREP_ORDER.filter((k) => prep[k].length > 0).map((k) => (
+          <PrepGroup key={k} label={tPrep(`kind.${k}`)}>
+            <ul>
+              {prep[k].map((line) => (
+                <li key={line.id}>{lineSummary({ kind: k, line, names, t: words })}</li>
+              ))}
+            </ul>
+          </PrepGroup>
+        )),
+    },
+    {
+      key: "tests",
+      title: tPrep("plannedTests"),
+      read: scene.plannedTests.length > 0 && (
+        <PrepGroup label={tPrep("plannedTests")}>
+          <ul>
+            {scene.plannedTests.map((id) => (
+              <li key={id}>{testWords(names.test(id) ?? { id }).test}</li>
+            ))}
+          </ul>
+        </PrepGroup>
+      ),
+    },
+  ];
+  const offered = (p: Part) =>
+    p.key === "fields"
+      ? declaredFields({ ruleset, kind: scene.kind }).length > 0
+      : p.key === "tests"
+        ? !isPlace || scene.plannedTests.length > 0
+        : true;
+  const empty = [...left, ...right].filter((p) => offered(p) && !p.read && editing !== p.key);
 
-  // The pencil opens that part's editor, or closes it.
-  const handlePencil = (part: SceneSection) => () => setEditing(editing === part ? null : part);
-
-  // One part of the page: its heading with the pencil, then what it holds, or its editor while the pencil is down.
-  const part = (key: SceneSection, title: string, read: ReactNode) => (
-    <section className="scene-part" aria-label={title}>
-      <div className="row between">
-        <h3 className="head">{title}</h3>
+  // One part: what it holds with its pencil, or its editor while the pencil is down.
+  const draw = ({ key, title, read }: Part) =>
+    (read || editing === key) && (
+      <section key={key} className="scene-part" aria-label={title}>
+        {editing === key ? (
+          <div className="stack">
+            <h3 className="act-label">{title}</h3>
+            <SceneEditor
+              part={key}
+              scene={scene}
+              entries={entries}
+              testIds={testIds}
+              canSecrets={canSecrets}
+              world={world}
+              names={names}
+              ruleset={ruleset}
+              campaignId={campaignId}
+              known={known}
+              act={act}
+              onCall={onCall}
+              onOpenCodex={onOpenCodex}
+              onSaved={() => setEditing(null)}
+            />
+          </div>
+        ) : (
+          <div>{read}</div>
+        )}
         <button
-          className="btn sm"
-          aria-pressed={editing === key}
+          className="act"
           aria-label={t(editing === key ? "closeEdit" : "edit", { part: title })}
-          onClick={handlePencil(key)}
+          onClick={() => setEditing(editing === key ? null : key)}
         >
           {editing === key ? t("close") : "✎"}
         </button>
-      </div>
-      {editing === key ? (
-        <SceneEditor
-          only={key}
-          scene={scene}
-          entries={entries}
-          testIds={testIds}
-          canSecrets={canSecrets}
-          world={world}
-          names={names}
-          ruleset={ruleset}
-          campaignId={campaignId}
-          known={known}
-          act={act}
-          onCall={onCall}
-          onOpenCodex={onOpenCodex}
-          onSaved={() => setEditing(null)}
-        />
-      ) : (
-        read
-      )}
-    </section>
-  );
+      </section>
+    );
 
   return (
-    <div className="stack scene-page">
-      <section className="card" aria-label={scene.title}>
-        {isPlace ? (
-          <div className="row between" style={{ flexWrap: "wrap" }}>
-            <EntryPath entries={entries} entry={scene} onOpen={onFlip} />
-            <button className="btn sm" onClick={() => onOpenCodex(scene.id)}>
-              {tPrep("openInCodex")}
+    <div className="prep-page">
+      <PageHead
+        scene={scene}
+        siblings={siblings}
+        entries={entries}
+        ruleset={ruleset}
+        secrets={canSecrets}
+        world={world}
+        campaignId={campaignId}
+        here={here}
+        act={act}
+        onBoard={onBoard}
+        onFlip={onFlip}
+        onOpenCodex={onOpenCodex}
+        onPlay={onPlay}
+        onEdit={setEditing}
+      />
+      {empty.length > 0 && (
+        <div className="prep-add" role="group" aria-label={t("add")}>
+          <span className="small dim">{t("add")}</span>
+          {empty.map((p) => (
+            <button
+              key={p.key}
+              className="act"
+              aria-label={t("edit", { part: p.title })}
+              onClick={() => setEditing(p.key)}
+            >
+              {p.title}
             </button>
-          </div>
-        ) : (
-          <>
-            <div className="row between" style={{ flexWrap: "wrap" }}>
-              <button className="btn sm" disabled={!before} onClick={() => before && onFlip(before.id)}>
-                {t("previous")}
-              </button>
-              <span className="small dim">{t("position", { number: at + 1, total: siblings.length })}</span>
-              <button className="btn sm" disabled={!after} onClick={() => after && onFlip(after.id)}>
-                {t("next")}
-              </button>
-            </div>
-            <nav className="scene-strip" aria-label={t("strip")}>
-              {siblings.map((s, i) => (
-                <button
-                  key={s.id}
-                  className="btn"
-                  aria-current={s.id === scene.id ? "page" : undefined}
-                  aria-label={t("tab", { number: i + 1, title: s.title })}
-                  onClick={() => onFlip(s.id)}
-                >
-                  {i + 1}
-                </button>
-              ))}
-            </nav>
-          </>
-        )}
-        <div className="row between" style={{ flexWrap: "wrap" }}>
-          <h2 className="head" style={{ overflowWrap: "anywhere" }}>
-            {scene.title}
-          </h2>
-          {!isPlace && <span className="chip">{tCodex(`status.${scene.status ?? "planned"}`)}</span>}
+          ))}
         </div>
-        {!isPlace && (
-          <div className="row" role="group" aria-label={tPrep("sceneStatus")}>
-            <button className="btn sm" aria-pressed={scene.status === "done"} onClick={handleStatus("done")}>
-              {tPrep("setStatus.done")}
-            </button>
-            <button className="btn sm" aria-pressed={scene.status === "skipped"} onClick={handleStatus("skipped")}>
-              {tPrep("setStatus.skipped")}
-            </button>
-          </div>
-        )}
-      </section>
-
-      <div className="scene-layout">
-        <div className="card scene-main">
-          {declaredFields({ ruleset, kind: scene.kind }).length > 0 &&
-            part(
-              "fields",
-              t("fields"),
-              shownFields({ ruleset, entry: scene }).length === 0 ? (
-                <p className="dim">{t("nothingWritten")}</p>
-              ) : (
-                <EntryFields
-                  ruleset={ruleset}
-                  entry={scene}
-                  campaignId={campaignId}
-                  known={known}
-                  entries={entries}
-                  onOpenEntry={onOpenCodex}
-                  campaign={world.state.campaign.fields}
-                />
-              ),
-            )}
-          {part(
-            "text",
-            t("text"),
-            <div className="stack">
-              {scene.body === "" && (!canSecrets || scene.gmNotes === "") ? (
-                <p className="dim">{t("nothingWritten")}</p>
-              ) : (
-                <>
-                  <p style={{ whiteSpace: "pre-wrap" }}>
-                    <MentionText body={scene.body} entries={entries} onOpen={onOpenCodex} />
-                  </p>
-                  {canSecrets && scene.gmNotes !== "" && (
-                    <p className="dim" style={{ whiteSpace: "pre-wrap" }}>
-                      <strong>{tCodex("gmNotes")}: </strong>
-                      {scene.gmNotes}
-                    </p>
-                  )}
-                </>
-              )}
-            </div>,
-          )}
-          {part(
-            "lines",
-            tPrep("lines"),
-            !hasLines || prep === null ? (
-              <p className="dim">{tPrep("noLines")}</p>
-            ) : (
-              <div className="stack">
-                {PREP_ORDER.filter((k) => prep[k].length > 0).map((k) => (
-                  <div key={k} className="stack">
-                    <span className="dim small">{tPrep(`kind.${k}`)}</span>
-                    <ul className="list">
-                      {prep[k].map((line) => (
-                        <li key={line.id}>{lineSummary({ kind: k, line, names, t: words })}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            ),
-          )}
-        </div>
-        <div className="scene-side stack">
-          {glance}
-          <div className="card">
-            {part(
-              "links",
-              tPrep("links"),
-              groups.length === 0 ? (
-                <p className="dim">{tPrep("noLinks")}</p>
-              ) : (
-                <div className="stack">
-                  {groups.map((g) => (
-                    <p key={g.kind} className="row">
-                      <span className="dim small">{tCodex(`kind.${g.kind}`)}</span>
-                      {g.entries.map((e) => (
-                        <button key={e.id} className="mention" onClick={() => onOpenCodex(e.id)}>
-                          {e.title}
-                        </button>
-                      ))}
-                    </p>
-                  ))}
-                </div>
-              ),
-            )}
-            {!isPlace &&
-              part(
-                "tests",
-                tPrep("plannedTests"),
-                scene.plannedTests.length === 0 ? (
-                  <p className="dim">{tPrep("noTests")}</p>
-                ) : (
-                  <ul className="list">
-                    {scene.plannedTests.map((id) => (
-                      <li key={id}>{testWords(names.test(id) ?? { id }).test}</li>
-                    ))}
-                  </ul>
-                ),
-              )}
-            <div className="row">
-              {confirming ? (
-                <>
-                  <button className="btn" onClick={handleDelete}>
-                    {tCodex("confirmDelete", { title: scene.title })}
-                  </button>
-                  <button className="btn" onClick={() => setConfirming(false)}>
-                    {tCodex("cancel")}
-                  </button>
-                </>
-              ) : (
-                <button className="btn" onClick={() => setConfirming(true)}>
-                  {tCodex("delete")}
-                </button>
-              )}
-            </div>
-          </div>
+      )}
+      <div className="prep-columns">
+        <div>{left.map(draw)}</div>
+        <div>
+          {right.map(draw)}
           {scenes.length > 0 && (
-            <nav className="card stack" aria-label={t("scenesHere")}>
-              <h3 className="head">{t("scenesHere")}</h3>
-              {scenes.map((s) => (
-                <button key={s.id} className="btn between" onClick={() => onFlip(s.id)}>
-                  {s.title}
-                  <span className="small dim">{tCodex(`status.${s.status ?? "planned"}`)}</span>
-                </button>
-              ))}
-            </nav>
+            <PrepGroup label={t("scenesHere")}>
+              <p className="names">{scenes.map((s) => name(s, onFlip))}</p>
+            </PrepGroup>
           )}
-          {ways.length > 0 && (
-            <nav className="card stack" aria-label={t("waysOn")}>
-              <h3 className="head">{t("waysOn")}</h3>
-              <p className="small dim">{t("waysOnHint")}</p>
-              {ways.map(({ place, why }) => (
-                <button key={place.id} className="btn between" onClick={() => onFlip(place.id)}>
-                  {place.title}
-                  <span className="small dim">{tWay(why)}</span>
-                </button>
-              ))}
-            </nav>
-          )}
+          {AROUND.map((why) => {
+            const there = ways.filter((w) => w.why === why);
+            return (
+              there.length > 0 && (
+                <PrepGroup key={why} label={tWay(why)}>
+                  <p className="names">{there.map((w) => name(w.place, onFlip))}</p>
+                </PrepGroup>
+              )
+            );
+          })}
         </div>
       </div>
     </div>

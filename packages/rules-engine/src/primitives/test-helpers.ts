@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { compileRuleset, type CompiledRuleset } from "../compile.ts";
 import type { FieldValue } from "../derived.ts";
 import { SAMPLE_D20 } from "../fixtures/sample-d20.ts";
-import { HealthTracksParams } from "./health-tracks.ts";
+import { Health } from "../manifest.ts";
 import type { ConditionState, Delta, ResourceState, RuleState, TurnState } from "./primitive.ts";
 import { runOp } from "./registry.ts";
 
@@ -20,7 +20,7 @@ if (check?.kind !== "sumVsTarget") throw new Error("the sample ruleset has no ch
 export const CHECK = check;
 if (C.initiative === null) throw new Error("the sample ruleset has no initiative");
 export const INIT = C.initiative.def;
-export const HEALTH = HealthTracksParams.parse(C.ruleset.health);
+export const HEALTH = Health.parse(C.ruleset.health);
 
 export function actor({
   id = "pc1",

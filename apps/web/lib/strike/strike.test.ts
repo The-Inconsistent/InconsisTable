@@ -243,7 +243,8 @@ test("the GM says the number to beat aloud when the target's players see only a 
   assert.equal(sayAloud({ combatants, targetId: undefined }), false);
 });
 
-// What a phone is sent of a fight (house decision #117): a bar-only or hidden combatant's actor never reaches it.
+// Mimics what a phone is sent of a fight (house decision #117): a bar-only or hidden combatant's actor is cut. The
+// server's own cut is held by the seat view's tests and by apps/e2e/features/ally-strike.feature.
 const sentTo = (fight: { actor: typeof ogre; visibility: "full" | "bar" | "hidden" }[]) =>
   fight.filter((c) => c.visibility === "full").map((c) => c.actor);
 

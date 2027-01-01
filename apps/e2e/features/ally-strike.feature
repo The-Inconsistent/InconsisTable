@@ -48,3 +48,7 @@ Feature: An ally's attack guide without a foe's numbers
     When a "full" foe "Grim Rats" joins the fight
     And "Ana" opens the ally's guide on her phone
     Then "Ana" reads 5 "Bite dice" against the "Guard" of "Grim Rats"
+
+  Scenario: The GM's own guide shows no dice while there is no one to strike
+    When "Gwen" opens the table on her tablet
+    Then "Gwen" opens the guide of "Kind Rats" with no dice to roll

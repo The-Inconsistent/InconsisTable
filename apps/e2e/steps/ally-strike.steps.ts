@@ -115,6 +115,17 @@ Then("{string} reads no dice to roll", async ({ table }, name: string) => {
   await expect(guide.getByText("Roll these dice")).toHaveCount(0);
 });
 
+Then("{string} opens the guide of {string} with no dice to roll", async ({ table }, gm: string, name: string) => {
+  const page = table.page(gm);
+  await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  await page.getByRole("button", { name: "STRIKE", exact: true }).click();
+  const guide = guideOf(page);
+  await expect(guide.getByRole("button", { name: "Sling" })).toBeVisible();
+  await expect(guide.getByText(/^No one in the .* this strike can land on\.$/)).toBeVisible();
+  await expect(guide.locator(".strike-figure")).toHaveCount(0);
+  await expect(guide.getByText("Roll these dice")).toHaveCount(0);
+});
+
 Then("{string} keeps what the guide says", async ({ table }, name: string) => {
   guideText.set(table.campaignId!, await guideOf(table.page(name)).innerText());
 });
@@ -128,7 +139,8 @@ Then(
   async ({ table }, name: string, dice: number, label: string, beat: string, foe: string) => {
     const page = table.page(name);
     await expect(figureOf(page, label).locator(".strike-num")).toHaveText(String(dice));
-    await expect(figureOf(page, beat).locator(".strike-num")).toHaveText("1");
+    // A number made of one line of its own name may be drawn as that line alone.
+    await expect(figureOf(page, beat).locator(".strike-num, .sheet-num").first()).toHaveText("1");
     await expect(guideOf(page).getByRole("combobox")).toContainText(foe);
     await expect(guideOf(page).getByRole("textbox")).toBeVisible();
     await expect(guideOf(page).getByText("No target's numbers")).toHaveCount(0);

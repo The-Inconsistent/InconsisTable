@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/admin"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/auth"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/campaign"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core"
@@ -51,7 +52,8 @@ func (s *Service) Export(w http.ResponseWriter, r *http.Request) (any, error) {
 }
 
 // AdminExport is GET /api/admin/campaigns/:id/export: the same document for the admin key, which already reads a whole
-// room (OPEN AS ADMIN) and holds no seat. No key is 401, a wrong one 403, as every admin route answers.
+// room (OPEN AS ADMIN) and holds no seat. No key is 401, a wrong one 403, as every admin route answers. It is logged as
+// `room.export` before anything is sent, so an export that cannot be logged is refused.
 func (s *Service) AdminExport(w http.ResponseWriter, r *http.Request) (any, error) {
 	key := r.Header.Get("X-Admin-Key")
 	if key == "" {
@@ -63,6 +65,16 @@ func (s *Service) AdminExport(w http.ResponseWriter, r *http.Request) (any, erro
 	id := r.PathValue("id")
 	if _, err := core.Parse(cs.CampaignID, id); err != nil {
 		return nil, core.Refuse(http.StatusNotFound, "gameNotFound")
+	}
+	var exists bool
+	if err := s.DB.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM campaign WHERE id = $1)`, id).Scan(&exists); err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, core.Refuse(http.StatusNotFound, "gameNotFound")
+	}
+	if err := admin.LogAdminKey(r.Context(), s.DB, "room.export", id, ""); err != nil {
+		return nil, err
 	}
 	return WriteFile(r.Context(), s.DB, w, id, r.URL.Query().Get("pictures") != "0")
 }

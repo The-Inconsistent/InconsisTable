@@ -319,6 +319,7 @@ phòng B và `cogm` ở phòng C. `Ctx` được resolve theo `campaignId` của
   quyền trong phòng đó.
 - Như hôm nay, chỉ 7 action housekeeping (`ADMIN_ACTIONS`) ghi `admin_event`; lượt chạm Wounds của admin không ghi.
   Thêm một dòng `admin_event` khi admin mở phòng không có ghế.
+- Admin export cả phòng bằng admin key cũng ghi một dòng `admin_event` (`room.export`, issue #459).
 - Hiện cho GM thấy dòng "Admin đã truy cập" sẽ đảo quyết định đã ghim ở #178 (admin vô hình trong PARTY), nên đây là
   câu hỏi mở (§8), chưa phải thiết kế.
 - `member.seat` (gán ghế cho một user) vẫn chỉ dành cho admin.

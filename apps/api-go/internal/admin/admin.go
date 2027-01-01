@@ -10,8 +10,8 @@ import (
 // KeyActor names the admin key in admin_event: the key is no user.
 const KeyActor = "admin-key"
 
-// LogAdminKey records that the admin key did something: opened a room (room.open) or sent a socket action
-// (key.action, detail names it). An empty campaignID logs no room.
+// LogAdminKey records that the admin key did something: opened a room (room.open), exported one (room.export) or sent a
+// socket action (key.action, detail names it). An empty campaignID logs no room.
 func LogAdminKey(ctx context.Context, conn core.Conn, action, campaignID, detail string) error {
 	var campaign *string
 	if campaignID != "" {

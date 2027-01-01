@@ -87,7 +87,7 @@ export function FightTab(props: FightTabProps) {
           ally={ran.includes(attacker)}
           campaignId={state.campaign.id}
           campaign={state.campaign.fields}
-          phone={{ encounter: e, tableMode: state.campaign.tableMode }}
+          phone={{ encounter: e, tableMode: state.campaign.tableMode, holds: held.includes(attacker.id) }}
           run={handleStrike}
           {...{ ruleset, compiled, fighting, characters, books, requestPage, only }}
         />

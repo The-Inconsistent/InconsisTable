@@ -20,6 +20,7 @@ import {
   isPlan,
   meansOf,
   meansTexts,
+  poolUnsent,
   previewPool,
   previewStrike,
   sayAloud,
@@ -49,7 +50,12 @@ type StrikeGuideProps = {
    * A player's phone (house decision #113): it SENDs only what the server lets its owner send now, and otherwise reads
    * the result out for the GM to apply. Absent: the side that runs the fight, which APPLIES any strike.
    */
-  phone?: { encounter: Pick<Encounter, "currentId" | "paused" | "combatants">; tableMode: TableMode };
+  phone?: {
+    encounter: Pick<Encounter, "currentId" | "paused" | "combatants">;
+    tableMode: TableMode;
+    /** Whether the seat holds the attacker: it does not hold an ally it runs, and is sent less of it (#537). */
+    holds: boolean;
+  };
   /** The one strike kind a layout's `strike` row names (house decision #99); absent, every kind of the attacker's. */
   only?: string;
   /** The fight's combatants, for how the target's players see it (house decision #160); the side running the fight. */
@@ -105,8 +111,10 @@ export function StrikeGuide(props: StrikeGuideProps) {
   const total = typedOf(typed);
   const side = { compiled, strike, attacker, means: chosen, inputs, characters, campaign };
   const plan = previewStrike({ ...side, target, total });
+  // On a phone that was not sent a value the dice come from: no dice, rather than too few (#537).
+  const unsent = phone !== undefined && poolUnsent({ compiled, strike, attacker, holds: phone.holds });
   // On a phone that is sent no target, the dice alone when they do not depend on one (#515).
-  const pool = phone && target === undefined ? previewPool(side) : null;
+  const pool = phone && target === undefined && !unsent ? previewPool(side) : null;
   const harm = ruleset.health.harm;
   const label = (id: string | undefined) => ruleset.resources.find((r) => r.id === id)?.label ?? id ?? "";
   const next = nextTable({ ruleset, spend: { then: strike.then }, inputs });
@@ -178,7 +186,7 @@ export function StrikeGuide(props: StrikeGuideProps) {
       <>
         {means.map((m) => {
           const row = { compiled, strike, attacker, target, means: m, inputs: {}, characters, campaign };
-          const total = diceOf({ ...row, phone: phone !== undefined });
+          const total = diceOf({ ...row, phone: phone !== undefined, holds: phone?.holds });
           return (
             <MeansRow
               key={`${m.source}:${m.ref}`}
@@ -207,8 +215,9 @@ export function StrikeGuide(props: StrikeGuideProps) {
     </div>
   );
   const refused = [plan, pool].find((p) => p !== null && "code" in p);
+  // A refusal for a value the phone was not sent would only name it: the plain line says enough.
   const refusal =
-    refused && "code" in refused
+    !unsent && refused && "code" in refused
       ? tr({ code: refused.code, message: refused.message, params: { detail: refused.message, strike: strike.id } })
       : null;
   // A mob's wounds are members lost (house decision #66), said as its members going down.
@@ -363,6 +372,11 @@ export function StrikeGuide(props: StrikeGuideProps) {
           {refusal}
         </p>
       )}
+      {unsent && (
+        <p className="dim" role="status">
+          {t("unsent", { name: attacker.name })}
+        </p>
+      )}
       {pool !== null && !("code" in pool) && (
         <>
           <div className="strike-figures">{figure(pool, strike.pool.label)}</div>
@@ -372,7 +386,7 @@ export function StrikeGuide(props: StrikeGuideProps) {
       {isPlan(plan) && (
         <>
           <div className="strike-figures">
-            {figure(plan.pool, strike.pool.label)}
+            {!unsent && figure(plan.pool, strike.pool.label)}
             {figure(plan.beat, strike.beat.label)}
             {plan.soak && strike.soak && figure(plan.soak, strike.soak.label)}
             {plan.shows.map((f, j) => figure(f, strike.shows?.[j]?.label ?? f.id, `show:${f.id}`))}

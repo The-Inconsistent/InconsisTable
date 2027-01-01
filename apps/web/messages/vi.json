@@ -3193,6 +3193,7 @@
     "target": "Mục tiêu",
     "noTarget": "Không ai trong [fight] mà đòn này có thể trúng.",
     "noTargetShown": "Bạn không thấy số liệu của mục tiêu nào.",
+    "unsent": "Máy này không nhận đủ số liệu tính xúc xắc của {name}, nên không đếm được.",
     "rollAloud": "Hãy gieo số xúc xắc này rồi đọc to kết quả.",
     "less": "Bớt {label}",
     "more": "Thêm {label}",

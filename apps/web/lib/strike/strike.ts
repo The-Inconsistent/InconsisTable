@@ -200,6 +200,78 @@ const namesTarget = (n: ExprNode): boolean => {
   }
 };
 
+/** The expressions a strike's pool is made of. */
+const poolReads = (strike: Strike): ExprNode[] =>
+  [strike.pool.expr, ...(strike.pool.adds ?? []).flatMap((a) => [a.when ?? "true", a.by])].map(parseExpr);
+
+/** The dotted names an expression reads (`res.members`); read by a worked-out key, the whole of what it is read from. */
+const namesRead = (n: ExprNode): string[] => {
+  switch (n.k) {
+    case "id":
+      return [n.name];
+    case "get": {
+      if (n.obj.k === "id") return [`${n.obj.name}.${n.key}`];
+      return namesRead(n.obj).map((name) => `${name}.${n.key}`);
+    }
+    case "index":
+      return [...namesRead(n.obj), ...namesRead(n.key)];
+    case "unary":
+      return namesRead(n.arg);
+    case "binary":
+      return [...namesRead(n.left), ...namesRead(n.right)];
+    case "cond":
+      return [...namesRead(n.test), ...namesRead(n.then), ...namesRead(n.else)];
+    case "call":
+      return n.args.flatMap(namesRead);
+    default:
+      return [];
+  }
+};
+
+/**
+ * Whether the pool reads a value of the attacker's that this phone was not sent (#537): the engine would read a mob's
+ * members as 0 and a list as empty, and the dice would come out short. A value that is there was sent, whatever its
+ * visibility says (house decision #245); one that is missing was kept back when its visibility hides it from this seat,
+ * which is `gm` always and `owner` unless the seat holds the attacker.
+ */
+export function poolUnsent({
+  compiled,
+  strike,
+  attacker,
+  holds,
+}: {
+  compiled: CompiledRuleset;
+  strike: Strike;
+  attacker: Side;
+  holds: boolean;
+}): boolean {
+  const entity = compiled.entities[attacker.entity];
+  if (entity === undefined) return false;
+  const members = compiled.ruleset.health.harm?.mob?.members;
+  // `ctx.attackerMob` is the members, and `ctx` read any other way than by a plain key may be it.
+  const reads = poolReads(strike)
+    .flatMap(namesRead)
+    .map((name) => (members !== undefined && ["ctx", "ctx.attackerMob"].includes(name) ? `res.${members}` : name));
+  const kept = ({ name, visibility, sent }: { name: string; visibility: string | undefined; sent: unknown }) =>
+    sent === undefined &&
+    (visibility === "gm" || visibility === undefined || (visibility === "owner" && !holds)) &&
+    reads.some((read) => read === name || read.startsWith(`${name}.`) || name.startsWith(`${read}.`));
+  return (
+    Object.entries(entity.def.fields).some(([id, f]) =>
+      kept({ name: id, visibility: f.visibility, sent: attacker.fields[id] }),
+    ) ||
+    entity.derived.some((d) =>
+      kept({ name: `derived.${d.id}`, visibility: d.visibility, sent: attacker.derived[d.id] }),
+    ) ||
+    Object.values(compiled.resources).some(
+      ({ def }) =>
+        (def.entities?.includes(attacker.entity) ?? true) &&
+        def.scope === "entity" &&
+        kept({ name: `res.${def.id}`, visibility: def.visibility, sent: attacker.resources[def.id] }),
+    )
+  );
+}
+
 /**
  * What to roll before a target can be picked (#515): the strike's pool alone, as `planStrike` reads it. Null when the
  * pool reads the target, or without the means the strike takes. It is given no fighter but the attacker, so it cannot
@@ -210,9 +282,8 @@ export function previewPool({
   ...side
 }: Omit<Parameters<typeof previewStrike>[0], "target" | "total">): StrikePlan["pool"] | Refusal | null {
   const { ruleset } = side.compiled;
-  const reads = [strike.pool.expr, ...(strike.pool.adds ?? []).flatMap((a) => [a.when ?? "true", a.by])];
   const [entity] = strikeTargets(ruleset, strike);
-  if (entity === undefined || reads.some((source) => namesTarget(parseExpr(source)))) return null;
+  if (entity === undefined || poolReads(strike).some(namesTarget)) return null;
   // The strike cut to its pool, at a stand-in no expression left reads.
   const { soak: _soak, shows: _shows, notes: _notes, ...rest } = strike;
   const bare: Strike = { ...rest, beat: { label: "", expr: "0" }, outcomes: [] };
@@ -228,7 +299,16 @@ export function previewPool({
 }
 
 /** How many dice the strike rolls, for its line before the guide opens; null when that cannot be said yet. */
-export function diceOf({ phone, ...side }: Omit<Parameters<typeof previewStrike>[0], "total"> & { phone: boolean }) {
+export function diceOf({
+  phone,
+  holds = true,
+  ...side
+}: Omit<Parameters<typeof previewStrike>[0], "total"> & {
+  phone: boolean;
+  /** On a phone: whether the seat holds the attacker (it does not hold an ally it runs). */
+  holds?: boolean;
+}) {
+  if (phone && poolUnsent({ ...side, holds })) return null;
   if (phone && side.target === undefined) {
     const pool = previewPool(side);
     return pool !== null && "total" in pool ? pool.total : null;

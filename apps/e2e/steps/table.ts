@@ -71,6 +71,11 @@ const ALLIED = {
     },
   ],
 };
+// The same with a swarm's members kept from the players who do not hold it, so an ally's runner is not sent them.
+const KEPT = {
+  ...ALLIED,
+  resources: ALLIED.resources!.map((r) => (r.id === "members" ? { ...r, visibility: "owner" as const } : r)),
+};
 // The d20 sample in two languages, playable without a GM as well.
 const WORDS = {
   ...SAMPLE_WORDS,
@@ -87,6 +92,7 @@ export const SAMPLES = {
   harm: HARM_FIGHT,
   rowed: ROWED,
   allied: ALLIED,
+  kept: KEPT,
   skirmish: SAMPLE_SKIRMISH,
   words: WORDS,
   harvest: SAMPLE_HARVEST,

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 
 import { DISPLAY_NAME_MAX, RenameAccount } from "@inconsistable/core-schema";
 
+import { LimitedInput } from "@/components/ui/limited-input/limited-input";
 import { useRefusal } from "@/hooks/use-refusal/use-refusal";
 import { AccountView, ApiMessage, readJson } from "@/lib/api-reply/api-reply";
 
@@ -53,14 +54,14 @@ export function AccountName({ initial }: AccountNameProps) {
     <form className="card account-name" onSubmit={handleSave}>
       <label>
         {t("displayName")}
-        <input
+        <LimitedInput
           className="account-name-input"
           value={name}
-          maxLength={DISPLAY_NAME_MAX}
+          max={DISPLAY_NAME_MAX}
           autoComplete="nickname"
           aria-describedby="account-name-note"
-          onChange={(e) => {
-            setName(e.target.value);
+          onValue={(value) => {
+            setName(value);
             setNote(null);
           }}
         />

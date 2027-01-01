@@ -491,10 +491,10 @@ func takeBack(ctx context.Context, tx core.Conn, c cs.Ctx, rules *engine.Compile
 		t := logged.Target
 		if t.Item != "" || t.Build != "" || t.Award != "" {
 			// An item row (house decision #95), a saved build's documents (#63) and an XP award (#233) are set whole,
-			// undone only while they hold what the step left. A deleted actor's build or award is passed over, as its
-			// fields are.
+			// undone only while they hold what the step left. A deleted actor's item, build or award is passed over, as its
+			// fields are. A row never changes holder, so either side of the write names it.
 			owner := t.Build
-			if t.Award != "" {
+			if t.Build == "" {
 				for _, v := range []any{logged.After, logged.Before} {
 					if row, isRow := v.(map[string]any); isRow {
 						owner, _ = row["actorId"].(string)

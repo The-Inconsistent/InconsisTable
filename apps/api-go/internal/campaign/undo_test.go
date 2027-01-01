@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core/dbtest"
 	cs "github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/engine"
@@ -90,4 +91,63 @@ func TestUndoSkipsADeletedActor(t *testing.T) {
 			t.Fatalf("the deleted actor's step is noted as skipped: %q", passed)
 		}
 	})
+}
+
+// One rope passes from Lyra to Bram as the table does it: given, taken back, given again. Each step is its own action.
+func TestUndoSkipsADeletedActorsItemWrites(t *testing.T) {
+	// `held` is who carries a rope after each of the three undos, newest first; `passed` how many steps were skipped.
+	cases := []struct {
+		deleted string
+		held    [3]string
+		passed  int
+	}{
+		{deleted: "Lyra", held: [3]string{"", "", ""}, passed: 2},
+		{deleted: "Bram", held: [3]string{"", "Lyra", ""}, passed: 1},
+	}
+	db := dbtest.Open(t)
+	for _, tc := range cases {
+		t.Run(tc.deleted+" deleted", func(t *testing.T) {
+			dbtest.Tx(t, db, func(tx pgx.Tx) {
+				ctx := context.Background()
+				room := dbtest.NewRoom(t, tx)
+				room.Pin(t, tx, dbtest.Fixture)
+				dbtest.Exec(t, tx, `INSERT INTO session (campaign_id, number) VALUES ($1, 1)`, room.ID)
+				ids := map[string]string{}
+				for _, name := range []string{"Lyra", "Bram"} {
+					ids[name] = character(t, tx, room, name, 5)
+				}
+				rc := dbtest.Must[*ruleset.Context](t)(ruleset.Open(ctx, tx, room.GM()))
+				write := func(itemID string, value any) {
+					delta := engine.Delta{Target: engine.DeltaTarget{Item: itemID}, Kind: "set", Value: value}
+					dbtest.Must[string](t)(rc.Apply(ctx, []engine.Delta{delta}))
+				}
+				rope := func(holder string) map[string]any {
+					return map[string]any{"actorId": ids[holder], "kind": "kit", "entryType": nil, "entryKey": nil, "name": "Rope",
+						"note": "", "quantity": nil, "fittedTo": nil, "fittedLine": nil, "codexEntryId": nil, "source": "hand",
+						"ordinal": 0.0}
+				}
+				first, second := core.NewUUID(), core.NewUUID()
+				write(first, rope("Lyra"))
+				write(first, nil)
+				write(second, rope("Bram"))
+				dbtest.Exec(t, tx, `DELETE FROM actor WHERE id = $1`, ids[tc.deleted])
+
+				for i, want := range tc.held {
+					if _, err := Undo(ctx, tx, room.GM(), cs.Action{"type": "event.undo"}); err != nil {
+						t.Fatalf("undo %d: %v", i+1, err)
+					}
+					got := dbtest.Scalar[string](t, tx, `SELECT coalesce(string_agg(a.name, ','), '') FROM actor_item i
+						JOIN actor a ON a.id = i.actor_id WHERE a.campaign_id = $1`, room.ID)
+					if got != want {
+						t.Fatalf("after undo %d the rope is with %q, want %q", i+1, got, want)
+					}
+				}
+				passed := dbtest.Scalar[int](t, tx, `SELECT count(*) FROM session_event, jsonb_array_elements(payload->'skipped') s
+					WHERE campaign_id = $1 AND type = 'undo' AND s->>'actorId' = $2 AND s->>'reason' = 'deleted'`, room.ID, ids[tc.deleted])
+				if passed != tc.passed {
+					t.Fatalf("steps noted as skipped: %d, want %d", passed, tc.passed)
+				}
+			})
+		})
+	}
 }

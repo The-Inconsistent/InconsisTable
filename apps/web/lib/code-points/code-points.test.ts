@@ -35,3 +35,18 @@ describe("limitCodePoints", () => {
     assert.equal(typed("abcdef", "abcdefg"), "abcdef");
   });
 });
+
+describe("limitCodePoints and characters made of several code points", () => {
+  const typed = (before: string, after: string, max = 4) =>
+    limitCodePoints({ before, after, caret: after.length, max }).value;
+
+  test("a flag or a family that does not fit is left out whole", () => {
+    assert.equal(typed("abc", "abc🇻🇳"), "abc");
+    assert.equal(typed("ab", "ab👨‍👩‍👧"), "ab");
+    assert.equal(typed("a", "a🇻🇳🇺🇸"), "a🇻🇳");
+  });
+
+  test("a mark typed after a letter never takes the letter that was there", () => {
+    assert.equal(typed("abca", "abca\u0301"), "abca");
+  });
+});

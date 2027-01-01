@@ -25,6 +25,7 @@ import { OpenInvites } from "@/components/gm/party/components/open-invites/open-
 import { SafetyPanel } from "@/components/gm/party/safety-panel";
 import { PrintParty } from "@/components/print/print-party/print-party";
 import { ConfirmButton } from "@/components/ui/confirm-button/confirm-button";
+import { LimitedInput } from "@/components/ui/limited-input/limited-input";
 import type { Send } from "@/hooks/use-table/use-table";
 import { anchorId } from "@/lib/checklist/checklist";
 import { ascensionMembersOf, roomTier } from "@/lib/ledger/table";
@@ -323,13 +324,13 @@ export function MorePanel({ me, state, send, act, onError, ruleset, onShow, chil
           <h3 className="head">{t("campaign")}</h3>
           {can("campaign:update") && (
             <form className="row" onSubmit={handleRename}>
-              <input
+              <LimitedInput
                 id="rename-room"
                 aria-label={t("renameLabel")}
                 placeholder={state.campaign.name}
-                maxLength={100}
+                max={100}
                 value={renameTo}
-                onChange={(e) => setRenameTo(e.target.value)}
+                onValue={setRenameTo}
               />
               <button className="btn" type="submit" disabled={renameTo.trim() === ""}>
                 {t("renameSave")}

@@ -258,7 +258,8 @@ export function MorePanel({ me, state, send, act, onError, ruleset, onShow, chil
                       ))}
                     </select>
                   )}
-                  {isOwner && !owner && m.role !== "player" && (
+                  {/* With a GM the new owner takes the GM seat; without one there are only players. */}
+                  {isOwner && !owner && (state.campaign.tableMode !== "gm" || m.role !== "player") && (
                     <button
                       className="btn sm"
                       aria-label={t("offerLabel", { name: m.name })}

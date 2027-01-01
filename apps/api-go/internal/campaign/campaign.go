@@ -11,13 +11,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/admin"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/auth"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/core"
 	"github.com/The-Inconsistent/InconsisTable/apps/api-go/internal/coreschema"
 )
-
-// adminKeyActor names the admin key in admin_event, which has no user for it.
-const adminKeyActor = "admin-key"
 
 // Service holds a room's REST routes.
 type Service struct {
@@ -112,12 +110,16 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request) (any, error) {
 		if id := optionalString(body, "ownerUserId"); id != nil {
 			by = &Owner{*id, "GM"}
 		}
-		id, err := s.create(ctx, name, by, optionalString(body, "rulesetVersionId"), optionalString(body, "tableMode"))
-		if err != nil {
-			return nil, err
-		}
-		_, err = s.DB.Exec(ctx, `INSERT INTO admin_event (actor_user_id, action, campaign_id, detail) VALUES ($1, 'campaign.create', $2, $3)`,
-			adminKeyActor, id, name)
+		var id string
+		// One transaction: there is no room made with the key that the admin log does not show.
+		err = core.InTx(ctx, s.DB, func(tx pgx.Tx) error {
+			var err error
+			id, err = NewRoom(ctx, tx, name, by, optionalString(body, "rulesetVersionId"), optionalString(body, "tableMode"))
+			if err != nil {
+				return err
+			}
+			return admin.LogAdminKey(ctx, tx, "campaign.create", id, name)
+		})
 		if err != nil {
 			return nil, err
 		}
